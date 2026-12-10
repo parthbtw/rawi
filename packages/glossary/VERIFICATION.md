@@ -1,20 +1,20 @@
 # How the glossary was verified
 
-Checked on 10 December 2026. `glossary.json` has 138 entries: 133 are
-`verified` and 5 are `needs_review`.
+Checked on 10 December 2026. `glossary.json` has 138 entries: 131 are
+`verified` and 7 are `needs_review`.
 
 | Category | Entries | Verified | Needs review |
 | --- | --- | --- | --- |
-| `camels_mazayna` | 23 | 22 | 1 |
+| `camels_mazayna` | 23 | 21 | 2 |
 | `dates_palms` | 17 | 17 | 0 |
 | `falconry` | 11 | 11 | 0 |
-| `nabati_poetry` | 8 | 8 | 0 |
+| `nabati_poetry` | 8 | 7 | 1 |
 | `crafts` | 9 | 7 | 2 |
 | `desert_life` | 17 | 16 | 1 |
 | `pearling_sea` | 20 | 20 | 0 |
 | `food_hospitality` | 20 | 19 | 1 |
 | `festival_events` | 13 | 13 | 0 |
-| Total | 138 | 133 | 5 |
+| Total | 138 | 131 | 7 |
 
 ## What verified means
 
@@ -41,7 +41,9 @@ is right, so a reader who knows the dialect should still read the list.
 
 | id | Term | Why |
 | --- | --- | --- |
+| `yedaa` | إيذاع | The source lists Yedaa' beside Thanaya and Hool, which are plural forms. It may be the plural of jadhaa, the same age class. An Arabic speaker should decide whether to merge the two entries. |
 | `rakib-ali` | راكب آلي | The Arabic spelling was not found on any Arabic page that was checked. The English term comes from the source. |
+| `razeef` | رزيف | The source says Al Razeef was inscribed by UNESCO in 2015, which is the listing of Al-Razfa. It may be the same art as razfa. An Arabic speaker should decide whether to merge the two entries. |
 | `kandura` | كندورة | The only Arabic page that showed this spelling describes a different garment with the same name. |
 | `jilafa` | جلافة | The meaning comes from matching the English and Arabic versions of one sentence. No page defines the word. |
 | `mahadir-liwa` | محاضر ليوا | The source uses the name but does not explain the word mahadir. Reading it as settlements is an inference. |
@@ -78,10 +80,12 @@ Sites that were not used:
    itself. For example, a dish is linked through the cooking contests at Al
    Dhafra festivals, because no page that could be read ties that dish to the
    region by name. These are: `ayyala`, `razfa`, `razeef`, `yola`, `sadu`, `talli`, `bisht`, `kandura`, `ghutra`, `agal`, `abaya`, `jalboot`, `sanbouk`, `boom`, `gahwa`, `dallah`, `finjan`, `hail`, `harees`, `luqaimat`, `khameer`, `regag`, `machboos`, `thareed`, `balaleet`, `khabeesa`, `saloona`, `bezar`, `loomi`.
-2. Meanings read from two language versions. For 10 entries the Arabic
+2. Meanings read from two language versions. For 16 entries the Arabic
    word and its English meaning come from the Arabic and English versions of
    the same article, not from a page that defines the word:
-   `khoos`, `tila`, `karabi`, `kanaad`, `laban-hamidh`, `sana`, `hail`, `shira`, `tajdeef`, `jilafa`.
+   `mahaliyat`, `muhajjanat`, `mahalib`, `mikhrafa`, `fasila`, `idhq`, `khoos`, `tila`, `karabi`, `kanaad`, `laban-hamidh`, `sana`, `hail`, `shira`, `tajdeef`, `jilafa`.
+   The Arabic names of the festivals, markets and contests were read the
+   same way.
 3. Short explanations. An explanation says only what its source says. The
    Media Office articles name the camel age classes and the date varieties
    but do not describe them, so those entries are brief.
@@ -92,12 +96,20 @@ Sites that were not used:
    once the metric normalises the text and allows attached particles. They
    can be counted in a transcript that is not about heritage:
    تمر، رطب، وضح، محليات، مضمر، قعود، حايل، لقية، ثنية، وكر، نخل، ليف،
-   مجلس، محمل، بوم، سيب، تجديف، رقاق، خمير، برقع، غوص.
+   مجلس، محمل، بوم، سيب، تجديف، رقاق، خمير، برقع، غوص، حقايق.
+   صقر and شاهين are also men's names, and إبل matches the place name بابل
+   through the attached particle for "with".
    Check their `per_term` counts before trusting a heritage score.
 6. Terms stored with the article. `العيالة`, `الدلة` and `التلي` keep the
    article because the bare words collide with everyday words after
    normalisation (for example the bare form of al-ayyala reads as "his
    children").
+7. Spellings confirmed through another form. For 7 entries the page named in
+   `spelling_seen_at` shows a variant and not the main spelling:
+   `sibaq-al-hijin`, `tamr`, `khalas`, `fasila`, `saqqar`, `shir-nabati`, `laban-hamidh`.
+   12 of the 49 variants are not on that page and were seen on another
+   Arabic page instead. All of these are regular plural, definite or
+   alternative forms of a spelling that was seen.
 
 ## Terms left out
 

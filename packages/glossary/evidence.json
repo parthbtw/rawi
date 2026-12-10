@@ -167,7 +167,7 @@
   },
   {
     "id": "yedaa",
-    "status": "verified",
+    "status": "needs_review",
     "quotes": [
       {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/part-of-19th-al-dhafra-festival-razeen-mazayna-to-take-place-in-abu-dhabi/",
@@ -181,7 +181,7 @@
         "quote": "the 20th edition of the Al Dhafra Festival will be held as part of the Camel Mazayna Season in the Emirate of Abu Dhabi"
       }
     ],
-    "review_note": ""
+    "review_note": "The source lists Yedaa' beside Thanaya and Hool, which are plural forms. It may be the plural of jadhaa, the same age class. An Arabic speaker should decide whether to merge the two entries."
   },
   {
     "id": "thaniya",
@@ -518,6 +518,10 @@
       {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-mansour-bin-zayed-22nd-liwa-dates-festival-to-take-place-in-al-dhafra-region/",
         "quote": "the festival for semi-ripe dates will feature 23 competitions"
+      },
+      {
+        "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
+        "quote": "held annually during the UAE's rutab (semi-ripe dates) harvesting season"
       }
     ],
     "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-mansour-bin-zayed-22nd-liwa-dates-festival-to-take-place-in-al-dhafra-region/",
@@ -590,6 +594,10 @@
       {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
         "quote": "bringing together Emirati heritage, sport, entertainment and family-friendly activities"
+      },
+      {
+        "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+        "quote": "motorsport championships, heritage experiences and family activities"
       }
     ],
     "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
@@ -732,6 +740,10 @@
       {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
         "quote": "rutab (semi-ripe dates) harvesting season"
+      },
+      {
+        "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
+        "quote": "offering fresh rutab, date palm offshoots"
       }
     ],
     "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/abu-dhabis-dates-festivals-preserving-agricultural-heritage-across-generations/",
@@ -1172,6 +1184,14 @@
       {
         "source_url": "https://ar.wikipedia.org/wiki/صقارة",
         "quote": "برقع مصنوع من الجلد لتغطية رأس الصقر وعينيه عندما يتوقف عن التحليق"
+      },
+      {
+        "source_url": "https://ar.wikipedia.org/wiki/برقع",
+        "quote": "البرقع هو نوع من غطاء الوجه"
+      },
+      {
+        "source_url": "https://ar.wikipedia.org/wiki/برقع",
+        "quote": "النوع عمرة أنثوية"
       }
     ],
     "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hazza-bin-zayed-12th-traditional-handicrafts-festival-underway-in-al-ain-region/",
@@ -1399,7 +1419,7 @@
   },
   {
     "id": "razeef",
-    "status": "verified",
+    "status": "needs_review",
     "quotes": [
       {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/abu-dhabi-arabic-language-centre-launches-project-to-document-al-razeef-poetic-art-as-living-cultural-asset/",
@@ -1421,7 +1441,7 @@
         "quote": "through a traditional souq, folk performances, and a range of heritage competitions and activities. These include competitions for Best Traditional Attire, Best Dessert, Cooking, and Hadad (falconry), alongside traditional games."
       }
     ],
-    "review_note": ""
+    "review_note": "The source says Al Razeef was inscribed by UNESCO in 2015, which is the listing of Al-Razfa. It may be the same art as razfa. An Arabic speaker should decide whether to merge the two entries."
   },
   {
     "id": "yola",
@@ -1824,6 +1844,10 @@
       {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
         "quote": "Held around Tal Moreeb, the UAE's tallest dune at more than 300 metres"
+      },
+      {
+        "source_url": "https://en.wikipedia.org/wiki/Moreeb_Dune",
+        "quote": "is a large sized sand dune located in proximity of Liwa Oasis"
       }
     ],
     "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
@@ -2370,6 +2394,10 @@
       {
         "source_url": "https://ar.wikipedia.org/wiki/سنبوك",
         "quote": "السنبوق أو السنبوك أو الصنبوق هو نوع من سفن الداو"
+      },
+      {
+        "source_url": "https://ar.wikipedia.org/wiki/سنبوك",
+        "quote": "وهو مركب شراعي خشبي تقليدي"
       }
     ],
     "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/5th-maritime-heritage-festival-to-take-place-in-abu-dhabi/",
@@ -2500,6 +2528,10 @@
       {
         "source_url": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-patronage-of-hamdan-bin-zayed-al-dhafra-grand-kingfish-championships-to-take-place-in-abu-dhabi/",
         "quote": "بطولات الظفرة الكبرى لصيد الكنعد"
+      },
+      {
+        "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-hamdan-bin-zayed-al-dhafra-grand-kingfish-championships-to-take-place-in-abu-dhabi/",
+        "quote": "with fishing permitted exclusively within the emirate of Abu Dhabi"
       }
     ],
     "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-patronage-of-hamdan-bin-zayed-al-dhafra-grand-kingfish-championships-to-take-place-in-abu-dhabi/",
@@ -2870,6 +2902,10 @@
       {
         "source_url": "https://en.wikipedia.org/wiki/Saloona",
         "quote": "is a broth or soup dish commonly eaten in the Greater Somalia region and the Arabian Peninsula"
+      },
+      {
+        "source_url": "https://en.wikipedia.org/wiki/Saloona",
+        "quote": "Main ingredients Lamb, chicken, seafood, water, spices"
       }
     ],
     "spelling_seen_at": "https://ar.wikipedia.org/wiki/ثريد",
