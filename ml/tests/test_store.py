@@ -44,3 +44,42 @@ def test_scores_round_trip_and_runs_are_listed(store: ResultStore):
     names = sorted(path.name for path in store.run_dir("d1", "m2").iterdir())
     assert names == ["scores.json", "transcripts.jsonl"]
     json.loads(store.scores_path("d1", "m2").read_text(encoding="utf-8"))
+
+
+def test_a_line_cut_inside_an_arabic_letter_does_not_stop_the_load(store: ResultStore):
+    store.append_records("d", "m", [{"clip_id": "a", "hypothesis": "هلا"}])
+    whole = '{"clip_id": "b", "hypothesis": "مرحبا"}'.encode()
+    # Cut the second line in the middle of a two byte letter.
+    cut = whole[: whole.index("م".encode()) + 1]
+    with store.transcripts_path("d", "m").open("ab") as handle:
+        handle.write(cut)
+    assert list(store.load_records("d", "m")) == ["a"]
+
+
+def test_appending_after_a_cut_line_does_not_lose_the_new_record(store: ResultStore):
+    store.append_records("d", "m", [{"clip_id": "a", "hypothesis": "x"}])
+    with store.transcripts_path("d", "m").open("ab") as handle:
+        handle.write(b'{"clip_id": "b", "hypothes')
+    # The run resumes and transcribes clip b again.
+    store.append_records("d", "m", [{"clip_id": "b", "hypothesis": "retried"}])
+    records = store.load_records("d", "m")
+    assert records["b"]["hypothesis"] == "retried"
+    lines = store.transcripts_path("d", "m").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2
+    assert all(json.loads(line) for line in lines)
+
+
+def test_a_whole_record_missing_only_its_line_break_is_kept(store: ResultStore):
+    path = store.transcripts_path("d", "m")
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b'{"clip_id": "a", "hypothesis": "x"}')
+    store.append_records("d", "m", [{"clip_id": "b", "hypothesis": "y"}])
+    assert list(store.load_records("d", "m")) == ["a", "b"]
+
+
+def test_a_file_that_is_only_a_cut_line_is_emptied_before_appending(store: ResultStore):
+    path = store.transcripts_path("d", "m")
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b'{"clip_id": "a", "hyp')
+    store.append_records("d", "m", [{"clip_id": "a", "hypothesis": "x"}])
+    assert path.read_text(encoding="utf-8") == '{"clip_id": "a", "hypothesis": "x"}\n'

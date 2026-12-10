@@ -28,6 +28,43 @@ def write_text_atomic(path: Path, text: str) -> None:
     os.replace(temporary, path)
 
 
+def _parse_line(line: bytes) -> dict | None:
+    """One transcript line as a record, or None if it is blank or cut short."""
+    if not line.strip():
+        return None
+    try:
+        record = json.loads(line.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(record, dict) or "clip_id" not in record:
+        return None
+    return record
+
+
+def _repair_tail(path: Path) -> None:
+    """Make sure the next record starts on a line of its own.
+
+    A disconnect can leave the last line without its line break. If that line
+    is a whole record it is kept and closed. If it was cut short it is
+    removed, so the clip is simply run again.
+    """
+    if not path.exists():
+        return
+    data = path.read_bytes()
+    if not data or data.endswith(b"\n"):
+        return
+    last_break = data.rfind(b"\n")
+    tail = data[last_break + 1 :]
+    with path.open("r+b") as handle:
+        if _parse_line(tail) is not None:
+            handle.seek(0, os.SEEK_END)
+            handle.write(b"\n")
+        else:
+            handle.truncate(last_break + 1)
+        handle.flush()
+        os.fsync(handle.fileno())
+
+
 class ResultStore:
     def __init__(self, root: str | Path) -> None:
         self.root = Path(root)
@@ -47,16 +84,12 @@ class ResultStore:
         records: dict[str, dict] = {}
         if not path.exists():
             return records
-        with path.open(encoding="utf-8") as handle:
-            for line in handle:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    record = json.loads(line)
-                except json.JSONDecodeError:
-                    # A line cut short by a disconnect. The clip is run again.
-                    continue
+        # Read as bytes: a disconnect can cut the last line anywhere, even in
+        # the middle of an Arabic letter, and that must not stop the file
+        # from loading.
+        for line in path.read_bytes().split(b"\n"):
+            record = _parse_line(line)
+            if record is not None:
                 records[record["clip_id"]] = record
         return records
 
@@ -65,9 +98,11 @@ class ResultStore:
     ) -> None:
         path = self.transcripts_path(dataset_key, model_key)
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as handle:
+        _repair_tail(path)
+        with path.open("ab") as handle:
             for record in records:
-                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+                line = json.dumps(record, ensure_ascii=False) + "\n"
+                handle.write(line.encode("utf-8"))
             handle.flush()
             os.fsync(handle.fileno())
 
