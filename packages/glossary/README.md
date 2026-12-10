@@ -12,7 +12,7 @@ The web app imports it as `@rawi/glossary`. The eval package reads it with
 | Field | Meaning |
 | --- | --- |
 | `id` | Stable identifier, lowercase Latin letters, digits and hyphens. Never rename or reuse one. |
-| `term` | The Arabic term in its most common spelling, without the definite article unless the article is part of a fixed name. |
+| `term` | The Arabic term in its most common spelling, without the definite article unless the article is part of a fixed name, or the bare word would collide with an everyday word once the metric normalises it. |
 | `variants` | Other accepted spellings. The metric counts any of them as a match. |
 | `transliteration` | The term in Latin letters. |
 | `explanation_en` | Short English explanation, two sentences at most. |
@@ -21,6 +21,23 @@ The web app imports it as `@rawi/glossary`. The eval package reads it with
 | `source_url` | A page that actually supports the explanation. |
 | `status` | `verified` once checked against the source, otherwise `needs_review`. |
 
+## Verification
+
+`evidence.json` has one record per entry: the passages that support the
+explanation, the Arabic page where the spelling was seen, the passages that
+support the Al Dhafra connection, and a note for every entry that still
+needs review. `VERIFICATION.md` explains the method, lists the entries that
+need review, and lists the limits and the terms that were left out.
+
+When you add or change an entry, change `glossary.json` and `evidence.json`
+together. Mark an entry `verified` only when all three checks in
+`VERIFICATION.md` pass. Then re-check the sources, which needs internet
+access:
+
+```bash
+python3 packages/glossary/scripts/check_evidence.py
+```
+
 ## Spelling notes for the metric
 
 The metric normalises text first, so you do not need variants that differ
@@ -28,6 +45,10 @@ only in diacritics, alef forms, ta marbuta or alef maqsura. It also accepts
 the attached particles for "and", "the", "with", "for" and "like" in front
 of a term. It does not strip endings, so add plural or possessive forms as
 variants when they should count.
+
+Only the first word of a term gets the particle handling. A term of two or
+more words where a later word takes the article needs that form as a
+variant, as in `الشعر النبطي` for `شعر نبطي`.
 
 ## Run the checks
 
