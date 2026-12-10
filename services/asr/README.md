@@ -98,6 +98,11 @@ Never paste either part into a chat, an issue or a file in this repo.
    `MODAL_TOKEN_SECRET`. In **Secret** paste the token secret. Click
    **Add secret**.
 
+If a deploy fails with "Token ID is malformed" or a message about the Modal
+secrets, one of the two values was saved wrongly. Create a new token and
+save both secrets again with the pencil icon next to each name. Each secret
+holds only its value: no spaces, no quotes and no other text.
+
 ### Optional: repository variables
 
 These are plain settings, not secrets. Set them at
@@ -144,7 +149,8 @@ the real model is in.
 - Modal keeps one function call open per WebSocket connection, so the
   function timeout in `modal_app.py` is 35 minutes, longer than the 30
   minutes of audio one connection may carry.
-- The service scales to zero when idle. The stub needs no GPU.
+- The service scales to zero when idle and runs at most 2 containers at
+  once, as a ceiling on cost. The stub needs no GPU.
 
 ## Layout
 

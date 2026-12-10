@@ -7,6 +7,7 @@ system packages for the accepted types (WAV, WebM, Ogg, MP3, MP4, FLAC).
 from __future__ import annotations
 
 import io
+from fractions import Fraction
 
 import av
 import av.error
@@ -26,14 +27,16 @@ def measure_duration(data: bytes, max_seconds: float = MAX_CLIP_SECONDS) -> floa
     that can be decoded, and with `audio_too_long` when the clip is longer
     than `max_seconds`.
     """
-    seconds = 0.0
+    # Counted as an exact fraction. Adding thousands of float frame lengths
+    # drifts by a hair, which would reject a clip of exactly `max_seconds`.
+    seconds = Fraction(0)
     try:
         with av.open(io.BytesIO(data), mode="r") as container:
             if not container.streams.audio:
                 raise _undecodable()
             for frame in container.decode(container.streams.audio[0]):
                 if frame.sample_rate:
-                    seconds += frame.samples / frame.sample_rate
+                    seconds += Fraction(frame.samples, frame.sample_rate)
                 if seconds > max_seconds:
                     raise ServiceError(
                         ErrorCode.AUDIO_TOO_LONG,
@@ -43,7 +46,7 @@ def measure_duration(data: bytes, max_seconds: float = MAX_CLIP_SECONDS) -> floa
         raise _undecodable() from error
     if seconds <= 0:
         raise _undecodable()
-    return seconds
+    return float(seconds)
 
 
 def _undecodable() -> ServiceError:

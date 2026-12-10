@@ -90,6 +90,19 @@ def test_partials_grow_word_by_word_and_end_in_one_final():
     assert captions[-1] == Caption("final", 0, 0.3, 2.3, SCRIPT[0])
 
 
+def test_every_sentence_gets_its_partials_from_the_first_word():
+    # Three sentences, fed in small steps. Each one must build up word by
+    # word again, starting from its first word.
+    captions = run_stream(10.0, 0.05)
+    for segment_id in range(3):
+        words = SCRIPT[segment_id].split()
+        texts = [c.text for c in captions if c.segment_id == segment_id]
+        assert texts == [
+            *(" ".join(words[:count]) for count in range(1, len(words))),
+            SCRIPT[segment_id],
+        ]
+
+
 def test_a_large_chunk_gives_finals_without_partials():
     stream = StubStream()
     captions = stream.advance(6.0)

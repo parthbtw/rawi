@@ -257,6 +257,21 @@ def test_truncated_wav_header_is_unsupported(client):
     assert_error(post_clip(client, wav_clip(1.0)[:20]), 415, "unsupported_audio")
 
 
+def test_clip_of_exactly_300_seconds_is_accepted_at_any_sample_rate(client):
+    # 15000 frames of 960 samples at 48 kHz are exactly 300 seconds. Added up
+    # as floats they come to a hair over 300, which must not count as too long.
+    clip = encoded_clip("flac", "flac", 300.0, 48000)
+    response = post_clip(client, clip, "audio/flac")
+
+    assert response.status_code == 200
+    assert response.json()["duration"] == 300.0
+
+
+def test_clip_one_frame_over_300_seconds_is_too_long(client):
+    clip = encoded_clip("flac", "flac", 300.02, 48000)
+    assert_error(post_clip(client, clip, "audio/flac"), 422, "audio_too_long")
+
+
 def test_clip_longer_than_300_seconds_is_too_long(client):
     response = post_clip(client, wav_clip(300.5))
     assert_error(response, 422, "audio_too_long")
@@ -286,6 +301,22 @@ def test_unexpected_failure_is_internal_error(client, monkeypatch):
 
     assert_error(response, 500, "internal_error")
     assert "boom" not in response.text
+
+
+def test_a_request_that_fails_validation_uses_the_error_shape(settings):
+    # No route validates its input through FastAPI yet. This adds one, to
+    # prove that FastAPI's own 422 body can never leak out of the service.
+    app = create_app(settings)
+
+    @app.get("/double")
+    async def double(number: int) -> int:
+        return number * 2
+
+    client = TestClient(app)
+    assert client.get("/double", params={"number": "4"}).json() == 8
+    response = client.get("/double", params={"number": "four"})
+    assert_error(response, 400, "invalid_request")
+    assert "detail" not in response.json()
 
 
 def test_unknown_path_and_wrong_method_use_the_error_shape(client):
