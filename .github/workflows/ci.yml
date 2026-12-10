@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  RUFF_VERSION: "0.17.6"
+  PYTEST_VERSION: "9.2.0"
+  UV_PYTHON: "3.12"
+
+jobs:
+  hygiene:
+    name: No em dashes or AI attribution
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Check changed files and commit messages
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/check_hygiene.py --base "$BASE_SHA"
+      - name: Check every tracked file
+        if: github.event_name != 'pull_request'
+        run: python3 scripts/check_hygiene.py --all
+
+  web:
+    name: Web lint, types, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  python:
+    name: Python ruff and pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "**/uv.lock"
+      - name: Ruff lint
+        run: uvx "ruff@$RUFF_VERSION" check .
+      - name: Ruff format
+        run: uvx "ruff@$RUFF_VERSION" format --check .
+      - name: Hygiene script tests
+        run: uvx "pytest@$PYTEST_VERSION" scripts/tests
+      - name: Eval tests
+        working-directory: eval
+        run: uv run --locked pytest
+      - name: Glossary checks
+        working-directory: packages/glossary
+        run: uv run --locked pytest
+      - name: Speech service tests
+        working-directory: services/asr
+        run: uv run --locked pytest
