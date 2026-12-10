@@ -1,0 +1,13 @@
+# Installed by ml/notebooks/bakeoff.ipynb on Colab, on top of what Colab ships.
+# Versions were checked on 10 December 2026, see docs/research.md.
+# transformers 5.27 is the first release with both Cohere speech models built in.
+transformers>=5.27,<6
+datasets>=5.2,<6
+accelerate>=1.16
+huggingface_hub>=2.7
+soundfile>=0.13
+scipy>=1.14
+sentencepiece
+protobuf
+openai>=3.66,<4
+google-genai>=3.9,<4

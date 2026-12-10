@@ -1,0 +1,108 @@
+import pytest
+
+from rawi_bakeoff.config import DATASETS, MODELS
+from rawi_bakeoff.data import sample_clips, sample_fake_outputs
+from rawi_bakeoff.scoring import is_done, score_run
+
+SAMPLE = DATASETS["sample"]
+FAKE = MODELS["fake"]
+
+
+def _records(hypotheses=None, errors=()):
+    heard = list(sample_fake_outputs().values()) if hypotheses is None else hypotheses
+    records = []
+    for clip, hypothesis in zip(sample_clips(), heard, strict=True):
+        record = {
+            "clip_id": clip.clip_id,
+            "index": clip.index,
+            "reference": clip.reference,
+            "extra_references": dict(clip.extra_references),
+            "hypothesis": hypothesis,
+            "duration_s": 1.5,
+        }
+        if clip.index in errors:
+            record["error"] = "boom"
+        records.append(record)
+    return records
+
+
+def _score(records, terms, expected=6):
+    return score_run(
+        SAMPLE, FAKE, records, terms, requested_clips=None, expected_clips=expected
+    )
+
+
+def test_sample_scores_match_a_count_by_hand(terms):
+    scores = _score(_records(), terms)
+    # Five wrong words out of thirty: three swapped words, and the mixed
+    # "al Business" written as one Arabic word (one swap and one dropped word).
+    assert scores["wer"]["errors"] == 5
+    assert scores["wer"]["reference_length"] == 30
+    assert scores["wer"]["rate"] == pytest.approx(5 / 30)
+    assert 0 < scores["cer"]["rate"] < scores["wer"]["rate"]
+    assert scores["clips"] == 6
+    assert scores["clips_failed"] == 0
+    assert scores["complete"] is True
+    assert scores["audio_seconds"] == 9.0
+    assert (scores["model"], scores["dataset"]) == ("fake", "sample")
+
+
+def test_heritage_terms_are_counted_with_and_without_prefixes(terms):
+    heritage = _score(_records(), terms)["heritage"]
+    # In the references: al-sadu, mazayna and al-saqqar. The fake model wrote
+    # the falconer as "falcon", so it kept two of the three.
+    assert (heritage["matched"], heritage["total"]) == (2, 3)
+    assert heritage["accuracy"] == pytest.approx(2 / 3)
+    assert heritage["per_term"] == {
+        "mazayna": {"matched": 1, "total": 1},
+        "sadu": {"matched": 1, "total": 1},
+        "saqqar": {"matched": 0, "total": 1},
+    }
+    # Only mazayna stands without the attached article.
+    assert heritage["total_without_prefixes"] == 1
+    assert heritage["accuracy_without_prefixes"] == 1.0
+
+
+def test_an_empty_glossary_gives_no_heritage_score():
+    heritage = _score(_records(), [])["heritage"]
+    assert heritage["accuracy"] is None
+    assert heritage["total"] == 0
+
+
+def test_the_arabic_letter_reference_is_scored_as_an_alternate(terms):
+    scores = _score(_records(), terms)
+    alternate = scores["alternate_references"]["transliteration"]
+    # Against the Arabic letter reference the mixed clip is fully right.
+    assert alternate["wer"]["errors"] == 3
+    assert alternate["wer"]["reference_length"] == 29
+    assert alternate["wer"]["rate"] < scores["wer"]["rate"]
+
+
+def test_a_failed_clip_counts_as_an_empty_transcript(terms):
+    scores = _score(_records(errors={1}), terms)
+    assert scores["clips_failed"] == 1
+    assert scores["complete"] is False
+    # Clip 1 has six reference words, all now counted as missed.
+    assert scores["wer"]["errors"] == 5 + 6
+    assert scores["heritage"]["matched"] == 1
+
+
+def test_a_run_missing_clips_is_not_complete(terms):
+    scores = _score(_records()[:4], terms)
+    assert scores["clips"] == 4
+    assert scores["complete"] is False
+
+
+def test_lookalike_letters_are_counted():
+    farsi_yeh = "\N{ARABIC LETTER FARSI YEH}"
+    keheh = "\N{ARABIC LETTER KEHEH}"
+    hypotheses = [f"عل{farsi_yeh} {keheh}ل{farsi_yeh}", "", "", "", "", ""]
+    letters = _score(_records(hypotheses), [])["lookalike_letters"]
+    assert letters["hypothesis"] == {"farsi_yeh": 2, "keheh": 1}
+    assert letters["reference"] == {"farsi_yeh": 0, "keheh": 0}
+
+
+def test_is_done_needs_a_record_without_an_error():
+    assert is_done({"clip_id": "a", "hypothesis": ""}) is True
+    assert is_done({"clip_id": "a", "hypothesis": "", "error": "boom"}) is False
+    assert is_done(None) is False

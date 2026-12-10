@@ -1,0 +1,210 @@
+import json
+
+import pytest
+from conftest import CountingTranscriber
+
+from rawi_bakeoff.config import DATASETS, MODELS
+from rawi_bakeoff.data import Clip, load_clips, sample_fake_outputs
+from rawi_bakeoff.runner import ALREADY_DONE, FAILED, NO_KEY, SCORED, run_bakeoff
+from rawi_bakeoff.store import ResultStore
+from rawi_bakeoff.transcribers import MissingSecretError
+
+
+def _quiet(_message: str) -> None:
+    pass
+
+
+class Builder:
+    """Hands out counting fake models and remembers each one it built."""
+
+    def __init__(self, **options) -> None:
+        self.options = options
+        self.built: list[CountingTranscriber] = []
+
+    def __call__(self, spec):
+        transcriber = CountingTranscriber(spec, **self.options)
+        self.built.append(transcriber)
+        return transcriber
+
+
+def test_a_full_run_saves_transcripts_scores_and_the_table(store: ResultStore, terms):
+    build = Builder()
+    outcomes = run_bakeoff(store, ["sample"], ["fake"], terms, build=build, log=_quiet)
+    assert [(o.status, o.ok) for o in outcomes] == [(SCORED, True)]
+    assert build.built[0].clips_seen == 6
+    assert build.built[0].closed is True
+
+    records = store.load_records("sample", "fake")
+    assert len(records) == 6
+    first = records["sample-00000"]
+    assert first["reference"] == "من وين يايب هالناقة"
+    assert first["hypothesis"] == "من وين جايب هالناقة"
+    assert first["duration_s"] == 0.5
+    assert first["model_id"] == "fake"
+    assert "error" not in first
+
+    scores = store.load_scores("sample", "fake")
+    assert scores["complete"] is True
+    assert scores["requested_clips"] is None
+    assert scores["wer"]["rate"] == pytest.approx(5 / 30)
+    table = (store.root / "benchmark_results.md").read_text(encoding="utf-8")
+    assert "| Fake model (dry run) | Built-in sample (dry run) | 16.7 |" in table
+
+
+def test_a_rerun_skips_a_model_that_is_already_scored(store: ResultStore, terms):
+    run_bakeoff(store, ["sample"], ["fake"], terms, build=Builder(), log=_quiet)
+    build = Builder()
+    outcomes = run_bakeoff(store, ["sample"], ["fake"], terms, build=build, log=_quiet)
+    assert [o.status for o in outcomes] == [ALREADY_DONE]
+    # The model was never even loaded.
+    assert build.built == []
+
+
+def test_a_run_cut_short_carries_on_from_the_missing_clips(store: ResultStore, terms):
+    # Pretend Colab disconnected after two clips of an earlier run.
+    run_bakeoff(
+        store, ["sample"], ["fake"], terms, limit=2, build=Builder(), log=_quiet
+    )
+    partial = store.load_scores("sample", "fake")
+    assert (partial["clips"], partial["requested_clips"]) == (2, 2)
+    assert partial["complete"] is False
+    lines_before = store.transcripts_path("sample", "fake").read_text().splitlines()
+
+    build = Builder()
+    outcomes = run_bakeoff(store, ["sample"], ["fake"], terms, build=build, log=_quiet)
+    assert [o.status for o in outcomes] == [SCORED]
+    # Only the four clips that were missing went to the model.
+    assert build.built[0].clips_seen == 4
+    lines_after = store.transcripts_path("sample", "fake").read_text().splitlines()
+    assert lines_after[:2] == lines_before
+    assert len(lines_after) == 6
+    assert store.load_scores("sample", "fake")["complete"] is True
+
+
+def test_the_first_look_clips_are_not_paid_for_twice(store: ResultStore, terms):
+    run_bakeoff(
+        store, ["sample"], ["fake"], terms, limit=5, build=Builder(), log=_quiet
+    )
+    build = Builder()
+    outcomes = run_bakeoff(
+        store, ["sample"], ["fake"], terms, limit=5, build=build, log=_quiet
+    )
+    assert [o.status for o in outcomes] == [ALREADY_DONE]
+    assert build.built == []
+
+
+def test_a_failed_clip_is_saved_as_failed_and_retried_next_time(
+    store: ResultStore, terms
+):
+    lengths = list(sample_fake_outputs())
+    build = Builder(fail_lengths=[lengths[2]])
+    outcomes = run_bakeoff(store, ["sample"], ["fake"], terms, build=build, log=_quiet)
+    assert [(o.status, o.ok) for o in outcomes] == [(FAILED, False)]
+    assert "1 failed" in outcomes[0].detail
+    records = store.load_records("sample", "fake")
+    assert "the model choked" in records["sample-00002"]["error"]
+    # The rest of its batch was saved by retrying the clips one at a time.
+    assert sum(1 for record in records.values() if "error" not in record) == 5
+    scores = store.load_scores("sample", "fake")
+    assert (scores["clips_failed"], scores["complete"]) == (1, False)
+
+    retry = Builder()
+    outcomes = run_bakeoff(store, ["sample"], ["fake"], terms, build=retry, log=_quiet)
+    assert [o.status for o in outcomes] == [SCORED]
+    assert retry.built[0].clips_seen == 1
+    assert store.load_scores("sample", "fake")["complete"] is True
+
+
+def test_a_clip_with_unreadable_audio_fails_alone(store: ResultStore, terms):
+    def loader(spec, limit):
+        clips = list(load_clips(spec, limit))
+        broken = Clip(
+            clip_id=clips[0].clip_id,
+            index=0,
+            audio=b"not audio",
+            reference=clips[0].reference,
+        )
+        return [broken, *clips[1:]]
+
+    outcomes = run_bakeoff(
+        store, ["sample"], ["fake"], terms, build=Builder(), loader=loader, log=_quiet
+    )
+    assert outcomes[0].status == FAILED
+    records = store.load_records("sample", "fake")
+    assert records["sample-00000"]["error"].startswith("could not read audio")
+    assert records["sample-00001"]["hypothesis"]
+
+
+def test_a_missing_key_skips_that_model_and_runs_the_next(store: ResultStore, terms):
+    def build(spec):
+        if spec.key == "openai-gpt-transcribe":
+            raise MissingSecretError("OPENAI_API_KEY is not set")
+        return CountingTranscriber(spec)
+
+    messages: list[str] = []
+    outcomes = run_bakeoff(
+        store,
+        ["sample"],
+        ["openai-gpt-transcribe", "fake"],
+        terms,
+        build=build,
+        log=messages.append,
+    )
+    assert [(o.model, o.status) for o in outcomes] == [
+        ("openai-gpt-transcribe", NO_KEY),
+        ("fake", SCORED),
+    ]
+    assert any("SKIPPED: OPENAI_API_KEY is not set" in message for message in messages)
+    assert store.load_records("sample", "openai-gpt-transcribe") == {}
+
+
+def test_a_model_that_fails_to_load_does_not_stop_the_others(store: ResultStore, terms):
+    def build(spec):
+        if spec.key == "whisper-large-v3":
+            raise OSError("gated repo, access not granted")
+        return CountingTranscriber(spec)
+
+    outcomes = run_bakeoff(
+        store, ["sample"], ["whisper-large-v3", "fake"], terms, build=build, log=_quiet
+    )
+    assert [(o.model, o.status) for o in outcomes] == [
+        ("whisper-large-v3", FAILED),
+        ("fake", SCORED),
+    ]
+    assert "gated repo" in outcomes[0].detail
+
+
+def test_a_crash_in_the_middle_keeps_what_was_already_saved(store: ResultStore, terms):
+    def loader(spec, limit):
+        for clip in load_clips(spec, limit):
+            if clip.index == 4:
+                raise ConnectionError("the download dropped")
+            yield clip
+
+    outcomes = run_bakeoff(
+        store, ["sample"], ["fake"], terms, build=Builder(), loader=loader, log=_quiet
+    )
+    assert outcomes[0].status == FAILED
+    assert "the download dropped" in outcomes[0].detail
+    # The first full batch of four was written before the crash.
+    assert len(store.load_records("sample", "fake")) == 4
+    assert store.load_scores("sample", "fake")["clips"] == 4
+
+
+def test_scores_pick_up_a_glossary_that_arrives_later(store: ResultStore, terms):
+    run_bakeoff(store, ["sample"], ["fake"], [], build=Builder(), log=_quiet)
+    assert store.load_scores("sample", "fake")["heritage"]["accuracy"] is None
+    # No model runs this time, yet the heritage score fills in.
+    build = Builder()
+    run_bakeoff(store, ["sample"], ["fake"], terms, build=build, log=_quiet)
+    assert build.built == []
+    assert store.load_scores("sample", "fake")["heritage"]["total"] == 3
+
+
+def test_every_real_test_set_and_model_has_what_the_runner_needs():
+    for spec in DATASETS.values():
+        assert spec.expected_clips and spec.text_column
+    for spec in MODELS.values():
+        assert spec.batch_size >= 1
+        assert not spec.secret_required or spec.secret
+    json.dumps([spec.label for spec in MODELS.values()])
