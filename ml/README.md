@@ -13,3 +13,24 @@ Rules for everything in this folder:
 - Never write a secret into a notebook or script. Read secrets from Colab's
   secrets panel.
 - Datasets, audio and model weights never go into git.
+
+## What is here
+
+| Path | What it is |
+| --- | --- |
+| `notebooks/bakeoff.ipynb` | The bake-off notebook for Colab. Steps to run it are in `notebooks/README.md`. |
+| `scripts/rawi_bakeoff` | The bake-off scripts the notebook launches. See `scripts/README.md`. |
+| `tests` | Tests for the scripts, including a dry run of the whole notebook. |
+| `requirements-colab.txt` | The libraries the notebook installs on Colab. |
+
+## Run the tests
+
+```bash
+cd ml
+uv sync
+uv run pytest
+```
+
+The tests need no GPU, no network and no keys. They use six built-in sample
+clips and a fake model. `tests/test_notebook.py` runs the notebook from top
+to bottom in that dry run mode.

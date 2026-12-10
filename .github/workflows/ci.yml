@@ -78,3 +78,6 @@ jobs:
       - name: Speech service tests
         working-directory: services/asr
         run: uv run --locked pytest
+      - name: Bake-off tests and notebook dry run
+        working-directory: ml
+        run: uv run --locked pytest

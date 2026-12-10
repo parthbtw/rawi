@@ -1,4 +1,73 @@
 # ml/notebooks
 
-Colab notebooks. Empty for now. The bake-off notebook is added in the
-bake-off thread.
+## bakeoff.ipynb
+
+Scores speech models, unchanged, on the Mixat test split and the Casablanca
+Emirati test split, and saves everything to Google Drive. Nothing in it
+trains or tunes a model.
+
+### One time setup
+
+1. Get access to the gated Cohere model. Log in to Hugging Face, open
+   https://huggingface.co/CohereLabs/cohere-transcribe-arabic-07-2026 and
+   press the button that agrees to the terms. Access is granted at once.
+2. Create a Hugging Face token. Open https://huggingface.co/settings/tokens,
+   press "Create new token", choose the type "Read", give it a name and
+   create it. Copy the token.
+3. Create a GitHub token, because the Rawi repo is private. Open
+   https://github.com/settings/personal-access-tokens, press "Generate new
+   token" and fill in:
+   - Token name: `rawi-colab-read`
+   - Repository access: "Only select repositories", then pick `parthbtw/rawi`
+   - Permissions, Repository permissions, Contents: "Read-only"
+
+   Generate the token and copy it.
+4. Create an OpenAI key at https://platform.openai.com/api-keys. The account
+   needs a few dollars of credit.
+5. Optional: create a Gemini key at https://aistudio.google.com/apikey.
+   Without it the Gemini baseline is skipped.
+6. Open the notebook in Colab. Go to https://colab.research.google.com, choose
+   File, then Open notebook, then the GitHub tab. Tick "Include private
+   repos" and approve the GitHub window. Choose the repository
+   `parthbtw/rawi` and the branch `main`, then click
+   `ml/notebooks/bakeoff.ipynb`.
+7. Add the secrets. Click the key icon in the left sidebar of Colab. For each
+   row below press "Add new secret", type the name exactly, paste the value
+   and switch on "Notebook access".
+
+   | Name | Value |
+   | --- | --- |
+   | `HF_TOKEN` | The Hugging Face token from step 2 |
+   | `GITHUB_TOKEN` | The GitHub token from step 3 |
+   | `OPENAI_API_KEY` | The OpenAI key from step 4 |
+   | `GEMINI_API_KEY` | The Gemini key from step 5, if you made one |
+
+   Colab remembers secrets for your Google account, so this is done once.
+
+### Every run
+
+1. In the Colab menu choose Runtime, then Change runtime type. Pick a GPU and
+   save. Any GPU works, because every model fits in 16 GB.
+2. Choose Runtime, then Run all.
+3. Colab asks for access to Google Drive. Allow it.
+4. Look at the "My first look" table. It shows 5 clips: what was said, next
+   to what OpenAI's model wrote.
+5. Leave the tab open until the last cell shows the results table.
+
+Results are in Google Drive, in the folder `MyDrive/rawi/bakeoff`:
+
+- `benchmark.md` is `docs/benchmark.md` with the results table filled in.
+- `benchmark_results.md` is the results table alone.
+- `<test set>/<model>/transcripts.jsonl` holds every reference and model
+  output.
+- `<test set>/<model>/scores.json` holds the full scores of one model on one
+  test set.
+
+### If something goes wrong
+
+- Colab disconnected: choose Runtime, then Run all again. Clips that are
+  already saved are not run again, and models that are finished are skipped.
+- A model is reported as "skipped, key missing": add its secret and run all
+  again.
+- A model is reported as "failed": the other models still finish. Run all
+  again to retry only what failed.
