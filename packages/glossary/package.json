@@ -1,0 +1,14 @@
+{
+  "name": "@rawi/glossary",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Al Dhafra heritage glossary used by the web app and the eval package",
+  "exports": {
+    ".": "./glossary.json",
+    "./schema": "./glossary.schema.json"
+  },
+  "files": [
+    "glossary.json",
+    "glossary.schema.json"
+  ]
+}

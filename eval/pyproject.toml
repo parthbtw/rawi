@@ -1,0 +1,24 @@
+[project]
+name = "rawi-eval"
+version = "0.1.0"
+description = "Arabic text normaliser and scoring metrics for the Rawi benchmark"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "jiwer>=4.0,<5",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2,<10",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rawi_eval"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

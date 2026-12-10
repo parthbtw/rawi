@@ -1,0 +1,117 @@
+# Rawi
+
+Rawi (راوي) captions Emirati Arabic speech, translates each line to English
+and explains Al Dhafra heritage terms, then saves the story under the
+speaker's name. It is a speech model fine-tuned on Emirati dialect with an
+installable web app (PWA) around it.
+
+It is Parth's solo entry for the TATWEER Hackathon, Track 2: Community. The
+proof for judges is a benchmark showing that general speech AI mishears
+Emirati dialect and Rawi does better, plus a comprehension test with real
+people run inside the app.
+
+## Dates that are pass or fail
+
+- Tuesday 15 December 2026: a working core tested with at least 2 real people.
+- Saturday 19 December 2026: final submission.
+
+Speed matters, but a broken foundation costs more than a slow one.
+
+## Rules for every thread
+
+1. Never use em dashes in any file, comment, commit, PR or message.
+2. Never add AI attribution of any kind: no co-author trailers, no
+   "generated with" lines, no badges, in commits, PRs, code or docs. Write
+   commits and PRs in Parth's voice and describe only the change.
+3. Never push to main. Work on a branch and open a PR. Only Parth merges.
+4. Commit and push your branch often. The sandbox can pause and lose
+   uncommitted work.
+5. Never commit secrets. Never ask Parth to paste a key into a chat. Tell him
+   the secret's name and where to store it.
+6. Never train or tune on the Mixat test split or the Casablanca Emirati test
+   split (Hugging Face `UBC-NLP/Casablanca`, config `UAE`, split `test`).
+   They are scored only.
+7. Check facts against current documentation before building on them,
+   especially model IDs, library versions and dataset access. If something
+   in the brief is wrong or out of date, say so and propose the fix instead
+   of working around it silently. Record what you verified in
+   `docs/research.md`.
+8. Do not invent a visual design. Parth supplies the screen designs. Until
+   then, screens are functional with plain default styling.
+9. Test before calling anything done, and say what was tested and what was
+   not.
+10. `docs/contract.md` is the agreement between the web app and the speech
+    service. It changes only through a PR that updates the contract and both
+    sides together.
+11. One thread per area: `apps/web`, `services/asr`, `ml` and `eval`,
+    `packages/glossary`. Do not edit another thread's area. Ask the
+    coordinator instead.
+12. Parth is a beginner with some of these tools. Give him numbered steps and
+    exact names, with no assumed knowledge.
+
+## Definition of done
+
+A change is done when all of these are true:
+
+- Tests are written and passing.
+- Lint and type checks are clean.
+- CI is green on the PR.
+- The review thread has approved the PR.
+
+## Layout
+
+| Path | What lives there |
+| --- | --- |
+| `apps/web` | Next.js App Router app with TypeScript, Tailwind and PWA support. Routes: `/listen`, `/clip`, `/story/[id]`, `/stage`, `/study`, `/results`. |
+| `services/asr` | The speech service: Python, FastAPI, deployed on Modal. |
+| `packages/glossary` | `glossary.json` with the Al Dhafra heritage terms, and its JSON schema. |
+| `ml` | Colab notebooks in `ml/notebooks` that launch scripts in `ml/scripts`. |
+| `eval` | The `rawi_eval` Python package: Arabic text normaliser and metrics (WER, CER, heritage term accuracy), with pytest tests. |
+| `supabase` | SQL migrations. |
+| `docs` | `contract.md`, `plan.md`, `research.md`, `benchmark.md`, `demo-script.md`. |
+| `scripts` | Repo tooling, including the hygiene check that CI runs. |
+| `.github/workflows` | CI. |
+
+## Commands
+
+The web app uses pnpm. Python projects use uv. Run these from the repo root
+unless a line says otherwise.
+
+```bash
+# Web app
+pnpm install
+pnpm dev          # local server on http://localhost:3000
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+
+# Python lint and format, for every Python file in the repo
+uvx ruff@0.17.6 check .
+uvx ruff@0.17.6 format .
+
+# Python tests, one project at a time
+cd eval && uv run pytest
+cd packages/glossary && uv run pytest
+cd services/asr && uv run pytest
+uvx pytest@9.2.0 scripts/tests
+
+# The same hygiene check CI runs on a PR
+python3 scripts/check_hygiene.py --base origin/main
+```
+
+## Things that are easy to get wrong
+
+- The web app runs Next.js 16.5, which differs from older versions in
+  routing types, caching and config. Read the matching guide in
+  `apps/web/node_modules/next/dist/docs/` before writing web code.
+- `cacheComponents` is on. A page that reads request data such as `params`
+  must do it inside a `Suspense` boundary. `apps/web/app/story/[id]/page.tsx`
+  shows the pattern.
+- Stay on TypeScript 5. `eslint-config-next` does not support TypeScript 7
+  yet.
+- Each Python project has its own `pyproject.toml` and `uv.lock`, so threads
+  do not collide on one lock file. Shared lint settings are in `ruff.toml`.
+- In Python source, write special characters by name, for example
+  `"\N{EM DASH}"`, so the hygiene check and reviewers can see them.
+- Datasets, audio files and model weights never go into git.

@@ -1,0 +1,267 @@
+# Rawi contract
+
+This file is the single agreement between the web app (`apps/web`) and the
+speech service (`services/asr`), plus the database both rely on. Both sides
+build against it.
+
+It changes only through a pull request that updates this file and both sides
+in the same change.
+
+Version: 1 (10 December 2026)
+
+## 1. Speech service
+
+The speech service is a FastAPI app deployed on Modal. The web app reads its
+base URL from the environment variable `NEXT_PUBLIC_ASR_URL`, for example
+`https://example.modal.run`. The WebSocket URL is the same host with the
+scheme `wss`.
+
+The service picks its model from the environment variable `RAWI_MODEL_ID`.
+The value `stub` returns fixed fake Arabic captions with realistic timing, so
+the web app can be built before the real model exists.
+
+The service allows browser calls from the origins listed in the environment
+variable `RAWI_ALLOWED_ORIGINS` (comma separated).
+
+Rules that apply to every response:
+
+- All times are in seconds, as numbers, measured from the start of the audio.
+- `text` is Arabic exactly as the model produced it. The service does not
+  normalise, translate or explain it. Translation and heritage term
+  explanations are added by the web app and are outside this contract version.
+- JSON is UTF-8.
+
+### 1.1 GET /health
+
+Returns 200 when the service is up.
+
+```json
+{ "status": "ok", "model_id": "stub" }
+```
+
+### 1.2 POST /transcribe
+
+Transcribes one recorded clip.
+
+Request: `multipart/form-data` with one field.
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `audio` | file | yes | One audio file. Accepted types: `audio/wav`, `audio/x-wav`, `audio/webm`, `audio/ogg`, `audio/mpeg`, `audio/mp4`, `audio/flac`. |
+
+Limits: the file is at most 25 MB and at most 300 seconds long.
+
+Response 200:
+
+```json
+{
+  "model_id": "stub",
+  "language": "ar",
+  "duration": 6.4,
+  "segments": [
+    { "id": 0, "start": 0.0, "end": 2.8, "text": "..." },
+    { "id": 1, "start": 3.1, "end": 6.2, "text": "..." }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `model_id` | string | The model that produced the transcript. |
+| `language` | string | Always `ar` in this version. |
+| `duration` | number | Length of the clip in seconds. |
+| `segments` | array | Caption segments in time order. Empty when no speech was found. |
+| `segments[].id` | integer | Position of the segment, counting from 0. |
+| `segments[].start` | number | When the segment starts. |
+| `segments[].end` | number | When the segment ends. Always greater than `start`. |
+| `segments[].text` | string | The Arabic text of the segment. Never empty. |
+
+Segments do not overlap: each `start` is at or after the previous `end`.
+
+### 1.3 WebSocket /stream
+
+Live captions for audio that is still being recorded.
+
+Audio format in this version: raw PCM, signed 16 bit little endian, mono,
+16000 samples per second. The browser converts microphone audio to this
+format before sending.
+
+Message flow:
+
+1. The client opens the socket and sends one text frame:
+
+   ```json
+   { "type": "start", "sample_rate": 16000, "encoding": "pcm_s16le", "channels": 1 }
+   ```
+
+2. The server answers with one text frame:
+
+   ```json
+   { "type": "ready", "model_id": "stub" }
+   ```
+
+3. The client sends audio as binary frames. Any chunk size is allowed. About
+   250 milliseconds per frame (8000 bytes) is recommended.
+
+4. While audio arrives, the server sends caption messages as text frames:
+
+   ```json
+   { "type": "partial", "segment_id": 0, "start": 0.0, "end": 1.2, "text": "..." }
+   ```
+
+   ```json
+   { "type": "final", "segment_id": 0, "start": 0.0, "end": 2.8, "text": "..." }
+   ```
+
+5. When recording stops, the client sends:
+
+   ```json
+   { "type": "stop" }
+   ```
+
+   The server sends any remaining `final` messages, then
+   `{ "type": "done" }`, then closes the socket with code 1000.
+
+Caption rules:
+
+- `segment_id` counts from 0 and only goes up.
+- A `partial` message is the server's current guess for a segment that is
+  still being spoken. Each new `partial` with the same `segment_id` replaces
+  the one before it.
+- A `final` message means the segment will not change again. Every segment
+  ends with exactly one `final`. A segment may get a `final` without any
+  `partial` first.
+- After a `final` for a segment, the server never sends that `segment_id`
+  again.
+
+Limits: one connection carries at most 30 minutes of audio. For longer
+sessions the client opens a new connection.
+
+### 1.4 Errors
+
+Every HTTP error from the service has this body, whatever the status code:
+
+```json
+{ "error": { "code": "audio_too_long", "message": "The clip is longer than 300 seconds." } }
+```
+
+`code` is for programs and comes from the table below. `message` is a short
+English sentence for people and may change.
+
+| Code | HTTP status | When |
+| --- | --- | --- |
+| `invalid_request` | 400 | The `audio` field is missing or empty, or the request is not multipart. |
+| `audio_too_large` | 413 | The file is larger than 25 MB. |
+| `unsupported_audio` | 415 | The file type is not accepted or the audio cannot be decoded. |
+| `audio_too_long` | 422 | The audio is longer than the limit. |
+| `internal_error` | 500 | Anything unexpected. |
+| `model_unavailable` | 503 | The model is still loading or failed to load. |
+
+On the WebSocket, an error is one text frame, after which the server closes
+the socket:
+
+```json
+{ "type": "error", "code": "invalid_request", "message": "The first message must be a start message." }
+```
+
+| Code | Close code | When |
+| --- | --- | --- |
+| `invalid_request` | 1008 | The first frame is not a valid `start` message, the audio format is not the supported one, or a text frame is not valid JSON of a known type. |
+| `audio_too_long` | 1008 | The connection has carried more than 30 minutes of audio. |
+| `model_unavailable` | 1011 | The model is still loading or failed to load. |
+| `internal_error` | 1011 | Anything unexpected. |
+
+## 2. Database
+
+The database is Supabase (Postgres). The tables are created by the SQL files
+in `supabase/migrations`.
+
+Access rule: row level security is on for every table and there are no
+policies, so the publishable key cannot read or write anything. The web app
+talks to Supabase only from server code (route handlers and server actions),
+using the secret key. The secret key never reaches the browser.
+
+### 2.1 stories
+
+One captioned recording saved under the speaker's name.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | Primary key, generated. Used in the route `/story/[id]`. |
+| `created_at` | timestamptz | Set on insert. |
+| `speaker_name` | text | Required, not blank. |
+| `title` | text | Optional. |
+| `source` | text | The screen that made the story: `listen`, `clip` or `stage`. |
+| `audio_path` | text | Object path in the `audio` bucket, or null when no audio was kept. |
+| `duration` | double precision | Length in seconds, or null. |
+| `model_id` | text | The `model_id` the speech service reported. |
+| `segments` | jsonb | Array of story segments, see below. |
+
+A story segment is a speech service segment plus what the web app adds:
+
+```json
+{
+  "id": 0,
+  "start": 0.0,
+  "end": 2.8,
+  "text_ar": "...",
+  "text_en": "...",
+  "terms": ["glossary-term-id"]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id`, `start`, `end` | as in section 1.2 | Copied from the speech service. |
+| `text_ar` | string | The Arabic caption. |
+| `text_en` | string or null | The English translation, null until translated. |
+| `terms` | array of strings | Ids from `packages/glossary/glossary.json` found in this segment. |
+
+### 2.2 study_sessions
+
+One participant sitting the comprehension study.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | Primary key, generated. |
+| `created_at` | timestamptz | Set on insert. |
+| `completed_at` | timestamptz | Null until the participant finishes. |
+| `participant_label` | text | A nickname or code. It does not need to be a real name. |
+| `consent_given` | boolean | Must be true. A session is stored only after the participant agrees. |
+| `metadata` | jsonb | Object with participant details the study asks for, such as Arabic level. |
+
+### 2.3 study_responses
+
+One answer to one study question.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | Primary key, generated. |
+| `created_at` | timestamptz | Set on insert. |
+| `session_id` | uuid | The session this answer belongs to. Answers are deleted with their session. |
+| `item_id` | text | Id of the question in the study definition. One answer per question per session. |
+| `condition` | text | What the participant was shown for this question, for example baseline captions or Rawi captions. The allowed values are fixed when study mode is designed. |
+| `answer` | text | What the participant answered. |
+| `is_correct` | boolean | Null until the answer has been marked. |
+| `response_ms` | integer | Time taken to answer in milliseconds, or null. |
+
+### 2.4 Storage bucket: audio
+
+A private bucket named `audio` holds story recordings.
+
+- Object path: `stories/{story_id}.{extension}`, stored in
+  `stories.audio_path`.
+- File size limit: 50 MB.
+- Allowed types: the same audio types as section 1.2.
+- The browser plays audio through short lived signed URLs that the web app
+  creates on the server.
+
+## 3. Open points
+
+These are not decided yet. Each one is settled by a pull request that
+updates this file.
+
+- The study design: the list of questions, the conditions and what goes into
+  `study_sessions.metadata`.
+- Whether the speech service needs an access token. In this version it has
+  none and relies on the allowed origins list and the limits above.

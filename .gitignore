@@ -1,0 +1,45 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js and builds
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# notebooks
+.ipynb_checkpoints/
+
+# secrets and local environment
+.env
+.env.*
+!.env.example
+.modal.toml
+
+# model and data artefacts never belong in git
+*.safetensors
+*.ckpt
+*.pt
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.webm
+ml/data/
+ml/outputs/
+
+# misc
+.DS_Store
+.vercel
+supabase/.temp/
+supabase/.branches/
