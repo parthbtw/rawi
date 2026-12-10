@@ -6,6 +6,7 @@ same cells launch the same scripts, which save, resume, score and report.
 """
 
 import json
+import re
 from pathlib import Path
 
 import nbformat
@@ -62,10 +63,18 @@ def test_notebook_runs_top_to_bottom_on_the_sample(executed):
     assert "1 clips run, WER 16.7 % over 6 clips" in output
 
     # The results table is shown and saved, with the raw transcripts kept.
-    row = "| Fake model (dry run) | Built-in sample (dry run) | 16.7 | 9.1 | n/a | 6 |"
-    assert row in output
-    assert row in (results / "benchmark_results.md").read_text(encoding="utf-8")
-    assert row in (results / "benchmark.md").read_text(encoding="utf-8")
+    # The notebook reads the repo's real glossary, which the glossary thread
+    # owns and fills, so the heritage column is checked for shape only.
+    # Its values are pinned in test_scoring.py with a glossary of their own.
+    row = re.compile(
+        r"\| Fake model \(dry run\) \| Built-in sample \(dry run\) "
+        r"\| 16\.7 \| 9\.1 \| (n/a|\d{1,3}\.\d) \| 6 \|"
+    )
+    shown = row.search(output)
+    assert shown
+    for name in ("benchmark_results.md", "benchmark.md"):
+        saved = row.search((results / name).read_text(encoding="utf-8"))
+        assert saved and saved.group(0) == shown.group(0)
     lines = (results / "sample" / "fake" / "transcripts.jsonl").read_text().splitlines()
     assert len(lines) == 6
     assert json.loads(lines[0])["clip_id"] == "sample-00000"
