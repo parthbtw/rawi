@@ -14,6 +14,9 @@ PAGE = (
     '<sup class="reference">[1]</sup> ( on special occasions ) .</p>'
     "<p>\N{LEFT DOUBLE QUOTATION MARK}It\N{RIGHT SINGLE QUOTATION MARK}s "
     "woven\N{RIGHT DOUBLE QUOTATION MARK} &amp; dyed.</p>"
+    '<h2>الثريد</h2><span class="mw-editsection"><span>[</span><a href="/e">'
+    "<span>edit</span></a><span>]</span></span>"
+    "<p>هو من الأكلات الشعبية</p>"
     "<p>النَّهّام يُغنّي في السفينة</p></body></html>"
 )
 
@@ -58,6 +61,7 @@ def test_html_to_text_drops_markup_styles_and_footnotes(script):
         "worn by men (on special occasions).",
         '"It\'s woven" & dyed.',
         "النهام يغني في السفينة",
+        "الثريد هو من الأكلات الشعبية",
     ],
 )
 def test_quote_is_found_despite_markup_and_marks(script, quote):

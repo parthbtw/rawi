@@ -59,8 +59,11 @@ def html_to_text(raw: str) -> str:
     """Strip markup from a page and return its visible text."""
     raw = re.sub(r"(?is)<(script|style|noscript|svg|head)\b.*?</\1>", " ", raw)
     raw = re.sub(r"(?s)<!--.*?-->", " ", raw)
-    # Footnote markers sit in the middle of Wikipedia sentences.
+    # Footnote markers sit in the middle of Wikipedia sentences and are not
+    # part of the text.
     raw = re.sub(r'(?s)<sup[^>]*class="[^"]*reference[^"]*".*?</sup>', "", raw)
+    # Neither are the edit links that Wikipedia puts after each heading.
+    raw = re.sub(r'(?s)<span class="mw-editsection">.*?</span></span>', "", raw)
     raw = re.sub(r"<[^>]+>", " ", raw)
     return html.unescape(raw)
 
