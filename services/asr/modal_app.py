@@ -28,6 +28,9 @@ TIMEOUT_SECONDS = 35 * 60
 # The stub does almost no work per request, so one small container can hold
 # many connections at once.
 MAX_CONCURRENT_INPUTS = 100
+# A ceiling on cost. The URL is public and has no access token, so traffic
+# alone must not be able to start an unlimited number of containers.
+MAX_CONTAINERS = 2
 
 SERVICE_ENV = {
     "RAWI_MODEL_ID": os.environ.get("RAWI_MODEL_ID") or "stub",
@@ -45,7 +48,12 @@ image = (
 app = modal.App(APP_NAME)
 
 
-@app.function(image=image, env=SERVICE_ENV, timeout=TIMEOUT_SECONDS)
+@app.function(
+    image=image,
+    env=SERVICE_ENV,
+    timeout=TIMEOUT_SECONDS,
+    max_containers=MAX_CONTAINERS,
+)
 @modal.concurrent(max_inputs=MAX_CONCURRENT_INPUTS)
 @modal.asgi_app(label=URL_LABEL)
 def web():

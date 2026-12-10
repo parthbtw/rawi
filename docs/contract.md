@@ -21,7 +21,10 @@ The value `stub` returns fixed fake Arabic captions with realistic timing, so
 the web app can be built before the real model exists.
 
 The service allows browser calls from the origins listed in the environment
-variable `RAWI_ALLOWED_ORIGINS` (comma separated).
+variable `RAWI_ALLOWED_ORIGINS` (comma separated). A page from any other
+origin cannot read HTTP answers, and its WebSocket handshake is refused with
+HTTP 403 before the socket opens. The browser reports that as a close with
+code 1006 and gets no error frame.
 
 Rules that apply to every response:
 
@@ -156,6 +159,10 @@ English sentence for people and may change.
 | `audio_too_long` | 422 | The audio is longer than the limit. |
 | `internal_error` | 500 | Anything unexpected. |
 | `model_unavailable` | 503 | The model is still loading or failed to load. |
+
+Errors raised before a request reaches an endpoint keep their own status
+code and use the same body: 404 for an unknown path and 405 for a wrong
+method both carry the code `invalid_request`.
 
 On the WebSocket, an error is one text frame, after which the server closes
 the socket:

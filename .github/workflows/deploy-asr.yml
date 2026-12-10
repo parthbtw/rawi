@@ -47,6 +47,20 @@ jobs:
             echo "::error::Add the repository secrets MODAL_TOKEN_ID and MODAL_TOKEN_SECRET, then run this workflow again. The steps are in services/asr/README.md."
             exit 1
           fi
+          # The checks below only look at the shape of the values. Nothing
+          # from the values themselves is printed.
+          if [[ "$MODAL_TOKEN_ID" == as-* && "$MODAL_TOKEN_SECRET" == ak-* ]]; then
+            echo "::error::The two Modal secrets are swapped. MODAL_TOKEN_ID takes the value that starts with ak- and MODAL_TOKEN_SECRET the value that starts with as-."
+            exit 1
+          fi
+          stray="[[:space:]\"'=]"
+          if [[ "$MODAL_TOKEN_ID" =~ $stray || "$MODAL_TOKEN_SECRET" =~ $stray ]]; then
+            echo "::error::A Modal secret holds a space, a quote, a line break or an equals sign, so it is not just the token value. Save each secret again with only the token value in it."
+            exit 1
+          fi
+          if [[ "$MODAL_TOKEN_ID" != ak-* || "$MODAL_TOKEN_SECRET" != as-* ]]; then
+            echo "::warning::MODAL_TOKEN_ID normally starts with ak- and MODAL_TOKEN_SECRET with as-. If the deploy fails to log in, save both secrets again."
+          fi
 
       - name: Run the service tests
         run: uv run --locked pytest
