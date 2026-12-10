@@ -3,8 +3,9 @@ name = "rawi-asr"
 version = "0.1.0"
 description = "Rawi speech service: FastAPI app deployed on Modal, implementing docs/contract.md"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
+    "av>=19,<20",
     "fastapi>=0.166,<0.167",
     "modal>=1.7,<2",
     "python-multipart>=0.0.20",
@@ -12,8 +13,10 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29,<0.30",
+    "httpx2>=2.18,<3",
     "pytest>=9.2,<10",
+    "uvicorn>=0.56,<0.57",
+    "websockets>=17,<18",
 ]
 
 [tool.uv]
