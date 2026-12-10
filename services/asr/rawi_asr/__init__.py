@@ -1,9 +1,10 @@
 """Rawi speech service.
 
-Empty skeleton. The endpoints defined in docs/contract.md are built in the
-speech service thread.
+A FastAPI app that implements the speech service half of docs/contract.md.
+The model is chosen by the environment variable RAWI_MODEL_ID. The value
+"stub" selects fixed fake Arabic captions with realistic timing.
 """
 
-# Name of the environment variable that selects the model. The value "stub"
-# selects fixed fake captions.
-MODEL_ID_ENV = "RAWI_MODEL_ID"
+from rawi_asr.config import ALLOWED_ORIGINS_ENV, MODEL_ID_ENV, STUB_MODEL_ID
+
+__all__ = ["ALLOWED_ORIGINS_ENV", "MODEL_ID_ENV", "STUB_MODEL_ID"]

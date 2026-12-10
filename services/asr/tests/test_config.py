@@ -1,0 +1,41 @@
+from __future__ import annotations
+
+import rawi_asr
+from rawi_asr.config import Settings
+
+
+def test_package_names_the_environment_variables():
+    assert rawi_asr.MODEL_ID_ENV == "RAWI_MODEL_ID"
+    assert rawi_asr.ALLOWED_ORIGINS_ENV == "RAWI_ALLOWED_ORIGINS"
+    assert rawi_asr.STUB_MODEL_ID == "stub"
+
+
+def test_model_id_comes_from_the_environment():
+    settings = Settings.from_env({"RAWI_MODEL_ID": "some-model"})
+    assert settings.model_id == "some-model"
+
+
+def test_model_id_falls_back_to_the_stub_when_unset_or_blank():
+    assert Settings.from_env({}).model_id == "stub"
+    assert Settings.from_env({"RAWI_MODEL_ID": "  "}).model_id == "stub"
+
+
+def test_allowed_origins_are_split_on_commas_and_tidied():
+    settings = Settings.from_env(
+        {"RAWI_ALLOWED_ORIGINS": " http://localhost:3000/ ,https://rawi.example ,"}
+    )
+    assert settings.allowed_origins == (
+        "http://localhost:3000",
+        "https://rawi.example",
+    )
+
+
+def test_no_origin_is_allowed_by_default():
+    settings = Settings.from_env({})
+    assert settings.allowed_origins == ()
+    assert not settings.allows_origin("http://localhost:3000")
+
+
+def test_star_allows_every_origin():
+    settings = Settings.from_env({"RAWI_ALLOWED_ORIGINS": "*"})
+    assert settings.allows_origin("https://anything.example")

@@ -28,6 +28,21 @@ not in this file or in the linked source.
 | FastAPI 0.166.0 and Modal 1.7.0 install together (with Starlette 1.10.0 and Pydantic 2.14.4). | `uv sync` in `services/asr` |
 | CI and Colab target Python 3.12. | Project choice |
 
+### Speech service on Modal
+
+| Fact | Source |
+| --- | --- |
+| A FastAPI app is served on Modal by a function with `@app.function`, `@modal.concurrent` and `@modal.asgi_app()` that returns the app. | Modal docs, guide "Web Functions" (`/docs/guide/webhooks`) |
+| Functions with `@modal.asgi_app` support WebSockets. Modal keeps one function call per connection, and one WebSocket message can be at most 2 MiB. | Same page, section "WebSockets" |
+| A function times out after 300 seconds unless `timeout` is set (up to 24 hours). The service sets 35 minutes so a 30 minute stream fits. | Modal docs, guide "Timeouts" |
+| An HTTP request to a web function must answer within 150 seconds. After that Modal answers with a 303 redirect, which does not work for calls that need CORS. | Modal docs, guide "Request timeouts" (`/docs/guide/webhook-timeouts`) |
+| A deployed web function is served at `https://<workspace>--<label>.modal.run`. The service uses the label `rawi-asr`. | Modal docs, guide "Web Function URLs" |
+| GitHub Actions deploy with `modal deploy` and the environment variables `MODAL_TOKEN_ID` (starts with `ak-`) and `MODAL_TOKEN_SECRET` (starts with `as-`). Tokens are made at `modal.com/settings/tokens`. | Modal docs, guide "Continuous deployment" and reference "modal.config" |
+| `modal.Image.uv_sync()` builds the image from `pyproject.toml` and `uv.lock`. It exists since Modal 1.1.0. | Docstring in `modal` 1.7.0 |
+| PyAV 19.0.2 (`av`) needs Python 3.12 or newer, so `services/asr` now needs Python 3.12. Its wheel carries FFmpeg with decoders for every audio type in the contract (WAV, WebM and Ogg with Opus, MP3, MP4 with AAC, FLAC). | PyPI; decoding each type in the service tests |
+| Starlette 1.10 runs its test client on `httpx2` (2.18.1) and warns that plain `httpx` is deprecated for it. The service tests use `httpx2`. | Warning text in Starlette 1.10.0; PyPI |
+| uvicorn 0.56.0 and websockets 17.4 are the current releases. They are used for local runs and the smoke check. | PyPI |
+
 ### Models and datasets
 
 | Fact | Source |
@@ -67,4 +82,4 @@ not in this file or in the linked source.
 | Whether Colab offers the RTX PRO 6000 (96 GB) runtime on Parth's plan. Third-party write-ups from November and December 2026 say it exists as the "G4" runtime and has been limited to Colab Pro+ since August 2026. Google's own pages could not be read from the sandbox. The bake-off does not depend on it: every candidate fits on a 16 GB GPU. | Parth, by looking at the runtime picker |
 | The live calls to OpenAI `gpt-transcribe` and Gemini `gemini-3.5-transcribe`, and loading the gated Cohere Arabic model. The code follows the current docs and model card and is tested against stand-in clients, but no keys or gated access exist in the sandbox. Sending audio inline to `gemini-3.5-transcribe` is documented as supported, but the doc sample that shows inline audio uses another Gemini model. | First Colab run |
 | In the handful of Casablanca clips looked at so far, the references write the word "and" as a separate word where models attach it to the next word. If that holds across the split it raises WER for every model in the same way. Check it on the full transcripts, then decide whether the normaliser should join it. | Parth and the eval thread, after the first full run |
-| The current Modal pattern for a FastAPI app with a WebSocket endpoint, and how Modal tokens are passed to GitHub Actions. | Thread C |
+| A real deploy of `services/asr` to Modal, and a WebSocket session through Modal. Both are checked by the deploy workflow the first time it runs with the Modal secrets in place. | Thread C |

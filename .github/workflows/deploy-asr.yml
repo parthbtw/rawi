@@ -1,0 +1,84 @@
+name: Deploy speech service
+
+# Deploys services/asr to Modal when a change to it lands on main. It can
+# also be started by hand from the Actions tab, on the main branch only.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "services/asr/**"
+      - ".github/workflows/deploy-asr.yml"
+  workflow_dispatch:
+
+# One deploy at a time. A deploy that is running is allowed to finish.
+concurrency:
+  group: deploy-asr
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  UV_PYTHON: "3.12"
+
+jobs:
+  deploy:
+    name: Deploy to Modal
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: services/asr
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "services/asr/uv.lock"
+
+      - name: Check that the Modal secrets exist
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          if [ -z "$MODAL_TOKEN_ID" ] || [ -z "$MODAL_TOKEN_SECRET" ]; then
+            echo "::error::Add the repository secrets MODAL_TOKEN_ID and MODAL_TOKEN_SECRET, then run this workflow again. The steps are in services/asr/README.md."
+            exit 1
+          fi
+
+      - name: Run the service tests
+        run: uv run --locked pytest
+
+      - name: Deploy to Modal
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          # Repository variables, not secrets. Both are optional.
+          RAWI_MODEL_ID: ${{ vars.RAWI_MODEL_ID || 'stub' }}
+          RAWI_ALLOWED_ORIGINS: ${{ vars.RAWI_ALLOWED_ORIGINS || 'http://localhost:3000' }}
+        run: uv run --locked modal deploy modal_app.py
+
+      - name: Find the live URL
+        id: url
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          url="$(uv run --locked python -c "import modal; print(modal.Function.from_name('rawi-asr', 'web').get_web_url())")"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Check the live service
+        env:
+          ASR_URL: ${{ steps.url.outputs.url }}
+        run: |
+          {
+            echo "### Speech service deployed"
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          uv run --locked python smoke_check.py "$ASR_URL" | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
