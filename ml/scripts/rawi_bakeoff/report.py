@@ -41,12 +41,15 @@ def collect_scores(store: ResultStore, *, include_partial: bool = False) -> list
 
     Runs on only part of a test set, such as the five clip first look, are
     left out unless `include_partial` is set. Their numbers are too noisy to
-    sit next to full results.
+    sit next to full results. A run in which no clip succeeded is always left
+    out: that is a model that did not work, not a model that scored 100 %.
     """
     found = []
     for dataset_key, model_key in store.runs():
         scores = store.load_scores(dataset_key, model_key)
         if scores is None:
+            continue
+        if scores.get("clips_failed", 0) >= scores.get("clips", 0):
             continue
         if scores.get("requested_clips") is not None and not include_partial:
             continue

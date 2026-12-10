@@ -79,6 +79,13 @@ def test_notebook_is_committed_without_outputs():
             assert cell.execution_count is None
 
 
+def test_notebook_drops_the_github_token_before_launching_scripts():
+    cells = [cell.source for cell in nbformat.read(NOTEBOOK, as_version=4).cells]
+    (setup,) = [source for source in cells if "def launch(" in source]
+    drop = setup.index('os.environ.pop("GITHUB_TOKEN", None)')
+    assert setup.index("clone_repo(REPO)") < drop < setup.index("def launch(")
+
+
 def test_notebook_reads_only_the_agreed_secret_names():
     source = "\n".join(
         cell.source for cell in nbformat.read(NOTEBOOK, as_version=4).cells

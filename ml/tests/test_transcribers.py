@@ -144,3 +144,65 @@ def test_a_batch_that_fails_is_retried_one_clip_at_a_time():
     outputs = transcriber.transcribe([np.zeros(2), np.zeros(3), np.zeros(4)])
     assert [output.text for output in outputs] == ["clip of 2", "", "clip of 4"]
     assert outputs[1].error == "MemoryError: out of memory"
+
+
+class StatusError(Exception):
+    """Shaped like the API clients' errors, which carry the HTTP status."""
+
+    def __init__(self, message: str, **attributes) -> None:
+        super().__init__(message)
+        for name, value in attributes.items():
+            setattr(self, name, value)
+
+
+class AlwaysFails:
+    """A client whose every call raises the same error."""
+
+    def __init__(self, error: Exception) -> None:
+        self.calls = 0
+        self.error = error
+        create = SimpleNamespace(create=self._create)
+        self.audio = SimpleNamespace(transcriptions=create)
+        self.interactions = create
+
+    def _create(self, **_request):
+        self.calls += 1
+        raise self.error
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404])
+def test_an_error_that_cannot_succeed_is_not_retried(status):
+    # The OpenAI client names the HTTP status `status_code`.
+    client = AlwaysFails(StatusError("bad key", status_code=status))
+    waits: list[float] = []
+    transcriber = OpenAITranscriber(
+        MODELS["openai-gpt-transcribe"], client=client, sleep=waits.append
+    )
+    (output,) = transcriber.transcribe([CLIP])
+    assert output.error == "StatusError: bad key"
+    assert client.calls == 1
+    assert waits == []
+
+
+def test_a_gemini_error_that_cannot_succeed_is_not_retried():
+    # The Gemini client names the HTTP status `code`.
+    client = AlwaysFails(StatusError("invalid argument", code=400))
+    waits: list[float] = []
+    transcriber = GeminiTranscriber(
+        MODELS["gemini-3.5-transcribe"], client=client, sleep=waits.append
+    )
+    (output,) = transcriber.transcribe([CLIP])
+    assert output.error == "StatusError: invalid argument"
+    assert (client.calls, waits) == (1, [])
+
+
+@pytest.mark.parametrize("status", [429, 500, 503])
+def test_rate_limits_and_server_errors_are_still_retried(status):
+    client = AlwaysFails(StatusError("try later", status_code=status))
+    waits: list[float] = []
+    transcriber = OpenAITranscriber(
+        MODELS["openai-gpt-transcribe"], client=client, sleep=waits.append
+    )
+    transcriber.transcribe([CLIP])
+    assert client.calls == 5
+    assert waits == [2.0, 4.0, 8.0, 16.0]

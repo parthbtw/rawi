@@ -5,9 +5,17 @@ from conftest import CountingTranscriber
 
 from rawi_bakeoff.config import DATASETS, MODELS
 from rawi_bakeoff.data import Clip, load_clips, sample_fake_outputs
-from rawi_bakeoff.runner import ALREADY_DONE, FAILED, NO_KEY, SCORED, run_bakeoff
+from rawi_bakeoff.report import collect_scores
+from rawi_bakeoff.runner import (
+    ALREADY_DONE,
+    EARLY_STOP_CLIPS,
+    FAILED,
+    NO_KEY,
+    SCORED,
+    run_bakeoff,
+)
 from rawi_bakeoff.store import ResultStore
-from rawi_bakeoff.transcribers import MissingSecretError
+from rawi_bakeoff.transcribers import MissingSecretError, Output, Transcriber
 
 
 def _quiet(_message: str) -> None:
@@ -189,6 +197,86 @@ def test_a_crash_in_the_middle_keeps_what_was_already_saved(store: ResultStore, 
     # The first full batch of four was written before the crash.
     assert len(store.load_records("sample", "fake")) == 4
     assert store.load_scores("sample", "fake")["clips"] == 4
+
+
+class Broken(Transcriber):
+    """A model whose every clip fails, like an API call with a wrong key."""
+
+    def __init__(self, spec) -> None:
+        super().__init__(spec)
+        self.clips_seen = 0
+
+    def transcribe(self, audio):
+        self.clips_seen += len(audio)
+        return [Output(error="AuthenticationError: bad key") for _ in audio]
+
+
+def _many_clips(spec, limit):
+    """Thirty clips for any test set, built from the six sample clips."""
+    sample = list(load_clips(DATASETS["sample"], None))
+    for index in range(30):
+        source = sample[index % len(sample)]
+        yield Clip(
+            clip_id=f"{spec.key}-{index:05d}",
+            index=index,
+            audio=source.audio,
+            reference=source.reference,
+        )
+
+
+def test_a_model_whose_first_clips_all_fail_is_stopped_early(store: ResultStore, terms):
+    broken: list[Broken] = []
+
+    def build(spec):
+        if spec.key == "fake":
+            return CountingTranscriber(spec)
+        broken.append(Broken(spec))
+        return broken[-1]
+
+    messages: list[str] = []
+    outcomes = run_bakeoff(
+        store,
+        ["sample", "casablanca_uae_test"],
+        ["openai-gpt-transcribe", "fake"],
+        terms,
+        build=build,
+        loader=_many_clips,
+        log=messages.append,
+    )
+    # It gave up after the first clips instead of grinding through all thirty,
+    # and did not touch the second test set at all.
+    assert broken[0].clips_seen == EARLY_STOP_CLIPS
+    assert len(store.load_records("sample", "openai-gpt-transcribe")) == 8
+    assert store.load_records("casablanca_uae_test", "openai-gpt-transcribe") == {}
+    openai = [o for o in outcomes if o.model == "openai-gpt-transcribe"]
+    assert [o.status for o in openai] == [FAILED, FAILED]
+    assert "the first 8 clips all failed" in openai[0].detail
+    assert "AuthenticationError: bad key" in openai[0].detail
+    assert any("stopped early" in message for message in messages)
+
+    # The next model still ran, and the broken one is not in the results table.
+    assert [o.status for o in outcomes if o.model == "fake"] == [SCORED, SCORED]
+    in_table = {
+        scores["model"] for scores in collect_scores(store, include_partial=True)
+    }
+    assert in_table == {"fake"}
+    table = (store.root / "benchmark_results.md").read_text(encoding="utf-8")
+    assert "OpenAI" not in table
+
+
+def test_a_few_failed_clips_among_good_ones_do_not_stop_a_model(
+    store: ResultStore, terms
+):
+    lengths = list(sample_fake_outputs())
+    build = Builder(fail_lengths=[lengths[0]])
+    outcomes = run_bakeoff(
+        store, ["sample"], ["fake"], terms, build=build, loader=_many_clips, log=_quiet
+    )
+    # One clip in six fails all the way through, and the run still finishes.
+    assert "stopped early" not in outcomes[0].detail
+    records = store.load_records("sample", "fake")
+    assert len(records) == 30
+    assert sum(1 for record in records.values() if record.get("error")) == 5
 
 
 def test_scores_pick_up_a_glossary_that_arrives_later(store: ResultStore, terms):

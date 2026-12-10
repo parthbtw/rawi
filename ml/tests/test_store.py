@@ -1,6 +1,6 @@
 import json
 
-from rawi_bakeoff.store import ResultStore
+from rawi_bakeoff.store import ResultStore, _repair_tail
 
 
 def test_records_round_trip_and_the_last_line_for_a_clip_wins(store: ResultStore):
@@ -83,3 +83,16 @@ def test_a_file_that_is_only_a_cut_line_is_emptied_before_appending(store: Resul
     path.write_bytes(b'{"clip_id": "a", "hyp')
     store.append_records("d", "m", [{"clip_id": "a", "hypothesis": "x"}])
     assert path.read_text(encoding="utf-8") == '{"clip_id": "a", "hypothesis": "x"}\n'
+
+
+def test_the_tail_repair_finds_the_last_line_with_a_small_window(tmp_path):
+    path = tmp_path / "transcripts.jsonl"
+    whole = b'{"clip_id": "a", "hypothesis": "' + b"x" * 200 + b'"}\n'
+    cut = b'{"clip_id": "b", "hypothesis": "' + b"y" * 200
+    path.write_bytes(whole + cut)
+    # The window starts far smaller than a line and has to grow.
+    _repair_tail(path, window=16)
+    assert path.read_bytes() == whole
+    # A file that already ends cleanly is left alone.
+    _repair_tail(path, window=16)
+    assert path.read_bytes() == whole

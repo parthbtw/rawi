@@ -41,26 +41,36 @@ def _parse_line(line: bytes) -> dict | None:
     return record
 
 
-def _repair_tail(path: Path) -> None:
+def _repair_tail(path: Path, *, window: int = 1 << 16) -> None:
     """Make sure the next record starts on a line of its own.
 
     A disconnect can leave the last line without its line break. If that line
     is a whole record it is kept and closed. If it was cut short it is
-    removed, so the clip is simply run again.
+    removed, so the clip is simply run again. Only the end of the file is
+    read, widening the window until it holds the start of the last line.
     """
     if not path.exists():
         return
-    data = path.read_bytes()
-    if not data or data.endswith(b"\n"):
-        return
-    last_break = data.rfind(b"\n")
-    tail = data[last_break + 1 :]
     with path.open("r+b") as handle:
+        size = handle.seek(0, os.SEEK_END)
+        if size == 0:
+            return
+        while True:
+            start = max(0, size - window)
+            handle.seek(start)
+            data = handle.read(size - start)
+            if data.endswith(b"\n"):
+                return
+            last_break = data.rfind(b"\n")
+            if last_break != -1 or start == 0:
+                break
+            window *= 2
+        tail = data[last_break + 1 :]
         if _parse_line(tail) is not None:
             handle.seek(0, os.SEEK_END)
             handle.write(b"\n")
         else:
-            handle.truncate(last_break + 1)
+            handle.truncate(start + last_break + 1)
         handle.flush()
         os.fsync(handle.fileno())
 

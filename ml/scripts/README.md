@@ -33,6 +33,10 @@ How it behaves:
   rest still run.
 - A clip that fails is saved as failed, counts as an empty transcript in the
   scores, and is tried again on the next run.
+- A model whose first 8 clips all fail is stopped and reported as failed,
+  with the error. It is left out of the results table. API errors that
+  cannot succeed on a second try (a bad request, a bad key, no permission,
+  no such model) are not retried.
 - Scores always come from the saved transcripts, so `report` can redo them
   with a newer glossary without running a model.
 

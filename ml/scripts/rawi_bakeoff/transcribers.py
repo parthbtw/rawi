@@ -191,6 +191,23 @@ class CohereAsrV2Transcriber(_CohereBase):
         return list(decoded)
 
 
+# HTTP statuses that mean the request itself is wrong: a bad request, a bad
+# or missing key, no permission, or no such model. Trying again cannot help.
+NO_RETRY_STATUSES = frozenset({400, 401, 403, 404})
+
+
+def _http_status(error: BaseException) -> int | None:
+    """The HTTP status an API client error carries, if it carries one.
+
+    The OpenAI client names it `status_code` and the Gemini client `code`.
+    """
+    for name in ("status_code", "code"):
+        value = getattr(error, name, None)
+        if isinstance(value, int):
+            return value
+    return None
+
+
 class ApiTranscriber(Transcriber):
     """Base for the hosted baselines: retries, and a few requests at a time."""
 
@@ -217,6 +234,8 @@ class ApiTranscriber(Transcriber):
                 return Output(text=(self._transcribe_one(wav) or "").strip())
             except Exception as caught:
                 error = caught
+                if _http_status(caught) in NO_RETRY_STATUSES:
+                    break
         return Output(error=_describe(error) if error else "unknown error")
 
     def transcribe(self, audio: Sequence[np.ndarray]) -> list[Output]:
