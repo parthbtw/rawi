@@ -43,6 +43,18 @@ not in this file or in the linked source.
 | --- | --- |
 | Supabase has new API keys: a publishable key (`sb_publishable_...`) for browsers and a secret key (`sb_secret_...`) for servers. The legacy `anon` and `service_role` keys keep working only until the end of 2026. Rawi uses the new keys. | Supabase docs, "Migrating to publishable and secret API keys" |
 
+### Heritage glossary sources
+
+| Fact | Source |
+| --- | --- |
+| UNESCO Intangible Cultural Heritage element pages on `ich.unesco.org` can be read by a script. The `/ar/` pages show the same English text, so they do not confirm Arabic spellings. | Fetched 20 UAE element pages |
+| Abu Dhabi Media Office articles (`www.mediaoffice.abudhabi/en/...`) have an Arabic version at the same address with `/ar/` in place of `/en/`. This is the main source for Al Dhafra festival terms and their Arabic spellings. | Fetched 33 articles in both languages |
+| `abudhabiculture.ae` has a `robots.txt` that disallows all automated access, so the glossary does not use it. A person can still read it in a browser. | Its `robots.txt` |
+| `wam.ae` pages are built in the browser and return no article text to a script. | Fetched article pages |
+| `aldhafrafestival.ae`, `liwadatefestival.ae`, `emiratesfalconersclub.com`, `torath.gov.ae` and `cultureall.ae` could not be reached from the cloud sandbox. `britannica.com` returned 403. | Connection attempts |
+| The Wikipedia API returned 429 from the cloud sandbox. Article pages load when requests are spaced one second apart. | Fetched about 220 article pages |
+| The glossary has 138 entries, 133 verified and 5 needing review. The method and limits are in `packages/glossary/VERIFICATION.md`. | `packages/glossary/evidence.json` |
+
 ### CI
 
 | Fact | Source |

@@ -1,5 +1,1620 @@
 {
   "$schema": "./glossary.schema.json",
   "version": 1,
-  "terms": []
+  "terms": [
+    {
+      "id": "mazayna",
+      "term": "مزاينة",
+      "variants": [
+        "مزاينات"
+      ],
+      "transliteration": "mazayna",
+      "explanation_en": "A beauty contest judged against set standards. The Al Dhafra Festival runs mazayna contests for camels, falcons, salukis and Naeem sheep.",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "The Al Dhafra Festival is held as part of Abu Dhabi's Camel Mazayna Season, and one of its stages takes place in Madinat Zayed.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "majahim",
+      "term": "مجاهيم",
+      "variants": [],
+      "transliteration": "majahim",
+      "explanation_en": "A category of camel that is judged separately in camel beauty contests (mazayna).",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "Majahim is one of the four categories that share the camel mazayna prizes at the Al Dhafra Festival.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-19th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
+      "status": "verified"
+    },
+    {
+      "id": "asayel",
+      "term": "أصايل",
+      "variants": [],
+      "transliteration": "asayel",
+      "explanation_en": "A category of camel that is judged separately in camel beauty contests (mazayna). Local Asayel camels and Asayel crossbreds each have their own rounds.",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "Asayel is one of the four categories that share the camel mazayna prizes at the Al Dhafra Festival.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/part-of-19th-al-dhafra-festival-razeen-mazayna-to-take-place-in-abu-dhabi/",
+      "status": "verified"
+    },
+    {
+      "id": "mahaliyat",
+      "term": "محليات",
+      "variants": [],
+      "transliteration": "mahaliyat",
+      "explanation_en": "The local camels, one of the categories judged in camel beauty contests (mazayna).",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "Winners in the local and Majahim categories are honoured at the Al Dhafra Festival final in Madinat Zayed.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/hazza-bin-hamdan-bin-zayed-honours-winners-of-al-dhafra-festival-camel-mazayna/",
+      "status": "verified"
+    },
+    {
+      "id": "muhajjanat",
+      "term": "مهجنات",
+      "variants": [],
+      "transliteration": "muhajjanat",
+      "explanation_en": "Crossbred camels. Asayel crossbreds have their own category and rounds in camel beauty contests (mazayna).",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "The Al Dhafra Festival added new rounds for Asayel crossbreds in its 20th edition.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "wadh",
+      "term": "وضح",
+      "variants": [],
+      "transliteration": "wadh",
+      "explanation_en": "A category of camel that is judged separately in camel beauty contests (mazayna).",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "Wadh is one of the four categories that share the camel mazayna prizes at the Al Dhafra Festival.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "mafrooda",
+      "term": "مفرودة",
+      "variants": [
+        "مفاريد"
+      ],
+      "transliteration": "mafrooda (plural mafarid)",
+      "explanation_en": "One of the age groups that camels are entered under in camel beauty contests (mazayna).",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "The Al Dhafra Festival runs separate camel mazayna rounds for the Mafroodah age group.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/part-of-19th-al-dhafra-festival-razeen-mazayna-to-take-place-in-abu-dhabi/",
+      "status": "verified"
+    },
+    {
+      "id": "haqayiq",
+      "term": "حقايق",
+      "variants": [],
+      "transliteration": "haqayiq (singular haqqa)",
+      "explanation_en": "One of the age groups that camels are entered under in camel beauty contests (mazayna).",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "The Al Dhafra Festival runs separate camel mazayna rounds for the Haqqah age group.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/part-of-19th-al-dhafra-festival-razeen-mazayna-to-take-place-in-abu-dhabi/",
+      "status": "verified"
+    },
+    {
+      "id": "laqiya",
+      "term": "لقية",
+      "variants": [
+        "لقايا"
+      ],
+      "transliteration": "laqiya (plural laqaya)",
+      "explanation_en": "One of the age groups that camels are entered under in camel beauty contests (mazayna).",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "The Al Dhafra Festival runs separate camel mazayna rounds for the Laqiyah age group.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/part-of-19th-al-dhafra-festival-razeen-mazayna-to-take-place-in-abu-dhabi/",
+      "status": "verified"
+    },
+    {
+      "id": "yedaa",
+      "term": "إيذاع",
+      "variants": [],
+      "transliteration": "yedaa",
+      "explanation_en": "One of the age groups that camels are entered under in camel beauty contests (mazayna) and camel races.",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "The Razeen stage of the Al Dhafra Festival lists Yedaa among its six camel age categories.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/part-of-19th-al-dhafra-festival-razeen-mazayna-to-take-place-in-abu-dhabi/",
+      "status": "verified"
+    },
+    {
+      "id": "thaniya",
+      "term": "ثنية",
+      "variants": [
+        "ثنايا"
+      ],
+      "transliteration": "thaniya (plural thanaya)",
+      "explanation_en": "One of the age groups that camels are entered under in camel beauty contests (mazayna).",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "The Al Dhafra Festival runs separate camel mazayna rounds for the Thaniyah age group.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "jadhaa",
+      "term": "جذعة",
+      "variants": [],
+      "transliteration": "jadha'a",
+      "explanation_en": "One of the age groups that camels are entered under in camel beauty contests (mazayna).",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "The Al Dhafra Festival runs separate camel mazayna rounds for the Jada'ah age group.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "hayel",
+      "term": "حايل",
+      "variants": [],
+      "transliteration": "hayel",
+      "explanation_en": "One of the age groups that camels are entered under in camel beauty contests (mazayna).",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "The Al Dhafra Festival runs separate camel mazayna rounds for the Hayel age group.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "ibl",
+      "term": "إبل",
+      "variants": [],
+      "transliteration": "ibl",
+      "explanation_en": "Camels as a group. Arabic uses jamal or ba'eer for one camel and naqa for a female.",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "Camels are the centre of the Al Dhafra Festival, whose organisers say it reinforces the role of camels in the UAE's culture and heritage.",
+      "source_url": "https://ar.wikipedia.org/wiki/إبل",
+      "status": "verified"
+    },
+    {
+      "id": "naqa",
+      "term": "ناقة",
+      "variants": [
+        "نوق"
+      ],
+      "transliteration": "naqa",
+      "explanation_en": "A female camel.",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "Camels are the centre of the Al Dhafra Festival, which includes a camel milking competition.",
+      "source_url": "https://ar.wikipedia.org/wiki/إبل",
+      "status": "verified"
+    },
+    {
+      "id": "baeer",
+      "term": "بعير",
+      "variants": [],
+      "transliteration": "ba'eer",
+      "explanation_en": "A camel. It is one of the everyday Arabic words for the animal, alongside jamal.",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "Camels are the centre of the Al Dhafra Festival, whose organisers say it reinforces the role of camels in the UAE's culture and heritage.",
+      "source_url": "https://ar.wikipedia.org/wiki/إبل",
+      "status": "verified"
+    },
+    {
+      "id": "hijin",
+      "term": "هجن",
+      "variants": [],
+      "transliteration": "hijin",
+      "explanation_en": "Racing camels, and the sport of racing them.",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "The Al Dhafra Camel Racing Festival is held at Al Dhafra Racetrack.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/zayed-national-museum-announces-tracks-through-time-the-camel-in-society-trade-and-art-exhibition-showcasing-camel-history-in-region/",
+      "status": "verified"
+    },
+    {
+      "id": "sibaq-al-hijin",
+      "term": "سباق الهجن",
+      "variants": [
+        "سباقات الهجن"
+      ],
+      "transliteration": "sibaq al-hijin",
+      "explanation_en": "Camel racing. Camels chosen by type, origin and age race on purpose-built tracks, a practice on UNESCO's intangible heritage list.",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "The Al Dhafra Camel Racing Festival is held at Al Dhafra Racetrack.",
+      "source_url": "https://ich.unesco.org/en/RL/camel-racing-a-social-practice-and-a-festive-heritage-associated-with-camels-01576",
+      "status": "verified"
+    },
+    {
+      "id": "qaoud",
+      "term": "قعود",
+      "variants": [],
+      "transliteration": "qa'oud",
+      "explanation_en": "A young camel.",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "The Al Dhafra Festival holds a contest named after it, Insaf Al Qa'oud, described as a young camel tackling challenge.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "mahalib",
+      "term": "محالب",
+      "variants": [],
+      "transliteration": "mahalib",
+      "explanation_en": "The camel milking competition held alongside camel beauty contests.",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "Camel milking is one of the heritage competitions at the Al Dhafra Festival finale.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "mudammer",
+      "term": "مضمر",
+      "variants": [],
+      "transliteration": "mudammer",
+      "explanation_en": "The person who tames and trains racing camels.",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "Camel owners from across the Gulf race their camels at the Al Dhafra Camel Racing Festival.",
+      "source_url": "https://ar.wikipedia.org/wiki/سباق_الهجن",
+      "status": "verified"
+    },
+    {
+      "id": "rakib-ali",
+      "term": "راكب آلي",
+      "variants": [
+        "الراكب الآلي"
+      ],
+      "transliteration": "rakib ali",
+      "explanation_en": "A robot jockey, the machine that rides a racing camel in place of a human jockey.",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "The Al Dhafra Camel Racing Festival is held at Al Dhafra Racetrack.",
+      "source_url": "https://en.wikipedia.org/wiki/Camel_racing",
+      "status": "needs_review"
+    },
+    {
+      "id": "hedaa",
+      "term": "حداء",
+      "variants": [],
+      "transliteration": "heda'a",
+      "explanation_en": "The calls and chants that herders use to direct their camels to water, pasture and milking. It is on UNESCO's intangible heritage list.",
+      "category": "camels_mazayna",
+      "al_dhafra_connection": "Camels are the centre of the Al Dhafra Festival, whose organisers say it reinforces the role of camels in the UAE's culture and heritage.",
+      "source_url": "https://ich.unesco.org/en/RL/alheda-a-oral-traditions-of-calling-camel-flocks-01717",
+      "status": "verified"
+    },
+    {
+      "id": "insif-al-qaoud",
+      "term": "انسف القعود",
+      "variants": [],
+      "transliteration": "insif al-qa'oud",
+      "explanation_en": "A heritage contest that the organisers describe as a young camel tackling challenge.",
+      "category": "festival_events",
+      "al_dhafra_connection": "It is one of the heritage competitions at the Al Dhafra Festival finale.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "ashwat-al-rumooz",
+      "term": "أشواط الرموز",
+      "variants": [],
+      "transliteration": "ashwat al-rumooz",
+      "explanation_en": "The elite rounds, the most prestigious rounds of a camel beauty contest or camel race.",
+      "category": "festival_events",
+      "al_dhafra_connection": "The Al Dhafra Festival's camel mazayna season ends with the Elite Rounds (Al Romooz).",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "ghanam-al-naeem",
+      "term": "غنم النعيم",
+      "variants": [],
+      "transliteration": "ghanam al-na'eem",
+      "explanation_en": "Naeem sheep, which have their own beauty contest (mazayna).",
+      "category": "festival_events",
+      "al_dhafra_connection": "The Al Naeem Sheep Mazayna is one of the heritage competitions at the Al Dhafra Festival finale.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "saktoun",
+      "term": "سكتون",
+      "variants": [],
+      "transliteration": "saktoun",
+      "explanation_en": "A type of rifle used in a traditional shooting contest.",
+      "category": "festival_events",
+      "al_dhafra_connection": "Saktoun rifle shooting is one of the heritage competitions at the Al Dhafra Festival finale.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "mahrajan-al-dhafra",
+      "term": "مهرجان الظفرة",
+      "variants": [],
+      "transliteration": "Mahrajan Al Dhafra",
+      "explanation_en": "The Al Dhafra Festival, a yearly heritage festival built around camel beauty contests, with falconry, saluki and other heritage competitions and traditional markets.",
+      "category": "festival_events",
+      "al_dhafra_connection": "The festival's camel mazayna final is held in Madinat Zayed in the Al Dhafra Region.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "mahrajan-liwa-lil-rutab",
+      "term": "مهرجان ليوا للرطب",
+      "variants": [],
+      "transliteration": "Mahrajan Liwa lil-Rutab",
+      "explanation_en": "The Liwa Dates Festival, held each July for the rutab (semi-ripe date) harvest. Farmers compete in rutab, fruit and model farm contests.",
+      "category": "festival_events",
+      "al_dhafra_connection": "The festival is held in the city of Liwa in the Al Dhafra Region.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-mansour-bin-zayed-22nd-liwa-dates-festival-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "mahrajan-al-dhafra-lil-tumoor",
+      "term": "مهرجان الظفرة للتمور",
+      "variants": [],
+      "transliteration": "Mahrajan Al Dhafra lil-Tumoor",
+      "explanation_en": "The Al Dhafra Dates Festival, with date beauty contests, date packaging competitions and a daily dates auction.",
+      "category": "festival_events",
+      "al_dhafra_connection": "The festival is held in Madinat Zayed in the Al Dhafra Region.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-5th-al-dhafra-dates-festival-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "mahrajan-sibaq-dalma",
+      "term": "مهرجان سباق دلما التاريخي",
+      "variants": [
+        "سباق دلما التاريخي"
+      ],
+      "transliteration": "Mahrajan Sibaq Dalma al-Tarikhi",
+      "explanation_en": "The Dalma Historic Race Festival, a maritime heritage festival. Its main event is a long-distance sailing race for 60-foot dhows.",
+      "category": "festival_events",
+      "al_dhafra_connection": "The festival is held on Dalma Island in the Al Dhafra Region.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-9th-historic-dalma-race-festival-to-take-place-in-abu-dhabi/",
+      "status": "verified"
+    },
+    {
+      "id": "mahrajan-al-sila-al-bahri",
+      "term": "مهرجان السلع البحري",
+      "variants": [],
+      "transliteration": "Mahrajan Al Sila al-Bahri",
+      "explanation_en": "The Al Sila Marine Festival, with traditional rowing races, fishing, beach sports and heritage competitions.",
+      "category": "festival_events",
+      "al_dhafra_connection": "The festival is held on the waterfront of Sila City in the Al Dhafra Region.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-sila-marine-festival-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "mahrajan-liwa-al-dawli",
+      "term": "مهرجان ليوا الدولي",
+      "variants": [],
+      "transliteration": "Mahrajan Liwa al-Dawli",
+      "explanation_en": "The Liwa International Festival, a winter festival that brings together Emirati heritage, motorsport, entertainment and family activities.",
+      "category": "festival_events",
+      "al_dhafra_connection": "The festival is held in the Liwa desert in the Al Dhafra Region, around the Tal Moreeb dune.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "mahrajan-al-dhafra-lil-kitab",
+      "term": "مهرجان الظفرة للكتاب",
+      "variants": [],
+      "transliteration": "Mahrajan Al Dhafra lil-Kitab",
+      "explanation_en": "The Al Dhafra Book Festival, with panel discussions, workshops and programmes on poetry and folk heritage.",
+      "category": "festival_events",
+      "al_dhafra_connection": "The festival is held in the public park in Madinat Zayed, Al Dhafra.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/nahyan-bin-mubarak-visits-al-dhafra-book-festival-2026/",
+      "status": "verified"
+    },
+    {
+      "id": "souq-al-dhafra-al-turathi",
+      "term": "سوق الظفرة التراثي",
+      "variants": [
+        "سوق الظفرة التراثية"
+      ],
+      "transliteration": "Souq Al Dhafra al-Turathi",
+      "explanation_en": "The Al Dhafra Traditional Market, the heritage market that hosts heritage contests and cultural activities during the Al Dhafra Festival.",
+      "category": "festival_events",
+      "al_dhafra_connection": "The market runs throughout the final stage of the Al Dhafra Festival.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "status": "verified"
+    },
+    {
+      "id": "qarya-turathiyya",
+      "term": "قرية تراثية",
+      "variants": [
+        "القرية التراثية"
+      ],
+      "transliteration": "qarya turathiyya",
+      "explanation_en": "A heritage village, a festival area that shows traditional Emirati life through demonstrations and hands-on activities.",
+      "category": "festival_events",
+      "al_dhafra_connection": "Both the Liwa International Festival and the Dalma Historic Race Festival have a heritage village.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "fareej",
+      "term": "فريج",
+      "variants": [
+        "الفريج"
+      ],
+      "transliteration": "fareej",
+      "explanation_en": "A traditional Emirati neighbourhood.",
+      "category": "desert_life",
+      "al_dhafra_connection": "The heritage village at the Liwa International Festival is modelled on a traditional fareej.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "mazayna-al-rutab",
+      "term": "مزاينة الرطب",
+      "variants": [
+        "مزاينات الرطب"
+      ],
+      "transliteration": "mazayna al-rutab",
+      "explanation_en": "A beauty contest for rutab (semi-ripe dates), with a separate competition for each variety.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "The Liwa Dates Festival in Al Dhafra held 11 rutab mazayna competitions in 2026.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
+      "status": "verified"
+    },
+    {
+      "id": "nakhla",
+      "term": "نخلة",
+      "variants": [
+        "نخل",
+        "نخيل"
+      ],
+      "transliteration": "nakhla",
+      "explanation_en": "The date palm. It grows in desert oases, and its leaves, fronds and fibres are used for traditional crafts.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "The Liwa Dates Festival in Al Dhafra is held to reinforce the date palm's place in Emirati heritage.",
+      "source_url": "https://ich.unesco.org/en/RL/date-palm-knowledge-skills-traditions-and-practices-01902",
+      "status": "verified"
+    },
+    {
+      "id": "rutab",
+      "term": "رطب",
+      "variants": [],
+      "transliteration": "rutab",
+      "explanation_en": "Semi-ripe dates, harvested fresh in summer.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "The Liwa Dates Festival is held in Liwa every July during the rutab harvest.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
+      "status": "verified"
+    },
+    {
+      "id": "tamr",
+      "term": "تمر",
+      "variants": [
+        "تمور"
+      ],
+      "transliteration": "tamr",
+      "explanation_en": "Dates, the fruit of the date palm.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "The Al Dhafra Dates Festival in Madinat Zayed shows the quality and variety of Emirati dates.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-5th-al-dhafra-dates-festival-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "bisr",
+      "term": "بسر",
+      "variants": [],
+      "transliteration": "bisr",
+      "explanation_en": "The stage of a date's ripening that comes just before rutab.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "The Liwa Dates Festival in Al Dhafra is timed to the rutab harvest, the stage that follows bisr.",
+      "source_url": "https://ar.wikipedia.org/wiki/رطب",
+      "status": "verified"
+    },
+    {
+      "id": "dabbas",
+      "term": "دباس",
+      "variants": [],
+      "transliteration": "dabbas",
+      "explanation_en": "A date variety that has its own rutab beauty contest.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "Liwa has long been known for its dates, and Dabbas is the best known of them. It has its own contest at the Liwa Dates Festival.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
+      "status": "verified"
+    },
+    {
+      "id": "khenaizi",
+      "term": "خنيزي",
+      "variants": [],
+      "transliteration": "khenaizi",
+      "explanation_en": "A date variety that has its own rutab beauty contest.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "Khenaizi has its own rutab mazayna contest at the Liwa Dates Festival in Al Dhafra.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
+      "status": "verified"
+    },
+    {
+      "id": "bumaan",
+      "term": "بومعان",
+      "variants": [],
+      "transliteration": "bumaan",
+      "explanation_en": "A date variety that has its own rutab beauty contest.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "Bumaan has its own contests at the Liwa Dates Festival and the Al Dhafra Dates Festival.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
+      "status": "verified"
+    },
+    {
+      "id": "shishi",
+      "term": "شيشي",
+      "variants": [],
+      "transliteration": "shishi",
+      "explanation_en": "A date variety that has its own rutab beauty contest.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "Shishi has its own contests at the Liwa Dates Festival and the Al Dhafra Dates Festival.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
+      "status": "verified"
+    },
+    {
+      "id": "zamli",
+      "term": "زاملي",
+      "variants": [],
+      "transliteration": "zamli",
+      "explanation_en": "A date variety that has its own rutab beauty contest.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "Zamli has its own contests at the Liwa Dates Festival and the Al Dhafra Dates Festival.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
+      "status": "verified"
+    },
+    {
+      "id": "khalas",
+      "term": "تمر الخلاص",
+      "variants": [
+        "رطب الخلاص"
+      ],
+      "transliteration": "khalas",
+      "explanation_en": "A date variety that has its own rutab beauty contest.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "Khalas has its own contests at the Liwa Dates Festival and the Al Dhafra Dates Festival.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
+      "status": "verified"
+    },
+    {
+      "id": "mikhrafa",
+      "term": "مخرافة",
+      "variants": [],
+      "transliteration": "mikhrafa",
+      "explanation_en": "A basket for harvested rutab, made from palm fronds.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "The Liwa Dates Festival in Al Dhafra holds a competition for the best rutab basket.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-mansour-bin-zayed-21st-liwa-date-festival-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "kharayef-al-bayt",
+      "term": "خرايف البيت",
+      "variants": [],
+      "transliteration": "kharayef al-bayt",
+      "explanation_en": "Home Harvest, a competition for date palms that families grow and care for at home.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "The competition was launched at the Liwa Dates Festival on the directives of the Ruler's Representative in Al Dhafra Region.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-mansour-bin-zayed-22nd-liwa-dates-festival-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "fasila",
+      "term": "فسيلة",
+      "variants": [
+        "فسائل"
+      ],
+      "transliteration": "fasila",
+      "explanation_en": "A date palm offshoot, used to plant a new palm.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "Date palm offshoots are sold next to fresh rutab in the market of the Liwa Dates Festival in Al Dhafra.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
+      "status": "verified"
+    },
+    {
+      "id": "idhq",
+      "term": "عذج",
+      "variants": [
+        "عذق"
+      ],
+      "transliteration": "idhj (also idhq)",
+      "explanation_en": "A bunch of dates on the palm.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "The Liwa Dates Festival in Al Dhafra has a competition for the largest date bunch.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
+      "status": "verified"
+    },
+    {
+      "id": "saaf",
+      "term": "سعف",
+      "variants": [],
+      "transliteration": "sa'af",
+      "explanation_en": "Palm fronds, the long leaves of the date palm, which grow four to six metres long.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "The handicrafts pavilion at the Liwa Dates Festival shows products made from date palm materials.",
+      "source_url": "https://ar.wikipedia.org/wiki/نخلة_التمر",
+      "status": "verified"
+    },
+    {
+      "id": "leef",
+      "term": "ليف",
+      "variants": [],
+      "transliteration": "leef",
+      "explanation_en": "The fibre found on the trunk of the date palm.",
+      "category": "dates_palms",
+      "al_dhafra_connection": "The handicrafts pavilion at the Liwa Dates Festival shows products made from date palm materials.",
+      "source_url": "https://ar.wikipedia.org/wiki/نخلة_التمر",
+      "status": "verified"
+    },
+    {
+      "id": "saqr",
+      "term": "صقر",
+      "variants": [
+        "صقور"
+      ],
+      "transliteration": "saqr",
+      "explanation_en": "A falcon. Falconers train and fly falcons to hunt.",
+      "category": "falconry",
+      "al_dhafra_connection": "The Al Dhafra Festival finale includes falconry competitions and a falcon beauty contest.",
+      "source_url": "https://ich.unesco.org/en/RL/falconry-a-living-human-heritage-01708",
+      "status": "verified"
+    },
+    {
+      "id": "saqqar",
+      "term": "صقار",
+      "variants": [
+        "صقارين"
+      ],
+      "transliteration": "saqqar",
+      "explanation_en": "A falconer, a person who breeds, trains, flies and cares for falcons.",
+      "category": "falconry",
+      "al_dhafra_connection": "Falconers compete at the Al Dhafra Festival and at the falconry championship of the Dalma Historic Race Festival.",
+      "source_url": "https://ich.unesco.org/en/RL/falconry-a-living-human-heritage-01708",
+      "status": "verified"
+    },
+    {
+      "id": "saqara",
+      "term": "صقارة",
+      "variants": [],
+      "transliteration": "saqara",
+      "explanation_en": "Falconry, the art of training and flying falcons to hunt, practised for more than 4,000 years. It is on UNESCO's intangible heritage list.",
+      "category": "falconry",
+      "al_dhafra_connection": "The Falconry Tent at the Liwa International Festival in Al Dhafra shows how falcons are raised, trained and cared for.",
+      "source_url": "https://ich.unesco.org/en/RL/falconry-a-living-human-heritage-01708",
+      "status": "verified"
+    },
+    {
+      "id": "sayd-bil-suqoor",
+      "term": "صيد بالصقور",
+      "variants": [
+        "الصيد بالصقور"
+      ],
+      "transliteration": "sayd bil-suqoor",
+      "explanation_en": "Hunting with falcons. Abu Dhabi sets a traditional hunting season for it each year.",
+      "category": "falconry",
+      "al_dhafra_connection": "Falconry competitions are part of the Al Dhafra Festival finale.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/environment-agency-abu-dhabi-announces-2026-2027-falconry-season/",
+      "status": "verified"
+    },
+    {
+      "id": "shaheen",
+      "term": "شاهين",
+      "variants": [],
+      "transliteration": "shaheen",
+      "explanation_en": "The peregrine falcon.",
+      "category": "falconry",
+      "al_dhafra_connection": "The Falconry Tent at the Liwa International Festival in Al Dhafra shows how falcons are raised, trained and cared for.",
+      "source_url": "https://ar.wikipedia.org/wiki/شاهين",
+      "status": "verified"
+    },
+    {
+      "id": "saqr-hurr",
+      "term": "صقر حر",
+      "variants": [
+        "الصقر الحر"
+      ],
+      "transliteration": "saqr hurr",
+      "explanation_en": "The saker falcon, the most traditional falcon flown against the houbara in West Asia.",
+      "category": "falconry",
+      "al_dhafra_connection": "The Falconry Tent at the Liwa International Festival in Al Dhafra shows how falcons are raised, trained and cared for.",
+      "source_url": "https://en.wikipedia.org/wiki/Falconry",
+      "status": "verified"
+    },
+    {
+      "id": "hubara",
+      "term": "حبارى",
+      "variants": [],
+      "transliteration": "hubara",
+      "explanation_en": "The houbara bustard, the bird that falconers traditionally hunt.",
+      "category": "falconry",
+      "al_dhafra_connection": "In Abu Dhabi's yearly falconry season, licensed falconers may hunt only captive-bred houbara in the emirate's open areas. Falconry contests are part of the Al Dhafra Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Falconry",
+      "status": "verified"
+    },
+    {
+      "id": "burqa",
+      "term": "برقع",
+      "variants": [],
+      "transliteration": "burqa",
+      "explanation_en": "The leather hood that covers a falcon's head and eyes when it is not flying. The same word names a traditional face covering worn by women.",
+      "category": "falconry",
+      "al_dhafra_connection": "Children make model falcon hoods in workshops at the Liwa International Festival in Al Dhafra.",
+      "source_url": "https://ar.wikipedia.org/wiki/صقارة",
+      "status": "verified"
+    },
+    {
+      "id": "wakr",
+      "term": "وكر",
+      "variants": [],
+      "transliteration": "wakr",
+      "explanation_en": "The wooden perch a falcon rests on, a flat top fixed to a stake that is pushed into the sand.",
+      "category": "falconry",
+      "al_dhafra_connection": "The Falconry Tent at the Liwa International Festival in Al Dhafra shows the tools used in falconry.",
+      "source_url": "https://ar.wikipedia.org/wiki/صقارة",
+      "status": "verified"
+    },
+    {
+      "id": "mazayna-al-suqoor",
+      "term": "مزاينة الصقور",
+      "variants": [],
+      "transliteration": "mazayna al-suqoor",
+      "explanation_en": "A falcon beauty contest.",
+      "category": "falconry",
+      "al_dhafra_connection": "The Falcon Mazayna is one of the heritage competitions at the Al Dhafra Festival finale.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-19th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
+      "status": "verified"
+    },
+    {
+      "id": "saluki",
+      "term": "سلوقي",
+      "variants": [],
+      "transliteration": "saluki",
+      "explanation_en": "The Arabian saluki, a hound that hunts by sight and was once used by nomadic tribes to run down game.",
+      "category": "falconry",
+      "al_dhafra_connection": "The Arabian Saluki Championship holds rounds in Al Dhafra, and the Al Dhafra Festival has saluki racing and a saluki beauty contest.",
+      "source_url": "https://en.wikipedia.org/wiki/Saluki",
+      "status": "verified"
+    },
+    {
+      "id": "shir-nabati",
+      "term": "شعر نبطي",
+      "variants": [
+        "الشعر النبطي"
+      ],
+      "transliteration": "shi'r nabati",
+      "explanation_en": "Poetry composed in colloquial Arabic, also known as the people's poetry and Bedouin poetry.",
+      "category": "nabati_poetry",
+      "al_dhafra_connection": "The House of Poetry and Poets at the Liwa International Festival introduces visitors to Nabati poetry, and the Outstanding Poet of Al Dhafra initiative supports young poets.",
+      "source_url": "https://en.wikipedia.org/wiki/Nabati",
+      "status": "verified"
+    },
+    {
+      "id": "qasida",
+      "term": "قصيدة",
+      "variants": [
+        "قصائد",
+        "قصيد"
+      ],
+      "transliteration": "qasida",
+      "explanation_en": "A poem in an ancient Arabic form of poetry, often translated as ode. Nabati poetry is also called al-qasid.",
+      "category": "nabati_poetry",
+      "al_dhafra_connection": "Poetry sessions at the Liwa International Festival in Al Dhafra introduce visitors to Nabati poetry, and the Al Dhafra Book Festival has programmes on poetry.",
+      "source_url": "https://en.wikipedia.org/wiki/Qasida",
+      "status": "verified"
+    },
+    {
+      "id": "shallat-al-dhafra",
+      "term": "شلة الظفرة",
+      "variants": [],
+      "transliteration": "Shallat Al Dhafra",
+      "explanation_en": "A contest of heritage poetry chants held at the Al Dhafra Festival.",
+      "category": "nabati_poetry",
+      "al_dhafra_connection": "The contest is part of the Al Dhafra Festival and is held at the Al Dhafra Traditional Market.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-19th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
+      "status": "verified"
+    },
+    {
+      "id": "taghrooda",
+      "term": "تغرودة",
+      "variants": [],
+      "transliteration": "taghrooda",
+      "explanation_en": "Bedouin chanted poetry, composed and recited by men travelling on camelback through the desert. Short poems of seven lines or less are improvised and repeated between two groups of riders.",
+      "category": "nabati_poetry",
+      "al_dhafra_connection": "Taghrooda is chanted at festivities, particularly camel races, and Al Dhafra holds the Al Dhafra Camel Racing Festival.",
+      "source_url": "https://ich.unesco.org/en/RL/al-taghrooda-traditional-bedouin-chanted-poetry-in-the-united-arab-emirates-and-the-sultanate-of-oman-00744",
+      "status": "verified"
+    },
+    {
+      "id": "ayyala",
+      "term": "العيالة",
+      "variants": [],
+      "transliteration": "al-ayyala",
+      "explanation_en": "A performance of chanted poetry, drum music and dance that simulates a battle scene. Two rows of about twenty men face each other, carrying thin bamboo sticks to signify spears or swords.",
+      "category": "nabati_poetry",
+      "al_dhafra_connection": "Al-Ayyala is practised throughout the UAE, and folk troupes perform at Al Dhafra festivals such as the Liwa Dates Festival.",
+      "source_url": "https://ich.unesco.org/en/RL/al-ayyala-a-traditional-performing-art-of-the-sultanate-of-oman-and-the-united-arab-emirates-01012",
+      "status": "verified"
+    },
+    {
+      "id": "razfa",
+      "term": "رزفة",
+      "variants": [],
+      "transliteration": "razfa",
+      "explanation_en": "A traditional performing art in which two facing lines of men sing chants to drums, many of them verses of Nabati poetry. Dancers between the lines hold wooden replica rifles.",
+      "category": "nabati_poetry",
+      "al_dhafra_connection": "Al-Razfa is practised throughout the UAE, and folk troupes perform at Al Dhafra festivals such as the Liwa Dates Festival.",
+      "source_url": "https://ich.unesco.org/en/RL/al-razfa-a-traditional-performing-art-01078",
+      "status": "verified"
+    },
+    {
+      "id": "razeef",
+      "term": "رزيف",
+      "variants": [],
+      "transliteration": "razeef",
+      "explanation_en": "An improvised poetry that expresses strength, courage, pride and unity, performed at social and national occasions. It was inscribed on UNESCO's Representative List in 2015.",
+      "category": "nabati_poetry",
+      "al_dhafra_connection": "A documentation project is recording Al Razeef's performance styles across the UAE, and folk performances are part of Al Dhafra festivals such as the Al Sila Marine Festival.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/abu-dhabi-arabic-language-centre-launches-project-to-document-al-razeef-poetic-art-as-living-cultural-asset/",
+      "status": "verified"
+    },
+    {
+      "id": "yola",
+      "term": "يولة",
+      "variants": [],
+      "transliteration": "yola",
+      "explanation_en": "An Emirati and Omani folk dance in which the performers spin a weapon, a sword or a stick. It is common at weddings and folk festivals.",
+      "category": "nabati_poetry",
+      "al_dhafra_connection": "Folk troupes perform at Al Dhafra festivals such as the Liwa Dates Festival and the Al Sila Marine Festival.",
+      "source_url": "https://ar.wikipedia.org/wiki/يولة",
+      "status": "verified"
+    },
+    {
+      "id": "sadu",
+      "term": "سدو",
+      "variants": [],
+      "transliteration": "sadu",
+      "explanation_en": "The traditional weaving of the UAE, inscribed by UNESCO in 2011. Weavers gather in small groups to spin and weave wool, exchanging family news and sometimes chanting poetry.",
+      "category": "crafts",
+      "al_dhafra_connection": "Traditional Emirati crafts are shown at Al Dhafra festivals, for example at Khanour Fort during the Liwa International Festival and in the heritage village of the Dalma Race Festival.",
+      "source_url": "https://ich.unesco.org/en/RL/al-sadu-traditional-weaving-skills-in-the-united-arab-emirates-02223",
+      "status": "verified"
+    },
+    {
+      "id": "talli",
+      "term": "التلي",
+      "variants": [],
+      "transliteration": "al-talli",
+      "explanation_en": "A traditional embroidery braided by women, usually from six cotton threads with a silver thread in the middle.",
+      "category": "crafts",
+      "al_dhafra_connection": "Traditional Emirati crafts are shown at Al Dhafra festivals, for example at Khanour Fort during the Liwa International Festival and in the heritage village of the Dalma Race Festival.",
+      "source_url": "https://ich.unesco.org/en/RL/al-talli-traditional-embroidery-skills-in-the-united-arab-emirates-01712",
+      "status": "verified"
+    },
+    {
+      "id": "khoos",
+      "term": "خوص",
+      "variants": [],
+      "transliteration": "khoos",
+      "explanation_en": "Palm leaves used as a craft material. Artisans weave and braid them into traditional products.",
+      "category": "crafts",
+      "al_dhafra_connection": "Workshops in making khoos products are part of the heritage area at the Liwa International Festival in Al Dhafra.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "bisht",
+      "term": "بشت",
+      "variants": [
+        "بشوت"
+      ],
+      "transliteration": "bisht",
+      "explanation_en": "A traditional outer garment worn by men on special occasions such as weddings and festivals. It is draped over the shoulders and made from natural materials such as wool and camel or goat hair.",
+      "category": "crafts",
+      "al_dhafra_connection": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+      "source_url": "https://ich.unesco.org/en/RL/bisht-men-s-abaa-skills-and-practices-02233",
+      "status": "verified"
+    },
+    {
+      "id": "kandura",
+      "term": "كندورة",
+      "variants": [],
+      "transliteration": "kandura",
+      "explanation_en": "A long-sleeved, ankle-length robe traditionally worn by men. Kandura is one of the names of the thawb.",
+      "category": "crafts",
+      "al_dhafra_connection": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Thawb",
+      "status": "needs_review"
+    },
+    {
+      "id": "ghutra",
+      "term": "غترة",
+      "variants": [],
+      "transliteration": "ghutra",
+      "explanation_en": "A traditional headdress worn by men, made from a square scarf that is usually cotton.",
+      "category": "crafts",
+      "al_dhafra_connection": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Keffiyeh",
+      "status": "verified"
+    },
+    {
+      "id": "agal",
+      "term": "عقال",
+      "variants": [],
+      "transliteration": "agal",
+      "explanation_en": "A doubled black cord that men wear to keep the headdress in place. It is traditionally made of goat or camel hair.",
+      "category": "crafts",
+      "al_dhafra_connection": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Agal_(accessory)",
+      "status": "verified"
+    },
+    {
+      "id": "abaya",
+      "term": "عباءة",
+      "variants": [
+        "عباية"
+      ],
+      "transliteration": "abaya",
+      "explanation_en": "A robe that women wear over their ordinary clothes when they leave the house. It is traditionally black.",
+      "category": "crafts",
+      "al_dhafra_connection": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+      "source_url": "https://ar.wikipedia.org/wiki/عباءة",
+      "status": "verified"
+    },
+    {
+      "id": "jilafa",
+      "term": "جلافة",
+      "variants": [],
+      "transliteration": "jilafa",
+      "explanation_en": "The traditional craft of building wooden boats (mahmal).",
+      "category": "crafts",
+      "al_dhafra_connection": "The boats this craft builds race in Al Dhafra: the Dalma Historic Race is a long-distance race for 60-foot sailing mahmals.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/5th-maritime-heritage-festival-to-take-place-in-abu-dhabi/",
+      "status": "needs_review"
+    },
+    {
+      "id": "badu",
+      "term": "بدو",
+      "variants": [
+        "بدوي"
+      ],
+      "transliteration": "badu",
+      "explanation_en": "The Bedouin: Arab tribes of herders who have historically lived in the desert, moving from place to place in search of water and pasture.",
+      "category": "desert_life",
+      "al_dhafra_connection": "Ghayathi, a town in Al Dhafra Region, began as a Bedouin settlement.",
+      "source_url": "https://en.wikipedia.org/wiki/Bedouin",
+      "status": "verified"
+    },
+    {
+      "id": "ghaf",
+      "term": "غاف",
+      "variants": [],
+      "transliteration": "ghaf",
+      "explanation_en": "A desert tree, and the national tree of the United Arab Emirates.",
+      "category": "desert_life",
+      "al_dhafra_connection": "Ghaf is one of the trees named among the plants of the Liwa area.",
+      "source_url": "https://en.wikipedia.org/wiki/Prosopis_cineraria",
+      "status": "verified"
+    },
+    {
+      "id": "sidr",
+      "term": "سدر",
+      "variants": [],
+      "transliteration": "sidr",
+      "explanation_en": "A thorny evergreen tree, also called Christ's thorn jujube. Its fruit is known as nabag.",
+      "category": "desert_life",
+      "al_dhafra_connection": "Sidr is one of the trees named among the plants of the Liwa area.",
+      "source_url": "https://en.wikipedia.org/wiki/Ziziphus_spina-christi",
+      "status": "verified"
+    },
+    {
+      "id": "falaj",
+      "term": "فلج",
+      "variants": [
+        "أفلاج"
+      ],
+      "transliteration": "falaj",
+      "explanation_en": "A traditional irrigation system that carries water through an underground tunnel from its source to a basin. Surface channels then share the water among local farms.",
+      "category": "desert_life",
+      "al_dhafra_connection": "There is a falaj at Qasr Al Sarab in the Liwa Oasis.",
+      "source_url": "https://ich.unesco.org/en/RL/al-aflaj-traditional-irrigation-network-system-in-the-uae-oral-traditions-knowledge-and-skills-of-construction-maintenance-and-equitable-water-distribution-01577",
+      "status": "verified"
+    },
+    {
+      "id": "rub-al-khali",
+      "term": "الربع الخالي",
+      "variants": [],
+      "transliteration": "Al-Rub' al-Khali",
+      "explanation_en": "The Empty Quarter, a desert that covers most of the southern third of the Arabian Peninsula.",
+      "category": "desert_life",
+      "al_dhafra_connection": "The Liwa Oasis lies on the northern edge of the Rub' al Khali, and Tal Moreeb near Liwa is one of its dunes.",
+      "source_url": "https://en.wikipedia.org/wiki/Rub'_al_Khali",
+      "status": "verified"
+    },
+    {
+      "id": "tal-moreeb",
+      "term": "تل مرعب",
+      "variants": [],
+      "transliteration": "Tal Moreeb",
+      "explanation_en": "The tallest dune in the UAE, more than 300 metres high, near the Liwa Oasis.",
+      "category": "desert_life",
+      "al_dhafra_connection": "The Liwa International Festival is held around Tal Moreeb in the Liwa desert in Al Dhafra Region.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "katheeb",
+      "term": "كثيب",
+      "variants": [
+        "كثبان"
+      ],
+      "transliteration": "katheeb",
+      "explanation_en": "A sand dune.",
+      "category": "desert_life",
+      "al_dhafra_connection": "Tal Moreeb, a large sand dune near the Liwa Oasis in Al Dhafra, is more than 300 metres high.",
+      "source_url": "https://ar.wikipedia.org/wiki/تل_مرعب",
+      "status": "verified"
+    },
+    {
+      "id": "liwa",
+      "term": "ليوا",
+      "variants": [],
+      "transliteration": "Liwa",
+      "explanation_en": "A large oasis area in the west of the Emirate of Abu Dhabi, on the northern edge of the Rub' al Khali desert.",
+      "category": "desert_life",
+      "al_dhafra_connection": "Liwa is in Al Dhafra Region and hosts the Liwa Dates Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Liwa_Oasis",
+      "status": "verified"
+    },
+    {
+      "id": "al-dhafra",
+      "term": "الظفرة",
+      "variants": [
+        "منطقة الظفرة"
+      ],
+      "transliteration": "Al Dhafra",
+      "explanation_en": "One of the three municipal regions of the Emirate of Abu Dhabi. Until 2017 it was known as Al Gharbia or the Western Region.",
+      "category": "desert_life",
+      "al_dhafra_connection": "This is the region itself. Its capital is Madinat Zayed.",
+      "source_url": "https://en.wikipedia.org/wiki/Al_Dhafra_Region",
+      "status": "verified"
+    },
+    {
+      "id": "madinat-zayed",
+      "term": "مدينة زايد",
+      "variants": [],
+      "transliteration": "Madinat Zayed",
+      "explanation_en": "A town 180 km southwest of Abu Dhabi city, on the road that leads south to the Liwa Oasis.",
+      "category": "desert_life",
+      "al_dhafra_connection": "Madinat Zayed is the capital of Al Dhafra Region. It hosts the Al Dhafra Dates Festival and the final of the Al Dhafra Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Madinat_Zayed",
+      "status": "verified"
+    },
+    {
+      "id": "ghayathi",
+      "term": "غياثي",
+      "variants": [],
+      "transliteration": "Ghayathi",
+      "explanation_en": "A town that began as a Bedouin settlement. Many of its people now work in agriculture.",
+      "category": "desert_life",
+      "al_dhafra_connection": "Ghayathi is a town in Al Dhafra Region.",
+      "source_url": "https://en.wikipedia.org/wiki/Ghayathi",
+      "status": "verified"
+    },
+    {
+      "id": "bani-yas",
+      "term": "بني ياس",
+      "variants": [
+        "بنو ياس"
+      ],
+      "transliteration": "Bani Yas",
+      "explanation_en": "A tribal confederation of the United Arab Emirates, made up of around 20 tribes.",
+      "category": "desert_life",
+      "al_dhafra_connection": "About half of the Bani Yas lived in the Liwa Oasis, and men from Liwa were pearl divers on the coast in summer.",
+      "source_url": "https://en.wikipedia.org/wiki/Bani_Yas",
+      "status": "verified"
+    },
+    {
+      "id": "qaidh",
+      "term": "قيظ",
+      "variants": [],
+      "transliteration": "qaidh",
+      "explanation_en": "The peak summer season. In the past, caravans moved from the coast to the oases for it.",
+      "category": "desert_life",
+      "al_dhafra_connection": "The Liwa Dates Festival in Al Dhafra is held during the rutab harvest season, when dates are picked fresh.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hazza-bin-zayed-12th-traditional-handicrafts-festival-underway-in-al-ain-region/",
+      "status": "verified"
+    },
+    {
+      "id": "mahadir-liwa",
+      "term": "محاضر ليوا",
+      "variants": [],
+      "transliteration": "Mahadir Liwa",
+      "explanation_en": "The name used for the settlements of the Liwa oasis, which now include more than 60 villages.",
+      "category": "desert_life",
+      "al_dhafra_connection": "The Liwa Dates Festival judges model farms in two groups, Western and Eastern Liwa Mahadhir.",
+      "source_url": "https://ar.wikipedia.org/wiki/واحة_ليوا",
+      "status": "needs_review"
+    },
+    {
+      "id": "tila",
+      "term": "تيلة",
+      "variants": [
+        "التيلة"
+      ],
+      "transliteration": "tila",
+      "explanation_en": "A traditional folk game.",
+      "category": "desert_life",
+      "al_dhafra_connection": "Tila is one of the folk games in the heritage area of the Liwa International Festival in Al Dhafra.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "karabi",
+      "term": "كرابي",
+      "variants": [
+        "الكرابي"
+      ],
+      "transliteration": "karabi",
+      "explanation_en": "A traditional folk game.",
+      "category": "desert_life",
+      "al_dhafra_connection": "Karabi is one of the folk games in the heritage area of the Liwa International Festival in Al Dhafra.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "ghaus",
+      "term": "غوص",
+      "variants": [],
+      "transliteration": "ghaus",
+      "explanation_en": "Pearl diving: recovering pearls from wild oysters in the sea. It was a traditional trade of the Gulf.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "source_url": "https://en.wikipedia.org/wiki/Pearl_hunting",
+      "status": "verified"
+    },
+    {
+      "id": "ghais",
+      "term": "غيص",
+      "variants": [
+        "غواص"
+      ],
+      "transliteration": "ghais",
+      "explanation_en": "The diver on a pearling boat, who goes down into the sea to collect oysters.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
+      "status": "verified"
+    },
+    {
+      "id": "seib",
+      "term": "سيب",
+      "variants": [],
+      "transliteration": "seib",
+      "explanation_en": "The crewman on a pearling boat who pulls the diver up from the seabed.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
+      "status": "verified"
+    },
+    {
+      "id": "diyeen",
+      "term": "ديين",
+      "variants": [],
+      "transliteration": "diyeen",
+      "explanation_en": "A bag spun from thick thread that the pearl diver hangs around his neck to hold the oysters he collects.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
+      "status": "verified"
+    },
+    {
+      "id": "qaffal",
+      "term": "قفال",
+      "variants": [],
+      "transliteration": "qaffal",
+      "explanation_en": "The day the pearling boats return at the end of the diving trip.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
+      "status": "verified"
+    },
+    {
+      "id": "naham",
+      "term": "نهام",
+      "variants": [],
+      "transliteration": "naham",
+      "explanation_en": "The singer on a pearling boat. He sings to the crew to ease the long trip and spur them on to work.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
+      "status": "verified"
+    },
+    {
+      "id": "tawwash",
+      "term": "طواش",
+      "variants": [],
+      "transliteration": "tawwash",
+      "explanation_en": "A pearl merchant who travels between the diving boats to buy pearls.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Dalma Island in Al Dhafra was for centuries a marketplace for the pearl trade.",
+      "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
+      "status": "verified"
+    },
+    {
+      "id": "mahar",
+      "term": "محار",
+      "variants": [],
+      "transliteration": "mahar",
+      "explanation_en": "Oysters, the shells that pearl divers collect from the seabed.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
+      "status": "verified"
+    },
+    {
+      "id": "lulu",
+      "term": "لؤلؤ",
+      "variants": [],
+      "transliteration": "lu'lu'",
+      "explanation_en": "Pearls, which form inside the shells of some molluscs and oysters.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "source_url": "https://ar.wikipedia.org/wiki/لؤلؤ",
+      "status": "verified"
+    },
+    {
+      "id": "nokhada",
+      "term": "نوخذة",
+      "variants": [
+        "نواخذة"
+      ],
+      "transliteration": "nokhada",
+      "explanation_en": "The owner and captain of a fishing or trading boat, whom all the sailors turn to for decisions.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "The Noukhthat Abu Dhabi summer programme trained young sailors in traditional sailing and dhow handling, with activities at Al Mirfa and on Dalma Island in Al Dhafra.",
+      "source_url": "https://ar.wikipedia.org/wiki/نوخذة",
+      "status": "verified"
+    },
+    {
+      "id": "mahmal",
+      "term": "محمل",
+      "variants": [
+        "محامل"
+      ],
+      "transliteration": "mahmal",
+      "explanation_en": "A traditional wooden boat. The boats that carried the pearl divers were called mahmal.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "The Dalma Historic Race in Al Dhafra is a long-distance race for 60-foot sailing mahmals.",
+      "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
+      "status": "verified"
+    },
+    {
+      "id": "jalboot",
+      "term": "جالبوت",
+      "variants": [],
+      "transliteration": "jalboot",
+      "explanation_en": "A small to medium-sized dhow. It was the main pearl diving boat in parts of the Gulf.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Traditional sailing dhows race from Dalma Island in Al Dhafra at the Dalma Race Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Dhow",
+      "status": "verified"
+    },
+    {
+      "id": "sanbouk",
+      "term": "سنبوك",
+      "variants": [
+        "سنبوق",
+        "صنبوق"
+      ],
+      "transliteration": "sanbouk",
+      "explanation_en": "A traditional wooden sailing dhow, the largest type seen in the Gulf today.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Traditional sailing dhows race from Dalma Island in Al Dhafra at the Dalma Race Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Dhow",
+      "status": "verified"
+    },
+    {
+      "id": "boom",
+      "term": "بوم",
+      "variants": [],
+      "transliteration": "boom",
+      "explanation_en": "A large dhow with a tapering stern. It carried trade and water and served the pearl trade in the Gulf before oil.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Traditional sailing dhows race from Dalma Island in Al Dhafra at the Dalma Race Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Dhow",
+      "status": "verified"
+    },
+    {
+      "id": "shira",
+      "term": "شراع",
+      "variants": [
+        "أشرعة"
+      ],
+      "transliteration": "shira'",
+      "explanation_en": "A sail, such as the sails made for mahmal boats.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "The Dalma Historic Race in Al Dhafra is a long-distance race for sailing dhows.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/5th-maritime-heritage-festival-to-take-place-in-abu-dhabi/",
+      "status": "verified"
+    },
+    {
+      "id": "tajdeef",
+      "term": "تجديف",
+      "variants": [],
+      "transliteration": "tajdeef",
+      "explanation_en": "Rowing. Traditional rowing boats race in heats at heritage sea festivals.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "The Al Sila Marine Festival in Al Dhafra is led by a race for 40-foot traditional rowing boats.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-sila-marine-festival-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    },
+    {
+      "id": "gargoor",
+      "term": "قرقور",
+      "variants": [],
+      "transliteration": "gargoor",
+      "explanation_en": "A fish trap: a cage shaped like half an egg, made of palm fronds or wire. Its funnel-shaped entrance stops the fish escaping.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Fishing is part of Al Dhafra's sea heritage. The Al Dhafra Grand Kingfish Championships are fishing contests named after the region.",
+      "source_url": "https://ar.wikipedia.org/wiki/قرقور",
+      "status": "verified"
+    },
+    {
+      "id": "kanaad",
+      "term": "كنعد",
+      "variants": [],
+      "transliteration": "kanaad",
+      "explanation_en": "Kingfish, a sea fish caught in angling contests.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "The Abu Dhabi Heritage Authority runs the Al Dhafra Grand Kingfish Championships, whose Arabic name uses this word.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-hamdan-bin-zayed-al-dhafra-grand-kingfish-championships-to-take-place-in-abu-dhabi/",
+      "status": "verified"
+    },
+    {
+      "id": "dalma",
+      "term": "دلما",
+      "variants": [
+        "جزيرة دلما"
+      ],
+      "transliteration": "Dalma",
+      "explanation_en": "An Emirati island in the Gulf, about 42 kilometres off the coast of the Emirate of Abu Dhabi. For centuries it was a marketplace for the pearl trade.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Dalma Island is in Al Dhafra Region and hosts the Dalma Race Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Dalma_(island)",
+      "status": "verified"
+    },
+    {
+      "id": "sir-bani-yas",
+      "term": "صير بني ياس",
+      "variants": [],
+      "transliteration": "Sir Bani Yas",
+      "explanation_en": "A natural island 170 km southwest of Abu Dhabi city, which Sheikh Zayed made into a nature reserve.",
+      "category": "pearling_sea",
+      "al_dhafra_connection": "Sir Bani Yas is one of the islands of Al Dhafra Region, and the Dalma dhow race passes it.",
+      "source_url": "https://en.wikipedia.org/wiki/Sir_Bani_Yas",
+      "status": "verified"
+    },
+    {
+      "id": "gahwa",
+      "term": "قهوة",
+      "variants": [],
+      "transliteration": "gahwa",
+      "explanation_en": "Arabic coffee, a symbol of generosity and hospitality. Older people and guests are served first, and it is poured with the right hand.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "A live workshop at the Liwa International Festival in Al Dhafra shows how Emirati gahwa is presented and served.",
+      "source_url": "https://ich.unesco.org/en/RL/arabic-coffee-a-symbol-of-generosity-02111",
+      "status": "verified"
+    },
+    {
+      "id": "dallah",
+      "term": "الدلة",
+      "variants": [],
+      "transliteration": "al-dallah",
+      "explanation_en": "The Arabic coffee pot, used to brew and serve coffee.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "A live workshop at the Liwa International Festival in Al Dhafra shows how Emirati gahwa is presented and served.",
+      "source_url": "https://en.wikipedia.org/wiki/Dallah_(coffee_pot)",
+      "status": "verified"
+    },
+    {
+      "id": "finjan",
+      "term": "فنجان",
+      "variants": [
+        "فنجال",
+        "فناجين"
+      ],
+      "transliteration": "finjan",
+      "explanation_en": "The small cup in which Arabic coffee is served.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "A live workshop at the Liwa International Festival in Al Dhafra shows how Emirati gahwa is presented and served.",
+      "source_url": "https://en.wikipedia.org/wiki/Arabic_coffee",
+      "status": "verified"
+    },
+    {
+      "id": "hail",
+      "term": "هيل",
+      "variants": [],
+      "transliteration": "hail",
+      "explanation_en": "Cardamom, the spice most often added to Arabic coffee.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "A live workshop at the Liwa International Festival in Al Dhafra shows how Emirati gahwa is presented and served.",
+      "source_url": "https://en.wikipedia.org/wiki/Arabic_coffee",
+      "status": "verified"
+    },
+    {
+      "id": "harees",
+      "term": "هريس",
+      "variants": [],
+      "transliteration": "harees",
+      "explanation_en": "A dish made mainly from wheat grain, meat or chicken, and ghee, simmered and pounded until smooth. It is served in shared dishes and linked to important occasions.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "source_url": "https://ich.unesco.org/en/RL/harees-dish-know-how-skills-and-practices-02399",
+      "status": "verified"
+    },
+    {
+      "id": "luqaimat",
+      "term": "لقيمات",
+      "variants": [],
+      "transliteration": "luqaimat",
+      "explanation_en": "A sweet of deep-fried balls of batter, rolled in sesame seeds and drizzled with date honey or honey.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "Al Dhafra festivals hold best dessert contests, at the Dalma Race Festival and the Al Sila Marine Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Emirati_cuisine",
+      "status": "verified"
+    },
+    {
+      "id": "khameer",
+      "term": "خمير",
+      "variants": [],
+      "transliteration": "khameer",
+      "explanation_en": "A bread eaten at breakfast, served with cheese, date syrup or eggs.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Emirati_cuisine",
+      "status": "needs_review"
+    },
+    {
+      "id": "regag",
+      "term": "رقاق",
+      "variants": [
+        "خبز رقاق"
+      ],
+      "transliteration": "regag",
+      "explanation_en": "A bread eaten at breakfast with cheese, date syrup or eggs. It is also the base of thareed.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Emirati_cuisine",
+      "status": "verified"
+    },
+    {
+      "id": "machboos",
+      "term": "مجبوس",
+      "variants": [
+        "مكبوس"
+      ],
+      "transliteration": "machboos",
+      "explanation_en": "A meal based on long-grain rice, served across the Gulf and often cooked with lamb, goat or chicken.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "source_url": "https://ar.wikipedia.org/wiki/مجبوس",
+      "status": "verified"
+    },
+    {
+      "id": "thareed",
+      "term": "ثريد",
+      "variants": [],
+      "transliteration": "thareed",
+      "explanation_en": "An old and popular Emirati dish of regag bread with meat or chicken broth poured over it.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "source_url": "https://ar.wikipedia.org/wiki/المطبخ_الإماراتي",
+      "status": "verified"
+    },
+    {
+      "id": "balaleet",
+      "term": "بلاليط",
+      "variants": [],
+      "transliteration": "balaleet",
+      "explanation_en": "A Gulf dish made mainly of vermicelli, cardamom, saffron and sugar. It is usually served with fried egg.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "source_url": "https://ar.wikipedia.org/wiki/بلاليط",
+      "status": "verified"
+    },
+    {
+      "id": "khabeesa",
+      "term": "خبيصة",
+      "variants": [
+        "خبيص"
+      ],
+      "transliteration": "khabeesa",
+      "explanation_en": "A sweet made from toasted flour, water, sugar and saffron.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "Al Dhafra festivals hold best dessert contests, at the Dalma Race Festival and the Al Sila Marine Festival.",
+      "source_url": "https://ar.wikipedia.org/wiki/المطبخ_الإماراتي",
+      "status": "verified"
+    },
+    {
+      "id": "saloona",
+      "term": "صالونة",
+      "variants": [],
+      "transliteration": "saloona",
+      "explanation_en": "A broth or soup of lamb, chicken or seafood with spices.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "source_url": "https://en.wikipedia.org/wiki/Saloona",
+      "status": "verified"
+    },
+    {
+      "id": "laban-hamidh",
+      "term": "لبن حامض",
+      "variants": [
+        "اللبن الحامض"
+      ],
+      "transliteration": "laban hamidh",
+      "explanation_en": "Sour milk.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "The Al Dhafra Festival holds a sour milk contest alongside its cooking and traditional dress contests.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-19th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
+      "status": "verified"
+    },
+    {
+      "id": "bezar",
+      "term": "بزار",
+      "variants": [],
+      "transliteration": "bezar",
+      "explanation_en": "The Emirati spice blend used in cooking.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hazza-bin-zayed-12th-traditional-handicrafts-festival-underway-in-al-ain-region/",
+      "status": "verified"
+    },
+    {
+      "id": "loomi",
+      "term": "لومي",
+      "variants": [],
+      "transliteration": "loomi",
+      "explanation_en": "Dried lime, used to flavour dishes such as machboos.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hazza-bin-zayed-12th-traditional-handicrafts-festival-underway-in-al-ain-region/",
+      "status": "verified"
+    },
+    {
+      "id": "dibs",
+      "term": "دبس",
+      "variants": [
+        "دبس التمر"
+      ],
+      "transliteration": "dibs",
+      "explanation_en": "Date syrup: a thick, dark brown, very sweet syrup extracted from dates.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "The Al Dhafra Dates Festival in Madinat Zayed includes a competition for cooking with dates and date products.",
+      "source_url": "https://en.wikipedia.org/wiki/Date_honey",
+      "status": "verified"
+    },
+    {
+      "id": "halib-al-ibl",
+      "term": "حليب الإبل",
+      "variants": [
+        "حليب النوق"
+      ],
+      "transliteration": "halib al-ibl",
+      "explanation_en": "Camel milk, which has long supported nomad and herding cultures.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "The Al Dhafra Festival holds camel milking competitions.",
+      "source_url": "https://en.wikipedia.org/wiki/Camel_milk",
+      "status": "verified"
+    },
+    {
+      "id": "majlis",
+      "term": "مجلس",
+      "variants": [
+        "مجالس"
+      ],
+      "transliteration": "majlis",
+      "explanation_en": "A sitting place where community members gather to discuss local events, exchange news, receive guests and socialise. It usually has carpets, cushions and a fire for making coffee.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "An Emirati Majlis in the Heritage Village of the Liwa International Festival in Al Dhafra teaches visitors majlis manners.",
+      "source_url": "https://ich.unesco.org/en/RL/majlis-a-cultural-and-social-space-01076",
+      "status": "verified"
+    },
+    {
+      "id": "sana",
+      "term": "سنع",
+      "variants": [],
+      "transliteration": "sana'",
+      "explanation_en": "Emirati social etiquette: the right way to enter, greet, sit, and welcome and honour guests.",
+      "category": "food_hospitality",
+      "al_dhafra_connection": "The Heritage Village at the Liwa International Festival in Al Dhafra teaches sana' through an Emirati Majlis.",
+      "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+      "status": "verified"
+    }
+  ]
 }

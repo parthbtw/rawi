@@ -47,7 +47,7 @@
           "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
         },
         "term": {
-          "description": "The Arabic term in its most common spelling, without the definite article unless the article is part of a fixed name.",
+          "description": "The Arabic term in its most common spelling, without the definite article unless the article is part of a fixed name or the bare word would collide with an everyday word once the metric normalises it.",
           "$ref": "#/$defs/arabicText"
         },
         "variants": {
