@@ -1,0 +1,24 @@
+[project]
+name = "rawi-asr"
+version = "0.1.0"
+description = "Rawi speech service: FastAPI app deployed on Modal, implementing docs/contract.md"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.166,<0.167",
+    "modal>=1.7,<2",
+    "python-multipart>=0.0.20",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29,<0.30",
+    "pytest>=9.2,<10",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
