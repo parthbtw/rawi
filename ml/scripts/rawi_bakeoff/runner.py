@@ -27,9 +27,10 @@ from rawi_bakeoff.transcribers import (
 from rawi_eval import GlossaryTerm
 
 PROGRESS_EVERY = 50
-# A model whose first clips all fail is not going to recover: the key is
-# wrong, the request is malformed or the model cannot load its inputs. It is
-# stopped after this many clips, so it does not burn hours of GPU time.
+# A model that fails this many clips in a row is not going to recover by
+# itself: the key is wrong, the request is malformed, the quota ran out or the
+# model cannot load its inputs. It is stopped, so it does not burn hours of
+# GPU time.
 EARLY_STOP_CLIPS = 8
 
 SCORED = "scored"
@@ -39,7 +40,7 @@ FAILED = "failed"
 
 
 class ModelNotWorkingError(RuntimeError):
-    """Every clip a model was given at the start of a run failed."""
+    """A model failed too many clips in a row to be worth continuing."""
 
 
 @dataclass(frozen=True)
@@ -104,10 +105,16 @@ def _transcribe_batch(
     model: ModelSpec,
     transcriber: Transcriber,
     batch: Sequence[Clip],
-) -> list[str]:
-    """Transcribe one batch and save it. Returns the errors of failed clips."""
+) -> tuple[int, dict[str, Output]]:
+    """Transcribe one batch and save it.
+
+    Returns how many clips failed, and the output of each clip that reached
+    the model, in order. A clip whose audio could not be read never reaches
+    the model.
+    """
     decoded = []
     outputs: dict[str, Output] = {}
+    from_model: dict[str, Output] = {}
     durations: dict[str, float] = {}
     for clip in batch:
         try:
@@ -129,7 +136,7 @@ def _transcribe_batch(
                 f"for {len(decoded)} clips"
             )
         for (clip, _), output in zip(decoded, results, strict=True):
-            outputs[clip.clip_id] = output
+            outputs[clip.clip_id] = from_model[clip.clip_id] = output
     seconds = (time.monotonic() - started) / max(len(decoded), 1)
 
     store.append_records(
@@ -142,9 +149,8 @@ def _transcribe_batch(
             for clip in batch
         ],
     )
-    return [
-        outputs[clip.clip_id].error for clip in batch if outputs[clip.clip_id].error
-    ]
+    failed = sum(1 for clip in batch if outputs[clip.clip_id].error)
+    return failed, from_model
 
 
 def _transcribe_pending(
@@ -154,28 +160,44 @@ def _transcribe_pending(
     transcriber: Transcriber,
     clips: Iterable[Clip],
     done: set[str],
+    tried: set[str],
     log: Callable[[str], None],
 ) -> tuple[int, int]:
     """Run every clip that is not done yet. Returns (clips run, clips failed).
 
-    Raises ModelNotWorkingError when the first clips of the run all fail.
+    `done` holds the clips with a saved transcript and `tried` every clip
+    with a saved record, failed ones included.
+
+    Raises ModelNotWorkingError when EARLY_STOP_CLIPS clips in a row fail in
+    the model. Once the model has saved transcripts, a clip that already
+    failed on an earlier run does not count towards that: it is a problem
+    with the clip, and must not keep the run from reaching the clips after it.
     """
-    ran = failed = 0
+    ran = failed = streak = 0
+    last_error = ""
     batch: list[Clip] = []
 
     def flush() -> None:
-        nonlocal ran, failed, batch
+        nonlocal ran, failed, streak, last_error, batch
         if not batch:
             return
-        errors = _transcribe_batch(store, dataset, model, transcriber, batch)
-        failed += len(errors)
+        failed_now, from_model = _transcribe_batch(
+            store, dataset, model, transcriber, batch
+        )
+        failed += failed_now
         before = ran
         ran += len(batch)
         batch = []
-        if failed == ran and ran >= EARLY_STOP_CLIPS:
+        for clip_id, output in from_model.items():
+            if not output.error:
+                streak = 0
+            elif not done or clip_id not in tried:
+                streak += 1
+                last_error = output.error
+        if streak >= EARLY_STOP_CLIPS:
             raise ModelNotWorkingError(
-                f"stopped early, the first {ran} clips all failed. "
-                f"Last error: {errors[-1]}"
+                f"stopped early, {streak} clips in a row failed. "
+                f"Last error: {last_error}"
             )
         if ran // PROGRESS_EVERY != before // PROGRESS_EVERY:
             log(f"    {ran} clips transcribed and saved")
@@ -250,6 +272,7 @@ def run_bakeoff(
                         transcriber,
                         loader(dataset, limit),
                         done,
+                        set(records),
                         log,
                     )
                 except ModelNotWorkingError as error:

@@ -250,7 +250,7 @@ def test_a_model_whose_first_clips_all_fail_is_stopped_early(store: ResultStore,
     assert store.load_records("casablanca_uae_test", "openai-gpt-transcribe") == {}
     openai = [o for o in outcomes if o.model == "openai-gpt-transcribe"]
     assert [o.status for o in openai] == [FAILED, FAILED]
-    assert "the first 8 clips all failed" in openai[0].detail
+    assert "8 clips in a row failed" in openai[0].detail
     assert "AuthenticationError: bad key" in openai[0].detail
     assert any("stopped early" in message for message in messages)
 
@@ -277,6 +277,75 @@ def test_a_few_failed_clips_among_good_ones_do_not_stop_a_model(
     records = store.load_records("sample", "fake")
     assert len(records) == 30
     assert sum(1 for record in records.values() if record.get("error")) == 5
+
+
+def test_clips_that_failed_before_do_not_stop_a_model_that_works(
+    store: ResultStore, terms
+):
+    # Ten of the thirty clips fail every time, as broken clips would.
+    lengths = list(sample_fake_outputs())
+    options = {"fail_lengths": lengths[:2]}
+    datasets = ["sample", "casablanca_uae_test"]
+    run_bakeoff(
+        store,
+        datasets,
+        ["fake"],
+        terms,
+        build=Builder(**options),
+        loader=_many_clips,
+        log=_quiet,
+    )
+    assert len(store.load_records("sample", "fake")) == 30
+
+    # On the next run only those ten are left, so ten clips fail in a row.
+    # The model has transcripts saved, so that is not a reason to stop it.
+    build = Builder(**options)
+    outcomes = run_bakeoff(
+        store, datasets, ["fake"], terms, build=build, loader=_many_clips, log=_quiet
+    )
+    assert [o.status for o in outcomes] == [FAILED, FAILED]
+    assert all("10 failed" in o.detail for o in outcomes)
+    assert not any("stopped early" in o.detail for o in outcomes)
+    # Both test sets were worked through: ten retries each.
+    retried = [record for record in store.load_records("sample", "fake").values()]
+    assert sum(1 for record in retried if record.get("error")) == 10
+    assert len(store.load_records("casablanca_uae_test", "fake")) == 30
+
+
+def test_a_model_that_stops_working_part_way_is_stopped(store: ResultStore, terms):
+    class RunsDry(Transcriber):
+        """Works for ten clips, then fails every clip, like a spent quota."""
+
+        def __init__(self, spec) -> None:
+            super().__init__(spec)
+            self.clips_seen = 0
+
+        def transcribe(self, audio):
+            outputs = []
+            for _ in audio:
+                self.clips_seen += 1
+                if self.clips_seen <= 10:
+                    outputs.append(Output(text="هلا"))
+                else:
+                    outputs.append(Output(error="RateLimitError: quota used up"))
+            return outputs
+
+    built: list[RunsDry] = []
+
+    def build(spec):
+        built.append(RunsDry(spec))
+        return built[-1]
+
+    outcomes = run_bakeoff(
+        store, ["sample"], ["fake"], terms, build=build, loader=_many_clips, log=_quiet
+    )
+    assert outcomes[0].status == FAILED
+    assert "clips in a row failed" in outcomes[0].detail
+    assert "quota used up" in outcomes[0].detail
+    # It stopped a few clips after the quota ran out, far short of thirty.
+    assert built[0].clips_seen == 20
+    records = store.load_records("sample", "fake")
+    assert sum(1 for record in records.values() if not record.get("error")) == 10
 
 
 def test_scores_pick_up_a_glossary_that_arrives_later(store: ResultStore, terms):

@@ -70,6 +70,6 @@ Results are in Google Drive, in the folder `MyDrive/rawi/bakeoff`:
 - A model is reported as "skipped, key missing": add its secret and run all
   again.
 - A model is reported as "failed": the other models still finish, and the
-  line shows the error. A model whose first 8 clips all fail is stopped at
+  line shows the error. A model that fails 8 clips in a row is stopped at
   once, so a wrong key costs seconds, not hours. Fix the cause, then run all
   again to retry only what failed.
