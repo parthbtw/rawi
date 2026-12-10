@@ -1,0 +1,124 @@
+"""Scoring saved transcripts with the rawi_eval package.
+
+Scores are always worked out from the saved transcripts, so they can be
+redone at any time, for example after the glossary gains terms, without
+running a model again.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import asdict
+from datetime import UTC, datetime
+
+from rawi_bakeoff.config import DatasetSpec, ModelSpec
+from rawi_eval import GlossaryTerm, cer, evaluate, heritage_term_accuracy, wer
+from rawi_eval.metrics import ErrorRate
+
+# Letters the normaliser does not fold into their Arabic twins. A model that
+# writes them is marked wrong on words a reader would call right, so each
+# score file counts them and a high count is a reason to look closer.
+_LOOKALIKES = {
+    "farsi_yeh": "\N{ARABIC LETTER FARSI YEH}",
+    "keheh": "\N{ARABIC LETTER KEHEH}",
+}
+
+
+def _error_rate(rate: ErrorRate) -> dict:
+    return {
+        **asdict(rate),
+        "errors": rate.errors,
+        "reference_length": rate.reference_length,
+    }
+
+
+def _lookalikes(texts: Sequence[str]) -> dict[str, int]:
+    return {
+        name: sum(text.count(letter) for text in texts)
+        for name, letter in _LOOKALIKES.items()
+    }
+
+
+def is_done(record: dict | None) -> bool:
+    """True when a clip has a saved transcript and no error."""
+    return record is not None and not record.get("error")
+
+
+def score_run(
+    dataset: DatasetSpec,
+    model: ModelSpec,
+    records: Sequence[dict],
+    terms: Sequence[GlossaryTerm],
+    *,
+    requested_clips: int | None,
+    expected_clips: int | None,
+) -> dict:
+    """Score one model on one test set from its saved transcript records.
+
+    A clip whose transcription failed counts as an empty transcript, so a
+    model is never flattered by the clips it could not handle.
+    """
+    records = sorted(records, key=lambda record: record["index"])
+    references = [record["reference"] for record in records]
+    hypotheses = [
+        "" if record.get("error") else record.get("hypothesis", "")
+        for record in records
+    ]
+    failed = sum(1 for record in records if record.get("error"))
+    result = evaluate(references, hypotheses, terms)
+    strict = heritage_term_accuracy(references, hypotheses, terms, allow_prefixes=False)
+
+    alternates: dict[str, dict] = {}
+    for column in dataset.extra_reference_columns:
+        alternate = [
+            (record.get("extra_references") or {}).get(column, "") for record in records
+        ]
+        if any(alternate):
+            alternates[column] = {
+                "wer": _error_rate(wer(alternate, hypotheses)),
+                "cer": _error_rate(cer(alternate, hypotheses)),
+            }
+
+    complete = (
+        failed == 0
+        and len(records) > 0
+        and (expected_clips is None or len(records) >= expected_clips)
+    )
+    return {
+        "dataset": dataset.key,
+        "dataset_label": dataset.label,
+        "model": model.key,
+        "model_label": model.label,
+        "model_id": model.model_id,
+        "clips": len(records),
+        "clips_failed": failed,
+        "requested_clips": requested_clips,
+        "complete": complete,
+        "audio_seconds": round(
+            sum(record.get("duration_s") or 0.0 for record in records), 1
+        ),
+        "wer": _error_rate(result.wer),
+        "cer": _error_rate(result.cer),
+        "heritage": {
+            "accuracy": result.heritage.accuracy,
+            "matched": result.heritage.matched,
+            "total": result.heritage.total,
+            "per_term": {
+                term_id: asdict(count)
+                for term_id, count in sorted(result.heritage.per_term.items())
+            },
+            # The same metric without the attached particles ("and", "the",
+            # "with"...). A large gap from `accuracy` points at short terms
+            # matching inside longer words.
+            "accuracy_without_prefixes": strict.accuracy,
+            "matched_without_prefixes": strict.matched,
+            "total_without_prefixes": strict.total,
+        },
+        "alternate_references": alternates,
+        "lookalike_letters": {
+            "reference": _lookalikes(references),
+            "hypothesis": _lookalikes(hypotheses),
+        },
+        "glossary_terms": len(terms),
+        "scored_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }

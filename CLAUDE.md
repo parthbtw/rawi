@@ -94,6 +94,7 @@ uvx ruff@0.17.6 format .
 cd eval && uv run pytest
 cd packages/glossary && uv run pytest
 cd services/asr && uv run pytest
+cd ml && uv run pytest
 uvx pytest@9.2.0 scripts/tests
 
 # The same hygiene check CI runs on a PR

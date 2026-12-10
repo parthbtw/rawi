@@ -1,0 +1,33 @@
+[project]
+name = "rawi-ml"
+version = "0.1.0"
+description = "Benchmark and training scripts for the Rawi speech model"
+readme = "README.md"
+requires-python = ">=3.11"
+# Only what the scripts need to run their tests and the dry run. The heavy
+# libraries used on Colab (torch, transformers, datasets and the API clients)
+# are listed in requirements-colab.txt and imported lazily.
+dependencies = [
+    "rawi-eval",
+    "numpy>=2.0",
+    "scipy>=1.14",
+    "soundfile>=0.13",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2,<10",
+    "nbclient>=0.11",
+    "nbformat>=5.10",
+    "ipykernel>=6.29",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+rawi-eval = { path = "../eval", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]

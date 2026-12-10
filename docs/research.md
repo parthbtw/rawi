@@ -51,6 +51,17 @@ not in this file or in the linked source.
 | `openai/whisper-large-v3` (Apache 2.0) and `openai/whisper-large-v3-turbo` (MIT) exist and are not gated. | Hugging Face model pages |
 | `UBC-NLP/Casablanca` has a `UAE` config with a `test` split (813 clips) and a `validation` split (813 clips). There is no train split. Columns: `audio`, `seg_id`, `transcription`, `gender`, `duration`. | Hugging Face dataset page |
 | Casablanca is licensed CC BY-NC-ND 4.0: non-commercial use only and no derivative works. | Hugging Face dataset page |
+| `UBC-NLP/Casablanca` is not gated. No terms have to be accepted and the first clips of `UAE` `test` download without a token. The audio is 44.1 kHz stereo WAV. | Hugging Face API (`gated: false`); streamed 3 clips from the sandbox |
+| Access to `CohereLabs/cohere-transcribe-arabic-07-2026` is granted automatically once the terms on its page are accepted (`gated: auto`). Loading it needs `HF_TOKEN`. | Hugging Face API |
+| The Cohere Arabic model card now points to two newer models that it says do better on Arabic: `CohereLabs/cohere-transcribe-2.0` (2.15 billion parameters) and `CohereLabs/cohere-transcribe-2.0-nano` (456 million). Both are Apache 2.0 and not gated. Both were added to the bake-off. | Model cards on Hugging Face |
+| The Cohere Arabic model card warns of "inconsistent performance on code-switched audio". Mixat is code-switched, so expect this to show. | Model card |
+| `transformers` 5.27.0 is the first release that ships both Cohere speech architectures (`cohere_asr` and `cohere_asr_v2`). `AutoModelForSpeechSeq2Seq` and `AutoProcessor` load both. The 2.0 model card still says to install from git, which is no longer needed. | Source at tag `v5.27.0`; ran the 2.0 Nano model on CPU |
+| Mixat: `MBZUAI/MIXAT` on Hugging Face holds only the train split (3,727 clips). The test split (1,585 clips, one female speaker from a second podcast) is in `sqrk/mixat-tri`, the repo the authors' project page links to. Not gated. Licence CC BY-NC-SA 4.0. Columns: `audio`, `transcript`, `transliteration`, `translation`, `language`, `duration_ms`. The audio is 44.1 kHz stereo WAV. | https://h-aldarmaki.github.io/mixat; Hugging Face dataset pages and API; streamed 3 clips from the sandbox |
+| Mixat `transcript` writes code-switched English in Latin letters inside square brackets. `transliteration` writes the same words in Arabic letters, also in brackets. The `sqrk/mixat-tri` transcripts are corrected versions of the original release. | Dataset card and preview; project page |
+| The bake-off pins both test sets to a revision: `sqrk/mixat-tri` at `ea2f4bb` and `UBC-NLP/Casablanca` at `8951b1b`. | Hugging Face API, `sha` field |
+| OpenAI's recommended transcription model is `gpt-transcribe`, at $0.0045 per minute. `whisper-1`, `gpt-4o-transcribe`, `gpt-4o-mini-transcribe` and `gpt-4o-transcribe-diarize` are deprecated and shut down on 26 February 2027. `gpt-transcribe` takes `languages` (a list) in place of `language`. Files up to 25 MB. | https://developers.openai.com/api/docs/guides/speech-to-text and the `gpt-transcribe` model page |
+| Gemini's speech to text model is `gemini-3.5-transcribe`, called with `client.interactions.create` on API version `v1beta` in the `google-genai` SDK. Its only Arabic language code is `ar-EG`, so the bake-off lets it detect the language. The SDK reads `GEMINI_API_KEY`. | https://ai.google.dev/gemini-api/docs/transcribe and the model page; `google-genai` 3.9.0 README |
+| Library versions used on Colab: `transformers` 5.27.0, `datasets` 5.2.0, `torch` 2.15.0, `openai` 3.66.0, `google-genai` 3.9.0. `datasets` returns the original file bytes with `Audio(decode=False)`, so no audio decoding library is needed from it. | PyPI; installed and ran in the sandbox |
 
 ### Supabase
 
@@ -68,8 +79,7 @@ not in this file or in the linked source.
 
 | Question | Owner |
 | --- | --- |
-| How to get Mixat from MBZUAI, its splits, its licence and whether terms must be accepted. | Thread B |
-| Whether Casablanca asks for terms to be accepted before download. The dataset page did not show it as gated when checked, but this was not tested with a download. | Thread B |
-| The current best OpenAI transcription model and the current Gemini model for the API baselines. | Thread B |
-| Whether Colab offers the RTX Pro 6000 (96 GB) runtime on Parth's plan. | Thread B |
+| Whether Colab offers the RTX PRO 6000 (96 GB) runtime on Parth's plan. Third-party write-ups from November and December 2026 say it exists as the "G4" runtime and has been limited to Colab Pro+ since August 2026. Google's own pages could not be read from the sandbox. The bake-off does not depend on it: every candidate fits on a 16 GB GPU. | Parth, by looking at the runtime picker |
+| The live calls to OpenAI `gpt-transcribe` and Gemini `gemini-3.5-transcribe`, and loading the gated Cohere Arabic model. The code follows the current docs and model card and is tested against stand-in clients, but no keys or gated access exist in the sandbox. Sending audio inline to `gemini-3.5-transcribe` is documented as supported, but the doc sample that shows inline audio uses another Gemini model. | First Colab run |
+| In the handful of Casablanca clips looked at so far, the references write the word "and" as a separate word where models attach it to the next word. If that holds across the split it raises WER for every model in the same way. Check it on the full transcripts, then decide whether the normaliser should join it. | Parth and the eval thread, after the first full run |
 | A real deploy of `services/asr` to Modal, and a WebSocket session through Modal. Both are checked by the deploy workflow the first time it runs with the Modal secrets in place. | Thread C |
