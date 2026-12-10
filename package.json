@@ -1,0 +1,15 @@
+{
+  "name": "rawi",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @rawi/web dev",
+    "build": "pnpm --filter @rawi/web build",
+    "lint": "pnpm --filter @rawi/web lint",
+    "typecheck": "pnpm --filter @rawi/web typecheck",
+    "test": "pnpm --filter @rawi/web test"
+  }
+}

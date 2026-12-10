@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rawi heritage glossary",
+  "description": "Al Dhafra heritage terms that Rawi explains and that the heritage term accuracy metric scores.",
+  "type": "object",
+  "required": ["version", "terms"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "description": "Schema version of this file.",
+      "const": 1
+    },
+    "terms": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/term"
+      }
+    }
+  },
+  "$defs": {
+    "arabicText": {
+      "description": "Arabic words separated by single spaces. No Latin letters, digits or punctuation.",
+      "type": "string",
+      "pattern": "^[\\u0621-\\u065F\\u066E-\\u06D3\\u06D5]+( [\\u0621-\\u065F\\u066E-\\u06D3\\u06D5]+)*$"
+    },
+    "term": {
+      "type": "object",
+      "required": [
+        "id",
+        "term",
+        "variants",
+        "transliteration",
+        "explanation_en",
+        "category",
+        "al_dhafra_connection",
+        "source_url",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Stable identifier in lowercase Latin letters, digits and hyphens. Never reuse or rename an id.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "term": {
+          "description": "The Arabic term in its most common spelling, without the definite article unless the article is part of a fixed name.",
+          "$ref": "#/$defs/arabicText"
+        },
+        "variants": {
+          "description": "Other accepted spellings of the same term. The heritage term accuracy metric counts any of them as a match.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/arabicText"
+          }
+        },
+        "transliteration": {
+          "description": "The term in Latin letters.",
+          "type": "string",
+          "minLength": 1
+        },
+        "explanation_en": {
+          "description": "Short English explanation shown to the reader. Two sentences at most.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320
+        },
+        "category": {
+          "enum": [
+            "camels_mazayna",
+            "dates_palms",
+            "falconry",
+            "nabati_poetry",
+            "crafts",
+            "desert_life",
+            "pearling_sea",
+            "food_hospitality",
+            "festival_events"
+          ]
+        },
+        "al_dhafra_connection": {
+          "description": "How the term connects to the Al Dhafra region.",
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "description": "A page that supports the explanation.",
+          "type": "string",
+          "pattern": "^https?://\\S+$"
+        },
+        "status": {
+          "description": "verified: checked against the source. needs_review: waiting for a human check.",
+          "enum": ["verified", "needs_review"]
+        }
+      }
+    }
+  }
+}
