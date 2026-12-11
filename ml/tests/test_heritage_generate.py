@@ -8,7 +8,12 @@ import pytest
 
 from rawi_heritage import LABEL
 from rawi_heritage.cli import main
-from rawi_heritage.generate import EARLY_STOP, TooManyFailuresError, generate
+from rawi_heritage.generate import (
+    EARLY_STOP,
+    ProviderMismatchError,
+    TooManyFailuresError,
+    generate,
+)
 from rawi_heritage.manifest import Sentence
 from rawi_heritage.tts import (
     AzureSynthesizer,
@@ -69,6 +74,7 @@ def test_generate_saves_one_file_per_clip_and_an_index(tmp_path):
     ]
     assert rows[0]["text"] == "تعلمت السدو"
     assert rows[0]["voice"] == "voice-a"
+    assert rows[0]["provider"] == "recorder"
     assert rows[0]["seconds"] == pytest.approx(wav_seconds(WAV), abs=0.001)
     assert rows[0]["synthetic"] is True
     assert rows[0]["checked_by_native_speaker"] is False
@@ -254,6 +260,68 @@ def test_azure_needs_a_key_and_a_plain_region_name(monkeypatch, key, region, nam
         AzureSynthesizer(key, region)
 
 
+def test_a_limited_run_keeps_the_whole_index(tmp_path):
+    generate(tmp_path, "test", SENTENCES, Recorder(), log=lambda _: None)
+    again = Recorder()
+    outcome = generate(tmp_path, "test", SENTENCES, again, limit=1, log=lambda _: None)
+
+    assert again.requests == []
+    assert (outcome.wanted, outcome.kept, outcome.complete) == (1, 1, True)
+    # The earlier clips are still on disk, so they stay in the index.
+    rows = _lines(tmp_path / "test" / "index.jsonl")
+    assert [row["clip_id"] for row in rows] == [
+        "s1__voice-a",
+        "s2__voice-a",
+        "s2__voice-b",
+    ]
+    assert outcome.seconds == pytest.approx(3 * wav_seconds(WAV), abs=0.01)
+
+
+def test_generate_records_the_provider_of_a_folder(tmp_path):
+    generate(tmp_path, "test", SENTENCES, Recorder(), log=lambda _: None)
+    record = json.loads((tmp_path / "test" / "provider.json").read_text("utf-8"))
+    assert record == {"provider": "recorder"}
+
+
+def test_generate_refuses_clips_voiced_by_another_provider(tmp_path):
+    # A dry run leaves test tones named exactly like the real clips.
+    generate(
+        tmp_path, "test", SENTENCES, FakeSynthesizer(), limit=2, log=lambda _: None
+    )
+    folder = tmp_path / "test"
+    before = {path.name: path.read_bytes() for path in folder.iterdir()}
+
+    real = Recorder()
+    with pytest.raises(ProviderMismatchError, match="voiced by fake"):
+        generate(tmp_path, "test", SENTENCES, real, log=lambda _: None)
+
+    # Nothing was requested, kept as speech or rewritten.
+    assert real.requests == []
+    assert {path.name: path.read_bytes() for path in folder.iterdir()} == before
+    # The other set folder is separate, so it is still free to use.
+    outcome = generate(tmp_path, "train", SENTENCES, real, log=lambda _: None)
+    assert outcome.made == 3
+
+
+def test_generate_refuses_clips_of_unknown_origin(tmp_path):
+    folder = tmp_path / "test"
+    folder.mkdir()
+    (folder / "s1__voice-a.wav").write_bytes(WAV)
+    recorder = Recorder()
+    with pytest.raises(ProviderMismatchError, match="no record of what voiced them"):
+        generate(tmp_path, "test", SENTENCES, recorder, log=lambda _: None)
+    assert recorder.requests == []
+    assert not (folder / "index.jsonl").exists()
+
+
+def test_generate_refuses_an_unreadable_provider_record(tmp_path):
+    folder = tmp_path / "test"
+    folder.mkdir()
+    (folder / "provider.json").write_text("not json", encoding="utf-8")
+    with pytest.raises(ProviderMismatchError, match="an unreadable record"):
+        generate(tmp_path, "test", SENTENCES, Recorder(), log=lambda _: None)
+
+
 # The generate command.
 
 
@@ -284,3 +352,25 @@ def test_generate_command_names_the_missing_secret_without_a_key(
 def test_generate_command_refuses_an_unknown_set(tmp_path, capsys):
     assert main(["generate", "--out", str(tmp_path), "--sets", "dev"]) == 2
     assert "unknown set: dev" in capsys.readouterr().out
+
+
+def test_generate_command_refuses_a_folder_of_dry_run_tones(
+    tmp_path, capsys, monkeypatch
+):
+    out = tmp_path / "audio"
+    assert (
+        main(["generate", "--out", str(out), "--provider", "fake", "--limit", "2"]) == 0
+    )
+    capsys.readouterr()
+    monkeypatch.setenv("AZURE_SPEECH_KEY", "not-a-real-key")
+    monkeypatch.setenv("AZURE_SPEECH_REGION", "uaenorth")
+
+    def no_network(*args, **kwargs):
+        raise AssertionError("no request may be made")
+
+    monkeypatch.setattr("urllib.request.urlopen", no_network)
+    assert main(["generate", "--out", str(out)]) == 2
+    output = capsys.readouterr().out
+    assert "STOPPED" in output
+    assert "voiced by fake, and this run uses azure" in output
+    assert len(list((out / "test").glob("*.wav"))) == 2
