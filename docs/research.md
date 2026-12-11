@@ -80,6 +80,7 @@ not in this file or in the linked source.
 | `aldhafrafestival.ae`, `liwadatefestival.ae`, `emiratesfalconersclub.com`, `torath.gov.ae` and `cultureall.ae` could not be reached from the cloud sandbox. `britannica.com` returned 403. | Connection attempts |
 | The Wikipedia API returned 429 from the cloud sandbox. Article pages load when requests are spaced one second apart. | Fetched about 220 article pages |
 | The glossary has 138 entries, 131 verified and 7 needing review. The method and limits are in `packages/glossary/VERIFICATION.md`. | `packages/glossary/evidence.json` |
+| 93 of the 138 entries are marked `distinctive` and 45 are not. The flag is a judgement, not a fact from a source, and no native speaker has checked it. The rule and the closest calls are in `packages/glossary/VERIFICATION.md`. | `packages/glossary/glossary.json` |
 
 ### CI
 
