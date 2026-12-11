@@ -131,6 +131,7 @@ def test_demo_candidates_lists_short_clips_with_one_model_clearly_wrong(store):
     demo = demo_candidates(store, "mixat_test")
 
     assert demo["considered"] == 2
+    assert demo["failed_clips_left_out"] == 0
     (clip,) = demo["clips"]
     assert clip["clip_id"] == "mixat_test-00000"
     assert clip["worst_model"] == "whisper-large-v3"
@@ -138,6 +139,39 @@ def test_demo_candidates_lists_short_clips_with_one_model_clearly_wrong(store):
     assert clip["worst_wer"] == 1.0 and clip["best_wer"] == 0.0
     assert clip["has_latin_letters"] is False
     assert clip["outputs"]["whisper-large-v3"]["text"] == wrong
+
+
+def test_demo_candidates_leaves_out_a_clip_whose_transcription_failed(store):
+    said = f"{WENT} {SOUQ} {BOUGHT} {CAMEL}"
+    wrong = "هذا كلام غير صحيح"
+    _save(store, "mixat_test", "cohere-transcribe-2", [(said, said, 5.0)] * 2)
+    _save(store, "mixat_test", "whisper-large-v3", [(said, wrong, 5.0)])
+    # The second clip timed out for one model. That is not a mishearing.
+    store.append_records(
+        "mixat_test",
+        "whisper-large-v3",
+        [
+            {
+                "clip_id": "mixat_test-00001",
+                "index": 1,
+                "source_id": "source-1",
+                "reference": said,
+                "hypothesis": "",
+                "duration_s": 5.0,
+                "error": "timed out",
+            }
+        ],
+    )
+
+    demo = demo_candidates(store, "mixat_test")
+
+    assert [clip["clip_id"] for clip in demo["clips"]] == ["mixat_test-00000"]
+    assert (demo["considered"], demo["failed_clips_left_out"]) == (1, 1)
+    text = summary_text({"and_check": [], "demo_candidates": demo, "scores": []})
+    assert "1 short clips were left out because a transcription failed" in text
+    # The failed clip still counts as an empty output in the aggregate score.
+    rows = {row["model"]: row for row in and_check(store, "mixat_test")["models"]}
+    assert rows["whisper-large-v3"]["wer"] == 1.0
 
 
 def test_demo_candidates_needs_two_models(store):

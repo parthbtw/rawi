@@ -69,7 +69,8 @@ def _pairs(store: ResultStore, dataset_key: str, model_key: str) -> list[dict]:
     """Saved clips of one run in order, with normalised reference and output.
 
     A clip whose transcription failed counts as an empty output, as it does
-    in the published scores.
+    in the published scores. It is marked as failed, so that a timeout is
+    never shown as a model mishearing a clip.
     """
     records = sorted(
         store.load_records(dataset_key, model_key).values(),
@@ -80,6 +81,7 @@ def _pairs(store: ResultStore, dataset_key: str, model_key: str) -> list[dict]:
             "clip_id": record["clip_id"],
             "source_id": record.get("source_id"),
             "duration_s": record.get("duration_s"),
+            "failed": bool(record.get("error")),
             "reference_raw": record["reference"],
             "hypothesis_raw": "" if record.get("error") else record["hypothesis"],
             "reference": normalise(record["reference"]),
@@ -258,7 +260,9 @@ def demo_candidates(
 
     A clip is listed when its worst model has a word error rate of at least
     `wrong_from` and its best model at most `close_to`. Only clips that every
-    saved run of the test set transcribed are considered.
+    saved run of the test set transcribed are considered. A clip that failed
+    for any model, such as a timeout, is left out and counted, because its
+    empty output is not something the model heard.
     """
     runs = [model for dataset, model in store.runs() if dataset == dataset_key]
     by_model = {
@@ -274,12 +278,15 @@ def demo_candidates(
             "dataset_label": _label(dataset_key, DATASETS),
             "models": sorted(by_model),
             "considered": 0,
+            "matching": 0,
+            "failed_clips_left_out": 0,
             "clips": [],
         }
     shared = set.intersection(*(set(pairs) for pairs in by_model.values()))
     first = next(iter(by_model.values()))
     found = []
     considered = 0
+    left_out = 0
     for clip_id in sorted(shared):
         clip = first[clip_id]
         duration = clip["duration_s"]
@@ -287,6 +294,9 @@ def demo_candidates(
         if duration is None or not min_seconds <= duration <= max_seconds:
             continue
         if words < min_words:
+            continue
+        if any(pairs[clip_id]["failed"] for pairs in by_model.values()):
+            left_out += 1
             continue
         considered += 1
         outputs = {}
@@ -331,6 +341,7 @@ def demo_candidates(
         "models": sorted(by_model),
         "considered": considered,
         "matching": len(found),
+        "failed_clips_left_out": left_out,
         "limits": {
             "min_seconds": min_seconds,
             "max_seconds": max_seconds,
@@ -474,6 +485,11 @@ def summary_text(analysis: dict, *, show_clips: int = 25) -> str:
             f"  {demo.get('matching', 0)} of {demo['considered']} short clips have one "
             "model clearly wrong and another close. Largest gap first."
         )
+        if demo.get("failed_clips_left_out"):
+            lines.append(
+                f"  {demo['failed_clips_left_out']} short clips were left out because "
+                "a transcription failed for at least one model."
+            )
         for clip in demo["clips"][:show_clips]:
             mark = " [has Latin letters]" if clip["has_latin_letters"] else ""
             lines += [
