@@ -1,0 +1,286 @@
+"""Voicing the heritage set: the Azure client and the resumable generate step."""
+
+import io
+import json
+import urllib.error
+
+import pytest
+
+from rawi_heritage import LABEL
+from rawi_heritage.cli import main
+from rawi_heritage.generate import EARLY_STOP, TooManyFailuresError, generate
+from rawi_heritage.manifest import Sentence
+from rawi_heritage.tts import (
+    AzureSynthesizer,
+    FakeSynthesizer,
+    SetupError,
+    SynthesisError,
+    Synthesizer,
+    ssml,
+    wav_seconds,
+)
+
+SENTENCES = [
+    Sentence(id="s1", text="تعلمت السدو", voices=("voice-a",)),
+    Sentence(id="s2", text="السدو حرفة قديمة", voices=("voice-a", "voice-b")),
+]
+WAV = FakeSynthesizer().synthesize("مرحبا", "voice-a")
+
+
+class Recorder(Synthesizer):
+    """Counts requests, and fails for the texts it is told to fail."""
+
+    name = "recorder"
+
+    def __init__(self, fail=()):
+        self.fail = set(fail)
+        self.requests = []
+
+    def synthesize(self, text, voice):
+        self.requests.append((text, voice))
+        if text in self.fail:
+            raise SynthesisError("HTTP 500 Internal Server Error")
+        return WAV
+
+
+def _lines(path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+# generate
+
+
+def test_generate_saves_one_file_per_clip_and_an_index(tmp_path):
+    outcome = generate(tmp_path, "test", SENTENCES, Recorder(), log=lambda _: None)
+
+    assert (outcome.wanted, outcome.made, outcome.kept, outcome.failed) == (3, 3, 0, [])
+    assert outcome.complete
+    folder = tmp_path / "test"
+    assert sorted(path.name for path in folder.glob("*.wav")) == [
+        "s1__voice-a.wav",
+        "s2__voice-a.wav",
+        "s2__voice-b.wav",
+    ]
+    rows = _lines(folder / "index.jsonl")
+    assert [row["clip_id"] for row in rows] == [
+        "s1__voice-a",
+        "s2__voice-a",
+        "s2__voice-b",
+    ]
+    assert rows[0]["text"] == "تعلمت السدو"
+    assert rows[0]["voice"] == "voice-a"
+    assert rows[0]["seconds"] == pytest.approx(wav_seconds(WAV), abs=0.001)
+    assert rows[0]["synthetic"] is True
+    assert rows[0]["checked_by_native_speaker"] is False
+    assert (tmp_path / "ABOUT.txt").read_text(encoding="utf-8").strip() == LABEL
+
+
+def test_generate_never_requests_a_saved_clip_again(tmp_path):
+    generate(tmp_path, "test", SENTENCES, Recorder(), log=lambda _: None)
+    again = Recorder()
+    outcome = generate(tmp_path, "test", SENTENCES, again, log=lambda _: None)
+    assert again.requests == []
+    assert (outcome.made, outcome.kept) == (0, 3)
+
+
+def test_generate_retries_failed_and_damaged_clips_on_the_next_run(tmp_path):
+    first = generate(
+        tmp_path, "test", SENTENCES, Recorder(fail={"تعلمت السدو"}), log=lambda _: None
+    )
+    assert first.failed == [("s1__voice-a", "HTTP 500 Internal Server Error")]
+    assert not first.complete
+    assert [row["clip_id"] for row in _lines(tmp_path / "test" / "index.jsonl")] == [
+        "s2__voice-a",
+        "s2__voice-b",
+    ]
+    # A file cut short by a disconnect is not audio, so it is made again.
+    (tmp_path / "test" / "s2__voice-b.wav").write_bytes(WAV[:20])
+
+    again = Recorder()
+    second = generate(tmp_path, "test", SENTENCES, again, log=lambda _: None)
+
+    assert again.requests == [
+        ("تعلمت السدو", "voice-a"),
+        ("السدو حرفة قديمة", "voice-b"),
+    ]
+    assert (second.made, second.kept, second.complete) == (2, 1, True)
+    assert len(_lines(tmp_path / "test" / "index.jsonl")) == 3
+
+
+def test_generate_stops_early_when_nothing_works(tmp_path):
+    many = [
+        Sentence(id=f"s{n}", text=f"السدو {n}", voices=("voice-a",)) for n in range(40)
+    ]
+    broken = Recorder(fail={sentence.text for sentence in many})
+    with pytest.raises(TooManyFailuresError, match="clips in a row failed"):
+        generate(tmp_path, "test", many, broken, log=lambda _: None)
+    assert len(broken.requests) == EARLY_STOP
+    assert _lines(tmp_path / "test" / "index.jsonl") == []
+
+
+def test_generate_honours_the_limit(tmp_path):
+    recorder = Recorder()
+    outcome = generate(
+        tmp_path, "test", SENTENCES, recorder, limit=2, log=lambda _: None
+    )
+    assert len(recorder.requests) == 2
+    assert (outcome.wanted, outcome.complete) == (2, True)
+
+
+# The Azure client, against a stand-in for the network.
+
+
+class Response:
+    def __init__(self, data):
+        self.data = data
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def read(self):
+        return self.data
+
+
+def _http_error(code, reason):
+    return urllib.error.HTTPError("https://example", code, reason, {}, io.BytesIO(b""))
+
+
+def _azure(replies, **settings):
+    """An Azure client whose network answers with `replies`, in order."""
+    calls, sleeps = [], []
+    queue = list(replies)
+
+    def opener(request, timeout):
+        calls.append(request)
+        reply = queue.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return Response(reply)
+
+    client = AzureSynthesizer(
+        "secret-key-value",
+        "UAENorth",
+        opener=opener,
+        sleep=sleeps.append,
+        clock=lambda: 0.0,
+        **settings,
+    )
+    return client, calls, sleeps
+
+
+def test_ssml_names_the_voice_and_escapes_the_text():
+    body = ssml('قال "هلا" & مشى <', "ar-AE-FatimaNeural")
+    assert body == (
+        '<speak version="1.0" xml:lang="ar-AE"><voice name="ar-AE-FatimaNeural">'
+        'قال "هلا" &amp; مشى &lt;</voice></speak>'
+    )
+
+
+def test_azure_sends_the_documented_request():
+    client, calls, _ = _azure([WAV])
+    assert client.synthesize("تعلمت السدو", "ar-AE-HamdanNeural") == WAV
+    (request,) = calls
+    assert request.full_url == (
+        "https://uaenorth.tts.speech.microsoft.com/cognitiveservices/v1"
+    )
+    assert request.get_method() == "POST"
+    headers = {name.lower(): value for name, value in request.header_items()}
+    assert headers["ocp-apim-subscription-key"] == "secret-key-value"
+    assert headers["content-type"] == "application/ssml+xml"
+    assert headers["x-microsoft-outputformat"] == "riff-24khz-16bit-mono-pcm"
+    assert headers["user-agent"] == "rawi-heritage"
+    assert 'name="ar-AE-HamdanNeural"' in request.data.decode("utf-8")
+
+
+def test_azure_paces_requests_under_the_free_tier_limit():
+    client, _, sleeps = _azure([WAV, WAV], requests_per_minute=20)
+    client.synthesize("واحد", "ar-AE-FatimaNeural")
+    client.synthesize("اثنين", "ar-AE-FatimaNeural")
+    # The stand-in clock never moves, so the full gap is waited once.
+    assert sleeps == [3.0]
+
+
+def test_azure_retries_a_busy_answer_then_succeeds():
+    busy = _http_error(429, "Too Many Requests")
+    client, calls, _ = _azure([busy, _http_error(503, "Unavailable"), WAV])
+    assert client.synthesize("تعلمت السدو", "ar-AE-FatimaNeural") == WAV
+    assert len(calls) == 3
+
+
+def test_azure_does_not_retry_a_bad_request():
+    client, calls, _ = _azure([_http_error(400, "Bad Request"), WAV])
+    with pytest.raises(SynthesisError, match="HTTP 400 Bad Request"):
+        client.synthesize("تعلمت السدو", "ar-XX-NobodyNeural")
+    assert len(calls) == 1
+
+
+def test_azure_gives_up_after_five_tries():
+    client, calls, _ = _azure([_http_error(500, "Server Error")] * 5)
+    with pytest.raises(SynthesisError, match="HTTP 500"):
+        client.synthesize("تعلمت السدو", "ar-AE-FatimaNeural")
+    assert len(calls) == 5
+
+
+def test_azure_rejects_an_answer_that_is_not_audio():
+    client, _, _ = _azure([b"<html>not audio</html>"] * 5)
+    with pytest.raises(SynthesisError, match="did not return audio"):
+        client.synthesize("تعلمت السدو", "ar-AE-FatimaNeural")
+
+
+def test_a_refused_key_stops_at_once_and_is_never_shown():
+    client, calls, _ = _azure([_http_error(401, "Unauthorized"), WAV])
+    with pytest.raises(SetupError) as raised:
+        client.synthesize("تعلمت السدو", "ar-AE-FatimaNeural")
+    assert len(calls) == 1
+    assert "AZURE_SPEECH_KEY" in str(raised.value)
+    assert "secret-key-value" not in str(raised.value)
+
+
+@pytest.mark.parametrize(
+    ("key", "region", "named"),
+    [
+        ("", "uaenorth", "AZURE_SPEECH_KEY"),
+        ("key", "", "AZURE_SPEECH_REGION"),
+        ("key", "uaenorth.evil.example/", "AZURE_SPEECH_REGION"),
+    ],
+)
+def test_azure_needs_a_key_and_a_plain_region_name(monkeypatch, key, region, named):
+    monkeypatch.delenv("AZURE_SPEECH_KEY", raising=False)
+    monkeypatch.delenv("AZURE_SPEECH_REGION", raising=False)
+    with pytest.raises(SetupError, match=named):
+        AzureSynthesizer(key, region)
+
+
+# The generate command.
+
+
+def test_generate_command_dry_run_voices_both_sets(tmp_path, capsys):
+    out = tmp_path / "audio"
+    code = main(["generate", "--out", str(out), "--provider", "fake", "--limit", "4"])
+    output = capsys.readouterr().out
+    assert code == 0
+    assert LABEL in output
+    assert "== test set: 4 clips with fake voices ==" in output
+    assert "4 made, 0 already there, 0 failed" in output
+    assert len(list((out / "test").glob("*.wav"))) == 4
+    assert len(list((out / "train").glob("*.wav"))) == 4
+    first = _lines(out / "test" / "index.jsonl")[0]
+    assert first["clip_id"] == "ht-001__ar-AE-FatimaNeural"
+
+
+def test_generate_command_names_the_missing_secret_without_a_key(
+    tmp_path, capsys, monkeypatch
+):
+    monkeypatch.delenv("AZURE_SPEECH_KEY", raising=False)
+    monkeypatch.setenv("AZURE_SPEECH_REGION", "uaenorth")
+    assert main(["generate", "--out", str(tmp_path / "audio")]) == 2
+    assert "the secret AZURE_SPEECH_KEY is not set" in capsys.readouterr().out
+    assert not (tmp_path / "audio").exists()
+
+
+def test_generate_command_refuses_an_unknown_set(tmp_path, capsys):
+    assert main(["generate", "--out", str(tmp_path), "--sets", "dev"]) == 2
+    assert "unknown set: dev" in capsys.readouterr().out
