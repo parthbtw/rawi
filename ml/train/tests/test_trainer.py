@@ -245,6 +245,44 @@ def test_the_checkpoint_before_the_newest_is_removed_after_the_grace_time(
     assert 2 in seen[later_single:]
 
 
+def test_the_checkpoint_before_the_newest_is_kept_for_the_whole_grace_time(
+    tiny_models, clips, tmp_path
+):
+    from rawi_train.trainer import GRACE_MINUTES
+
+    # This clock moves one minute per weight update and not otherwise.
+    now = [0.0]
+    trainer = _trainer(
+        tiny_models,
+        "whisper-large-v3",
+        clips,
+        tmp_path / "run",
+        settings=_settings("whisper-large-v3", epochs=20, learning_rate=1e-5),
+        clock=lambda: now[0],
+    )
+    root = tmp_path / "run" / "checkpoints"
+    held = {}
+    update = trainer._update
+
+    def spy(batch):
+        # How many checkpoints are on disk when update number `step + 1` starts.
+        held[trainer.step + 1] = len(list(root.iterdir())) if root.is_dir() else 0
+        now[0] += 60.0
+        return update(batch)
+
+    trainer._update = spy
+    trainer.run(max_steps=37, checkpoint_minutes=12)
+
+    # Saves start after updates 12, 24 and 36. The checkpoint of update 12 is
+    # still there for the full grace time after the save of update 24, and is
+    # gone one update later.
+    grace = int(GRACE_MINUTES)
+    assert held[24] == 1
+    assert [held[step] for step in range(25, 25 + grace)] == [2] * grace
+    assert held[25 + grace] == 1
+    assert held[37] == 2
+
+
 def test_a_checkpoint_whose_files_did_not_reach_drive_is_skipped(
     tiny_models, clips, tmp_path
 ):
@@ -264,6 +302,11 @@ def test_a_checkpoint_whose_files_did_not_reach_drive_is_skipped(
     (newer / MODEL).write_bytes(whole[: len(whole) // 2])
     assert latest_checkpoint(root).name == "step-0000001"
     (newer / MODEL).unlink()
+    assert latest_checkpoint(root).name == "step-0000001"
+    # A checkpoint with every file in place counts only once it is marked done.
+    (newer / MODEL).write_bytes(whole)
+    assert latest_checkpoint(root) == newer
+    (newer / COMPLETE).unlink()
     assert latest_checkpoint(root).name == "step-0000001"
 
     again = _trainer(tiny_models, "whisper-large-v3", clips, tmp_path / "run")
@@ -518,6 +561,49 @@ def test_a_resumed_run_keeps_its_dev_scores_and_does_not_score_a_step_twice(
     assert later_scores.folders == ["step-0000004", "step-0000006"]
     assert [entry["step"] for entry in summary["metrics"]] == [0, 2, 4, 6]
     assert summary["best"]["step"] == 6
+
+
+def test_a_run_cut_off_right_after_a_dev_scoring_does_not_score_that_step_again(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    first_scores = _Scripted([30, 20])
+    first = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=settings,
+        evaluator=first_scores,
+    )
+    # Step 2 ends an epoch, so it is scored, and the run stops there.
+    first.run(max_steps=2)
+    assert first_scores.folders == ["step-0000000", "step-0000002"]
+
+    later_scores = _Scripted([25, 15])
+    second = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=settings,
+        evaluator=later_scores,
+    )
+    assert second.resume() is True
+    assert second.step == 2
+    summary = second.run()
+
+    assert later_scores.folders == ["step-0000004", "step-0000006"]
+    assert [entry["step"] for entry in summary["metrics"]] == [0, 2, 4, 6]
+    assert [
+        entry["dev_scores"]["mixat_train"]["wer"] for entry in summary["metrics"]
+    ] == [
+        30,
+        20,
+        25,
+        15,
+    ]
 
 
 def test_dev_scores_of_another_run_in_the_folder_are_refused(

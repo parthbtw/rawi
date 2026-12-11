@@ -149,3 +149,26 @@ def test_the_whisper_label_check_counts_tokens_of_the_pinned_tokenizer(tiny_mode
     assert [too_long(text) for text in texts] == [False, True, False]
     # The store check and the model's own check agree.
     assert adapter.too_long(texts) == [1]
+
+
+def test_the_whisper_label_check_changes_its_answer_exactly_at_the_limit(tiny_models):
+    from rawi_train.adapters import load_adapter
+    from rawi_train.config import WHISPER_LABEL_TOKENS
+
+    adapter = load_adapter("whisper", tiny_models["whisper-large-v3"])
+    tokenizer = adapter.processor.tokenizer
+    too_long = prepare.whisper_label_check()
+    word = "\N{ARABIC LETTER MEEM}\N{ARABIC LETTER REH} "
+    # The start token is not a label, so one token more than the limit fits.
+    fits = max(
+        count
+        for count in range(1, 600)
+        if len(tokenizer(word * count).input_ids) <= WHISPER_LABEL_TOKENS + 1
+    )
+    texts = [word * fits, word * (fits + 1)]
+
+    assert [too_long(text) for text in texts] == [False, True]
+    assert adapter.too_long(texts) == [1]
+    # The longer text is over the limit by a few tokens, not by a wide margin.
+    over = len(tokenizer(texts[1]).input_ids) - (WHISPER_LABEL_TOKENS + 1)
+    assert 0 < over <= 4
