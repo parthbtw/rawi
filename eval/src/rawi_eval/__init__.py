@@ -8,6 +8,7 @@ from rawi_eval.heritage import (
     GlossaryTerm,
     HeritageTermAccuracy,
     TermCount,
+    distinctive_terms,
     heritage_term_accuracy,
     load_glossary,
 )
@@ -21,6 +22,7 @@ __all__ = [
     "HeritageTermAccuracy",
     "TermCount",
     "cer",
+    "distinctive_terms",
     "evaluate",
     "heritage_term_accuracy",
     "load_glossary",
