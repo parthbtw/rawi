@@ -17,6 +17,7 @@ from rawi_train.checkpoint import (
     latest_checkpoint,
 )
 from rawi_train.config import BASES
+from rawi_train.data import sample_clips
 from rawi_train.trainer import (
     ResumeMismatchError,
     Settings,
@@ -140,6 +141,47 @@ def test_a_resumed_run_ends_exactly_where_an_unbroken_run_ends(
     expected = _weights(unbroken)
     for name, parameter in second.adapter.model.named_parameters():
         assert torch.equal(parameter, expected[name]), name
+
+
+def test_a_run_cut_off_in_the_middle_of_an_epoch_resumes_at_the_next_batch(
+    tiny_models, base_key, tmp_path
+):
+    """Most disconnects land inside an epoch, not at its end."""
+    clips = sample_clips(14)
+    settings = _settings(base_key, epochs=2)
+    unbroken = _trainer(
+        tiny_models, base_key, clips, tmp_path / "unbroken", settings=settings
+    )
+    straight = unbroken.run()
+    assert unbroken.steps_per_epoch == 4
+    assert straight["step"] == 8
+
+    # Stops inside the first epoch, at its end and inside the second epoch.
+    losses = []
+    for stop in (1, 3, 4, 5, None):
+        part = _trainer(
+            tiny_models, base_key, clips, tmp_path / "broken", settings=settings
+        )
+        part.resume()
+        losses += part.run(max_steps=stop)["losses"]
+
+    assert part.step == 8
+    assert losses == straight["losses"]
+    expected = _weights(unbroken)
+    for name, parameter in part.adapter.model.named_parameters():
+        assert torch.equal(parameter, expected[name]), name
+
+
+def test_a_resumed_epoch_starts_at_the_batch_after_the_checkpoint(
+    tiny_models, tmp_path
+):
+    clips = sample_clips(14)
+    key = "whisper-large-v3"
+    trainer = _trainer(tiny_models, key, clips, tmp_path / "run")
+    whole = [batch["labels"] for batch in trainer._loader(0, 0)]
+    rest = [batch["labels"] for batch in trainer._loader(0, 3)]
+    assert len(whole) == 4 and len(rest) == 1
+    assert torch.equal(rest[0], whole[3])
 
 
 def test_checkpoints_are_written_on_a_timer_and_only_the_newest_is_kept(
