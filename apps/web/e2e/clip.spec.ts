@@ -1,0 +1,234 @@
+import { expect, test, type Page } from "@playwright/test";
+import glossary from "@rawi/glossary";
+import { toneWav } from "./wav";
+
+// The clip path a tester follows on a phone, against the stub speech
+// service: play a sample, read timed captions, read the English lines, open
+// a heritage term.
+
+const ASR_URL = "http://127.0.0.1:8000";
+const STAND_IN_URL = "http://127.0.0.1:8787";
+
+async function translationCalls(page: Page): Promise<number> {
+  const response = await page.request.get(`${STAND_IN_URL}/stats`);
+  return (await response.json()).translationCalls;
+}
+
+async function playSample(page: Page) {
+  await page.goto("/clip");
+  await page.getByRole("button", { name: "A visit to the Al Dhafra Festival" }).click();
+  await expect(page.getByTestId("caption-line").first()).toBeVisible();
+}
+
+test("a sample clip gives timed Arabic captions, English lines and the model ID", async ({
+  page,
+}) => {
+  const audioUploads: string[] = [];
+  const translateBodies: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "POST") return;
+    if (request.url().endsWith("/transcribe")) audioUploads.push(request.url());
+    if (request.url().endsWith("/api/translate")) {
+      translateBodies.push(request.postData() ?? "");
+    }
+  });
+
+  await playSample(page);
+
+  // The stub speaks 7 sentences in a 20 second clip.
+  const lines = page.getByTestId("caption-line");
+  await expect(lines).toHaveCount(7);
+
+  const arabic = page.getByTestId("caption-ar").first();
+  await expect(arabic).toHaveAttribute("dir", "rtl");
+  await expect(arabic).toHaveAttribute("lang", "ar");
+  await expect(arabic).toHaveCSS("direction", "rtl");
+  await expect(arabic).not.toBeEmpty();
+
+  // Every caption gets an English line under it.
+  const english = page.getByTestId("caption-en");
+  await expect(english).toHaveCount(7);
+  for (let i = 0; i < 7; i += 1) {
+    await expect(english.nth(i)).toContainText("Stand-in English");
+  }
+
+  await expect(page.getByTestId("model-id")).toHaveText("stub");
+  await expect(page.getByTestId("translation-model")).toHaveText("gpt-6-luna");
+
+  // The audio went from the browser straight to the speech service, and only
+  // text went to the app's own server.
+  expect(audioUploads).toEqual([`${ASR_URL}/transcribe`]);
+  expect(translateBodies.length).toBeGreaterThan(0);
+  for (const body of translateBodies) {
+    expect(body.length).toBeLessThan(8000);
+    expect(Object.keys(JSON.parse(body))).toEqual(["lines"]);
+  }
+
+  // The page fits a phone screen without sideways scrolling.
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("captions follow the audio and a tap on a time plays from that line", async ({ page }) => {
+  await playSample(page);
+  const lines = page.getByTestId("caption-line");
+  const audio = page.locator("audio");
+  await expect(audio).toHaveJSProperty("paused", true);
+
+  // The third stub sentence starts 6.2 seconds in.
+  await lines.nth(2).getByRole("button", { name: /^Play from/ }).click();
+  await expect(lines.nth(2)).toHaveAttribute("aria-current", "true");
+  await expect(lines.nth(1)).not.toHaveAttribute("aria-current", "true");
+  const position = await audio.evaluate((element: HTMLAudioElement) => element.currentTime);
+  expect(position).toBeGreaterThanOrEqual(6.1);
+  expect(position).toBeLessThan(9.5);
+
+  // Moving the audio moves the highlighted line.
+  await audio.evaluate((element: HTMLAudioElement) => {
+    element.pause();
+    element.currentTime = 1;
+  });
+  await expect(lines.nth(0)).toHaveAttribute("aria-current", "true");
+  await expect(lines.nth(2)).not.toHaveAttribute("aria-current", "true");
+});
+
+test("a heritage term opens its explanation from the glossary", async ({ page }) => {
+  await playSample(page);
+  const mazayna = glossary.terms.find((term) => term.id === "mazayna");
+  if (!mazayna) throw new Error("the glossary has no mazayna entry");
+
+  // Tap the Arabic word inside the caption.
+  const termInCaption = page.locator('[data-term-id="mazayna"]');
+  await expect(termInCaption).toHaveCount(1);
+  await termInCaption.click();
+  const card = page.getByTestId("term-card");
+  await expect(card).toHaveCount(1);
+  await expect(card.getByTestId("term-explanation")).toHaveText(mazayna.explanation_en);
+  await expect(card).toContainText(mazayna.al_dhafra_connection);
+  await expect(card).toContainText(mazayna.transliteration);
+  await expect(card.getByRole("link", { name: "Source" })).toHaveAttribute(
+    "href",
+    mazayna.source_url,
+  );
+
+  await card.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByTestId("term-card")).toHaveCount(0);
+
+  // The same explanation opens from the Latin letter name under the line.
+  await page.getByTestId("term-chip").filter({ hasText: mazayna.transliteration }).click();
+  await expect(page.getByTestId("term-explanation")).toHaveText(mazayna.explanation_en);
+});
+
+test("replaying a sample costs no new translation", async ({ page }) => {
+  await playSample(page);
+  await expect(page.getByTestId("caption-en").last()).toContainText("Stand-in English");
+  const before = await translationCalls(page);
+  expect(before).toBeGreaterThan(0);
+
+  await playSample(page);
+  await expect(page.getByTestId("caption-en").last()).toContainText("Stand-in English");
+  expect(await translationCalls(page)).toBe(before);
+});
+
+test("an uploaded file is captioned, even when the browser labels it oddly", async ({ page }) => {
+  await page.goto("/clip");
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/transcribe")) sent.push(request.postData() ?? "");
+  });
+  await page.getByLabel(/upload your own audio file/).setInputFiles({
+    name: "my recording.wav",
+    mimeType: "audio/wave",
+    buffer: toneWav(8),
+  });
+  await expect(page.getByTestId("caption-line")).toHaveCount(3);
+  await expect(page.getByTestId("model-id")).toHaveText("stub");
+  await expect(page.locator("audio")).toBeVisible();
+  expect(sent).toHaveLength(1);
+});
+
+test("a clip with no speech says so", async ({ page }) => {
+  await page.goto("/clip");
+  await page.getByLabel(/upload your own audio file/).setInputFiles({
+    name: "short.wav",
+    mimeType: "audio/wav",
+    buffer: toneWav(0.5),
+  });
+  await expect(page.getByText("No speech was found in this clip.")).toBeVisible();
+  await expect(page.getByTestId("model-id")).toHaveText("stub");
+});
+
+test("problems are explained in plain words", async ({ page }) => {
+  await page.goto("/clip");
+  const upload = page.getByLabel(/upload your own audio file/);
+
+  // Not audio: refused in the browser, nothing is sent.
+  let uploads = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/transcribe")) uploads += 1;
+  });
+  await upload.setInputFiles({
+    name: "holiday.mov",
+    mimeType: "video/quicktime",
+    buffer: Buffer.from("not audio"),
+  });
+  await expect(page.getByTestId("clip-error")).toContainText("Video files are not supported");
+  expect(uploads).toBe(0);
+
+  // Longer than 5 minutes: the speech service refuses it.
+  await upload.setInputFiles({
+    name: "long.wav",
+    mimeType: "audio/wav",
+    buffer: toneWav(301, 8000),
+  });
+  await expect(page.getByTestId("clip-error")).toContainText("longer than 5 minutes");
+  expect(uploads).toBe(1);
+
+  // A good clip afterwards clears the message.
+  await upload.setInputFiles({ name: "ok.wav", mimeType: "audio/wav", buffer: toneWav(8) });
+  await expect(page.getByTestId("caption-line")).toHaveCount(3);
+  await expect(page.getByText("longer than 5 minutes")).toHaveCount(0);
+});
+
+test("captions still show when translation is refused", async ({ page }) => {
+  await page.route("**/api/translate", (route) =>
+    route.fulfill({
+      status: 429,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error: {
+          code: "rate_limited",
+          message: "Too many translation requests from this device. Try again in a few minutes.",
+        },
+      }),
+    }),
+  );
+  await page.goto("/clip");
+  await page.getByLabel(/upload your own audio file/).setInputFiles({
+    name: "ok.wav",
+    mimeType: "audio/wav",
+    buffer: toneWav(8),
+  });
+  await expect(page.getByTestId("caption-line")).toHaveCount(3);
+  await expect(page.getByTestId("caption-ar").first()).not.toBeEmpty();
+  await expect(page.getByText(/English lines are missing: Too many translation requests/)).toBeVisible();
+  await expect(page.getByTestId("caption-en").first()).toHaveText("(No English line.)");
+});
+
+test("the translation route refuses oversized and cross-site requests", async ({ request }) => {
+  const tooMany = await request.post("/api/translate", {
+    data: { lines: Array.from({ length: 21 }, (_, id) => ({ id, text: "x" })) },
+  });
+  expect(tooMany.status()).toBe(413);
+
+  const crossSite = await request.post("/api/translate", {
+    data: { lines: [{ id: 0, text: "x" }] },
+    headers: { origin: "https://example.com" },
+  });
+  expect(crossSite.status()).toBe(403);
+
+  const wrongMethod = await request.get("/api/translate");
+  expect(wrongMethod.status()).toBe(405);
+});

@@ -17,6 +17,7 @@ The web app imports it as `@rawi/glossary`. The eval package reads it with
 | `transliteration` | The term in Latin letters. |
 | `explanation_en` | Short English explanation, two sentences at most. |
 | `category` | One of `camels_mazayna`, `dates_palms`, `falconry`, `nabati_poetry`, `crafts`, `desert_life`, `pearling_sea`, `food_hospitality`, `festival_events`. |
+| `distinctive` | `true` for dialect or specialist heritage vocabulary and for named Al Dhafra events and places. `false` for ordinary Arabic that turns up on any topic, and for a term with a spelling that reads as an everyday word once the metric normalises it. |
 | `al_dhafra_connection` | How the term connects to the Al Dhafra region. |
 | `source_url` | A page that actually supports the explanation. |
 | `status` | `verified` once checked against the source, otherwise `needs_review`. |
@@ -37,6 +38,18 @@ access:
 ```bash
 python3 packages/glossary/scripts/check_evidence.py
 ```
+
+## The distinctive flag
+
+The flag lets the heritage term accuracy metric report a score on
+distinctive terms only, so that everyday words such as تمر or مجلس cannot
+flatter it. `VERIFICATION.md` has the
+rule, the reason for every entry marked `false`, and the closest calls.
+
+When you add an entry, set the flag by that rule, and when in doubt set it
+to `false`. Every entry marked `false` needs a row in the "Entries that are
+not distinctive" table in `VERIFICATION.md`. A test keeps the table and the
+flags in step.
 
 ## Spelling notes for the metric
 

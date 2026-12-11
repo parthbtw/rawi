@@ -1,0 +1,157 @@
+# apps/web
+
+The Rawi web app: Next.js App Router with TypeScript and Tailwind, installable
+as a PWA. This round it has one working screen, `/clip`.
+
+## Clip mode
+
+On `/clip` a person picks a built-in sample clip or uploads an audio file.
+The page then shows:
+
+- the Arabic captions, timed to the audio. The line being spoken is marked,
+  and a tap on a line's time plays from there.
+- an English line under each caption.
+- heritage terms as underlined buttons. A tap opens the explanation from
+  `packages/glossary/glossary.json`. The explanation text is copied from the
+  glossary as it is. No model writes or changes it.
+- in small text, the model ID the speech service reported, so a real model
+  can be told from the stub.
+
+How the data moves:
+
+1. The browser sends the audio straight to the speech service
+   (`POST /transcribe` in `docs/contract.md`). Audio never passes through
+   this app's server, because Vercel limits a request to 4.5 MB and the
+   speech service accepts 25 MB.
+2. The browser sends the finished caption lines, as text, to this app's own
+   route `POST /api/translate`. The route calls OpenAI with a key that only
+   the server has.
+3. Heritage terms are found in the browser with the same matching rules as
+   the heritage term accuracy metric in `eval`.
+
+Phones label audio files in different ways. An iPhone voice memo arrives as
+`audio/x-m4a`, which the speech service does not accept, so the page relabels
+it as `audio/mp4` (the same format) before sending. Video files are refused
+with a message.
+
+## Settings
+
+| Name | Secret? | What it is |
+| --- | --- | --- |
+| `NEXT_PUBLIC_ASR_URL` | No | Base URL of the speech service. It has the form `https://<workspace>--rawi-asr.<region>.modal.run`, and the deploy run of the speech service prints it. |
+| `NEXT_PUBLIC_SAMPLES_BASE_URL` | No | Public address of the folder that holds the sample audio. Without it the page offers upload only. |
+| `OPENAI_API_KEY` | **Yes** | The OpenAI key for translation. Server only. Without it captions still work and English lines are missing. |
+| `RAWI_TRANSLATE_MODEL` | No | Optional. Defaults to `gpt-6-luna`. |
+| `OPENAI_BASE_URL` | No | Optional. Tests point it at a stand-in. |
+
+The two `NEXT_PUBLIC_` values are built into the page, so a change needs a
+new deployment.
+
+The origin of the deployed app must be in the speech service's
+`RAWI_ALLOWED_ORIGINS` list, or the browser cannot read its answers.
+
+## POST /api/translate
+
+Request: `{ "lines": [{ "id": 0, "text": "..." }] }`
+
+Answer: `{ "model": "gpt-6-luna", "lines": [{ "id": 0, "text_en": "..." }] }`
+
+Errors use the same body shape as the speech service:
+`{ "error": { "code": "...", "message": "..." } }`.
+
+| Protection | Value | Answer when exceeded |
+| --- | --- | --- |
+| Lines in one request | 20 | 413 `request_too_large` |
+| Characters in one line | 1,000 | 413 `request_too_large` |
+| Characters in one request | 6,000 | 413 `request_too_large` |
+| Request body | 32 KB | 413 `request_too_large` |
+| Requests that reach OpenAI, per visitor (IP address) | 30 in 10 minutes | 429 `rate_limited` |
+| Requests that reach OpenAI, all visitors | 300 in 1 hour | 429 `rate_limited` |
+| Calls from pages on other sites | refused | 403 `invalid_request` |
+| No key configured | | 503 `translation_unavailable` |
+
+Translations are kept in the server's memory, keyed by the Arabic line, so
+replaying a clip costs nothing. Lines in `lib/translate/seed.json` are served
+without any call to OpenAI at all. That file is for the built-in samples.
+
+What these limits do not guarantee: Vercel can run the route on several
+servers that do not share memory, and each one counts on its own. The limit
+that holds everywhere is the hard spend limit on the OpenAI key (see below).
+
+A normal tester session (three samples played twice and two uploads of the
+longest clip the service accepts) makes about 13 calls to OpenAI. A test in
+`tests/translate.test.ts` checks that this stays under half of the per
+visitor limit.
+
+## Sample clips
+
+Audio never goes into git. The list of samples is in `lib/clip/samples.ts`
+and the files live in the folder named by `NEXT_PUBLIC_SAMPLES_BASE_URL`.
+Samples are 16 bit PCM WAV files, so the deployed check can build its large
+test file from one.
+
+## Tests
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test                       # unit tests
+pnpm --filter @rawi/web e2e     # the clip path in a phone sized browser
+```
+
+The browser tests start three local servers: the real stub speech service
+from `services/asr` (this needs `uv`), a production build of this app, and
+`e2e/stand-in-server.mjs`, which stands in for the sample folder and for
+OpenAI. No key, no cost and no audio file is needed. The first run needs
+`pnpm --filter @rawi/web exec playwright install chromium`.
+
+`tests/fixtures/eval-vectors.json` was produced by the Python `eval`
+package. It keeps the TypeScript copy of the Arabic normaliser and the term
+matcher in step with the metric. Regenerate it when those rules change.
+
+### The deployed check
+
+One test uploads a file just under 25 MB to the deployed address and waits
+for captions from the live speech service:
+
+```bash
+RAWI_DEPLOYED_URL=<the address of the deployed app> \
+RAWI_SAMPLES_BASE_URL=<value of NEXT_PUBLIC_SAMPLES_BASE_URL> \
+RAWI_EXPECTED_MODEL_ID=<the model ID the service should report> \
+pnpm --filter @rawi/web e2e
+```
+
+It is not part of CI, because it needs the live service and a GPU.
+
+## Deployment on Vercel
+
+The plan: the app becomes the Vercel project `rawi`, built from the folder
+`apps/web`, and the `main` branch deploys to
+https://rawi-captions.vercel.app. Every pull request gets a preview address.
+Preview addresses ask for a Vercel login, so testers use the main address
+only.
+
+**Not live yet.** When this was written the Vercel project did not exist and
+the address above was not claimed. Both become real when Parth creates the
+project. Until this note is removed, do not trust a page at that address.
+
+### The OpenAI key (Parth, one time)
+
+Never paste the key into a chat, an issue or a file in this repo.
+
+1. Open https://platform.openai.com/api-keys and sign in.
+2. Click **Create new secret key**. Name it `rawi-web-vercel`.
+3. Under **Monthly spend limit** choose **Set hard limit** and enter `5`
+   (US dollars). When the key reaches that amount OpenAI refuses further
+   calls until the next month, and the page shows captions without English.
+4. Click **Create secret key** and copy the key. It is shown only once.
+5. This step needs the Vercel project to exist. Open https://vercel.com,
+   then the project **rawi**, then **Settings**,
+   then **Environment Variables**.
+6. In **Key** type `OPENAI_API_KEY`. In **Value** paste the key. Tick
+   **Production** and **Preview**. Turn on **Sensitive**. Click **Save**.
+7. Open the **Deployments** tab, click the three dots on the newest
+   deployment and choose **Redeploy**, so the new setting is used.
+
+Expected cost: a 5 minute clip costs about a tenth of a US cent to
+translate with `gpt-6-luna`.

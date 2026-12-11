@@ -35,6 +35,7 @@
         "transliteration",
         "explanation_en",
         "category",
+        "distinctive",
         "al_dhafra_connection",
         "source_url",
         "status"
@@ -81,6 +82,10 @@
             "food_hospitality",
             "festival_events"
           ]
+        },
+        "distinctive": {
+          "description": "true when the term is dialect or specialist heritage vocabulary, or a named Al Dhafra event or place. false when the word is ordinary Arabic that turns up on any topic, or when one of its spellings reads as an everyday word once the metric normalises it. It lets the metric report accuracy on distinctive terms only, so that everyday words cannot flatter the score.",
+          "type": "boolean"
         },
         "al_dhafra_connection": {
           "description": "How the term connects to the Al Dhafra region.",
