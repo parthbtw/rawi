@@ -7,7 +7,7 @@ build against it.
 It changes only through a pull request that updates this file and both sides
 in the same change.
 
-Version: 1 (10 December 2026)
+Version: 2 (11 December 2026)
 
 ## 1. Speech service
 
@@ -18,7 +18,9 @@ scheme `wss`.
 
 The service picks its model from the environment variable `RAWI_MODEL_ID`.
 The value `stub` returns fixed fake Arabic captions with realistic timing, so
-the web app can be built before the real model exists.
+the web app can be built before the real model exists. Any other value is
+the id of a Hugging Face model repo, loaded at the exact commit named in the
+environment variable `RAWI_MODEL_REVISION`.
 
 The service allows browser calls from the origins listed in the environment
 variable `RAWI_ALLOWED_ORIGINS` (comma separated). A page from any other
@@ -36,11 +38,21 @@ Rules that apply to every response:
 
 ### 1.1 GET /health
 
-Returns 200 when the service is up.
+Returns 200 when the service is up and its model is loaded.
 
 ```json
-{ "status": "ok", "model_id": "stub" }
+{ "status": "ok", "model_id": "stub", "model_revision": null, "streaming": true }
 ```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `status` | string | Always `ok`. |
+| `model_id` | string | The model that answers `/transcribe`: `stub`, or a Hugging Face repo id such as `CohereLabs/cohere-transcribe-2.0`. |
+| `model_revision` | string or null | The full commit id of the model repo that was loaded. `null` for the stub. |
+| `streaming` | boolean | Whether `/stream` gives live captions with this model. `true` for the stub, `false` for a real model in this version. |
+
+If the model could not be loaded, `/health` answers 503 with the error
+`model_unavailable` from section 1.4.
 
 ### 1.2 POST /transcribe
 
@@ -81,9 +93,19 @@ Response 200:
 
 Segments do not overlap: each `start` is at or after the previous `end`.
 
+A segment is one caption line: a few seconds of speech, timed to when it was
+spoken. Speech on both sides of a clear silence comes back as separate
+segments, never as one segment for the whole clip.
+
 ### 1.3 WebSocket /stream
 
 Live captions for audio that is still being recorded.
+
+Live captions exist only when `/health` reports `"streaming": true`. In this
+version that is the stub only. When `streaming` is `false`, the client
+should not open the socket. If it does, the server answers the `start`
+message in step 2 with the error `streaming_unavailable` from section 1.4
+instead of `ready`. It never sends stub captions under a real model's name.
 
 Audio format in this version: raw PCM, signed 16 bit little endian, mono,
 16000 samples per second. The browser converts microphone audio to this
@@ -158,7 +180,7 @@ English sentence for people and may change.
 | `unsupported_audio` | 415 | The file type is not accepted or the audio cannot be decoded. |
 | `audio_too_long` | 422 | The audio is longer than the limit. |
 | `internal_error` | 500 | Anything unexpected. |
-| `model_unavailable` | 503 | The model is still loading or failed to load. |
+| `model_unavailable` | 503 | The model is still loading or failed to load. Also the answer of `GET /health` in that case. |
 
 Errors raised before a request reaches an endpoint keep their own status
 code and use the same body: 404 for an unknown path and 405 for a wrong
@@ -175,6 +197,7 @@ the socket:
 | --- | --- | --- |
 | `invalid_request` | 1008 | The first frame is not a valid `start` message, the audio format is not the supported one, or a text frame is not valid JSON of a known type. |
 | `audio_too_long` | 1008 | The connection has carried more than 30 minutes of audio. |
+| `streaming_unavailable` | 1008 | The model in use has no live captions. `GET /health` reports this as `"streaming": false`. |
 | `model_unavailable` | 1011 | The model is still loading or failed to load. |
 | `internal_error` | 1011 | Anything unexpected. |
 
@@ -270,5 +293,6 @@ updates this file.
 
 - The study design: the list of questions, the conditions and what goes into
   `study_sessions.metadata`.
+- Live captions on `/stream` with a real model.
 - Whether the speech service needs an access token. In this version it has
   none and relies on the allowed origins list and the limits above.

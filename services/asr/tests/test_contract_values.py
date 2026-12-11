@@ -6,10 +6,14 @@ other way round.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
 from rawi_asr import config
+from rawi_asr.app import create_app
 from rawi_asr.errors import HTTP_STATUS, WS_CLOSE_CODE, ErrorCode
 
 CONTRACT = (Path(__file__).parents[3] / "docs" / "contract.md").read_text("utf-8")
@@ -43,7 +47,8 @@ def code_tables(text: str) -> list[dict[str, int]]:
 def test_http_error_codes_match_the_contract():
     http_table, _ = code_tables(section("1.4 Errors"))
     assert {code.value: status for code, status in HTTP_STATUS.items()} == http_table
-    assert set(HTTP_STATUS) == set(ErrorCode)
+    # Every code is in at least one of the two tables.
+    assert set(HTTP_STATUS) | set(WS_CLOSE_CODE) == set(ErrorCode)
 
 
 def test_websocket_close_codes_match_the_contract():
@@ -81,3 +86,9 @@ def test_stream_format_and_limit_match_the_contract():
     assert config.STREAM_CHANNELS == 1
     minutes = re.search(r"at most (\d+) minutes of audio", text).group(1)
     assert int(minutes) * 60 == config.MAX_STREAM_SECONDS
+
+
+def test_health_example_is_what_the_stub_answers():
+    example = re.search(r"```json\n(\{.*?\})\n```", section("1.1 GET /health"), re.S)
+    client = TestClient(create_app(config.Settings(model_id="stub")))
+    assert client.get("/health").json() == json.loads(example.group(1))

@@ -39,3 +39,19 @@ def test_no_origin_is_allowed_by_default():
 def test_star_allows_every_origin():
     settings = Settings.from_env({"RAWI_ALLOWED_ORIGINS": "*"})
     assert settings.allows_origin("https://anything.example")
+
+
+def test_revision_and_line_timing_come_from_the_environment():
+    settings = Settings.from_env(
+        {"RAWI_MODEL_REVISION": " abc123 ", "RAWI_LINE_TIMING": "vad"}
+    )
+    assert settings.model_revision == "abc123"
+    assert settings.line_timing == "vad"
+    assert Settings.from_env({}).model_revision is None
+    assert Settings.from_env({}).line_timing == "words"
+
+
+def test_a_named_gpu_means_the_model_must_run_on_one():
+    assert Settings.from_env({"RAWI_ASR_GPU": "L4"}).require_gpu is True
+    assert Settings.from_env({"RAWI_ASR_GPU": ""}).require_gpu is False
+    assert Settings.from_env({}).require_gpu is False

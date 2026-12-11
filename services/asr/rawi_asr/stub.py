@@ -13,7 +13,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from rawi_asr.audio import DecodedAudio
 from rawi_asr.config import STUB_MODEL_ID
+from rawi_asr.lines import Line
 
 # Placeholder sentences about Al Dhafra heritage. They repeat in this order
 # for as long as audio keeps arriving.
@@ -165,8 +167,17 @@ class StubEngine:
     """The engine selected by RAWI_MODEL_ID=stub."""
 
     model_id = STUB_MODEL_ID
+    model_revision = None
+    streaming = True
 
-    def transcribe(self, duration: float) -> list[Caption]:
+    def transcribe(self, audio: DecodedAudio) -> list[Line]:
+        """Return the fake lines for a clip. Only its length is used."""
+        return [
+            Line(caption.start, caption.end, caption.text)
+            for caption in self.final_captions(audio.duration)
+        ]
+
+    def final_captions(self, duration: float) -> list[Caption]:
         """Return the final captions for a clip that is `duration` seconds."""
         stream = StubStream()
         captions = stream.advance(duration) + stream.finish()
