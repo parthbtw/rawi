@@ -73,12 +73,12 @@ your answers for my project?" If they say no, do not record anything.
 
 Common messages and what they mean:
 
-- "The speech model is still starting": wait one minute and tap the clip
-  again.
+- "The speech service took too long" or "could not be reached. It may
+  still be starting": wait one minute and tap **Try again**.
 - "English lines are missing": the captions are still valid. Note it and
   carry on with Task 1 and Task 3.
-- "The speech service could not be reached": check the phone's connection,
-  then tell the web app thread.
+- The same message a second time: check the phone's connection, then tell
+  the web app thread.
 
 ## Afterwards
 
