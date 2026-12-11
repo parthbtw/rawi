@@ -36,12 +36,30 @@ not in this file or in the linked source.
 | Functions with `@modal.asgi_app` support WebSockets. Modal keeps one function call per connection, and one WebSocket message can be at most 2 MiB. | Same page, section "WebSockets" |
 | A function times out after 300 seconds unless `timeout` is set (up to 24 hours). The service sets 35 minutes so a 30 minute stream fits. | Modal docs, guide "Timeouts" |
 | An HTTP request to a web function must answer within 150 seconds. After that Modal answers with a 303 redirect, which does not work for calls that need CORS. | Modal docs, guide "Request timeouts" (`/docs/guide/webhook-timeouts`) |
-| A deployed web function is served at `https://<workspace>--<label>.modal.run`. The service uses the label `rawi-asr`. | Modal docs, guide "Web Function URLs" |
+| A deployed web function is served at `https://<workspace>--<label>.modal.run` according to the docs. The real address also carries a region: the live service is at `https://parthkotak890--rawi-asr.us-east.modal.run`. The service uses the label `rawi-asr`. | Modal docs, guide "Web Function URLs"; the URL printed by the deploy on 10 December 2026 |
 | GitHub Actions deploy with `modal deploy` and the environment variables `MODAL_TOKEN_ID` (starts with `ak-`) and `MODAL_TOKEN_SECRET` (starts with `as-`). Tokens are made at `modal.com/settings/tokens`. | Modal docs, guide "Continuous deployment" and reference "modal.config" |
 | `modal.Image.uv_sync()` builds the image from `pyproject.toml` and `uv.lock`. It exists since Modal 1.1.0. | Docstring in `modal` 1.7.0 |
 | PyAV 19.0.2 (`av`) needs Python 3.12 or newer, so `services/asr` now needs Python 3.12. Its wheel carries FFmpeg with decoders for every audio type in the contract (WAV, WebM and Ogg with Opus, MP3, MP4 with AAC, FLAC). | PyPI; decoding each type in the service tests |
 | Starlette 1.10 runs its test client on `httpx2` (2.18.1) and warns that plain `httpx` is deprecated for it. The service tests use `httpx2`. | Warning text in Starlette 1.10.0; PyPI |
 | uvicorn 0.56.0 and websockets 17.4 are the current releases. They are used for local runs and the smoke check. | PyPI |
+
+### Real model in the speech service (11 December 2026)
+
+| Fact | Source |
+| --- | --- |
+| Version 0 is `CohereLabs/cohere-transcribe-2.0`: Apache 2.0, not gated, not private, about 2.15 billion parameters, `model_type` `cohere_asr_v2`, weights in one 4.29 GB `model.safetensors`. The commit pinned for version 0 is `e317dfd3fbb332e2478a9d8f6672a5a73731ce6b`. The commits since 7 December change only the README. | Hugging Face API and file list |
+| The 2.0 models give word timestamps: `model.generate(..., return_alignment_logits=True)`, then `processor.align_word_timestamps(texts, alignment_logits, attention_mask, language="ar", audio_chunk_index=...)`. It returns one item per clip with `chunks` of `{"text", "timestamp": (start, end)}`. It needs `torchaudio`. Cohere measured the timing on English, French and Dutch only, not Arabic. | Model card; ran the 2.0 Nano model on CPU |
+| The processor cuts audio longer than about 35 seconds at quiet points, and `audio_chunk_index` puts the pieces back in order, also for timestamps. | Model card; a 36.7 second and a 300 second clip through the 2.0 Nano model |
+| The 2.0 Nano model returned no text for 5 seconds of silence and for 5 seconds of low noise. The full model is expected to behave the same; the deploy check proves it for silence on every deploy. | Ran on CPU |
+| Whisper word timestamps work through the `transformers` pipeline with `chunk_length_s=30` and `return_timestamps="word"`. Whisper tiny invented a long run of repeated words for silence and for noise, so the service never sends a clip without speech to the model. | Ran `openai/whisper-tiny` on CPU with `transformers` 5.27.0 |
+| `openai/whisper-large-v3` is Apache 2.0 and not gated. | Hugging Face API |
+| The model packages that work together: `torch` 2.15.0, `torchaudio` 2.11.1, `transformers` 5.27.0, `huggingface-hub` 2.7.0. Both small models load and transcribe with exactly the locked set in `services/asr/uv.lock`, without `sentencepiece`. | Installed the locked `model` group and ran `tests/test_real_models.py` |
+| Real speech for checks without committing audio: the Cohere model repo holds FLEURS Arabic clips (CC BY 4.0, 16 kHz mono WAV) under `tests/audio`, with reference texts in `tests/samples.json`. The checks download two of them at the pinned commit and verify their SHA-256. | Hugging Face file list; downloaded both and compared hashes |
+| FFmpeg's own mix from stereo to mono makes two equal channels about 1.4 times louder. The service averages the channels itself. | A test with a stereo WAV |
+| Using a GPU on Modal needs a payment method on file. GPU types are chosen by name, for example `gpu="L4"`. | Modal docs, guide "GPU acceleration" |
+| Modal prices: L4 $0.000206 per second, T4 $0.000150, A10 $0.000275, CPU $0.0000131 per core per second, memory $0.00000222 per GiB per second. The Starter plan includes $30 of credits a month. One warm container with an L4, 2 cores and 8 GiB is about $0.90 per hour. | modal.com/pricing, read 11 December 2026 |
+| `Function.update_autoscaler(min_containers=1)` keeps one container running without a redeploy. The next deploy resets it. `scaledown_window` can be 2 seconds to 60 minutes and defaults to 60 seconds. | Modal reference `modal.Function`; guide "Cold start performance" |
+| `Image.uv_sync(groups=[...])` installs a dependency group, and `Image.run_function(..., secrets=[...])` runs a function while the image is built, which is how the weights get into the image. A Modal usage limit is set on the Usage and Billing page. | Signatures in `modal` 1.7.0; Modal guides "Secrets" and "Budgets" |
 
 ### Models and datasets
 

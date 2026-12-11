@@ -1,7 +1,27 @@
 name: Deploy speech service
 
-# Deploys services/asr to Modal when a change to it lands on main. It can
-# also be started by hand from the Actions tab, on the main branch only.
+# Deploys services/asr to Modal.
+#
+# There are two copies of the service:
+#   live  the Modal app rawi-asr, the one the web app uses. It deploys from
+#         the main branch only: on a push to main that touches the service,
+#         or by hand from the Actions tab.
+#   dev   the Modal app rawi-asr-dev, a test copy. It deploys by hand only,
+#         from any branch, and never touches live.
+#
+# What the live copy runs is decided by repository variables, never by a
+# box typed into at run time, so a later automatic deploy cannot quietly
+# change the model:
+#   RAWI_MODEL_ID         unset or `stub` for the fake captions, or a
+#                         Hugging Face repo id for a real model
+#   RAWI_MODEL_REVISION   the full commit id of that repo (real model only)
+#   RAWI_ALLOWED_ORIGINS  browser origins allowed to call the service
+#   RAWI_LINE_TIMING      optional: `words` (default) or `vad`
+#   RAWI_ASR_FREEZE       set to `true` to stop pushes to main from
+#                         deploying live. A run started by hand still deploys.
+#
+# After every deploy the job checks the running service and fails if it
+# reports another model or revision than the one meant.
 on:
   push:
     branches: [main]
@@ -9,10 +29,25 @@ on:
       - "services/asr/**"
       - ".github/workflows/deploy-asr.yml"
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Which copy to deploy. live needs the main branch."
+        type: choice
+        options: [live, dev]
+        default: live
+      model_id:
+        description: "dev only: model to run. Empty means the repository variable RAWI_MODEL_ID."
+        type: string
+        required: false
+      model_revision:
+        description: "dev only: full commit id of that model. Empty means the repository variable RAWI_MODEL_REVISION."
+        type: string
+        required: false
 
-# One deploy at a time. A deploy that is running is allowed to finish.
+# One deploy at a time for each copy. A deploy that is running is allowed
+# to finish.
 concurrency:
-  group: deploy-asr
+  group: deploy-asr-${{ inputs.target || 'live' }}
   cancel-in-progress: false
 
 permissions:
@@ -22,11 +57,27 @@ env:
   UV_PYTHON: "3.12"
 
 jobs:
+  frozen:
+    name: Live deploy is frozen
+    if: github.event_name == 'push' && vars.RAWI_ASR_FREEZE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Say why nothing was deployed
+        run: |
+          echo "::notice::The repository variable RAWI_ASR_FREEZE is true, so this push did not deploy the live speech service. Start the workflow by hand to deploy anyway, or delete the variable."
+          echo "Not deployed: RAWI_ASR_FREEZE is true. The live speech service was left as it is." >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
     name: Deploy to Modal
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'dev') ||
+      (github.ref == 'refs/heads/main' &&
+       !(github.event_name == 'push' && vars.RAWI_ASR_FREEZE == 'true'))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The first deploy of a real model builds an image with the model
+    # packages and downloads several gigabytes of weights.
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -62,37 +113,91 @@ jobs:
             echo "::warning::MODAL_TOKEN_ID normally starts with ak- and MODAL_TOKEN_SECRET with as-. If the deploy fails to log in, save both secrets again."
           fi
 
+      - name: Decide what to deploy
+        env:
+          TARGET: ${{ inputs.target || 'live' }}
+          INPUT_MODEL_ID: ${{ inputs.model_id }}
+          INPUT_MODEL_REVISION: ${{ inputs.model_revision }}
+          VAR_MODEL_ID: ${{ vars.RAWI_MODEL_ID }}
+          VAR_MODEL_REVISION: ${{ vars.RAWI_MODEL_REVISION }}
+          VAR_ALLOWED_ORIGINS: ${{ vars.RAWI_ALLOWED_ORIGINS }}
+          VAR_LINE_TIMING: ${{ vars.RAWI_LINE_TIMING }}
+        run: python3 deploy_plan.py
+
       - name: Run the service tests
         run: uv run --locked pytest
+
+      - name: Check that the Modal token works
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          # Asks Modal who the token belongs to. The answer is thrown
+          # away, so nothing about the token reaches the log.
+          if ! uv run --locked modal token info > /dev/null 2>&1; then
+            echo "::error::Modal did not accept the token in MODAL_TOKEN_ID and MODAL_TOKEN_SECRET. Create a new token on modal.com and save both secrets again. The steps are in services/asr/README.md."
+            exit 1
+          fi
+          echo "Modal accepted the token in MODAL_TOKEN_ID and MODAL_TOKEN_SECRET." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Check that the Hugging Face secret exists on Modal
+        if: env.RAWI_MODEL_ID != 'stub'
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          # Only the names of the Modal secrets are read, never a value.
+          if ! uv run --locked modal secret list --json | python3 -c "import json, sys; sys.exit(0 if any('rawi-hf' in (row.get('name'), row.get('Name')) for row in json.load(sys.stdin)) else 1)"; then
+            echo "::error::A real model needs the Modal secret rawi-hf with the key HF_TOKEN (a Hugging Face read token). Create it on modal.com under Secrets. The steps are in services/asr/README.md."
+            exit 1
+          fi
 
       - name: Deploy to Modal
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
-          # Repository variables, not secrets. Both are optional.
-          RAWI_MODEL_ID: ${{ vars.RAWI_MODEL_ID || 'stub' }}
-          RAWI_ALLOWED_ORIGINS: ${{ vars.RAWI_ALLOWED_ORIGINS || 'http://localhost:3000' }}
         run: uv run --locked modal deploy modal_app.py
 
-      - name: Find the live URL
+      - name: Find the URL
         id: url
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
         run: |
-          url="$(uv run --locked python -c "import modal; print(modal.Function.from_name('rawi-asr', 'web').get_web_url())")"
+          url="$(uv run --locked python -c "import os, modal; print(modal.Function.from_name(os.environ['RAWI_ASR_APP_NAME'], 'web').get_web_url())")"
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
-      - name: Check the live service
+      - name: Check the running service
         env:
           ASR_URL: ${{ steps.url.outputs.url }}
         run: |
+          expected=(--expect-model-id "$RAWI_MODEL_ID")
+          if [ "$RAWI_MODEL_ID" != "stub" ]; then
+            expected+=(--expect-revision "$RAWI_MODEL_REVISION")
+          fi
           {
-            echo "### Speech service deployed"
+            echo "### Speech service check ($RAWI_ASR_APP_NAME)"
             echo
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           status=0
-          uv run --locked python smoke_check.py "$ASR_URL" | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+          uv run --locked python smoke_check.py "$ASR_URL" "${expected[@]}" | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Time the running service
+        # For the record only. A slow answer here does not fail the deploy.
+        if: env.RAWI_MODEL_ID != 'stub'
+        continue-on-error: true
+        env:
+          ASR_URL: ${{ steps.url.outputs.url }}
+        run: |
+          {
+            echo "### Speed, on a container that is already running"
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          uv run --locked python measure_speed.py "$ASR_URL" 30 300 | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
