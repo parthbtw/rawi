@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import json
 import logging
+from collections.abc import Callable
 
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
@@ -16,7 +17,7 @@ from rawi_asr.config import (
     STREAM_SAMPLE_RATE,
     Settings,
 )
-from rawi_asr.engines import get_engine
+from rawi_asr.engines import Engine
 from rawi_asr.errors import (
     INTERNAL_ERROR_MESSAGE,
     WS_CLOSE_CODE,
@@ -35,9 +36,13 @@ POLICY_VIOLATION = 1008
 async def handle_stream(
     websocket: WebSocket,
     settings: Settings,
+    get_engine: Callable[[], Engine],
     max_stream_seconds: float = MAX_STREAM_SECONDS,
 ) -> None:
-    """Run one /stream connection from handshake to close."""
+    """Run one /stream connection from handshake to close.
+
+    `get_engine` returns the loaded engine or raises `model_unavailable`.
+    """
     origin = websocket.headers.get("origin")
     if origin is not None and not settings.allows_origin(origin.rstrip("/")):
         # Closing before accepting refuses the handshake with HTTP 403.
@@ -46,7 +51,7 @@ async def handle_stream(
 
     await websocket.accept()
     try:
-        await _converse(websocket, settings, max_stream_seconds)
+        await _converse(websocket, get_engine, max_stream_seconds)
     except WebSocketDisconnect:
         return
     except ServiceError as error:
@@ -57,10 +62,18 @@ async def handle_stream(
 
 
 async def _converse(
-    websocket: WebSocket, settings: Settings, max_stream_seconds: float
+    websocket: WebSocket, get_engine: Callable[[], Engine], max_stream_seconds: float
 ) -> None:
     _check_start(await _receive(websocket))
-    engine = get_engine(settings.model_id)
+    engine = get_engine()
+    if not engine.streaming:
+        # A real model has no live mode yet. Saying so is better than
+        # sending captions that did not come from the model named.
+        raise ServiceError(
+            ErrorCode.STREAMING_UNAVAILABLE,
+            f"Live captions are not available with the model '{engine.model_id}'. "
+            "Send recorded clips to POST /transcribe.",
+        )
     await websocket.send_json({"type": "ready", "model_id": engine.model_id})
 
     session = engine.open_stream()

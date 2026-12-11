@@ -14,7 +14,8 @@ trains or tunes a model.
 2. Create a Hugging Face token. Open https://huggingface.co/settings/tokens,
    press "Create new token", choose the type "Read", give it a name and
    create it. Copy the token.
-3. Create a GitHub token, because the Rawi repo is private. Open
+3. Skip this step now that the Rawi repo is public. A `GITHUB_TOKEN`
+   secret that is already stored does no harm. The step was: open
    https://github.com/settings/personal-access-tokens, press "Generate new
    token" and fill in:
    - Token name: `rawi-colab-read`
@@ -73,6 +74,48 @@ Results are in Google Drive, in the folder `MyDrive/rawi/bakeoff`:
   line shows the error. A model that fails 8 clips in a row is stopped at
   once, so a wrong key costs seconds, not hours. Fix the cause, then run all
   again to retry only what failed.
+
+## analysis.ipynb
+
+Looks closer at the transcripts the bake-off saved to Google Drive. It runs
+no model, so it needs no GPU and no secret, and takes a few minutes. It
+answers four questions:
+
+- How much does each model's score change when a standalone word for "and"
+  is joined to the next word, in the reference and the model output alike?
+- Which short Mixat test clips show one model clearly wrong while another is
+  close? These are candidates for playback in the app and in the people
+  test. They are never used to train, tune or choose a model.
+- What are the saved scores of every run?
+- Do some test clips hold more speech than their reference? Each model's
+  word errors are split into substitutions, deletions and insertions, and
+  clips where every model wrote at least three more words than the
+  reference are counted and listed. Nothing is rescored or removed.
+
+### Steps
+
+1. Go to https://colab.research.google.com, choose File, then Open notebook,
+   then the GitHub tab. Type `parthbtw/rawi`, pick the branch `main` and
+   click `ml/notebooks/analysis.ipynb`.
+2. Choose Runtime, then Run all. If Colab warns that the notebook was not
+   authored by Google, choose "Run anyway".
+3. Colab asks for access to Google Drive. Allow it, with the same Google
+   account that holds `MyDrive/rawi/bakeoff`.
+4. Wait for the last cell. The browser then downloads one file,
+   `rawi_analysis.json`. If the browser asks whether to allow the download,
+   allow it. The same file is saved to Google Drive in
+   `MyDrive/rawi/bakeoff/analysis`.
+5. Upload `rawi_analysis.json` to the project thread.
+
+The file holds scores and the text of test clips. It holds no audio and no
+key.
+
+The same analysis can be run on any results folder from a terminal:
+
+```bash
+cd ml/scripts
+python -m rawi_bakeoff analyse --results-dir <results folder>
+```
 
 ## train.ipynb
 

@@ -23,6 +23,10 @@ python -m rawi_bakeoff report --results-dir <folder> --benchmark-md ../../docs/b
 
 # Dry run with built-in sample clips and a fake model: no GPU, network or keys
 python -m rawi_bakeoff run --results-dir <folder> --models fake --datasets sample
+
+# Look closer at saved transcripts, without running a model: the effect of a
+# standalone "and", demo clip candidates and the saved scores, in one file
+python -m rawi_bakeoff analyse --results-dir <folder>
 ```
 
 How it behaves:

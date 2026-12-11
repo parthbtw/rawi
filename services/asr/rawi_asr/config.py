@@ -17,7 +17,28 @@ MODEL_ID_ENV = "RAWI_MODEL_ID"
 # call the service, comma separated.
 ALLOWED_ORIGINS_ENV = "RAWI_ALLOWED_ORIGINS"
 
+# Name of the environment variable that pins a real model to one exact
+# commit of its Hugging Face repo. Required for every model except the stub.
+MODEL_REVISION_ENV = "RAWI_MODEL_REVISION"
+# Name of the environment variable that picks where caption line times come
+# from. See LINE_TIMINGS below.
+LINE_TIMING_ENV = "RAWI_LINE_TIMING"
+
+# Name of the environment variable that names the GPU the deploy asked
+# for. When it is set, a real model refuses to load on the CPU.
+GPU_ENV = "RAWI_ASR_GPU"
+
 STUB_MODEL_ID = "stub"
+
+# Line times come from the model's own word timestamps.
+LINE_TIMING_WORDS = "words"
+# Line times come from where the audio is loud enough to be speech. For a
+# model whose word timestamps cannot be trusted.
+LINE_TIMING_VAD = "vad"
+LINE_TIMINGS = (LINE_TIMING_WORDS, LINE_TIMING_VAD)
+
+# Every engine gets the clip as mono samples at this rate.
+ENGINE_SAMPLE_RATE = 16000
 
 # POST /transcribe
 MAX_FILE_BYTES = 25 * 1024 * 1024
@@ -48,6 +69,11 @@ class Settings:
 
     model_id: str = STUB_MODEL_ID
     allowed_origins: tuple[str, ...] = ()
+    model_revision: str | None = None
+    line_timing: str = LINE_TIMING_WORDS
+    # True when the deploy asked for a GPU. A real model then fails to load
+    # if no GPU can be used, in place of running slowly on the CPU.
+    require_gpu: bool = False
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> Settings:
@@ -58,7 +84,17 @@ class Settings:
             for origin in env.get(ALLOWED_ORIGINS_ENV, "").split(",")
             if origin.strip()
         )
-        return cls(model_id=model_id, allowed_origins=origins)
+        return cls(
+            model_id=model_id,
+            allowed_origins=origins,
+            model_revision=env.get(MODEL_REVISION_ENV, "").strip() or None,
+            line_timing=env.get(LINE_TIMING_ENV, "").strip() or LINE_TIMING_WORDS,
+            require_gpu=bool(env.get(GPU_ENV, "").strip()),
+        )
+
+    @property
+    def is_stub(self) -> bool:
+        return self.model_id == STUB_MODEL_ID
 
     def allows_origin(self, origin: str) -> bool:
         return "*" in self.allowed_origins or origin in self.allowed_origins

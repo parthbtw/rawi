@@ -31,24 +31,24 @@ def test_script_lines_are_arabic_and_never_empty():
 
 @pytest.mark.parametrize("duration", [0.0, 0.2, 0.69])
 def test_a_clip_too_short_for_one_word_has_no_segments(duration):
-    assert StubEngine().transcribe(duration) == []
+    assert StubEngine().final_captions(duration) == []
 
 
 def test_first_sentence_timing_is_fixed():
     # 0.3 s of lead in, then five words at 0.4 s each.
-    captions = StubEngine().transcribe(2.5)
+    captions = StubEngine().final_captions(2.5)
     assert captions == [Caption("final", 0, 0.3, 2.3, SCRIPT[0])]
 
 
 def test_a_clip_that_ends_mid_sentence_keeps_only_the_words_spoken():
     # At 1.6 s the first sentence has had 1.3 s, enough for three words.
-    captions = StubEngine().transcribe(1.6)
+    captions = StubEngine().final_captions(1.6)
     assert captions == [Caption("final", 0, 0.3, 1.6, " ".join(SCRIPT[0].split()[:3]))]
 
 
 @pytest.mark.parametrize("duration", [1.0, 6.4, 37.3, 300.0, 1800.0])
 def test_transcribe_follows_the_segment_rules(duration):
-    captions = StubEngine().transcribe(duration)
+    captions = StubEngine().final_captions(duration)
     assert captions, "a clip this long should have speech"
     assert [caption.segment_id for caption in captions] == list(range(len(captions)))
     previous_end = 0.0
@@ -62,13 +62,13 @@ def test_transcribe_follows_the_segment_rules(duration):
 
 
 def test_the_script_repeats_when_the_audio_outlasts_it():
-    captions = StubEngine().transcribe(300.0)
+    captions = StubEngine().final_captions(300.0)
     assert len(captions) > len(SCRIPT)
     assert captions[len(SCRIPT)].text == SCRIPT[0]
 
 
 def test_speech_pace_is_realistic():
-    captions = StubEngine().transcribe(120.0)
+    captions = StubEngine().final_captions(120.0)
     words = sum(len(caption.text.split()) for caption in captions)
     words_per_minute = words / 2
     assert 90 <= words_per_minute <= 180
@@ -76,7 +76,7 @@ def test_speech_pace_is_realistic():
 
 @pytest.mark.parametrize("step", [0.01, 0.05, 0.25, 1.0, 7.5])
 def test_chunk_size_does_not_change_the_final_captions(step):
-    assert finals(run_stream(60.0, step)) == StubEngine().transcribe(60.0)
+    assert finals(run_stream(60.0, step)) == StubEngine().final_captions(60.0)
 
 
 def test_partials_grow_word_by_word_and_end_in_one_final():
