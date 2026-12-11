@@ -156,11 +156,11 @@ The sample audio is in the public Vercel Blob store `rawi-samples`, under
 tells browsers to keep a file from the store for 30 days, so a changed clip
 gets a new file name instead of replacing the old file.
 
-**Captions do not work on the live address yet.** The page, the sample audio
-and the translation route were checked there on 11 December 2026. The speech
-service still refuses the page, because the address is not in its
-`RAWI_ALLOWED_ORIGINS` list. That list is set when version 0 of the model is
-deployed. Until this note is removed, do not hand the address to a tester.
+The live address was checked on 11 December 2026 with version 0 of the
+speech model (`CohereLabs/cohere-transcribe-2.0`): the sample clip gave timed
+captions, English lines and tappable heritage terms, and the deployed check
+below passed with a 24.5 MB file. The address works only while it is in the
+speech service's `RAWI_ALLOWED_ORIGINS` list.
 
 ### The OpenAI key (Parth, one time)
 
