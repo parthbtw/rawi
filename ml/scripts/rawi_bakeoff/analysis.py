@@ -1,0 +1,377 @@
+"""A closer look at saved bake-off transcripts. No model is run here.
+
+Three questions are answered from the transcripts already on Drive:
+
+1. How much does it matter that some references write the word for "and"
+   (the letter waw) as a word of its own, where models attach it to the next
+   word? Every run is scored as published and again with a standalone waw
+   joined to the word after it, in reference and model output alike.
+2. Which short clips show one model clearly wrong while another is close?
+   These are candidates for playback in the app and in the people test.
+   They are never used to train, tune or choose a model.
+3. What are the saved scores of every run? They are copied into the output
+   so the results table can be written into the repo without retyping.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from collections.abc import Sequence
+from datetime import UTC, datetime
+
+from rawi_bakeoff.config import DATASETS, MODELS
+from rawi_bakeoff.store import RESULTS_MD, ResultStore
+from rawi_eval import cer, normalise, wer
+
+WAW = "\N{ARABIC LETTER WAW}"
+ANALYSIS_DIR = "analysis"
+ANALYSIS_JSON = "rawi_analysis.json"
+
+_LATIN = re.compile(r"[a-z]")
+
+
+def join_standalone_and(text: str) -> str:
+    """Attach each waw that stands alone to the word that follows it.
+
+    `text` must already be normalised. A waw at the very end has no word to
+    join and is left as it is.
+    """
+    words = text.split()
+    joined: list[str] = []
+    carried = ""
+    for position, word in enumerate(words):
+        if word == WAW and position + 1 < len(words):
+            carried += WAW
+            continue
+        joined.append(carried + word)
+        carried = ""
+    return " ".join(joined)
+
+
+def _standalone_and(text: str) -> int:
+    """How many joins `join_standalone_and` would make in normalised text."""
+    words = text.split()
+    return sum(1 for word in words[:-1] if word == WAW)
+
+
+def _label(key: str, known: dict) -> str:
+    return known[key].label if key in known else key
+
+
+def _pairs(store: ResultStore, dataset_key: str, model_key: str) -> list[dict]:
+    """Saved clips of one run in order, with normalised reference and output.
+
+    A clip whose transcription failed counts as an empty output, as it does
+    in the published scores.
+    """
+    records = sorted(
+        store.load_records(dataset_key, model_key).values(),
+        key=lambda record: record["index"],
+    )
+    return [
+        {
+            "clip_id": record["clip_id"],
+            "source_id": record.get("source_id"),
+            "duration_s": record.get("duration_s"),
+            "reference_raw": record["reference"],
+            "hypothesis_raw": "" if record.get("error") else record["hypothesis"],
+            "reference": normalise(record["reference"]),
+            "hypothesis": normalise(
+                "" if record.get("error") else record.get("hypothesis", "")
+            ),
+        }
+        for record in records
+    ]
+
+
+def and_check(store: ResultStore, dataset_key: str, *, examples: int = 5) -> dict:
+    """Score each run of one test set as published and with "and" joined."""
+    runs = [model for dataset, model in store.runs() if dataset == dataset_key]
+    rows = []
+    reference_stats: dict | None = None
+    shown: list[dict] = []
+    for model_key in runs:
+        pairs = _pairs(store, dataset_key, model_key)
+        if not pairs:
+            continue
+        references = [pair["reference"] for pair in pairs]
+        hypotheses = [pair["hypothesis"] for pair in pairs]
+        joined_references = [join_standalone_and(text) for text in references]
+        joined_hypotheses = [join_standalone_and(text) for text in hypotheses]
+        if reference_stats is None:
+            single_letters = Counter(
+                word for text in references for word in text.split() if len(word) == 1
+            )
+            reference_stats = {
+                "clips": len(references),
+                "words": sum(len(text.split()) for text in references),
+                "standalone_and": sum(_standalone_and(text) for text in references),
+                "clips_with_standalone_and": sum(
+                    1 for text in references if _standalone_and(text)
+                ),
+                "single_letter_words": dict(single_letters.most_common(10)),
+            }
+        if len(shown) < examples:
+            for pair in pairs:
+                if _standalone_and(pair["reference"]) and len(shown) < examples:
+                    shown.append(
+                        {
+                            "clip_id": pair["clip_id"],
+                            "model": model_key,
+                            "reference": pair["reference"],
+                            "hypothesis": pair["hypothesis"],
+                        }
+                    )
+        before_wer = wer(references, hypotheses)
+        after_wer = wer(joined_references, joined_hypotheses)
+        before_cer = cer(references, hypotheses)
+        after_cer = cer(joined_references, joined_hypotheses)
+        rows.append(
+            {
+                "model": model_key,
+                "model_label": _label(model_key, MODELS),
+                "clips": len(pairs),
+                "standalone_and_in_output": sum(
+                    _standalone_and(text) for text in hypotheses
+                ),
+                "wer": before_wer.rate,
+                "wer_joined": after_wer.rate,
+                "wer_errors": before_wer.errors,
+                "wer_errors_joined": after_wer.errors,
+                "reference_words": before_wer.reference_length,
+                "reference_words_joined": after_wer.reference_length,
+                "cer": before_cer.rate,
+                "cer_joined": after_cer.rate,
+            }
+        )
+    rows.sort(key=lambda row: (row["wer"] is None, row["wer"] or 0.0))
+    return {
+        "dataset": dataset_key,
+        "dataset_label": _label(dataset_key, DATASETS),
+        "references": reference_stats,
+        "models": rows,
+        "examples": shown,
+    }
+
+
+def demo_candidates(
+    store: ResultStore,
+    dataset_key: str,
+    *,
+    min_seconds: float = 3.0,
+    max_seconds: float = 15.0,
+    min_words: int = 4,
+    wrong_from: float = 0.5,
+    close_to: float = 0.15,
+    top: int = 60,
+) -> dict:
+    """Short clips where one model is clearly wrong and another is close.
+
+    A clip is listed when its worst model has a word error rate of at least
+    `wrong_from` and its best model at most `close_to`. Only clips that every
+    saved run of the test set transcribed are considered.
+    """
+    runs = [model for dataset, model in store.runs() if dataset == dataset_key]
+    by_model = {
+        model_key: {
+            pair["clip_id"]: pair for pair in _pairs(store, dataset_key, model_key)
+        }
+        for model_key in runs
+    }
+    by_model = {key: pairs for key, pairs in by_model.items() if pairs}
+    if len(by_model) < 2:
+        return {
+            "dataset": dataset_key,
+            "dataset_label": _label(dataset_key, DATASETS),
+            "models": sorted(by_model),
+            "considered": 0,
+            "clips": [],
+        }
+    shared = set.intersection(*(set(pairs) for pairs in by_model.values()))
+    first = next(iter(by_model.values()))
+    found = []
+    considered = 0
+    for clip_id in sorted(shared):
+        clip = first[clip_id]
+        duration = clip["duration_s"]
+        words = len(clip["reference"].split())
+        if duration is None or not min_seconds <= duration <= max_seconds:
+            continue
+        if words < min_words:
+            continue
+        considered += 1
+        outputs = {}
+        for model_key, pairs in by_model.items():
+            pair = pairs[clip_id]
+            rate = wer([pair["reference"]], [pair["hypothesis"]]).rate
+            outputs[model_key] = {
+                "wer": rate,
+                "text": pair["hypothesis_raw"],
+            }
+        rates = {
+            key: value["wer"]
+            for key, value in outputs.items()
+            if value["wer"] is not None
+        }
+        if len(rates) < 2:
+            continue
+        worst = max(rates, key=lambda key: rates[key])
+        best = min(rates, key=lambda key: rates[key])
+        if rates[worst] < wrong_from or rates[best] > close_to:
+            continue
+        found.append(
+            {
+                "clip_id": clip_id,
+                "source_id": clip["source_id"],
+                "duration_s": duration,
+                "words": words,
+                "has_latin_letters": bool(_LATIN.search(clip["reference"])),
+                "reference": clip["reference_raw"],
+                "worst_model": worst,
+                "worst_wer": rates[worst],
+                "best_model": best,
+                "best_wer": rates[best],
+                "gap": rates[worst] - rates[best],
+                "outputs": outputs,
+            }
+        )
+    found.sort(key=lambda row: (-row["gap"], row["duration_s"], row["clip_id"]))
+    return {
+        "dataset": dataset_key,
+        "dataset_label": _label(dataset_key, DATASETS),
+        "models": sorted(by_model),
+        "considered": considered,
+        "matching": len(found),
+        "limits": {
+            "min_seconds": min_seconds,
+            "max_seconds": max_seconds,
+            "min_words": min_words,
+            "wrong_from": wrong_from,
+            "close_to": close_to,
+        },
+        "clips": found[:top],
+    }
+
+
+def saved_scores(store: ResultStore) -> dict:
+    """Every saved score file, and the results table saved next to them."""
+    scores = []
+    for dataset_key, model_key in store.runs():
+        saved = store.load_scores(dataset_key, model_key)
+        if saved is not None:
+            scores.append(saved)
+    table_path = store.root / RESULTS_MD
+    table = table_path.read_text(encoding="utf-8") if table_path.exists() else None
+    return {"scores": scores, "results_md": table}
+
+
+def analyse(
+    store: ResultStore,
+    and_datasets: Sequence[str],
+    demo_dataset: str | None,
+    *,
+    top: int = 60,
+) -> dict:
+    """Everything this module measures, as one dictionary ready to save."""
+    return {
+        "made_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "runs": [list(run) for run in store.runs()],
+        "and_check": [and_check(store, key) for key in and_datasets],
+        "demo_candidates": (
+            None
+            if demo_dataset is None
+            else demo_candidates(store, demo_dataset, top=top)
+        ),
+        **saved_scores(store),
+    }
+
+
+def _percent(rate: float | None) -> str:
+    return "n/a" if rate is None else f"{rate * 100:.1f}"
+
+
+def _change(before: float | None, after: float | None) -> str:
+    if before is None or after is None:
+        return "n/a"
+    return f"{(after - before) * 100:+.1f}"
+
+
+def summary_text(analysis: dict, *, show_clips: int = 25) -> str:
+    """The analysis as plain text, for reading in the notebook."""
+    lines: list[str] = []
+    for check in analysis["and_check"]:
+        lines += [
+            "",
+            f'== "And" written as a word of its own: {check["dataset_label"]} ==',
+        ]
+        stats = check["references"]
+        if stats is None:
+            lines.append("  No saved transcripts for this test set.")
+            continue
+        lines.append(
+            f"  References: {stats['standalone_and']} standalone in "
+            f"{stats['clips_with_standalone_and']} of {stats['clips']} clips "
+            f"({stats['words']} words)"
+        )
+        letters = ", ".join(
+            f"{letter} x{count}"
+            for letter, count in stats["single_letter_words"].items()
+        )
+        lines.append(f"  One letter words in the references: {letters or 'none'}")
+        lines.append(
+            "  model | standalone in output | WER % | WER % joined | change "
+            "| CER % | CER % joined | change"
+        )
+        for row in check["models"]:
+            lines.append(
+                f"  {row['model']} | {row['standalone_and_in_output']} "
+                f"| {_percent(row['wer'])} | {_percent(row['wer_joined'])} "
+                f"| {_change(row['wer'], row['wer_joined'])} "
+                f"| {_percent(row['cer'])} | {_percent(row['cer_joined'])} "
+                f"| {_change(row['cer'], row['cer_joined'])}"
+            )
+        for example in check["examples"]:
+            lines += [
+                f"  example {example['clip_id']} ({example['model']})",
+                f"    reference: {example['reference']}",
+                f"    model:     {example['hypothesis']}",
+            ]
+
+    demo = analysis["demo_candidates"]
+    if demo is not None:
+        lines += ["", f"== Demo clip candidates: {demo['dataset_label']} =="]
+        lines.append(
+            f"  {demo.get('matching', 0)} of {demo['considered']} short clips have one "
+            "model clearly wrong and another close. Largest gap first."
+        )
+        for clip in demo["clips"][:show_clips]:
+            mark = " [has Latin letters]" if clip["has_latin_letters"] else ""
+            lines += [
+                "",
+                f"  {clip['clip_id']}  {clip['duration_s']:.1f} s, "
+                f"{clip['words']} words{mark}",
+                f"    reference: {clip['reference']}",
+            ]
+            ordered = sorted(
+                clip["outputs"].items(),
+                key=lambda item: (item[1]["wer"] is None, item[1]["wer"] or 0.0),
+            )
+            for model_key, output in ordered:
+                lines.append(
+                    f"    {_percent(output['wer']):>5} %  {model_key}: {output['text']}"
+                )
+
+    lines += ["", "== Saved scores =="]
+    for scores in analysis["scores"]:
+        heritage = scores.get("heritage", {})
+        lines.append(
+            f"  {scores.get('dataset')} / {scores.get('model')}: "
+            f"WER {_percent(scores['wer']['rate'])}, "
+            f"CER {_percent(scores['cer']['rate'])}, "
+            f"clips {scores.get('clips')}, failed {scores.get('clips_failed')}, "
+            f"heritage {heritage.get('matched')} of {heritage.get('total')}"
+        )
+    if not analysis["scores"]:
+        lines.append("  None found.")
+    return "\n".join(lines).lstrip("\n")
