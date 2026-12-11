@@ -101,4 +101,5 @@ def fake_engine(
         fake_settings(revision, **changes),
         snapshot_download=hub.snapshot_download,
         backends={MODEL_TYPE: lambda _folder: backend},
+        gpu_available=lambda: False,
     )

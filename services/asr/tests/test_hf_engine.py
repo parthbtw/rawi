@@ -39,6 +39,7 @@ def hub(tmp_path) -> FakeHub:
 
 
 def unavailable(*arguments, **keywords) -> str:
+    keywords.setdefault("gpu_available", lambda: False)
     with pytest.raises(ServiceError) as caught:
         load_hf_engine(*arguments, **keywords)
     assert caught.value.code is ErrorCode.MODEL_UNAVAILABLE
@@ -264,3 +265,31 @@ def test_sound_timestamps_are_not_reported_as_drifting(hub, caplog):
         fake_engine(hub).transcribe(clip(TWO_UTTERANCES))
     assert "may be drifting" not in caplog.text
     assert "share of words inside speech regions 1.00" in caplog.text
+
+
+def test_a_model_deployed_with_a_gpu_refuses_to_run_on_the_cpu(hub):
+    message = unavailable(
+        fake_settings(require_gpu=True),
+        snapshot_download=hub.snapshot_download,
+        backends={"fake": lambda _folder: FakeBackend()},
+        gpu_available=lambda: False,
+    )
+    assert "no GPU can be used" in message
+
+
+def test_a_model_deployed_with_a_gpu_loads_when_the_gpu_is_there(hub, caplog):
+    with caplog.at_level("INFO"):
+        engine = load_hf_engine(
+            fake_settings(require_gpu=True),
+            snapshot_download=hub.snapshot_download,
+            backends={"fake": lambda _folder: FakeBackend()},
+            gpu_available=lambda: True,
+        )
+    assert engine.model_revision == NEW_REVISION
+    assert f"at revision {NEW_REVISION} on the GPU" in caplog.text
+
+
+def test_without_a_gpu_request_the_cpu_is_allowed_and_named_in_the_log(hub, caplog):
+    with caplog.at_level("INFO"):
+        fake_engine(hub)
+    assert f"at revision {NEW_REVISION} on the CPU" in caplog.text

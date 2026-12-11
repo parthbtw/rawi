@@ -96,6 +96,10 @@ class HfEngine:
         if not regions:
             # Nothing in the clip is loud enough to be speech. The model is
             # not asked, because some models invent words for silence.
+            logger.info(
+                "No speech found in %.1f s of audio. The model was not asked.",
+                audio.duration,
+            )
             return []
         started = time.monotonic()
         with self._lock:
@@ -173,11 +177,12 @@ def load_hf_engine(
     *,
     snapshot_download: Callable[..., str] | None = None,
     backends: dict[str, Callable[[Path], Backend]] | None = None,
+    gpu_available: Callable[[], bool] | None = None,
 ) -> HfEngine:
     """Fetch the pinned snapshot of the model repo and load it.
 
-    `snapshot_download` and `backends` are replaced in tests, which have no
-    model packages and no network.
+    `snapshot_download`, `backends` and `gpu_available` are replaced in
+    tests, which have no model packages, no GPU and no network.
     """
     revision = settings.model_revision
     if revision is None or not _FULL_COMMIT.fullmatch(revision):
@@ -209,6 +214,14 @@ def load_hf_engine(
                 f"The model '{settings.model_id}' is of type '{model_type}'. "
                 f"Supported types: {', '.join(sorted(backends))}."
             )
+        on_gpu = (_gpu_available if gpu_available is None else gpu_available)()
+        if settings.require_gpu and not on_gpu:
+            # A model on the CPU would still answer, many times slower,
+            # and nothing in the answers would show it.
+            raise _unavailable(
+                f"The model '{settings.model_id}' was deployed with a GPU but "
+                "no GPU can be used in this container."
+            )
         backend = backends[model_type](folder)
     except ServiceError:
         raise
@@ -219,7 +232,11 @@ def load_hf_engine(
             f"could not be loaded: {type(error).__name__}."
         ) from error
     logger.info(
-        "Loaded %s (%s) at revision %s", settings.model_id, model_type, loaded_revision
+        "Loaded %s (%s) at revision %s on %s",
+        settings.model_id,
+        model_type,
+        loaded_revision,
+        "the GPU" if on_gpu else "the CPU",
     )
     return HfEngine(settings.model_id, loaded_revision, backend, settings.line_timing)
 
@@ -228,10 +245,14 @@ def _unavailable(message: str) -> ServiceError:
     return ServiceError(ErrorCode.MODEL_UNAVAILABLE, message)
 
 
-def _device() -> str:
+def _gpu_available() -> bool:
     import torch
 
-    return "cuda" if torch.cuda.is_available() else "cpu"
+    return bool(torch.cuda.is_available())
+
+
+def _device() -> str:
+    return "cuda" if _gpu_available() else "cpu"
 
 
 class CohereAsrV2Backend:

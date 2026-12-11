@@ -23,6 +23,7 @@ The service reads these environment variables when it starts.
 | `RAWI_MODEL_REVISION` | The full 40 character commit id of the model repo to load. Required for a real model. A branch or tag name is refused, because it can move. | The stub needs none. A real model answers `model_unavailable`. |
 | `RAWI_ALLOWED_ORIGINS` | Comma separated list of web origins whose pages may call the service from a browser, for example `http://localhost:3000,https://rawi.example`. | No browser origin is allowed. Tools such as curl still work. |
 | `RAWI_LINE_TIMING` | Where caption line times come from: `words` or `vad`. See "Caption lines" below. | `words` |
+| `RAWI_ASR_GPU` | The GPU type the deploy asked for, set by `modal_app.py`. When it is set, a real model refuses to load without a usable GPU, so it can never run slowly on the CPU unnoticed. | A real model may run on the CPU, as on a laptop. |
 
 A browser page from an origin that is not in the list cannot read HTTP
 answers (CORS), and its WebSocket handshake to `/stream` is refused with
@@ -85,12 +86,17 @@ and never have empty text, as the contract requires.
   timestamps drift. Fine-tuning Cohere Transcribe does not train its
   timestamp heads, so check this before swapping to a fine-tuned model.
 
-To check a model's word timestamps, look at the service log. Every clip
-writes one line such as:
+To check a model's word timestamps, look at the service log (on Modal:
+https://modal.com/apps, open the app, then **Logs**). The service writes
+one line when the model loads and one line for every clip, for example:
 
 ```
-Transcribed 36.7 s of audio in 1.9 s: 8 lines, timing from words, share of words inside speech regions 1.00
+INFO rawi_asr.hf_engine: Loaded CohereLabs/cohere-transcribe-2.0 (cohere_asr_v2) at revision e317dfd3fbb332e2478a9d8f6672a5a73731ce6b on the GPU
+INFO rawi_asr.hf_engine: Transcribed 36.7 s of audio in 1.9 s: 8 lines, timing from words, share of words inside speech regions 1.00
+INFO rawi_asr.hf_engine: No speech found in 5.0 s of audio. The model was not asked.
 ```
+
+The log never holds transcript text.
 
 The share is how many words sit where the clip is loud. It is near 1.00
 when timestamps are sound. Below 0.80 the service logs a warning that the
@@ -196,7 +202,8 @@ The URL has this form, where `<workspace>` is the Modal workspace name and
 https://<workspace>--rawi-asr.<region>.modal.run
 ```
 
-The live URL is https://parthkotak890--rawi-asr.us-east.modal.run
+The run summary of every deploy shows the real URL. The examples below
+write it as `https://<workspace>--rawi-asr.<region>.modal.run`.
 
 ### What decides the live model
 
@@ -304,8 +311,11 @@ this is only for tidiness.
 
 ### Check the live service
 
+Put the real URL in place of the one below. The angle brackets are not
+part of it.
+
 ```bash
-curl https://parthkotak890--rawi-asr.us-east.modal.run/health
+curl "https://<workspace>--rawi-asr.<region>.modal.run/health"
 ```
 
 The answer names the model, for example:
@@ -327,8 +337,8 @@ Then send them. curl needs the file type, because it does not know that a
 `.wav` file is audio:
 
 ```bash
-curl -F "audio=@two_utterances.wav;type=audio/wav" https://parthkotak890--rawi-asr.us-east.modal.run/transcribe
-curl -F "audio=@silence.wav;type=audio/wav" https://parthkotak890--rawi-asr.us-east.modal.run/transcribe
+curl -F "audio=@two_utterances.wav;type=audio/wav" "https://<workspace>--rawi-asr.<region>.modal.run/transcribe"
+curl -F "audio=@silence.wav;type=audio/wav" "https://<workspace>--rawi-asr.<region>.modal.run/transcribe"
 ```
 
 The first answer has lines up to about 10 seconds, nothing between 10 and
@@ -342,7 +352,7 @@ The first call after a quiet spell waits for a new container. See "Speed".
 
 ```bash
 cd services/asr
-uv run python measure_speed.py https://parthkotak890--rawi-asr.us-east.modal.run 30 300
+uv run python measure_speed.py "https://<workspace>--rawi-asr.<region>.modal.run" 30 300
 ```
 
 The deploy workflow runs it after every deploy of a real model and puts the

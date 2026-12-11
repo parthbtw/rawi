@@ -24,6 +24,10 @@ MODEL_REVISION_ENV = "RAWI_MODEL_REVISION"
 # from. See LINE_TIMINGS below.
 LINE_TIMING_ENV = "RAWI_LINE_TIMING"
 
+# Name of the environment variable that names the GPU the deploy asked
+# for. When it is set, a real model refuses to load on the CPU.
+GPU_ENV = "RAWI_ASR_GPU"
+
 STUB_MODEL_ID = "stub"
 
 # Line times come from the model's own word timestamps.
@@ -67,6 +71,9 @@ class Settings:
     allowed_origins: tuple[str, ...] = ()
     model_revision: str | None = None
     line_timing: str = LINE_TIMING_WORDS
+    # True when the deploy asked for a GPU. A real model then fails to load
+    # if no GPU can be used, in place of running slowly on the CPU.
+    require_gpu: bool = False
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> Settings:
@@ -82,6 +89,7 @@ class Settings:
             allowed_origins=origins,
             model_revision=env.get(MODEL_REVISION_ENV, "").strip() or None,
             line_timing=env.get(LINE_TIMING_ENV, "").strip() or LINE_TIMING_WORDS,
+            require_gpu=bool(env.get(GPU_ENV, "").strip()),
         )
 
     @property

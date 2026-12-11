@@ -7,6 +7,7 @@ a pull request that updates both sides, and only then this file.
 from __future__ import annotations
 
 import logging
+import sys
 
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.concurrency import run_in_threadpool
@@ -98,6 +99,34 @@ _TRANSCRIBE_ERRORS = {
 }
 
 
+class _StderrHandler(logging.StreamHandler):
+    """Writes to whatever `sys.stderr` is at the moment of each message."""
+
+    def __init__(self) -> None:
+        logging.Handler.__init__(self)
+        self.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+        )
+
+    @property
+    def stream(self):
+        return sys.stderr
+
+
+def enable_service_log() -> None:
+    """Make the service's own log lines appear, from INFO up.
+
+    Python drops INFO messages unless something asks for them, and neither
+    uvicorn nor Modal does that for the `rawi_asr` logger. Without this,
+    the lines that name the loaded revision and time each clip are lost.
+    The lines hold no transcript text and nothing from a request.
+    """
+    package_log = logging.getLogger("rawi_asr")
+    package_log.setLevel(logging.INFO)
+    if not any(isinstance(handler, _StderrHandler) for handler in package_log.handlers):
+        package_log.addHandler(_StderrHandler())
+
+
 class EngineHolder:
     """The engine, or the reason it could not be loaded."""
 
@@ -132,6 +161,7 @@ def create_app(
     the start of the service and not of somebody's clip. Tests pass their
     own `engine`.
     """
+    enable_service_log()
     settings = settings or Settings.from_env()
     holder = EngineHolder(settings, engine)
     app = FastAPI(

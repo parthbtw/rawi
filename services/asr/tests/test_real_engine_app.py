@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import numpy as np
 import pytest
 from conftest import WEB_ORIGIN
@@ -136,3 +138,56 @@ def test_a_failing_model_is_an_internal_error_without_details(tmp_path):
     assert response.json()["error"]["code"] == "internal_error"
     assert "secret detail" not in response.text
     assert response.headers["access-control-allow-origin"] == WEB_ORIGIN
+
+
+@pytest.fixture
+def quiet_package_log():
+    """Put the package logger back to Python's defaults for one test."""
+    package_log = logging.getLogger("rawi_asr")
+    handlers, level = package_log.handlers[:], package_log.level
+    package_log.handlers.clear()
+    package_log.setLevel(logging.NOTSET)
+    yield
+    package_log.handlers[:] = handlers
+    package_log.setLevel(level)
+
+
+def test_the_service_log_shows_the_revision_and_every_clip(
+    tmp_path, quiet_package_log, capfd
+):
+    # Nothing here sets a log level, as under uvicorn and on Modal. The
+    # service must make its own lines appear.
+    settings = Settings(model_id=MODEL_ID, model_revision=NEW_REVISION)
+    engine = fake_engine(FakeHub(tmp_path))
+    assert "Loaded" not in capfd.readouterr().err
+
+    client = TestClient(create_app(settings, engine=engine))
+    post_clip(client, TWO_UTTERANCES)
+    post_clip(client, TWO_UTTERANCES)
+
+    lines = [line for line in capfd.readouterr().err.splitlines() if "rawi_asr" in line]
+    clip_lines = [line for line in lines if "Transcribed 10.5 s of audio" in line]
+    assert len(clip_lines) == 2
+    assert "share of words inside speech regions 1.00" in clip_lines[0]
+    assert " INFO rawi_asr.hf_engine: " in clip_lines[0]
+    post_clip(client, wav_clip(5.0))
+    assert "No speech found in 5.0 s of audio" in capfd.readouterr().err
+    # No transcript text reaches the log.
+    assert not any(sentence in line for line in lines for sentence in SENTENCES)
+
+
+def test_the_load_is_logged_when_the_app_builds_the_engine(quiet_package_log, capfd):
+    create_app(Settings(model_id="not-a-real-model"))
+    assert "The model is unavailable" in capfd.readouterr().err
+
+
+def test_building_the_app_twice_does_not_double_the_log_lines(
+    tmp_path, quiet_package_log, capfd
+):
+    engine = fake_engine(FakeHub(tmp_path))
+    settings = Settings(model_id=MODEL_ID, model_revision=NEW_REVISION)
+    create_app(settings, engine=engine)
+    client = TestClient(create_app(settings, engine=engine))
+    capfd.readouterr()
+    post_clip(client, TWO_UTTERANCES)
+    assert capfd.readouterr().err.count("Transcribed 10.5 s of audio") == 1
