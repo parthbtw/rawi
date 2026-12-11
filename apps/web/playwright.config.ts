@@ -33,7 +33,7 @@ export default defineConfig({
     : [
         {
           name: "speech service stub",
-          command: "uv run --locked uvicorn rawi_asr.app:app --host 127.0.0.1 --port 8000",
+          command: "uv run --locked uvicorn --factory rawi_asr.app:create_app --host 127.0.0.1 --port 8000",
           cwd: "../../services/asr",
           env: { RAWI_MODEL_ID: "stub", RAWI_ALLOWED_ORIGINS: APP_URL },
           url: `${ASR_URL}/health`,
