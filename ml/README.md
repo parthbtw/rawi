@@ -21,7 +21,9 @@ Rules for everything in this folder:
 | `notebooks/bakeoff.ipynb` | The bake-off notebook for Colab. Steps to run it are in `notebooks/README.md`. |
 | `scripts/rawi_bakeoff` | The bake-off scripts the notebook launches. See `scripts/README.md`. |
 | `tests` | Tests for the scripts, including a dry run of the whole notebook. |
-| `requirements-colab.txt` | The libraries the notebook installs on Colab. |
+| `requirements-colab.txt` | The libraries the bake-off notebook installs on Colab. |
+| `notebooks/train.ipynb` | The fine-tuning notebook for Colab. Steps to run it are in `notebooks/README.md`. |
+| `train` | The fine-tuning pipeline the notebook launches, with its own tests. See `train/README.md`. |
 
 ## Run the tests
 

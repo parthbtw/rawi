@@ -65,7 +65,7 @@ A change is done when all of these are true:
 | `apps/web` | Next.js App Router app with TypeScript, Tailwind and PWA support. Routes: `/listen`, `/clip`, `/story/[id]`, `/stage`, `/study`, `/results`. |
 | `services/asr` | The speech service: Python, FastAPI, deployed on Modal. |
 | `packages/glossary` | `glossary.json` with the Al Dhafra heritage terms, and its JSON schema. |
-| `ml` | Colab notebooks in `ml/notebooks` that launch scripts in `ml/scripts`. |
+| `ml` | Colab notebooks in `ml/notebooks` that launch scripts in `ml/scripts` and the fine-tuning pipeline in `ml/train`. |
 | `eval` | The `rawi_eval` Python package: Arabic text normaliser and metrics (WER, CER, heritage term accuracy), with pytest tests. |
 | `supabase` | SQL migrations. |
 | `docs` | `contract.md`, `plan.md`, `research.md`, `benchmark.md`, `demo-script.md`. |
@@ -95,6 +95,7 @@ cd eval && uv run pytest
 cd packages/glossary && uv run pytest
 cd services/asr && uv run pytest
 cd ml && uv run pytest
+cd ml/train && uv run pytest
 uvx pytest@9.2.0 scripts/tests
 
 # The same hygiene check CI runs on a PR
