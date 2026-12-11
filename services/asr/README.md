@@ -282,10 +282,10 @@ This is a deliberate step. Nothing switches the model on its own.
 4. Click **Run workflow**. Leave the branch on `main` and the target on
    `live`. Leave the two model boxes empty. Click the green **Run workflow**
    button.
-5. Wait for the green tick. The first deploy of a model takes 10 to 20
-   minutes, because Modal builds an image with the weights in it. Open the
-   run and read the summary: it shows the model id and revision the live
-   service reports, and the lines it returned for the real speech.
+5. Wait for the green tick. The first deploy of a model takes about 3 to
+   5 minutes, because Modal builds an image with the weights in it. Open
+   the run and read the summary: it shows the model id and revision the
+   live service reports, and the lines it returned for the real speech.
 6. To keep that version in place, set the repository variable
    `RAWI_ASR_FREEZE` to `true`. Later merges then leave the live service
    alone until you run the workflow by hand.
