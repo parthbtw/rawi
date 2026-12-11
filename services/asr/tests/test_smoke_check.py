@@ -11,7 +11,9 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from types import SimpleNamespace
 
+import httpx2
 import numpy as np
 import pytest
 import uvicorn
@@ -84,6 +86,12 @@ def pretend_speech(monkeypatch):
     monkeypatch.setattr(check_clips, "fetch_all", lambda: clips)
 
 
+@pytest.fixture(autouse=True)
+def no_waiting(monkeypatch):
+    """A service that answers wrongly is not asked again, unless a test says so."""
+    monkeypatch.setattr(smoke_check, "HEALTH_LIMIT_SECONDS", 0.0)
+
+
 @pytest.fixture
 def hub(tmp_path) -> FakeHub:
     return FakeHub(tmp_path)
@@ -117,6 +125,7 @@ def test_smoke_check_passes_when_the_stub_was_intended(capsys):
 
 def test_smoke_check_fails_when_the_model_is_unavailable(monkeypatch, capsys):
     # A service that says its model did not load is not asked again.
+    monkeypatch.setattr(smoke_check, "HEALTH_LIMIT_SECONDS", 600.0)
     monkeypatch.setattr(smoke_check, "HEALTH_WAIT_SECONDS", 30.0)
     with serve(Settings(model_id="not-a-real-model")) as url:
         assert smoke_check.main([url]) == 1
@@ -128,7 +137,7 @@ def test_smoke_check_fails_when_the_model_is_unavailable(monkeypatch, capsys):
 
 
 def test_smoke_check_fails_when_nothing_is_listening(monkeypatch, capsys):
-    monkeypatch.setattr(smoke_check, "HEALTH_ATTEMPTS", 2)
+    monkeypatch.setattr(smoke_check, "HEALTH_LIMIT_SECONDS", 0.05)
     monkeypatch.setattr(smoke_check, "HEALTH_WAIT_SECONDS", 0.01)
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -335,3 +344,117 @@ def test_text_match_ignores_marks_punctuation_and_letter_variants():
     assert smoke_check.text_match(said, heard) == 1.0
     assert smoke_check.text_match(said, "كلام آخر تماما") < 0.2
     assert smoke_check.text_match(said, "") == 0.0
+
+
+class AnswersInTurn:
+    """Stands in for the HTTP client: one prepared /health answer per call."""
+
+    def __init__(self, *answers: httpx2.Response | Exception) -> None:
+        self.answers = list(answers)
+        self.calls = 0
+
+    def get(self, path: str) -> httpx2.Response:
+        assert path == "/health"
+        answer = self.answers[min(self.calls, len(self.answers) - 1)]
+        self.calls += 1
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
+def health_answer(model_id: str, revision: str | None, streaming: bool):
+    return httpx2.Response(
+        200,
+        json={
+            "status": "ok",
+            "model_id": model_id,
+            "model_revision": revision,
+            "streaming": streaming,
+        },
+    )
+
+
+OLD_SHAPE = httpx2.Response(200, json={"status": "ok", "model_id": "stub"})
+OLD_STUB = health_answer("stub", None, True)
+OLD_MODEL = health_answer(MODEL_ID, OLD_REVISION, False)
+NEW_MODEL = health_answer(MODEL_ID, NEW_REVISION, False)
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """Time that only moves when the check sleeps."""
+
+    class Clock:
+        now = 0.0
+        sleeps = 0
+
+        def sleep(self, seconds: float) -> None:
+            self.now += seconds
+            self.sleeps += 1
+
+    clock = Clock()
+    monkeypatch.setattr(
+        smoke_check,
+        "time",
+        SimpleNamespace(monotonic=lambda: clock.now, sleep=clock.sleep),
+    )
+    monkeypatch.setattr(smoke_check, "HEALTH_LIMIT_SECONDS", 600.0)
+    monkeypatch.setattr(smoke_check, "HEALTH_WAIT_SECONDS", 5.0)
+    return clock
+
+
+@pytest.mark.parametrize("before", [OLD_SHAPE, OLD_STUB, OLD_MODEL])
+def test_the_check_waits_while_the_copy_from_before_the_deploy_answers(
+    before, clock, capsys
+):
+    # Right after a deploy the old copy answers until the new one has
+    # started. That is not a failure.
+    client = AnswersInTurn(before, before, before, NEW_MODEL)
+
+    health = smoke_check.check_health(client, MODEL_ID, NEW_REVISION)
+
+    assert health["model_revision"] == NEW_REVISION
+    assert client.calls == 4
+    assert clock.sleeps == 3
+    output = capsys.readouterr().out
+    # The reason for the wait is said once, not on every attempt.
+    assert output.count("Waiting for the service to answer as intended") == 1
+
+
+def test_the_check_waits_while_nothing_answers(clock):
+    client = AnswersInTurn(httpx2.ConnectError("refused"), NEW_MODEL)
+    assert smoke_check.check_health(client, MODEL_ID, NEW_REVISION)["model_id"] == (
+        MODEL_ID
+    )
+    assert clock.sleeps == 1
+
+
+def test_the_wait_for_the_intended_model_has_a_time_limit(clock):
+    client = AnswersInTurn(OLD_MODEL)
+
+    with pytest.raises(smoke_check.CheckFailed) as caught:
+        smoke_check.check_health(client, MODEL_ID, NEW_REVISION)
+
+    message = str(caught.value)
+    assert f"the service reports model_revision {OLD_REVISION!r}" in message
+    assert "still so after" in message
+    assert clock.now <= 600.0
+    assert clock.now >= 590.0
+
+
+def test_a_service_that_answers_as_intended_is_asked_once(clock):
+    client = AnswersInTurn(NEW_MODEL)
+    smoke_check.check_health(client, MODEL_ID, NEW_REVISION)
+    assert client.calls == 1
+    assert clock.sleeps == 0
+
+
+def test_a_model_that_did_not_load_ends_the_wait_at_once(clock):
+    unavailable = httpx2.Response(
+        503, json={"error": {"code": "model_unavailable", "message": "no"}}
+    )
+    client = AnswersInTurn(OLD_STUB, unavailable, NEW_MODEL)
+
+    with pytest.raises(smoke_check.CheckFailed, match="model_unavailable"):
+        smoke_check.check_health(client, MODEL_ID, NEW_REVISION)
+    assert client.calls == 2
