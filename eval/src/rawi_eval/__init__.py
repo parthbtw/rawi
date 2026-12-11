@@ -14,18 +14,32 @@ from rawi_eval.heritage import (
 )
 from rawi_eval.metrics import ErrorRate, EvalResult, cer, evaluate, wer
 from rawi_eval.normalise import normalise
+from rawi_eval.versions import (
+    CURRENT_METRIC_VERSION,
+    METRIC_VERSIONS,
+    ORIGINAL_METRIC_VERSION,
+    MetricVersion,
+    heritage_terms,
+    metric_version,
+)
 
 __all__ = [
+    "CURRENT_METRIC_VERSION",
+    "METRIC_VERSIONS",
+    "ORIGINAL_METRIC_VERSION",
     "ErrorRate",
     "EvalResult",
     "GlossaryTerm",
     "HeritageTermAccuracy",
+    "MetricVersion",
     "TermCount",
     "cer",
     "distinctive_terms",
     "evaluate",
     "heritage_term_accuracy",
+    "heritage_terms",
     "load_glossary",
+    "metric_version",
     "normalise",
     "wer",
 ]

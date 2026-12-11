@@ -114,8 +114,17 @@ def test_evaluate_returns_all_three_metrics():
         ["تعلمت السدو من امي", "راح البر"],
         ["تعلمت السد من امي", "راح البر"],
         terms,
+        metric_version=1,
     )
     assert result.wer.rate == pytest.approx(1 / 6)
     assert result.cer.rate == pytest.approx(1 / 26)
     assert result.heritage.accuracy == 0.0
     assert result.heritage.total == 1
+    assert result.metric_version == 1
+
+
+def test_evaluate_must_be_told_the_metric_version():
+    with pytest.raises(TypeError):
+        evaluate(["هلا"], ["هلا"], [])
+    with pytest.raises(ValueError, match="unknown metric version 99"):
+        evaluate(["هلا"], ["هلا"], [], metric_version=99)
