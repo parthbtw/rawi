@@ -8,6 +8,7 @@ tests and dry runs need no key and no network.
 
 from __future__ import annotations
 
+import http.client
 import io
 import os
 import time
@@ -153,6 +154,11 @@ class AzureSynthesizer(Synthesizer):
                     break
             except urllib.error.URLError as error:
                 last = f"could not reach Azure: {error.reason}"
+            except (OSError, http.client.HTTPException) as error:
+                # The connection was made, then stalled or broke while the
+                # audio was being read. That is not a URLError.
+                detail = str(error) or type(error).__name__
+                last = f"the answer from Azure was cut short: {detail}"
             except (ValueError, RuntimeError) as error:
                 last = f"Azure did not return audio: {error}"
             if attempt + 1 < ATTEMPTS:

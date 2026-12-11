@@ -1,5 +1,6 @@
 """Voicing the heritage set: the Azure client and the resumable generate step."""
 
+import http.client
 import io
 import json
 import urllib.error
@@ -150,6 +151,13 @@ class Response:
         return self.data
 
 
+class BrokenResponse(Response):
+    """An answer that starts, then fails while its body is read."""
+
+    def read(self):
+        raise self.data
+
+
 def _http_error(code, reason):
     return urllib.error.HTTPError("https://example", code, reason, {}, io.BytesIO(b""))
 
@@ -164,7 +172,7 @@ def _azure(replies, **settings):
         reply = queue.pop(0)
         if isinstance(reply, Exception):
             raise reply
-        return Response(reply)
+        return reply if isinstance(reply, Response) else Response(reply)
 
     client = AzureSynthesizer(
         "secret-key-value",
@@ -228,6 +236,31 @@ def test_azure_gives_up_after_five_tries():
     with pytest.raises(SynthesisError, match="HTTP 500"):
         client.synthesize("تعلمت السدو", "ar-AE-FatimaNeural")
     assert len(calls) == 5
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        TimeoutError("The read operation timed out"),
+        ConnectionResetError("Connection reset by peer"),
+        http.client.IncompleteRead(b"RIFF"),
+    ],
+)
+def test_azure_retries_an_answer_that_breaks_while_it_is_read(failure):
+    client, calls, _ = _azure([BrokenResponse(failure), WAV])
+    assert client.synthesize("تعلمت السدو", "ar-AE-FatimaNeural") == WAV
+    assert len(calls) == 2
+
+
+def test_an_answer_that_keeps_stalling_is_a_failed_clip_not_a_crash(tmp_path):
+    stalled = BrokenResponse(TimeoutError("The read operation timed out"))
+    client, calls, _ = _azure([stalled] * 5 + [WAV, WAV])
+    outcome = generate(tmp_path, "test", SENTENCES, client, log=lambda _: None)
+    # The first clip used up its five tries. The run carried on with the rest.
+    assert len(calls) == 7
+    assert [clip_id for clip_id, _ in outcome.failed] == ["s1__voice-a"]
+    assert "cut short: The read operation timed out" in outcome.failed[0][1]
+    assert outcome.made == 2
 
 
 def test_azure_rejects_an_answer_that_is_not_audio():
