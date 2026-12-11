@@ -127,7 +127,7 @@ def test_stream_and_transcribe_agree_for_the_same_audio(client):
         for caption in captions
         if caption["type"] == "final"
     ]
-    expected = [(c.start, c.end, c.text) for c in StubEngine().transcribe(25.0)]
+    expected = [(c.start, c.end, c.text) for c in StubEngine().final_captions(25.0)]
     assert finals == expected
 
 
@@ -244,17 +244,17 @@ def test_audio_past_the_limit_is_too_long(settings):
     assert all(message["type"] == "partial" for message in messages[:-1])
 
 
-def test_unknown_model_id_is_model_unavailable(unavailable_client):
+def test_a_model_that_cannot_load_is_model_unavailable(unavailable_client):
     with unavailable_client.websocket_connect("/stream") as websocket:
         websocket.send_json(START)
         expect_error(websocket, "model_unavailable", 1011)
 
 
 def test_unexpected_failure_is_internal_error(client, monkeypatch):
-    def explode(_model_id):
+    def explode(_message):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(streaming, "get_engine", explode)
+    monkeypatch.setattr(streaming, "_check_start", explode)
     with client.websocket_connect("/stream") as websocket:
         websocket.send_json(START)
         messages, close_code = read_until_close(websocket)

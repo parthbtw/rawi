@@ -35,6 +35,13 @@ test("a sample clip gives timed Arabic captions, English lines and the model ID"
 
   await playSample(page);
 
+  // The page says where the sample speech comes from.
+  await expect(page.getByText("not checked by a native speaker")).toBeVisible();
+  await expect(page.getByText("Maryam Khalifa Al Ali and Hanan Aldarmaki")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Real speech, from Mixat" }),
+  ).toHaveCount(3);
+
   // The stub speaks 7 sentences in a 20 second clip.
   const lines = page.getByTestId("caption-line");
   await expect(lines).toHaveCount(7);
@@ -242,6 +249,18 @@ test("the page checks the speech service once when it opens", async ({ page }) =
   await expect(page.getByTestId("service-status")).toContainText("Speech model ready: stub");
   await page.waitForTimeout(1500);
   expect(healthCalls).toBe(1);
+});
+
+test("the page says how long a sleeping speech model takes to start", async ({ page }) => {
+  // Hold the health answer back, as a sleeping service does.
+  await page.route(`${ASR_URL}/health`, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await route.continue();
+  });
+  await page.goto("/clip");
+  const status = page.getByTestId("service-status");
+  await expect(status).toContainText("This can take about 30 seconds");
+  await expect(status).toContainText("Speech model ready: stub");
 });
 
 test("a failed first call can be tried again with one tap", async ({ page }) => {

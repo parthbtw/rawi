@@ -4,46 +4,129 @@ The Rawi speech service: a FastAPI app deployed on Modal. It implements the
 speech service half of [docs/contract.md](../../docs/contract.md):
 `GET /health`, `POST /transcribe` and WebSocket `/stream`.
 
-Right now it only has the stub model. The stub returns fixed fake Arabic
-captions with realistic timing, so the web app can be built before the real
-model exists. The captions are placeholder sentences. They are not a
-transcript of the audio that was sent.
+It runs one of two kinds of model, chosen by `RAWI_MODEL_ID`:
+
+- `stub`, the default: fixed fake Arabic captions with realistic timing, so
+  the web app can be built and tested without a GPU. The captions are
+  placeholder sentences. They are not a transcript of the audio.
+- A real speech model from Hugging Face, loaded on a Modal GPU at one exact
+  commit. Version 0 of Rawi is `CohereLabs/cohere-transcribe-2.0`, the
+  unchanged winner of the bake-off in `docs/benchmark.md`.
 
 ## Settings
 
-The service reads two environment variables when it starts.
+The service reads these environment variables when it starts.
 
 | Variable | Meaning | When it is not set |
 | --- | --- | --- |
-| `RAWI_MODEL_ID` | Which model answers. `stub` selects the fake captions. Any other value is reported as `model_unavailable` until the real model is added. | `stub` |
+| `RAWI_MODEL_ID` | Which model answers. `stub`, or a Hugging Face repo id such as `CohereLabs/cohere-transcribe-2.0`. | `stub` |
+| `RAWI_MODEL_REVISION` | The full 40 character commit id of the model repo to load. Required for a real model. A branch or tag name is refused, because it can move. | The stub needs none. A real model answers `model_unavailable`. |
 | `RAWI_ALLOWED_ORIGINS` | Comma separated list of web origins whose pages may call the service from a browser, for example `http://localhost:3000,https://rawi.example`. | No browser origin is allowed. Tools such as curl still work. |
+| `RAWI_LINE_TIMING` | Where caption line times come from: `words` or `vad`. See "Caption lines" below. | `words` |
+| `RAWI_ASR_GPU` | The GPU type the deploy asked for, set by `modal_app.py`. When it is set, a real model refuses to load without a usable GPU, so it can never run slowly on the CPU unnoticed. | A real model may run on the CPU, as on a laptop. |
 
 A browser page from an origin that is not in the list cannot read HTTP
 answers (CORS), and its WebSocket handshake to `/stream` is refused with
 HTTP 403.
 
+## What a real model does
+
+- `POST /transcribe` checks the upload as the contract says (field name,
+  25 MB, accepted types, 300 seconds), decodes it to 16 kHz mono samples and
+  gives those samples to the model.
+- The answer is a list of caption lines, each a few seconds long and timed
+  to when it was spoken. Speech on both sides of a silence is never joined
+  into one line.
+- A clip with no speech (silence, or only the steady hiss of a room) comes
+  back with an empty `segments` list. The model is not even asked.
+- `GET /health` reports `model_id`, `model_revision` (the commit that was
+  really loaded) and `"streaming": false`.
+- `/stream` has no live captions with a real model yet. It answers the
+  `start` message with the error `streaming_unavailable` and closes with
+  code 1008. It never sends stub captions under a real model's name.
+- If the model cannot be loaded, `/health` and `/transcribe` answer 503 with
+  `model_unavailable` and a message that says why.
+
+### Model families
+
+Two families load, told apart by `model_type` in the repo's `config.json`:
+
+| `model_type` | Models | Word timestamps from |
+| --- | --- | --- |
+| `cohere_asr_v2` | Cohere Transcribe 2.0, 2.0 Nano, and models fine-tuned from them | The model's own alignment (`align_word_timestamps`) |
+| `whisper` | Whisper, and models fine-tuned from it | The `transformers` pipeline with `return_timestamps="word"` |
+
+A fine-tuned model keeps the family of its base, so swapping to it is a
+change of `RAWI_MODEL_ID` and `RAWI_MODEL_REVISION` and nothing else. The
+model and its processor are read from the same snapshot folder, so they
+cannot come from different revisions.
+
+### Caption lines
+
+`rawi_asr/lines.py` turns timed words into lines:
+
+1. A silence of 0.8 seconds or more between two words starts a new line. So
+   does the end of a sentence (`.`, `?`, `!` and the Arabic marks).
+2. A line of one or two words is joined to the line next to it when less
+   than 1.5 seconds separates them, so a hesitation does not leave a
+   fragment.
+3. A line longer than 12 words or 7 seconds is cut at its longest pause,
+   with a preference for a comma.
+
+Lines are in time order, never overlap, always have an end after the start
+and never have empty text, as the contract requires.
+
+`RAWI_LINE_TIMING` picks where the times come from:
+
+- `words` (default): the model's word timestamps. If the model gives text
+  but no usable timestamps for a clip, that clip falls back to `vad`.
+- `vad`: the audio itself. `rawi_asr/vad.py` finds the stretches loud enough
+  to be speech, cuts them at pauses of 0.45 seconds, and the model
+  transcribes each stretch on its own. Use it for a model whose word
+  timestamps drift. Fine-tuning Cohere Transcribe does not train its
+  timestamp heads, so check this before swapping to a fine-tuned model.
+
+To check a model's word timestamps, look at the service log (on Modal:
+https://modal.com/apps, open the app, then **Logs**). The service writes
+one line when the model loads and one line for every clip, for example:
+
+```
+INFO rawi_asr.hf_engine: Loaded CohereLabs/cohere-transcribe-2.0 (cohere_asr_v2) at revision e317dfd3fbb332e2478a9d8f6672a5a73731ce6b on the GPU
+INFO rawi_asr.hf_engine: Transcribed 36.7 s of audio in 1.9 s: 8 lines, timing from words, share of words inside speech regions 1.00
+INFO rawi_asr.hf_engine: No speech found in 5.0 s of audio. The model was not asked.
+```
+
+The log never holds transcript text.
+
+The share is how many words sit where the clip is loud. It is near 1.00
+when timestamps are sound. Below 0.80 the service logs a warning that the
+timestamps may be drifting, and `vad` is the safer setting.
+
+The voice detection is a plain loudness check, not a trained detector. It
+works when speech is clearly louder than the room. Whisper models can
+invent words for noise between utterances. The Cohere Transcribe 2.0 Nano
+model returned nothing for silence and for noise when tried.
+
 ## What the stub does
 
-- `POST /transcribe` checks the upload exactly as the contract says (field
-  name, 25 MB, accepted types, 300 seconds) and really decodes the audio to
-  measure its length. Then it returns the fake sentences that fit into that
-  length.
+- `POST /transcribe` checks and decodes the upload like a real model, then
+  returns the fake sentences that fit into the clip's length.
 - `/stream` counts the audio it receives. Captions appear as the audio clock
   moves forward: a `partial` for each new word, then a `final` for the whole
-  sentence. Sending audio at the speed it was recorded gives captions at a
-  natural pace.
+  sentence.
 - Speech starts 0.3 seconds in, runs at 0.4 seconds per word, and pauses 0.35
   seconds between sentences. The 12 sentences repeat for as long as audio
   keeps arriving.
-- A clip shorter than 0.7 seconds returns an empty `segments` list, which is
-  handy for testing the "no speech found" case.
+- A clip shorter than 0.7 seconds returns an empty `segments` list.
 
 ## Run it on your own computer
+
+The stub:
 
 ```bash
 cd services/asr
 uv sync
-RAWI_ALLOWED_ORIGINS=http://localhost:3000 uv run uvicorn rawi_asr.app:app --port 8000
+RAWI_ALLOWED_ORIGINS=http://localhost:3000 uv run uvicorn --factory rawi_asr.app:create_app --port 8000
 ```
 
 Then, in a second terminal:
@@ -56,6 +139,18 @@ uv run python smoke_check.py http://127.0.0.1:8000
 The page http://127.0.0.1:8000/docs lists the HTTP endpoints and lets you
 try them in the browser.
 
+A real model needs the `model` dependency group (PyTorch and friends,
+several gigabytes) and downloads the weights on first use. The small Nano
+model runs on a laptop CPU:
+
+```bash
+cd services/asr
+uv sync --group model
+RAWI_MODEL_ID=CohereLabs/cohere-transcribe-2.0-nano \
+RAWI_MODEL_REVISION=bb5db01cc62986c11ea68c7e141ca95a262cc35b \
+uv run --group model uvicorn --factory rawi_asr.app:create_app --port 8000
+```
+
 ## Run the tests
 
 ```bash
@@ -64,27 +159,81 @@ uv sync
 uv run pytest
 ```
 
-The tests build their audio clips in memory, so no audio files are needed.
-`tests/test_contract_values.py` reads `docs/contract.md` and fails if the
-limits, accepted types or error codes in the code stop matching it.
+The tests build their audio in memory and use a pretend model
+(`tests/fakes.py`), so they need no audio files, no GPU, no model packages
+and no network. `tests/test_contract_values.py` reads `docs/contract.md`
+and fails if the limits, accepted types, error codes or the health example
+stop matching it.
+
+One file runs real models on real Arabic speech and is skipped unless asked
+for. It loads the smallest public model of each family on the CPU and takes
+a few minutes:
+
+```bash
+RAWI_REAL_MODEL_TESTS=1 uv run --group model pytest tests/test_real_models.py
+```
 
 ## Deploy
 
-The workflow `.github/workflows/deploy-asr.yml` deploys to Modal whenever a
-change under `services/asr` lands on `main`. It runs the tests, deploys,
-then runs `smoke_check.py` against the live URL. The run summary on GitHub
-shows the URL and the check results.
+The workflow `.github/workflows/deploy-asr.yml` deploys to Modal. There are
+two copies of the service:
 
-The live URL has this form, where `<workspace>` is the Modal workspace name:
+| Copy | Modal app | Deployed | From |
+| --- | --- | --- | --- |
+| live | `rawi-asr` | On every push to `main` that touches `services/asr`, or by hand | `main` only |
+| dev | `rawi-asr-dev` | By hand only | Any branch |
+
+The dev copy is for trying a change or a model without touching live.
+
+Every run tests the code, confirms the Modal token works, deploys, and then
+runs `smoke_check.py` against the running service. The check fails the run
+if the service reports another model id or another revision than the one
+that was meant to be deployed. With a real model the check also sends real
+Arabic speech, two sentences with two seconds of silence between them, and
+fails unless the lines come back on the right side of the silence, at the
+right times, with text close to what was said, and unless a silent clip
+comes back with no lines. The run summary on GitHub shows the URL, the
+lines and the timings.
+
+The check must run against the new copy, not the one that ran before. Two
+things make sure of that. The workflow deploys with Modal's `recreate`
+strategy, which stops the old containers as soon as the new version is
+active and holds requests until a new container has started; callers see
+a wait of one cold start, not an error. And the check first asks
+`GET /health` again, every 5 seconds for at most 10 minutes, until the
+service answers in the current shape and reports the model and revision
+that were meant. Only then does it run the other checks. A service that
+says its model could not be loaded fails the check at once.
+
+The URL has this form, where `<workspace>` is the Modal workspace name and
+`<region>` is chosen by Modal:
 
 ```
-https://<workspace>--rawi-asr.modal.run
+https://<workspace>--rawi-asr.<region>.modal.run
 ```
 
-### One time setup: the two GitHub secrets
+The run summary of every deploy shows the real URL. The examples below
+write it as `https://<workspace>--rawi-asr.<region>.modal.run`.
 
-The workflow needs a Modal token. A token has two parts, an id and a secret.
-Never paste either part into a chat, an issue or a file in this repo.
+### What decides the live model
+
+The live copy takes its model only from repository variables, set at
+https://github.com/parthbtw/rawi/settings/variables/actions. They are plain
+settings, not secrets.
+
+| Variable | Used for | When it is not set |
+| --- | --- | --- |
+| `RAWI_MODEL_ID` | The model the live service runs. | `stub` |
+| `RAWI_MODEL_REVISION` | The full commit id of that model. | A real model is refused before anything is deployed. |
+| `RAWI_ALLOWED_ORIGINS` | The origins of the web app, comma separated. | `http://localhost:3000` |
+| `RAWI_LINE_TIMING` | `words` or `vad`. | `words` |
+| `RAWI_ASR_FREEZE` | Set to `true` to stop pushes to `main` from deploying live. A run started by hand still deploys. | Pushes deploy. |
+
+### One time setup
+
+Never paste a token into a chat, an issue or a file in this repo.
+
+**1. The Modal token (two GitHub secrets)**
 
 1. Open https://modal.com/settings/tokens and sign in.
 2. Create a new token. Modal shows a token id that starts with `ak-` and a
@@ -92,76 +241,222 @@ Never paste either part into a chat, an issue or a file in this repo.
    secret is shown only once.
 3. In a second tab open
    https://github.com/parthbtw/rawi/settings/secrets/actions
-4. Click **New repository secret**. In **Name** type `MODAL_TOKEN_ID`. In
-   **Secret** paste the token id. Click **Add secret**.
-5. Click **New repository secret** again. In **Name** type
-   `MODAL_TOKEN_SECRET`. In **Secret** paste the token secret. Click
-   **Add secret**.
+4. Click **New repository secret** (or the pencil icon if the name already
+   exists). In **Name** type `MODAL_TOKEN_ID`. In **Secret** paste the token
+   id. Save.
+5. Do the same for `MODAL_TOKEN_SECRET` with the token secret.
 
-If a deploy fails with "Token ID is malformed" or a message about the Modal
-secrets, one of the two values was saved wrongly. Create a new token and
-save both secrets again with the pencil icon next to each name. Each secret
-holds only its value: no spaces, no quotes and no other text.
+To replace a token, create the new one, save both secrets again, run a
+deploy, and only then delete the old token on the Modal page. The deploy
+step "Check that the Modal token works" confirms the new one is accepted.
 
-### Optional: repository variables
+**2. A payment method on Modal (real model only)**
 
-These are plain settings, not secrets. Set them at
-https://github.com/parthbtw/rawi/settings/variables/actions with
-**New repository variable**. The next deploy picks them up.
+Modal does not give GPUs to a workspace without a payment method.
 
-| Variable | Used for | When it is not set |
-| --- | --- | --- |
-| `RAWI_ALLOWED_ORIGINS` | The origins of the web app, comma separated. Add the Vercel address of the web app here once it exists. | `http://localhost:3000` |
-| `RAWI_MODEL_ID` | The model the deployed service uses. | `stub` |
+1. Open https://modal.com/settings/usage (Settings, then Usage and billing).
+2. Add a card.
+3. Set a usage limit on the same page (Modal also calls it a workspace
+   budget). See "Cost" below for what to expect.
 
-### Start a deploy by hand
+**3. The Hugging Face token (a Modal secret, real model only)**
+
+The weights are downloaded while the Modal image is built, with a read
+token. A private model repo cannot be read without it.
+
+1. Open https://huggingface.co/settings/tokens and create a token of type
+   **Read**. Copy it.
+2. Open https://modal.com/secrets and click **Create new secret**.
+3. Choose **Hugging Face** (or **Custom**). The key must be `HF_TOKEN` and
+   the value is the token you copied.
+4. Name the secret `rawi-hf` and save.
+
+The running service never sees this token. It is used only during the
+image build.
+
+### Switch the live service to a real model
+
+This is a deliberate step. Nothing switches the model on its own.
+
+1. Open https://github.com/parthbtw/rawi/settings/variables/actions
+2. Set these repository variables (click **New repository variable**, or
+   the pencil icon to change one):
+
+   | Name | Value for version 0 |
+   | --- | --- |
+   | `RAWI_MODEL_ID` | `CohereLabs/cohere-transcribe-2.0` |
+   | `RAWI_MODEL_REVISION` | `e317dfd3fbb332e2478a9d8f6672a5a73731ce6b` |
+   | `RAWI_ALLOWED_ORIGINS` | the web app's addresses, comma separated |
+
+3. Open https://github.com/parthbtw/rawi/actions/workflows/deploy-asr.yml
+4. Click **Run workflow**. Leave the branch on `main` and the target on
+   `live`. Leave the two model boxes empty. Click the green **Run workflow**
+   button.
+5. Wait for the green tick. The first deploy of a model takes about 3 to
+   5 minutes, because Modal builds an image with the weights in it. Open
+   the run and read the summary: it shows the model id and revision the
+   live service reports, and the lines it returned for the real speech.
+6. To keep that version in place, set the repository variable
+   `RAWI_ASR_FREEZE` to `true`. Later merges then leave the live service
+   alone until you run the workflow by hand.
+
+To swap to another model later, change `RAWI_MODEL_ID` and
+`RAWI_MODEL_REVISION` and run the workflow again. To go back to the stub,
+delete `RAWI_MODEL_ID` (or set it to `stub`) and run the workflow.
+
+To find a model's commit id: open its page on Hugging Face, click **Files
+and versions**, then **History**, and copy the full id of the newest commit.
+
+### Try a branch or a model on the dev copy
 
 1. Open https://github.com/parthbtw/rawi/actions/workflows/deploy-asr.yml
-2. Click **Run workflow**, leave the branch on `main`, and click the green
-   **Run workflow** button.
+2. Click **Run workflow**. Pick the branch, set the target to `dev`, and
+   type the model id and its commit id into the two boxes (or leave them
+   empty to use the repository variables).
+3. The run summary shows the dev URL.
+
+Stop the dev copy when it is no longer needed: on https://modal.com/apps
+open `rawi-asr-dev` and click **Stop app**. It costs nothing while idle, so
+this is only for tidiness.
 
 ### Check the live service
 
+Put the real URL in place of the one below. The angle brackets are not
+part of it.
+
 ```bash
-curl https://<workspace>--rawi-asr.modal.run/health
+curl "https://<workspace>--rawi-asr.<region>.modal.run/health"
 ```
 
-The answer is `{"status":"ok","model_id":"stub"}`. The first call after a
-quiet spell can take a few seconds while Modal starts a container.
+The answer names the model, for example:
 
-To send a clip, give curl the file type, because curl does not know that a
+```json
+{"status":"ok","model_id":"CohereLabs/cohere-transcribe-2.0","model_revision":"e317dfd3fbb332e2478a9d8f6672a5a73731ce6b","streaming":false}
+```
+
+To send real speech, first build the two test clips. This downloads two
+sentences of public read speech and writes `two_utterances.wav` (two
+sentences with two seconds of silence between them) and `silence.wav`:
+
+```bash
+cd services/asr
+python3 check_clips.py
+```
+
+Then send them. curl needs the file type, because it does not know that a
 `.wav` file is audio:
 
 ```bash
-curl -F "audio=@clip.wav;type=audio/wav" https://<workspace>--rawi-asr.modal.run/transcribe
+curl -F "audio=@two_utterances.wav;type=audio/wav" "https://<workspace>--rawi-asr.<region>.modal.run/transcribe"
+curl -F "audio=@silence.wav;type=audio/wav" "https://<workspace>--rawi-asr.<region>.modal.run/transcribe"
 ```
+
+The first answer has lines up to about 10 seconds, nothing between 10 and
+12, and lines again from about 12 seconds. The second has `"segments":[]`.
+
+The first call after a quiet spell waits for a new container. See "Speed".
+
+## Speed
+
+`measure_speed.py` times a running service on real speech:
+
+```bash
+cd services/asr
+uv run python measure_speed.py "https://<workspace>--rawi-asr.<region>.modal.run" 30 300
+```
+
+The deploy workflow runs it after every deploy of a real model and puts the
+numbers in the run summary.
+
+Measured on 11 December 2026 on the test copy (`rawi-asr-dev`), running
+`CohereLabs/cohere-transcribe-2.0` on one L4 GPU. Times are whole requests
+as a caller sees them, upload included.
+
+| What | Time |
+| --- | --- |
+| Cold start: `GET /health` when no container is running | 19 seconds (two runs: 19.3 and 18.7) |
+| 30 second clip sent to a sleeping service (cold start included) | 22 seconds |
+| 30 second clip, first one after a cold start | 4 seconds |
+| 30 second clip, warm | 1.7 seconds |
+| 300 second clip, warm | 5.6 seconds |
+| 8 clips of 300 seconds sent at the same moment, warm | The last answer came after 51 seconds |
+
+Three things to know:
+
+- **Cold start.** The service sleeps when nobody has used it for 5 minutes.
+  The next request waits about 20 seconds while Modal starts a container
+  and the model loads into the GPU. Keep a container warm on test days
+  (below) to avoid it.
+- **Modal's 150 second limit.** An HTTP request must answer within 150
+  seconds. After that Modal answers with a redirect, which does not work
+  for browser calls that need CORS. The longest clip the contract allows
+  (300 seconds) takes under 6 seconds warm. Sent to a sleeping service it
+  should take about 30 seconds (a 20 second cold start plus the clip; this
+  one case was worked out, not measured). The limit is not reached, so
+  the contract's clip limit stays as it is.
+- **Many clips at once.** One container transcribes one clip at a time and
+  takes up to 16 requests (`MAX_CONCURRENT_INPUTS` in `modal_app.py`); the
+  others wait their turn. A 300 second clip holds the GPU for about 5
+  seconds, so 16 of them arriving together are all answered in about 80
+  seconds, inside the limit. More than 16 at once start the second
+  container.
+
+## Cost
+
+Prices from modal.com/pricing on 11 December 2026. Modal bills by the
+second for containers that are running.
+
+| State | What runs | Cost |
+| --- | --- | --- |
+| Idle (asleep) | Nothing | $0 per hour |
+| Warm, real model | One container: an L4 GPU ($0.000206 per second), 2 CPU cores and 8 GiB of memory | About $0.90 per hour |
+| Warm, stub | One small CPU container | Under $0.01 per hour |
+
+A container stays up for 5 minutes after its last request, so one clip
+after a quiet spell costs about 8 cents in all. The service never runs more
+than 2 containers at once (`MAX_CONTAINERS` in `modal_app.py`), so the most
+it can cost is about $1.80 per hour, however much traffic arrives. The
+Starter plan includes $30 of credits a month.
+
+### Keep one container warm on test days
+
+1. Open https://github.com/parthbtw/rawi/actions/workflows/asr-warm.yml
+2. Click **Run workflow**, leave **warm** on `on` and **target** on `live`,
+   and click the green button.
+3. When the testing is over, run it again with **warm** set to `off`.
+
+While it is on, one container runs all the time: about $0.90 per hour, or
+about $22 per day if left on. This changes nothing else about the service
+and does not redeploy it. A later deploy turns it off again.
 
 ## Limits that come from Modal
 
-Checked against the Modal docs on 10 December 2026. They matter more once
-the real model is in.
+Checked against the Modal docs on 10 and 11 December 2026.
 
-- An HTTP request must answer within 150 seconds. After that Modal answers
-  with a redirect, which does not work for browser calls that need CORS. A
-  300 second clip must therefore be transcribed in under 150 seconds.
+- An HTTP request must answer within 150 seconds (see "Speed").
 - One WebSocket message can be at most 2 MiB. The recommended 250
   millisecond audio frame is 8000 bytes.
 - Modal keeps one function call open per WebSocket connection, so the
   function timeout in `modal_app.py` is 35 minutes, longer than the 30
   minutes of audio one connection may carry.
-- The service scales to zero when idle and runs at most 2 containers at
-  once, as a ceiling on cost. The stub needs no GPU.
+- A workspace needs a payment method before it can use a GPU.
 
 ## Layout
 
 | File | What it holds |
 | --- | --- |
 | `rawi_asr/app.py` | The FastAPI app, upload checks and error shapes. |
-| `rawi_asr/streaming.py` | The `/stream` conversation. |
+| `rawi_asr/audio.py` | Decodes an upload to 16 kHz mono samples and measures it. |
+| `rawi_asr/engines.py` | What an engine is, and which one a model id gets. |
+| `rawi_asr/hf_engine.py` | The real engine: loads a pinned Hugging Face model of either family. |
+| `rawi_asr/lines.py` | Groups timed words into caption lines. |
+| `rawi_asr/vad.py` | Finds the stretches of a clip loud enough to be speech. |
 | `rawi_asr/stub.py` | The fake captions and their timing. |
-| `rawi_asr/engines.py` | Picks the engine for a model id. The real model plugs in here. |
-| `rawi_asr/audio.py` | Decodes an upload to measure its length. |
+| `rawi_asr/streaming.py` | The `/stream` conversation. |
 | `rawi_asr/config.py` | Environment variables and the limits from the contract. |
 | `rawi_asr/errors.py` | Error codes, HTTP statuses and WebSocket close codes. |
-| `modal_app.py` | The Modal app that serves the FastAPI app. |
-| `smoke_check.py` | Checks a running service on all three endpoints. |
+| `modal_app.py` | The Modal app: image, GPU, limits and the web function. |
+| `deploy_plan.py` | Decides what the deploy workflow deploys, and refuses unsafe plans. |
+| `smoke_check.py` | Checks a running service, including the model, revision and real speech. |
+| `check_clips.py` | Fetches the real speech for the checks and builds test clips. |
+| `measure_speed.py` | Times a running service on 30 and 300 second clips. |

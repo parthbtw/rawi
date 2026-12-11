@@ -23,6 +23,12 @@ ready. The call is never repeated on a timer, because that would keep the GPU
 running for as long as a tab is open. If a first call fails while the model
 is still starting, the page offers **Try again**, which sends the same clip.
 
+The wait messages say "about 30 seconds". The speech service thread measured
+version 0 on the test copy of the service on 11 December 2026: a sleeping
+service answers `/health` after about 19 seconds, a 5 minute clip takes about
+6 seconds on a running service, and the service goes to sleep after 5 idle
+minutes.
+
 How the data moves:
 
 1. The browser sends the audio straight to the speech service
@@ -96,6 +102,21 @@ and the files live in the folder named by `NEXT_PUBLIC_SAMPLES_BASE_URL`.
 Samples are 16 bit PCM WAV files, so the deployed check can build its large
 test file from one.
 
+| Sample | Source | Why it is there |
+| --- | --- | --- |
+| `heritage-1` | Synthetic speech from an open text to speech model | Three sentences about the Al Dhafra Festival, so a visitor can tap a heritage term. An interim clip: it is replaced when the heritage set is voiced. |
+| `mixat-test-00955`, `mixat-test-01314`, `mixat-test-01035` | Mixat test split | Real Emirati speech. The number is the row position in the test split of `sqrk/mixat-tri` at revision `ea2f4bb`. |
+
+Each sample button shows which kind it is, and the page credits Mixat. The
+Mixat test split has no clip in which a heritage term is really spoken, so
+the tappable terms come from the synthetic clip. A clip that is played back
+here must never inform a training or tuning decision.
+
+`lib/translate/seed.json` holds the English for the lines version 0 writes
+for the Mixat samples. The lines are keyed by their Arabic text, so they
+stop matching when another model writes different captions, and the route
+then asks OpenAI as it does for any clip.
+
 ## Tests
 
 ```bash
@@ -131,15 +152,30 @@ It is not part of CI, because it needs the live service and a GPU.
 
 ## Deployment on Vercel
 
-The plan: the app becomes the Vercel project `rawi`, built from the folder
-`apps/web`, and the `main` branch deploys to
-https://rawi-captions.vercel.app. Every pull request gets a preview address.
-Preview addresses ask for a Vercel login, so testers use the main address
-only.
+The app is the Vercel project `rawi`, built from the folder `apps/web`. The
+`main` branch deploys to https://rawi-captions.vercel.app. Every pull request
+gets a preview address. Preview addresses ask for a Vercel login, so testers
+use the main address only.
 
-**Not live yet.** When this was written the Vercel project did not exist and
-the address above was not claimed. Both become real when Parth creates the
-project. Until this note is removed, do not trust a page at that address.
+What is set up in the project:
+
+| Setting | Where it applies | Value |
+| --- | --- | --- |
+| `NEXT_PUBLIC_ASR_URL` | Production, Preview, Development | The base URL of the live speech service. |
+| `NEXT_PUBLIC_SAMPLES_BASE_URL` | Production, Preview, Development | The `samples` folder of the Blob store `rawi-samples`. |
+| `OPENAI_API_KEY` | Production | The key `rawi-web-vercel`, marked Sensitive. |
+| `BLOB_READ_WRITE_TOKEN` | Production, Preview, Development | Added by Vercel when the Blob store was connected. The app does not read it. |
+
+The sample audio is in the public Vercel Blob store `rawi-samples`, under
+`samples/`. Only synthetic clips and credited Mixat clips go into it. Vercel
+tells browsers to keep a file from the store for 30 days, so a changed clip
+gets a new file name instead of replacing the old file.
+
+The live address was checked on 11 December 2026 with version 0 of the
+speech model (`CohereLabs/cohere-transcribe-2.0`): the sample clip gave timed
+captions, English lines and tappable heritage terms, and the deployed check
+below passed with a 24.5 MB file. The address works only while it is in the
+speech service's `RAWI_ALLOWED_ORIGINS` list.
 
 ### The OpenAI key (Parth, one time)
 
@@ -151,11 +187,12 @@ Never paste the key into a chat, an issue or a file in this repo.
    (US dollars). When the key reaches that amount OpenAI refuses further
    calls until the next month, and the page shows captions without English.
 4. Click **Create secret key** and copy the key. It is shown only once.
-5. This step needs the Vercel project to exist. Open https://vercel.com,
-   then the project **rawi**, then **Settings**,
+5. Open https://vercel.com, then the project **rawi**, then **Settings**,
    then **Environment Variables**.
 6. In **Key** type `OPENAI_API_KEY`. In **Value** paste the key. Tick
-   **Production** and **Preview**. Turn on **Sensitive**. Click **Save**.
+   **Production** only, so a preview of a pull request cannot spend the
+   key. A preview then shows captions without English. Turn on
+   **Sensitive**. Click **Save**.
 7. Open the **Deployments** tab, click the three dots on the newest
    deployment and choose **Redeploy**, so the new setting is used.
 

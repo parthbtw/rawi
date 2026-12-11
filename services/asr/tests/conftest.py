@@ -22,4 +22,6 @@ def client(settings: Settings) -> TestClient:
 @pytest.fixture
 def unavailable_client() -> TestClient:
     """A service whose RAWI_MODEL_ID names a model that cannot be loaded."""
-    return TestClient(create_app(Settings(model_id="not-a-real-model")))
+    return TestClient(
+        create_app(Settings(model_id="not-a-real-model", allowed_origins=(WEB_ORIGIN,)))
+    )

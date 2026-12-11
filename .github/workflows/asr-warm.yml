@@ -1,0 +1,68 @@
+name: Keep speech service warm
+
+# Turns on or off one always running container for the speech service, so
+# nobody waits for a cold start on a test day. Started by hand only, from
+# the Actions tab. It changes nothing else about the service and does not
+# deploy.
+#
+# A warm container costs money for every hour it runs, used or not. Turn it
+# off when the testing is over. A later deploy also turns it off.
+on:
+  workflow_dispatch:
+    inputs:
+      warm:
+        description: "on keeps one container running all the time. off lets the service sleep when idle."
+        type: choice
+        options: ["on", "off"]
+        default: "on"
+      target:
+        description: "Which copy of the service."
+        type: choice
+        options: [live, dev]
+        default: live
+
+permissions:
+  contents: read
+
+env:
+  UV_PYTHON: "3.12"
+
+jobs:
+  warm:
+    name: Set the warm container
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: services/asr
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "services/asr/uv.lock"
+
+      - name: Set the least number of running containers
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          WARM: ${{ inputs.warm }}
+          APP_NAME: ${{ inputs.target == 'dev' && 'rawi-asr-dev' || 'rawi-asr' }}
+        run: |
+          uv run --locked python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import os
+
+          import modal
+
+          app_name = os.environ["APP_NAME"]
+          containers = 1 if os.environ["WARM"] == "on" else 0
+          function = modal.Function.from_name(app_name, "web")
+          settings = function.update_autoscaler(min_containers=containers)
+          print(f"{app_name}: the least number of running containers is now {settings.min_containers}.")
+          if containers:
+              print("One container now runs all the time and is billed for every hour, used or not.")
+              print("Run this workflow again with warm set to off when the testing is over.")
+          else:
+              print("The service sleeps again when idle and costs nothing while asleep.")
+          PY

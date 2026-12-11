@@ -12,9 +12,11 @@ class ErrorCode(StrEnum):
     AUDIO_TOO_LONG = "audio_too_long"
     INTERNAL_ERROR = "internal_error"
     MODEL_UNAVAILABLE = "model_unavailable"
+    STREAMING_UNAVAILABLE = "streaming_unavailable"
 
 
-# HTTP status for each code on POST /transcribe.
+# HTTP status for each code that can happen on GET /health and
+# POST /transcribe.
 HTTP_STATUS: dict[ErrorCode, int] = {
     ErrorCode.INVALID_REQUEST: 400,
     ErrorCode.AUDIO_TOO_LARGE: 413,
@@ -28,6 +30,7 @@ HTTP_STATUS: dict[ErrorCode, int] = {
 WS_CLOSE_CODE: dict[ErrorCode, int] = {
     ErrorCode.INVALID_REQUEST: 1008,
     ErrorCode.AUDIO_TOO_LONG: 1008,
+    ErrorCode.STREAMING_UNAVAILABLE: 1008,
     ErrorCode.MODEL_UNAVAILABLE: 1011,
     ErrorCode.INTERNAL_ERROR: 1011,
 }
