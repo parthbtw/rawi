@@ -30,7 +30,7 @@ REPORT_START = "===== RAWI EARLY CHECK REPORT: COPY FROM HERE ====="
 REPORT_END = "===== END OF REPORT ====="
 # Roughly how many clips one epoch of the first full run trains on, used only
 # for the time estimate: Mixat train plus Casablanca, minus the dev slices.
-_EPOCH_CLIPS = 4000
+_EPOCH_CLIPS = 3200
 _LIBRARIES = ("torch", "transformers", "datasets", "huggingface_hub", "safetensors")
 
 
