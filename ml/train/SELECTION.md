@@ -47,7 +47,8 @@ scoring of the frozen winner happens in `ml/notebooks/score.ipynb`.
    Casablanca dev slice either, so the slice is a fair measure for it too,
    and one number has to be compared across runs. Only when every run had
    Casablanca switched off does the Mixat dev slice alone decide between
-   runs.
+   runs. Parth confirmed this reading on 11 December 2026, before the
+   first run.
 3. An exact tie in the score is settled by the lower average dev CER of the
    same slices, then by the earlier step, then by the run name.
 4. Heritage term accuracy, training loss, speed and the size of the model do
