@@ -38,7 +38,7 @@ with a message.
 
 | Name | Secret? | What it is |
 | --- | --- | --- |
-| `NEXT_PUBLIC_ASR_URL` | No | Base URL of the speech service, for example `https://parthkotak890--rawi-asr.us-east.modal.run`. |
+| `NEXT_PUBLIC_ASR_URL` | No | Base URL of the speech service. It has the form `https://<workspace>--rawi-asr.<region>.modal.run`, and the deploy run of the speech service prints it. |
 | `NEXT_PUBLIC_SAMPLES_BASE_URL` | No | Public address of the folder that holds the sample audio. Without it the page offers upload only. |
 | `OPENAI_API_KEY` | **Yes** | The OpenAI key for translation. Server only. Without it captions still work and English lines are missing. |
 | `RAWI_TRANSLATE_MODEL` | No | Optional. Defaults to `gpt-6-luna`. |
@@ -115,7 +115,7 @@ One test uploads a file just under 25 MB to the deployed address and waits
 for captions from the live speech service:
 
 ```bash
-RAWI_DEPLOYED_URL=https://rawi-captions.vercel.app \
+RAWI_DEPLOYED_URL=<the address of the deployed app> \
 RAWI_SAMPLES_BASE_URL=<value of NEXT_PUBLIC_SAMPLES_BASE_URL> \
 RAWI_EXPECTED_MODEL_ID=<the model ID the service should report> \
 pnpm --filter @rawi/web e2e
@@ -125,10 +125,15 @@ It is not part of CI, because it needs the live service and a GPU.
 
 ## Deployment on Vercel
 
-The app is the Vercel project `rawi`, built from the folder `apps/web`. The
-`main` branch deploys to https://rawi-captions.vercel.app. Every pull request
-gets a preview address. Preview addresses ask for a Vercel login, so testers
-use the main address only.
+The plan: the app becomes the Vercel project `rawi`, built from the folder
+`apps/web`, and the `main` branch deploys to
+https://rawi-captions.vercel.app. Every pull request gets a preview address.
+Preview addresses ask for a Vercel login, so testers use the main address
+only.
+
+**Not live yet.** When this was written the Vercel project did not exist and
+the address above was not claimed. Both become real when Parth creates the
+project. Until this note is removed, do not trust a page at that address.
 
 ### The OpenAI key (Parth, one time)
 
@@ -140,7 +145,8 @@ Never paste the key into a chat, an issue or a file in this repo.
    (US dollars). When the key reaches that amount OpenAI refuses further
    calls until the next month, and the page shows captions without English.
 4. Click **Create secret key** and copy the key. It is shown only once.
-5. Open https://vercel.com, then the project **rawi**, then **Settings**,
+5. This step needs the Vercel project to exist. Open https://vercel.com,
+   then the project **rawi**, then **Settings**,
    then **Environment Variables**.
 6. In **Key** type `OPENAI_API_KEY`. In **Value** paste the key. Tick
    **Production** and **Preview**. Turn on **Sensitive**. Click **Save**.

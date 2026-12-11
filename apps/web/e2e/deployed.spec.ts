@@ -6,7 +6,7 @@ import { decodeWav, inflateWav } from "./wav";
 // file close to the 25 MB limit goes from the browser to the service and
 // captions come back. It runs only when RAWI_DEPLOYED_URL is set:
 //
-//   RAWI_DEPLOYED_URL=https://rawi-captions.vercel.app \
+//   RAWI_DEPLOYED_URL=<the address of the deployed app> \
 //   RAWI_SAMPLES_BASE_URL=<the samples folder address> \
 //   RAWI_EXPECTED_MODEL_ID=<the model the service should report> \
 //   pnpm e2e

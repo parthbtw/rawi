@@ -30,6 +30,7 @@ const LETTER_MAP = new Map<number, number | null>([
 const MARK_OR_FORMAT = /^[\p{Mn}\p{Cf}]$/u;
 const PUNCTUATION_OR_SYMBOL = /^[\p{P}\p{S}]$/u;
 const WHITESPACE = /^\s$/u;
+const COMBINING_MARK = /^\p{M}$/u;
 
 function asciiDigit(codePoint: number): string | null {
   if (codePoint >= 0x0660 && codePoint <= 0x0669) {
@@ -78,9 +79,18 @@ export function normaliseWithSources(original: string): NormalisedText {
 
   let index = 0;
   while (index < original.length) {
-    const codePoint = original.codePointAt(index) as number;
-    const char = String.fromCodePoint(codePoint);
-    for (const part of char.normalize("NFKC")) {
+    // Take a character together with the combining marks after it, so NFKC
+    // can compose them as it does on a whole string. Waw followed by a
+    // combining hamza, for example, becomes the single letter waw with hamza.
+    let cluster = String.fromCodePoint(original.codePointAt(index) as number);
+    while (index + cluster.length < original.length) {
+      const next = String.fromCodePoint(
+        original.codePointAt(index + cluster.length) as number,
+      );
+      if (!COMBINING_MARK.test(next)) break;
+      cluster += next;
+    }
+    for (const part of cluster.normalize("NFKC")) {
       const partCode = part.codePointAt(0) as number;
       const mapped = LETTER_MAP.has(partCode)
         ? LETTER_MAP.get(partCode)
@@ -94,7 +104,7 @@ export function normaliseWithSources(original: string): NormalisedText {
       }
       push(asciiDigit(mapped) ?? value.toLowerCase(), index);
     }
-    index += char.length;
+    index += cluster.length;
   }
 
   return { text: units.join(""), sources };

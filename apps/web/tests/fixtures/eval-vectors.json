@@ -828,6 +828,22 @@
   {
    "input": "سنع",
    "expected": "سنع"
+  },
+  {
+   "input": "سؤال",
+   "expected": "سؤال"
+  },
+  {
+   "input": "ئَ إب",
+   "expected": "ئ اب"
+  },
+  {
+   "input": "آم",
+   "expected": "ام"
+  },
+  {
+   "input": "école هَّ",
+   "expected": "école ه"
   }
  ],
  "matches": [
