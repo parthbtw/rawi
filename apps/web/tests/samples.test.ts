@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_CLIPS, SOURCE_NOTES, formatTime, sampleUrl } from "@/lib/clip/samples";
+import {
+  SAMPLE_CLIPS,
+  SOURCE_LABELS,
+  SOURCE_NOTES,
+  formatTime,
+  sampleUrl,
+} from "@/lib/clip/samples";
+import seed from "@/lib/translate/seed.json";
 
 describe("sample clips", () => {
   it("says that synthetic speech was not checked by a native speaker", () => {
@@ -19,6 +26,29 @@ describe("sample clips", () => {
     for (const sample of SAMPLE_CLIPS) {
       expect(sample.file).toMatch(/^[a-z0-9-]+\.wav$/);
       expect(SOURCE_NOTES[sample.source]).toBeTruthy();
+      expect(SOURCE_LABELS[sample.source]).toBeTruthy();
+    }
+  });
+
+  it("starts with a synthetic heritage clip and names Mixat clips by row position", () => {
+    // The deployed check builds its large file from the first sample.
+    expect(SAMPLE_CLIPS[0].source).toBe("synthetic");
+    const mixat = SAMPLE_CLIPS.filter((sample) => sample.source === "mixat");
+    expect(mixat.length).toBeGreaterThan(0);
+    for (const sample of mixat) {
+      expect(sample.id).toMatch(/^mixat-test-\d{5}$/);
+      expect(sample.file).toBe(`${sample.id}.wav`);
+    }
+  });
+
+  it("keeps saved sample translations as Arabic lines with plain English", () => {
+    const entries = Object.entries(seed as Record<string, string>);
+    expect(entries.length).toBeGreaterThan(0);
+    for (const [arabic, english] of entries) {
+      expect(arabic).toMatch(/[\u0621-\u064A]/);
+      expect(arabic).toBe(arabic.trim());
+      expect(english.trim().length).toBeGreaterThan(0);
+      expect(english).not.toMatch(/[\u0600-\u06FF]/);
     }
   });
 

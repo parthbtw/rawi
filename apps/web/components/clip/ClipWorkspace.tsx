@@ -6,6 +6,7 @@ import { TranscribeError, fetchHealth, transcribeClip } from "@/lib/asr/client";
 import type { HealthResponse, Segment, TranscribeResponse } from "@/lib/asr/contract";
 import {
   SAMPLE_CLIPS,
+  SOURCE_LABELS,
   SOURCE_NOTES,
   formatTime,
   sampleUrl,
@@ -259,7 +260,7 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
       {asrUrl && (
         <p className="text-sm" data-testid="service-status">
           {service.status === "checking" &&
-            "Speech model: starting. This can take a minute or two. You can choose a clip while you wait."}
+            "Speech model: starting. This can take about 30 seconds. You can choose a clip while you wait."}
           {service.status === "ready" && (
             <>
               Speech model ready: <code>{service.health.model_id}</code>
@@ -292,6 +293,7 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
                     onClick={() => onPickSample(sample)}
                   >
                     {sample.title}
+                    <span className="block text-sm">{SOURCE_LABELS[sample.source]}</span>
                   </button>
                 </li>
               ))}
@@ -321,8 +323,8 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
         {phase === "loading" && <p>Loading the clip.</p>}
         {phase === "transcribing" && (
           <p>
-            Writing the captions. The first clip can take a minute or two while
-            the speech model starts.
+            Writing the captions. The first clip can take about 30 seconds
+            while the speech model starts.
           </p>
         )}
       </div>

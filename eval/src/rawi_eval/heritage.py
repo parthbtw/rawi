@@ -10,6 +10,11 @@ Arabic attaches short particles to the next word ("and", "the", "with",
 "for", "like"). A term therefore also matches when its first word carries one
 of those prefixes. Suffixes are not stripped, so plural or possessive forms
 only match when the glossary lists them as variants.
+
+Everyday words such as the words for dates or majlis are easy for any model
+and would flatter the score. The glossary marks each term as distinctive or
+not, and `distinctive_terms` keeps the terms the headline number is reported
+on: distinctive ones whose glossary entry is verified.
 """
 
 from __future__ import annotations
@@ -40,9 +45,18 @@ _FUSED_ARTICLE_PREFIX = f"[{_CONJUNCTIONS}]?{_LAM}{_LAM}"
 
 @dataclass(frozen=True)
 class GlossaryTerm:
+    """One glossary entry, with the fields the metric needs.
+
+    `distinctive` is the glossary's own flag: true for heritage vocabulary
+    that general speech rarely uses, false for everyday words. `verified` is
+    false for an entry the glossary still marks as needing review.
+    """
+
     id: str
     term: str
     variants: tuple[str, ...] = ()
+    distinctive: bool = False
+    verified: bool = True
 
 
 @dataclass(frozen=True)
@@ -62,16 +76,32 @@ class HeritageTermAccuracy:
 
 
 def load_glossary(path: str | Path) -> list[GlossaryTerm]:
-    """Read glossary.json and return the fields the metric needs."""
+    """Read glossary.json and return the fields the metric needs.
+
+    An entry without a `distinctive` flag counts as not distinctive, so a
+    glossary that predates the flag can never inflate the distinctive score.
+    """
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     return [
         GlossaryTerm(
             id=entry["id"],
             term=entry["term"],
             variants=tuple(entry.get("variants", ())),
+            distinctive=entry.get("distinctive") is True,
+            verified=entry.get("status", "verified") == "verified",
         )
         for entry in data["terms"]
     ]
+
+
+def distinctive_terms(terms: Sequence[GlossaryTerm]) -> list[GlossaryTerm]:
+    """The terms the distinctive score is reported on.
+
+    A term counts when the glossary marks it distinctive and its entry is
+    verified. Entries that still need review are left out, because a wrong
+    spelling there would add chances that no model can score.
+    """
+    return [term for term in terms if term.distinctive and term.verified]
 
 
 def _term_pattern(

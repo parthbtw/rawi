@@ -1,0 +1,19 @@
+{
+  "provider": "azure",
+  "test": [
+    "ar-AE-FatimaNeural",
+    "ar-AE-HamdanNeural"
+  ],
+  "train": [
+    "ar-OM-AyshaNeural",
+    "ar-OM-AbdullahNeural",
+    "ar-QA-AmalNeural",
+    "ar-QA-MoazNeural",
+    "ar-KW-NouraNeural",
+    "ar-KW-FahedNeural",
+    "ar-BH-LailaNeural",
+    "ar-BH-AliNeural",
+    "ar-SA-ZariyahNeural",
+    "ar-SA-HamedNeural"
+  ]
+}

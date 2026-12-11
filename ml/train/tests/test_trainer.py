@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import itertools
 import json
 
 import pytest
@@ -79,7 +80,7 @@ def test_batches_group_clips_of_similar_length():
 
 
 def test_learning_rate_warms_up_then_falls_to_a_tenth():
-    settings = _settings("whisper-large-v3", learning_rate=1.0, warmup_steps=4)
+    settings = _settings("whisper-large-v3", learning_rate=1.0, warmup_ratio=4 / 104)
     assert learning_rate_at(0, 104, settings) == pytest.approx(0.25)
     assert learning_rate_at(3, 104, settings) == pytest.approx(1.0)
     assert learning_rate_at(54, 104, settings) == pytest.approx(0.55)
@@ -205,8 +206,115 @@ def test_checkpoints_are_written_on_a_timer_and_only_the_newest_is_kept(
     assert len(saved_at) >= 3
     assert saved_at[-1] == 6
     assert saved_at == sorted(set(saved_at))
+    # The newest checkpoint and at most the one before it are on disk. The
+    # one before it stays for a while because Drive uploads in the background.
     folders = sorted(path.name for path in (tmp_path / "run" / "checkpoints").iterdir())
-    assert folders == ["step-0000006"]
+    assert folders[-1] == "step-0000006"
+    assert len(folders) <= 2
+
+
+def test_the_checkpoint_before_the_newest_is_removed_after_the_grace_time(
+    tiny_models, clips, tmp_path
+):
+    # Each reading of this clock is two minutes later than the one before.
+    ticks = iter(range(0, 10_000_000, 120))
+    trainer = _trainer(
+        tiny_models,
+        "whisper-large-v3",
+        clips,
+        tmp_path / "run",
+        settings=_settings("whisper-large-v3", epochs=8),
+        clock=lambda: float(next(ticks)),
+    )
+    root = tmp_path / "run" / "checkpoints"
+    seen = []
+    update = trainer._update
+
+    def spy(batch):
+        seen.append(len(list(root.iterdir())) if root.is_dir() else 0)
+        return update(batch)
+
+    trainer._update = spy
+    trainer.run(max_steps=16, checkpoint_minutes=30)
+
+    # While a newer checkpoint is fresh there are two. Ten minutes later the
+    # older one is gone, until the next save.
+    assert max(seen) == 2
+    first_pair = seen.index(2)
+    assert 1 in seen[first_pair:]
+    later_single = seen.index(1, first_pair)
+    assert 2 in seen[later_single:]
+
+
+def test_the_checkpoint_before_the_newest_is_kept_for_the_whole_grace_time(
+    tiny_models, clips, tmp_path
+):
+    from rawi_train.trainer import GRACE_MINUTES
+
+    # This clock moves one minute per weight update and not otherwise.
+    now = [0.0]
+    trainer = _trainer(
+        tiny_models,
+        "whisper-large-v3",
+        clips,
+        tmp_path / "run",
+        settings=_settings("whisper-large-v3", epochs=20, learning_rate=1e-5),
+        clock=lambda: now[0],
+    )
+    root = tmp_path / "run" / "checkpoints"
+    held = {}
+    update = trainer._update
+
+    def spy(batch):
+        # How many checkpoints are on disk when update number `step + 1` starts.
+        held[trainer.step + 1] = len(list(root.iterdir())) if root.is_dir() else 0
+        now[0] += 60.0
+        return update(batch)
+
+    trainer._update = spy
+    trainer.run(max_steps=37, checkpoint_minutes=12)
+
+    # Saves start after updates 12, 24 and 36. The checkpoint of update 12 is
+    # still there for the full grace time after the save of update 24, and is
+    # gone one update later.
+    grace = int(GRACE_MINUTES)
+    assert held[24] == 1
+    assert [held[step] for step in range(25, 25 + grace)] == [2] * grace
+    assert held[25 + grace] == 1
+    assert held[37] == 2
+
+
+def test_a_checkpoint_whose_files_did_not_reach_drive_is_skipped(
+    tiny_models, clips, tmp_path
+):
+    """COMPLETE can arrive on Drive before the large files do."""
+    from rawi_train.checkpoint import prune_checkpoints, save_checkpoint
+
+    trainer = _trainer(tiny_models, "whisper-large-v3", clips, tmp_path / "run")
+    trainer.run(max_steps=1)
+    root = tmp_path / "run" / "checkpoints"
+    newer = save_checkpoint(
+        root, 2, trainer.adapter.model, trainer.optimizer, {"fingerprint": "x"}
+    )
+    assert latest_checkpoint(root) == newer
+    assert len(list(root.iterdir())) == 2
+
+    whole = (newer / MODEL).read_bytes()
+    (newer / MODEL).write_bytes(whole[: len(whole) // 2])
+    assert latest_checkpoint(root).name == "step-0000001"
+    (newer / MODEL).unlink()
+    assert latest_checkpoint(root).name == "step-0000001"
+    # A checkpoint with every file in place counts only once it is marked done.
+    (newer / MODEL).write_bytes(whole)
+    assert latest_checkpoint(root) == newer
+    (newer / COMPLETE).unlink()
+    assert latest_checkpoint(root).name == "step-0000001"
+
+    again = _trainer(tiny_models, "whisper-large-v3", clips, tmp_path / "run")
+    assert again.resume() is True
+    assert again.step == 1
+    prune_checkpoints(root)
+    assert [path.name for path in root.iterdir()] == ["step-0000001"]
 
 
 def test_a_checkpoint_cut_off_while_writing_is_never_loaded(
@@ -303,3 +411,385 @@ def test_a_checkpoint_is_not_started_without_room_for_it(
     with pytest.raises(NoSpaceError, match="GB free"):
         trainer.save()
     assert latest_checkpoint(tmp_path / "run" / "checkpoints") is None
+
+
+# Dev scoring, the best checkpoint and the two switches.
+
+
+class _Scripted:
+    """A stand-in for dev scoring that returns scripted WER values in order."""
+
+    def __init__(self, mixat, casablanca=None):
+        self.mixat = list(mixat)
+        self.casablanca = list(casablanca or [40.0] * len(self.mixat))
+        self.calls = 0
+        self.folders = []
+
+    def __call__(self, adapter, outputs):
+        index = self.calls
+        self.calls += 1
+        self.folders.append(outputs.name)
+        return {
+            "mixat_train": {"wer": self.mixat[index], "cer": 5.0},
+            "casablanca_uae_validation": {"wer": self.casablanca[index], "cer": 9.0},
+        }
+
+
+_BOTH = ("mixat_train", "casablanca_uae_validation")
+
+
+def test_dev_scoring_runs_before_training_inside_epochs_and_at_the_end(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    scripted = _Scripted([30, 20, 18, 19, 17, 21, 22])
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    trainer = _trainer(
+        tiny_models, key, clips, tmp_path / "run", settings=settings, evaluator=scripted
+    )
+    summary = trainer.run()
+
+    # Two steps per epoch, three epochs: scored at steps 0, 2, 4 and 6.
+    assert [entry["step"] for entry in summary["metrics"]] == [0, 2, 4, 6]
+    assert scripted.folders == [f"step-{step:07d}" for step in (0, 2, 4, 6)]
+    assert summary["finished"] is True
+    assert summary["best"]["step"] == 4
+    assert summary["best"]["selection_score"] == pytest.approx((18 + 40) / 2)
+    lines = (tmp_path / "run" / "metrics.jsonl").read_text().splitlines()
+    assert [json.loads(line)["step"] for line in lines] == [0, 2, 4, 6]
+
+    twice = _settings(key, sources=_BOTH, evals_per_epoch=2)
+    other = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "twice",
+        settings=twice,
+        evaluator=_Scripted([30] * 7),
+    )
+    assert [entry["step"] for entry in other.run()["metrics"]] == list(range(7))
+
+
+def test_the_unchanged_base_is_scored_and_is_never_the_best_checkpoint(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    scripted = _Scripted([10, 50, 60, 70])
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    trainer = _trainer(
+        tiny_models, key, clips, tmp_path / "run", settings=settings, evaluator=scripted
+    )
+    summary = trainer.run()
+    assert summary["metrics"][0]["step"] == 0
+    assert summary["best"]["step"] == 2
+
+
+def test_the_best_checkpoint_is_a_whole_model_and_the_one_before_it_is_kept(
+    tiny_models, base_key, clips, tmp_path
+):
+    scripted = _Scripted([30, 20, 25, 15])
+    settings = _settings(base_key, sources=_BOTH, evals_per_epoch=1)
+    run_dir = tmp_path / "run"
+    trainer = _trainer(
+        tiny_models, base_key, clips, run_dir, settings=settings, evaluator=scripted
+    )
+    summary = trainer.run()
+
+    best = json.loads((run_dir / "best.json").read_text())
+    assert best["step"] == 6 and best == summary["best"]
+    # The best checkpoint before this one is kept in the other slot.
+    previous = json.loads((run_dir / "best-previous.json").read_text())
+    assert previous["step"] == 2
+    assert {best["folder"], previous["folder"]} == {"best-a", "best-b"}
+    assert (run_dir / previous["folder"] / "model.safetensors").is_file()
+    reloaded = load_adapter(BASES[base_key].kind, run_dir / best["folder"])
+    for (name, saved), (_, live) in zip(
+        reloaded.model.named_parameters(),
+        trainer.adapter.model.named_parameters(),
+        strict=True,
+    ):
+        assert torch.equal(saved, live), name
+    # A finished run that kept its best checkpoint writes no resume point.
+    assert latest_checkpoint(run_dir / "checkpoints") is None
+
+
+def test_with_casablanca_off_the_best_checkpoint_is_chosen_on_mixat_alone(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    scripted = _Scripted([30, 20, 21, 22], casablanca=[40, 90, 10, 10])
+    settings = _settings(key, sources=("mixat_train",), evals_per_epoch=1)
+    trainer = _trainer(
+        tiny_models, key, clips, tmp_path / "run", settings=settings, evaluator=scripted
+    )
+    assert trainer.casablanca_on is False
+    best = trainer.run()["best"]
+    assert best["step"] == 2
+    assert best["selection_score"] == pytest.approx(20.0)
+    # Both dev slices are still reported.
+    assert set(best["dev_scores"]) == set(_BOTH)
+
+
+def test_a_resumed_run_keeps_its_dev_scores_and_does_not_score_a_step_twice(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    first_scores = _Scripted([30, 20])
+    first = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=settings,
+        evaluator=first_scores,
+    )
+    first.run(max_steps=3)
+    assert first_scores.calls == 2
+
+    later_scores = _Scripted([25, 15])
+    second = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=settings,
+        evaluator=later_scores,
+    )
+    assert second.resume() is True
+    summary = second.run()
+
+    assert later_scores.folders == ["step-0000004", "step-0000006"]
+    assert [entry["step"] for entry in summary["metrics"]] == [0, 2, 4, 6]
+    assert summary["best"]["step"] == 6
+
+
+def test_a_run_cut_off_right_after_a_dev_scoring_does_not_score_that_step_again(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    first_scores = _Scripted([30, 20])
+    first = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=settings,
+        evaluator=first_scores,
+    )
+    # Step 2 ends an epoch, so it is scored, and the run stops there.
+    first.run(max_steps=2)
+    assert first_scores.folders == ["step-0000000", "step-0000002"]
+
+    later_scores = _Scripted([25, 15])
+    second = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=settings,
+        evaluator=later_scores,
+    )
+    assert second.resume() is True
+    assert second.step == 2
+    summary = second.run()
+
+    assert later_scores.folders == ["step-0000004", "step-0000006"]
+    assert [entry["step"] for entry in summary["metrics"]] == [0, 2, 4, 6]
+    assert [
+        entry["dev_scores"]["mixat_train"]["wer"] for entry in summary["metrics"]
+    ] == [
+        30,
+        20,
+        25,
+        15,
+    ]
+
+
+def _slow_scoring_run(tiny_models, clips, run_dir, max_steps):
+    """A run with one minute per weight update and nine minutes per dev pass,
+    which is due after every second update. Returns when each save started
+    and at which step."""
+    key = "whisper-large-v3"
+    now = [0.0]
+    scores = _Scripted([30.0] * 40)
+
+    def slow_scoring(adapter, outputs):
+        now[0] += 9 * 60.0
+        return scores(adapter, outputs)
+
+    trainer = _trainer(
+        tiny_models,
+        key,
+        clips,
+        run_dir,
+        settings=_settings(
+            key, sources=_BOTH, evals_per_epoch=1, epochs=10, learning_rate=1e-5
+        ),
+        evaluator=slow_scoring,
+        clock=lambda: now[0],
+    )
+    update = trainer._update
+
+    def timed_update(batch):
+        now[0] += 60.0
+        return update(batch)
+
+    trainer._update = timed_update
+    starts, steps = [], []
+    save = trainer.save
+
+    def spy():
+        starts.append(now[0])
+        steps.append(trainer.step)
+        return save()
+
+    trainer.save = spy
+    trainer.run(max_steps=max_steps, checkpoint_minutes=25)
+    return starts, steps, now[0]
+
+
+def test_dev_scoring_never_pushes_resume_checkpoints_over_30_minutes_apart(
+    tiny_models, clips, tmp_path
+):
+    starts, steps, ended = _slow_scoring_run(tiny_models, clips, tmp_path / "run", 17)
+
+    moments = [0.0, *starts, ended]
+    gaps = [later - earlier for earlier, later in itertools.pairwise(moments)]
+    assert len(starts) >= 3
+    assert max(gaps) <= 30 * 60
+    assert steps == sorted(set(steps))
+    assert steps[-1] == 17
+
+
+def test_a_checkpoint_written_before_a_dev_pass_is_not_written_again_at_the_stop(
+    tiny_models, clips, tmp_path
+):
+    # The dev pass after update 4 would end 31 minutes into the run, so the
+    # checkpoint of step 4 is written before it, 22 minutes in. The run stops
+    # at that step and must not write the same checkpoint a second time.
+    starts, steps, _ = _slow_scoring_run(tiny_models, clips, tmp_path / "run", 4)
+
+    assert steps == [4]
+    assert starts == [22 * 60.0]
+
+
+def test_dev_scores_of_another_run_in_the_folder_are_refused(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=settings,
+        evaluator=_Scripted([30, 20, 20, 20]),
+    ).run()
+    other = _settings(key, sources=_BOTH, evals_per_epoch=1, noise=True)
+    changed = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=other,
+        evaluator=_Scripted([30, 20, 20, 20]),
+    )
+    with pytest.raises(ResumeMismatchError, match="dev scores"):
+        changed.run()
+
+
+def test_the_best_checkpoint_is_not_started_without_room_for_it(
+    tiny_models, clips, tmp_path, monkeypatch
+):
+    import shutil
+    from collections import namedtuple
+
+    from rawi_train.checkpoint import NoSpaceError
+
+    key = "whisper-large-v3"
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    trainer = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=settings,
+        evaluator=_Scripted([30, 20]),
+    )
+    usage = namedtuple("usage", "total used free")
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(10, 10, 100))
+    with pytest.raises(NoSpaceError, match="best"):
+        trainer.run()
+
+
+def test_the_noise_switch_changes_the_training_audio_and_is_part_of_the_run(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    quiet = _trainer(tiny_models, key, clips, tmp_path / "quiet")
+    noisy_settings = _settings(key, noise=True)
+    noisy = _trainer(
+        tiny_models, key, clips, tmp_path / "noisy", settings=noisy_settings
+    )
+    assert quiet.fingerprint != noisy.fingerprint
+
+    def features(trainer):
+        return torch.cat([batch["input_features"] for batch in trainer._loader(0, 0)])
+
+    assert not torch.equal(features(quiet), features(noisy))
+    assert torch.equal(features(noisy), features(noisy))
+    labels = [batch["labels"] for batch in quiet._loader(0, 0)]
+    noisy_labels = [batch["labels"] for batch in noisy._loader(0, 0)]
+    assert all(torch.equal(a, b) for a, b in zip(labels, noisy_labels, strict=True))
+
+
+def test_loader_workers_build_the_same_batches_as_the_main_process(
+    tiny_models, base_key, clips, tmp_path
+):
+    settings = _settings(base_key, noise=True)
+    inline = _trainer(tiny_models, base_key, clips, tmp_path / "a", settings=settings)
+    workers = _trainer(
+        tiny_models, base_key, clips, tmp_path / "b", settings=settings, workers=2
+    )
+    for one, two in zip(inline._loader(0, 0), workers._loader(0, 0), strict=True):
+        assert one.keys() == two.keys()
+        for name in one:
+            assert torch.equal(one[name], two[name]), name
+
+
+def test_a_best_checkpoint_that_did_not_reach_drive_falls_back_to_the_one_before(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    run_dir = tmp_path / "run"
+    first = _trainer(
+        tiny_models,
+        key,
+        clips,
+        run_dir,
+        settings=settings,
+        evaluator=_Scripted([30, 20, 15]),
+    )
+    first.run(max_steps=5)
+    best = json.loads((run_dir / "best.json").read_text())
+    assert best["step"] == 4
+    # The record reached Drive, the weights it names did not.
+    (run_dir / best["folder"] / "model.safetensors").write_bytes(b"cut off")
+
+    later = _Scripted([18])
+    second = _trainer(
+        tiny_models, key, clips, run_dir, settings=settings, evaluator=later
+    )
+    assert second.resume() is True
+    assert second.best["step"] == 2
+    summary = second.run()
+    # Step 6 scores 18: better than step 2 (20), so it becomes the best. The
+    # lost checkpoint of step 4 is not claimed.
+    assert summary["best"]["step"] == 6
+    assert (
+        run_dir / summary["best"]["folder"] / "model.safetensors"
+    ).stat().st_size > 7

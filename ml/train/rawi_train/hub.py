@@ -1,9 +1,10 @@
 """Pushing checkpoints to the private Hugging Face repos.
 
 Two repos, two tokens. Early checks and trial runs can only reach the scratch
-repo, through `push_to_scratch`. Nothing in this module can write to the
-winner repo. Tokens are read from the environment and are never printed or
-saved.
+repo, through `push_to_scratch`. The winner repo is written by `push_winner`
+alone, which takes the outcome of the selection rule and a whole model, and
+uses a token of its own. Tokens are read from the environment and are never
+printed or saved.
 """
 
 from __future__ import annotations
@@ -17,7 +18,13 @@ from pathlib import Path
 import torch
 from safetensors.torch import load_file, save_file
 
-from rawi_train.config import SCRATCH_REPO, SCRATCH_TOKEN_ENV, WINNER_REPO
+from rawi_train.config import (
+    READ_TOKEN_ENV,
+    SCRATCH_REPO,
+    SCRATCH_TOKEN_ENV,
+    WINNER_REPO,
+    WINNER_TOKEN_ENV,
+)
 
 # The precision each base model is published in, used for the pushed files.
 SERVING_DTYPES = {"cohere_asr_v2": torch.bfloat16, "whisper": torch.float16}
@@ -73,11 +80,22 @@ class FolderHub:
     def __init__(self, root: Path) -> None:
         self.root = root
 
-    def upload(self, folder: Path, repo: str, path_in_repo: str, message: str) -> str:
+    def upload(
+        self,
+        folder: Path,
+        repo: str,
+        path_in_repo: str,
+        message: str,
+        replace: bool = False,
+    ) -> str:
         target = self.root / repo / path_in_repo
-        shutil.copytree(folder, target, dirs_exist_ok=True)
         log = self.root / repo / "commits.jsonl"
         count = len(log.read_text().splitlines()) if log.is_file() else 0
+        if replace and target.is_dir():
+            for path in target.iterdir():
+                if path != log:
+                    shutil.rmtree(path) if path.is_dir() else path.unlink()
+        shutil.copytree(folder, target, dirs_exist_ok=True)
         revision = f"dryrun{count + 1:034d}"
         entry = {"revision": revision, "path": path_in_repo, "message": message}
         with log.open("a", encoding="utf-8") as handle:
@@ -95,6 +113,9 @@ class FolderHub:
     def token_reach(self, repo: str) -> str:
         return "dry run"
 
+    def is_private(self, repo: str) -> bool | None:
+        return True
+
 
 class RealHub:
     """The Hugging Face Hub, used with one token."""
@@ -104,13 +125,23 @@ class RealHub:
 
         self.api = HfApi(token=token)
 
-    def upload(self, folder: Path, repo: str, path_in_repo: str, message: str) -> str:
+    def upload(
+        self,
+        folder: Path,
+        repo: str,
+        path_in_repo: str,
+        message: str,
+        replace: bool = False,
+    ) -> str:
         commit = self.api.upload_folder(
             folder_path=str(folder),
             repo_id=repo,
             repo_type="model",
             path_in_repo=path_in_repo or None,
             commit_message=message,
+            # With `replace`, files of an earlier push that are not in this
+            # one are removed in the same commit.
+            delete_patterns=["*"] if replace else None,
         )
         return commit.oid
 
@@ -122,6 +153,25 @@ class RealHub:
     def token_reach(self, repo: str) -> str:
         """Say what this token may do to `repo`: "write", "none" or "unknown"."""
         return token_reach(self.api.whoami(), repo)
+
+    def is_private(self, repo: str) -> bool | None:
+        """Whether `repo` is private, or None when that cannot be read.
+
+        A token that may only write one repo is not always allowed to read
+        the repo's details, so the read token is asked as well.
+        """
+        from huggingface_hub import HfApi
+
+        readers = [self.api]
+        read_token = os.environ.get(READ_TOKEN_ENV, "").strip()
+        if read_token:
+            readers.append(HfApi(token=read_token))
+        for api in readers:
+            try:
+                return bool(api.model_info(repo).private)
+            except Exception:
+                continue
+        return None
 
 
 def token_reach(identity: Mapping[str, object], repo: str) -> str:
@@ -185,10 +235,63 @@ def push_to_scratch(
     return _push(hub, folder, SCRATCH_REPO, name.strip("/"), message)
 
 
-def _push(
-    hub: Hub, folder: Path, repo: str, path_in_repo: str, message: str
+def winner_hub(hub_dir: Path | None) -> Hub:
+    """The Hub as seen by the winner token, or the stand-in for a dry run."""
+    if hub_dir is not None:
+        return FolderHub(hub_dir)
+    return RealHub(read_token(WINNER_TOKEN_ENV))
+
+
+def check_winner_token(hub: Hub) -> str:
+    """Check the winner token can write the winner repo, before any heavy work."""
+    reach = hub.token_reach(WINNER_REPO)
+    if reach == "none":
+        raise TokenError(
+            f"The {WINNER_TOKEN_ENV} token cannot write to {WINNER_REPO}. "
+            "Create it again with write access to that repo."
+        )
+    return reach
+
+
+def push_winner(
+    hub: Hub, folder: Path, selection: Mapping[str, object], message: str
 ) -> dict[str, object]:
-    revision = hub.upload(folder, repo, path_in_repo, message)
+    """Upload the checkpoint the selection rule chose to the winner repo.
+
+    The files go to the root of the repo, where the speech service and the
+    final scoring load them from. `selection` is the record the rule wrote,
+    so there is no way to push a folder that the rule did not choose.
+    """
+    winner = selection.get("winner")
+    if not isinstance(winner, Mapping) or not winner.get("run"):
+        raise PushRefusedError("Only the winner of the selection rule is pushed.")
+    if "selection_score" not in winner or int(winner.get("step", 0)) < 1:
+        raise PushRefusedError("The winner must be a scored, fine-tuned checkpoint.")
+    needed = (WEIGHTS, "config.json")
+    absent = [name for name in needed if not (folder / name).is_file()]
+    if absent:
+        raise PushRefusedError(f"The winner folder is not a whole model: {absent}")
+    return _push(hub, folder, WINNER_REPO, "", message, replace=True)
+
+
+def _push(
+    hub: Hub,
+    folder: Path,
+    repo: str,
+    path_in_repo: str,
+    message: str,
+    replace: bool = False,
+) -> dict[str, object]:
+    # Weights trained on this data must never be published. A push goes
+    # ahead only when the repo is known to be private.
+    private = hub.is_private(repo)
+    if private is not True:
+        state = "public" if private is False else "not confirmed to be private"
+        raise PushRefusedError(
+            f"{repo} is {state}. Nothing was pushed. Make the repo private, and "
+            f"check that the secret {READ_TOKEN_ENV} is set so this can be read."
+        )
+    revision = hub.upload(folder, repo, path_in_repo, message, replace)
     prefix = f"{path_in_repo}/" if path_in_repo else ""
     expected = {
         prefix + str(path.relative_to(folder))

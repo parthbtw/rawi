@@ -12,7 +12,11 @@ from rawi_eval.heritage import (
     HeritageTermAccuracy,
     heritage_term_accuracy,
 )
-from rawi_eval.normalise import normalise
+from rawi_eval.versions import (
+    ORIGINAL_METRIC_VERSION,
+    heritage_terms,
+    metric_version,
+)
 
 
 @dataclass(frozen=True)
@@ -44,14 +48,18 @@ class ErrorRate:
 
 @dataclass(frozen=True)
 class EvalResult:
+    """All three metrics, and the metric version whose rules produced them."""
+
     wer: ErrorRate
     cer: ErrorRate
     heritage: HeritageTermAccuracy
+    metric_version: int
 
 
 def _normalised_pairs(
-    references: Sequence[str], hypotheses: Sequence[str]
+    references: Sequence[str], hypotheses: Sequence[str], version: int
 ) -> tuple[list[str], list[str], int]:
+    normalise = metric_version(version).normaliser
     if isinstance(references, str) or isinstance(hypotheses, str):
         raise TypeError("references and hypotheses must be sequences of strings")
     if len(references) != len(hypotheses):
@@ -72,10 +80,14 @@ def _normalised_pairs(
 
 
 def _error_rate(
-    references: Sequence[str], hypotheses: Sequence[str], *, characters: bool
+    references: Sequence[str],
+    hypotheses: Sequence[str],
+    *,
+    characters: bool,
+    version: int,
 ) -> ErrorRate:
     kept_references, kept_hypotheses, skipped = _normalised_pairs(
-        references, hypotheses
+        references, hypotheses, version
     )
     if not kept_references:
         return ErrorRate(None, 0, 0, 0, 0, 0, skipped)
@@ -96,27 +108,52 @@ def _error_rate(
     )
 
 
-def wer(references: Sequence[str], hypotheses: Sequence[str]) -> ErrorRate:
-    """Word error rate over normalised text, pooled across all pairs."""
-    return _error_rate(references, hypotheses, characters=False)
+def wer(
+    references: Sequence[str],
+    hypotheses: Sequence[str],
+    *,
+    metric_version: int = ORIGINAL_METRIC_VERSION,
+) -> ErrorRate:
+    """Word error rate over normalised text, pooled across all pairs.
+
+    Without a `metric_version` the original rules apply. That default never
+    moves, so a number can only change when a caller asks for newer rules.
+    """
+    return _error_rate(references, hypotheses, characters=False, version=metric_version)
 
 
-def cer(references: Sequence[str], hypotheses: Sequence[str]) -> ErrorRate:
+def cer(
+    references: Sequence[str],
+    hypotheses: Sequence[str],
+    *,
+    metric_version: int = ORIGINAL_METRIC_VERSION,
+) -> ErrorRate:
     """Character error rate over normalised text, pooled across all pairs.
 
-    Spaces between words count as characters.
+    Spaces between words count as characters. The default metric version is
+    the original one, as for `wer`.
     """
-    return _error_rate(references, hypotheses, characters=True)
+    return _error_rate(references, hypotheses, characters=True, version=metric_version)
 
 
 def evaluate(
     references: Sequence[str],
     hypotheses: Sequence[str],
     terms: Sequence[GlossaryTerm],
+    *,
+    metric_version: int,
 ) -> EvalResult:
-    """Score one model on one test set with all three metrics."""
+    """Score one model on one test set with all three metrics.
+
+    `terms` is the whole glossary. The metric version must be named. It
+    decides which glossary terms count for the heritage score, and the result
+    carries its number.
+    """
     return EvalResult(
-        wer=wer(references, hypotheses),
-        cer=cer(references, hypotheses),
-        heritage=heritage_term_accuracy(references, hypotheses, terms),
+        wer=wer(references, hypotheses, metric_version=metric_version),
+        cer=cer(references, hypotheses, metric_version=metric_version),
+        heritage=heritage_term_accuracy(
+            references, hypotheses, heritage_terms(terms, metric_version)
+        ),
+        metric_version=metric_version,
     )
