@@ -7,11 +7,6 @@ term.
 
 The address for testers: https://rawi-captions.vercel.app/clip
 
-**Not ready for testers yet.** The page opens at this address, but captions
-do not work until version 0 of the speech model is live and allows this
-address. Do not hand the address to a tester until the web app thread has
-confirmed captions on it and this note has been removed.
-
 ## Ten minutes before each session
 
 1. Open the address above on your own phone.

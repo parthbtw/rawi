@@ -19,7 +19,33 @@ export const SAMPLE_CLIPS: SampleClip[] = [
     file: "heritage-1.wav",
     source: "synthetic",
   },
+  // Mixat clips are named by their row position in the test split of
+  // `sqrk/mixat-tri` at revision ea2f4bb. They are for playback only.
+  {
+    id: "mixat-test-00955",
+    title: "Balance in life, work and study",
+    file: "mixat-test-00955.wav",
+    source: "mixat",
+  },
+  {
+    id: "mixat-test-01314",
+    title: "Money and starting a business",
+    file: "mixat-test-01314.wav",
+    source: "mixat",
+  },
+  {
+    id: "mixat-test-01035",
+    title: "Why beginnings feel hopeful",
+    file: "mixat-test-01035.wav",
+    source: "mixat",
+  },
 ];
+
+// Shown on each sample button, so a visitor can tell the kinds apart.
+export const SOURCE_LABELS: Record<SampleSource, string> = {
+  synthetic: "Synthetic speech",
+  mixat: "Real speech, from Mixat",
+};
 
 export const SOURCE_NOTES: Record<SampleSource, string> = {
   synthetic:
