@@ -7,8 +7,8 @@ in plain Python files that can be linted and tested.
 Rules for everything in this folder:
 
 - Never use the Mixat test split or the Casablanca Emirati test split
-  (config `UAE`, split `test`) to train, tune or choose a model. Models are
-  scored on them and nothing else. Playing a few chosen test clips back in
+  (config `UAE`, split `test`) to train, tune or choose a model. For models,
+  they are used for scoring only. Playing a few chosen test clips back in
   the app and in the people test is allowed.
 - Score with the `rawi_eval` package from `eval/`, so every model is
   measured the same way.
