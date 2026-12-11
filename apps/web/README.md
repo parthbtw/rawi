@@ -17,6 +17,12 @@ The page then shows:
 - in small text, the model ID the speech service reported, so a real model
   can be told from the stub.
 
+When the page opens it calls `GET /health` once. That starts the speech
+model early, so the first clip waits less, and the page shows which model is
+ready. The call is never repeated on a timer, because that would keep the GPU
+running for as long as a tab is open. If a first call fails while the model
+is still starting, the page offers **Try again**, which sends the same clip.
+
 How the data moves:
 
 1. The browser sends the audio straight to the speech service
