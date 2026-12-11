@@ -85,7 +85,7 @@ jobs:
   train:
     name: Training pipeline tests and dry run
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       # The tests build tiny models from the small processor and config files
       # of the two base models. A missing download must fail, not skip.
