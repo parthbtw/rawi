@@ -259,8 +259,30 @@ test("the page says how long a sleeping speech model takes to start", async ({ p
   });
   await page.goto("/clip");
   const status = page.getByTestId("service-status");
-  await expect(status).toContainText("This can take about 30 seconds");
+  await expect(status).toContainText("usually takes about 30 seconds and can take a few minutes");
   await expect(status).toContainText("Speech model ready: stub");
+});
+
+test("a speech model that gave no answer can be checked again with one tap", async ({
+  page,
+}) => {
+  // The first check fails, as it does when the service takes too long to wake.
+  let healthCalls = 0;
+  await page.route(`${ASR_URL}/health`, async (route) => {
+    healthCalls += 1;
+    if (healthCalls === 1) await route.abort("failed");
+    else await route.continue();
+  });
+  await page.goto("/clip");
+  const status = page.getByTestId("service-status");
+  await expect(status).toContainText("no answer yet. It may still be waking up");
+  // No second call until the visitor asks for one.
+  await page.waitForTimeout(1500);
+  expect(healthCalls).toBe(1);
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(status).toContainText("Speech model ready: stub");
+  await expect(page.getByRole("button", { name: "Check again" })).toHaveCount(0);
+  expect(healthCalls).toBe(2);
 });
 
 test("a failed first call can be tried again with one tap", async ({ page }) => {
@@ -277,7 +299,9 @@ test("a failed first call can be tried again with one tap", async ({ page }) => 
     mimeType: "audio/wav",
     buffer: toneWav(8),
   });
-  await expect(page.getByTestId("clip-error")).toContainText("could not be reached");
+  await expect(page.getByTestId("clip-error")).toContainText(
+    "could not be reached. It may still be waking up",
+  );
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("caption-line")).toHaveCount(3);
   await expect(page.getByTestId("clip-error")).toHaveCount(0);

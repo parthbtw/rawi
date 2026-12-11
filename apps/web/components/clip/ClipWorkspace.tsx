@@ -63,21 +63,39 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const runRef = useRef<AbortController | null>(null);
+  const healthRef = useRef<AbortController | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const lastClipRef = useRef<{ load: ClipLoader; name: string } | null>(null);
 
   // One call when the page opens. It starts the speech model early, so the
   // first clip waits less, and shows which model is running. It is never
   // repeated on a timer, which would keep the GPU running for an open tab.
-  useEffect(() => {
+  // When it gets no answer, the visitor can ask once more with a button.
+  const askService = useCallback(() => {
     if (!asrUrl) return;
+    healthRef.current?.abort();
     const controller = new AbortController();
+    healthRef.current = controller;
     void fetchHealth(asrUrl, { signal: controller.signal }).then((health) => {
       if (controller.signal.aborted) return;
-      setService(health ? { status: "ready", health } : { status: "no_answer" });
+      setService((current) => {
+        // A clip that came back while this call was open already proved
+        // the service is up.
+        if (current.status === "ready") return current;
+        return health ? { status: "ready", health } : { status: "no_answer" };
+      });
     });
-    return () => controller.abort();
   }, [asrUrl]);
+
+  useEffect(() => {
+    askService();
+    return () => healthRef.current?.abort();
+  }, [askService]);
+
+  const checkAgain = () => {
+    setService({ status: "checking" });
+    askService();
+  };
 
   useEffect(
     () => () => {
@@ -260,7 +278,7 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
       {asrUrl && (
         <p className="text-sm" data-testid="service-status">
           {service.status === "checking" &&
-            "Speech model: starting. This can take about 30 seconds. You can choose a clip while you wait."}
+            "Speech model: starting. This usually takes about 30 seconds and can take a few minutes. You can choose a clip while you wait."}
           {service.status === "ready" && (
             <>
               Speech model ready: <code>{service.health.model_id}</code>
@@ -272,8 +290,15 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
               )}
             </>
           )}
-          {service.status === "no_answer" &&
-            "Speech model: no answer yet. You can still try a clip."}
+          {service.status === "no_answer" && (
+            <>
+              Speech model: no answer yet. It may still be waking up. You can try a
+              clip, or check again in a minute.{" "}
+              <button type="button" className="min-h-11 border px-3" onClick={checkAgain}>
+                Check again
+              </button>
+            </>
+          )}
         </p>
       )}
       <section aria-labelledby="choose-heading">
@@ -323,8 +348,8 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
         {phase === "loading" && <p>Loading the clip.</p>}
         {phase === "transcribing" && (
           <p>
-            Writing the captions. The first clip can take about 30 seconds
-            while the speech model starts.
+            Writing the captions. The first clip usually takes about 30
+            seconds while the speech model starts, and can take a few minutes.
           </p>
         )}
       </div>
