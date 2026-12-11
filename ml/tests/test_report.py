@@ -36,6 +36,7 @@ def _scores(
         "dataset": dataset,
         "dataset_label": DATASETS[dataset].label,
         "model_label": model_label,
+        "model_id": model_label,
         "clips": clips,
         "clips_failed": 0,
         "requested_clips": None,
@@ -197,6 +198,35 @@ def test_collect_scores_leaves_out_partial_runs_and_sorts_by_wer(store: ResultSt
     # A table never mixes metric versions.
     second = collect_scores(store, version=2)
     assert [s["model_label"] for s in second] == ["newer-rules"]
+
+
+def test_collect_scores_leaves_out_scores_the_folder_no_longer_backs(
+    store: ResultStore,
+):
+    def save(model, records):
+        store.append_records("mixat_test", model, records)
+        store.save_scores("mixat_test", model, _scores(model, "mixat_test", 0.3), 1)
+
+    clip = {"clip_id": "a", "index": 0}
+    save("same", [{**clip, "model_id": "same"}])
+    # The transcripts in this folder were made by another model.
+    save("swapped", [{**clip, "model_id": "someone-else"}])
+    # The transcripts were made at a revision the scores do not name.
+    save("moved", [{**clip, "model_id": "moved", "revision": "a" * 40}])
+    # The identity file names another model than the scores do.
+    save("renamed", [clip])
+    store.save_identity(
+        "mixat_test", "renamed", {"model_id": "other", "revision": None}
+    )
+    # A score file that does not say whose it is.
+    save("nameless", [clip])
+    nameless = _scores("nameless", "mixat_test", 0.3)
+    del nameless["model_id"]
+    store.save_scores("mixat_test", "nameless", nameless, 1)
+
+    assert [s["model_label"] for s in collect_scores(store, version=1)] == ["same"]
+    # A folder refused by the caller is left out even when it looks consistent.
+    assert collect_scores(store, version=1, exclude={("mixat_test", "same")}) == []
 
 
 def test_collect_scores_ignores_a_score_file_that_names_another_version(

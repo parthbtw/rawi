@@ -462,6 +462,11 @@ def test_a_model_is_refused_when_its_folder_holds_another_models_transcripts(
     assert _files(store, "sample", BASELINE) == before
     assert any("REFUSED" in message for message in messages)
     assert "refused" in summarise(outcomes)
+    # The table still lists the baseline under its own name, and nothing
+    # under the name of the model that was refused.
+    table = store.results_md_path(2).read_text(encoding="utf-8")
+    assert "| Cohere Transcribe 2.0 | Built-in sample (dry run) |" in table
+    assert "Rawi" not in table
 
     # Scoring the folder under the wrong name is refused as well.
     with pytest.raises(RunMismatchError):

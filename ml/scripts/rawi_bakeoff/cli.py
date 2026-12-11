@@ -157,7 +157,7 @@ def _command_report(args: argparse.Namespace) -> int:
     store = ResultStore(args.results_dir)
     terms = _terms(args.glossary)
     version = args.metric_version
-    refused = 0
+    refused: set[tuple[str, str]] = set()
     for dataset_key, model_key in store.runs():
         model = _saved_model(store, dataset_key, model_key)
         if dataset_key not in DATASETS or model is None:
@@ -166,19 +166,35 @@ def _command_report(args: argparse.Namespace) -> int:
         try:
             rescore(store, DATASETS[dataset_key], model, terms, version)
         except RunMismatchError as error:
-            refused += 1
+            refused.add((dataset_key, model_key))
             print(f"REFUSED {dataset_key}/{model_key}: {error}")
+    # A refused folder gets no row, even if an older score file is in it.
     all_scores = collect_scores(
-        store, version=version, include_partial=args.include_partial
+        store,
+        version=version,
+        include_partial=args.include_partial,
+        exclude=refused,
     )
     path = write_results_md(store, all_scores, version)
     block = results_block(all_scores, version)
     if not args.quiet:
         print(block + "\n")
     print(f"Results table for metric version {version} saved to {path}")
+    if refused:
+        print(
+            f"{len(refused)} run folder(s) were refused and are left out of the "
+            "table above."
+        )
     if args.benchmark_md is not None:
-        update_benchmark_md(args.benchmark_md, block, version)
-        print(f"Results table written into {args.benchmark_md}")
+        if refused:
+            # A table with a run missing must not be published by accident.
+            print(
+                f"Nothing was written into {args.benchmark_md}. Sort out the "
+                "refused folders and run the report again."
+            )
+        else:
+            update_benchmark_md(args.benchmark_md, block, version)
+            print(f"Results table written into {args.benchmark_md}")
     return 1 if refused else 0
 
 

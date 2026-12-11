@@ -188,3 +188,31 @@ def test_report_refuses_a_folder_that_names_another_model(tmp_path, capsys):
     capsys.readouterr()
     assert main(["report", *common]) == 1
     assert "REFUSED sample/fake" in capsys.readouterr().out
+
+
+def test_report_publishes_nothing_from_a_refused_folder(tmp_path, capsys):
+    results = tmp_path / "results"
+    common = ["--results-dir", str(results), "--glossary", str(_glossary(tmp_path))]
+    assert main(["run", *common, "--models", "fake", "--datasets", "sample"]) == 0
+    # The run left a score file. It must not survive the folder being refused.
+    assert (results / "sample" / "fake" / "scores.v2.json").is_file()
+    benchmark = tmp_path / "benchmark.md"
+    markers = ("<!-- results-v2:start -->", "<!-- results-v2:end -->")
+    before = f"# Benchmark\n\n{markers[0]}\n\nold table\n\n{markers[1]}\n"
+    benchmark.write_text(before, encoding="utf-8")
+    identity = results / "sample" / "fake" / "run.json"
+    changed = {**json.loads(identity.read_text(encoding="utf-8")), "model_id": "other"}
+    identity.write_text(json.dumps(changed), encoding="utf-8")
+    capsys.readouterr()
+
+    assert main(["report", *common, "--benchmark-md", str(benchmark)]) == 1
+
+    output = capsys.readouterr().out
+    assert "REFUSED sample/fake" in output
+    assert "1 run folder(s) were refused and are left out of the table" in output
+    assert f"Nothing was written into {benchmark}" in output
+    # No row in the table that was printed or saved, and the doc is untouched.
+    assert "No results yet" in output
+    saved = (results / "benchmark_results.v2.md").read_text(encoding="utf-8")
+    assert "No results yet" in saved
+    assert benchmark.read_text(encoding="utf-8") == before

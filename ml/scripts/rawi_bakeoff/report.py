@@ -8,11 +8,11 @@ were scored under the same version.
 from __future__ import annotations
 
 import html
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 
 from rawi_bakeoff.config import DATASETS, HERITAGE, MODELS
-from rawi_bakeoff.store import ResultStore, write_text_atomic
+from rawi_bakeoff.store import ResultStore, RunMismatchError, write_text_atomic
 from rawi_eval import ORIGINAL_METRIC_VERSION, metric_version, wer
 from rawi_heritage import LABEL as HERITAGE_NOTE
 
@@ -67,8 +67,37 @@ def _order(scores: dict) -> tuple[int, float, str]:
     return (position, float("inf") if rate is None else rate, scores["model_label"])
 
 
+def _scores_match_folder(
+    store: ResultStore, dataset_key: str, model_key: str, scores: dict
+) -> bool:
+    """Whether the folder still holds the run that these scores name.
+
+    A score file can outlive its transcripts, for example when a folder was
+    refused because it holds another model's or revision's clips. Such a file
+    must not put a row in a table.
+    """
+    model_id = scores.get("model_id")
+    if not isinstance(model_id, str):
+        return False
+    try:
+        store.check_identity(
+            dataset_key,
+            model_key,
+            model_id,
+            scores.get("model_revision") or None,
+            store.load_records(dataset_key, model_key).values(),
+        )
+    except RunMismatchError:
+        return False
+    return True
+
+
 def collect_scores(
-    store: ResultStore, *, version: int, include_partial: bool = False
+    store: ResultStore,
+    *,
+    version: int,
+    include_partial: bool = False,
+    exclude: Collection[tuple[str, str]] = (),
 ) -> list[dict]:
     """Saved scores of one metric version, best WER first within each test set.
 
@@ -76,11 +105,19 @@ def collect_scores(
     left out unless `include_partial` is set. Their numbers are too noisy to
     sit next to full results. A run in which no clip succeeded is always left
     out: that is a model that did not work, not a model that scored 100 %.
+
+    A run is also left out when its folder no longer holds the transcripts of
+    the model and revision its score file names, or when it is in `exclude`,
+    the (test set, model) pairs that the report refused to score.
     """
     found = []
     for dataset_key, model_key in store.runs():
+        if (dataset_key, model_key) in exclude:
+            continue
         scores = store.load_scores(dataset_key, model_key, version)
         if scores is None:
+            continue
+        if not _scores_match_folder(store, dataset_key, model_key, scores):
             continue
         # A file from before versions existed is version 1. Anything else in
         # the wrong file is left out instead of being mislabelled.
