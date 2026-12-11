@@ -3,14 +3,17 @@
 python -m rawi_bakeoff quick-look --results-dir DIR
 python -m rawi_bakeoff run --results-dir DIR
 python -m rawi_bakeoff report --results-dir DIR --benchmark-md docs/benchmark.md
+python -m rawi_bakeoff analyse --results-dir DIR
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 from collections.abc import Sequence
 from pathlib import Path
 
+from rawi_bakeoff.analysis import ANALYSIS_DIR, ANALYSIS_JSON, analyse, summary_text
 from rawi_bakeoff.config import (
     DATASETS,
     DEFAULT_GLOSSARY,
@@ -27,7 +30,7 @@ from rawi_bakeoff.report import (
     write_results_md,
 )
 from rawi_bakeoff.runner import rescore, run_bakeoff, summarise
-from rawi_bakeoff.store import ResultStore
+from rawi_bakeoff.store import ResultStore, write_text_atomic
 from rawi_eval import GlossaryTerm, load_glossary
 
 
@@ -87,6 +90,26 @@ def _command_report(args: argparse.Namespace) -> int:
     if args.benchmark_md is not None:
         update_benchmark_md(args.benchmark_md, block)
         print(f"Results table written into {args.benchmark_md}")
+    return 0
+
+
+def _command_analyse(args: argparse.Namespace) -> int:
+    store = ResultStore(args.results_dir)
+    saved = sorted({dataset for dataset, _ in store.runs()})
+    if not saved:
+        raise ValueError(f"no saved transcripts in {store.root}")
+    if args.and_datasets.strip() == "all":
+        and_datasets = saved
+    else:
+        and_datasets = resolve_keys(args.and_datasets, DATASETS, (), "test set")
+    demo = None if args.demo_dataset == "none" else args.demo_dataset
+    if demo is not None:
+        resolve_keys(demo, DATASETS, (), "test set")
+    analysis = analyse(store, and_datasets, demo, top=args.top)
+    path = args.out or store.root / ANALYSIS_DIR / ANALYSIS_JSON
+    write_text_atomic(path, json.dumps(analysis, ensure_ascii=False, indent=1) + "\n")
+    print(summary_text(analysis, show_clips=args.show_clips))
+    print(f"\nThe full analysis is saved to {path}")
     return 0
 
 
@@ -152,6 +175,37 @@ def build_parser() -> argparse.ArgumentParser:
         help="Also list runs that cover only part of a test set.",
     )
     report.set_defaults(handler=_command_report)
+
+    look = commands.add_parser(
+        "analyse",
+        help='Measure the effect of a standalone "and", list demo clip '
+        "candidates and collect the saved scores. Runs no model.",
+    )
+    look.add_argument(
+        "--results-dir",
+        type=Path,
+        required=True,
+        help="Folder that holds the saved transcripts, usually on Google Drive.",
+    )
+    look.add_argument(
+        "--and-datasets",
+        default="all",
+        help='Test sets for the "and" check: comma separated keys, or "all" '
+        "for every test set with saved transcripts.",
+    )
+    look.add_argument(
+        "--demo-dataset",
+        default="mixat_test",
+        help='Test set to list demo clip candidates from, or "none".',
+    )
+    look.add_argument("--top", type=int, default=60, help="Most candidates to save.")
+    look.add_argument(
+        "--show-clips", type=int, default=25, help="Most candidates to print."
+    )
+    look.add_argument(
+        "--out", type=Path, default=None, help="Where to save the analysis file."
+    )
+    look.set_defaults(handler=_command_analyse)
     return parser
 
 
