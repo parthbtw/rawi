@@ -88,6 +88,24 @@ not in this file or in the linked source.
 | --- | --- |
 | Current action versions: `actions/checkout@v7`, `actions/setup-node@v7`, `pnpm/action-setup@v6`, `astral-sh/setup-uv@v10.4.2` (no moving `v10` tag exists). | Tags on each action's repository |
 
+## Verified on 11 December 2026
+
+### Web app clip mode
+
+| Fact | Source |
+| --- | --- |
+| A Vercel Function accepts a request body of at most 4.5 MB by default. A 20 MiB limit is in public beta and needs the Pro plan. So audio goes from the browser straight to the speech service. | Vercel docs, "Functions limitations", section "Request body size" |
+| A Git branch gets the fixed preview address `<project>-git-<branch>-<scope>.vercel.app`. A slash in the branch name becomes a hyphen. | Vercel docs, "Accessing Deployments through Generated URLs" |
+| With Standard Protection, the default, every address except the production domain asks for a Vercel login. | Vercel docs, "Deployment Protection" |
+| The Hobby plan allows one firewall rate limit rule per project, keyed by IP address, with a window of at most 10 minutes. | Vercel docs, "WAF Rate Limiting", table "Limits" |
+| Vercel Blob on the Hobby plan includes 1 GB of storage and 10 GB of transfer a month, and stops instead of charging beyond that. | Vercel docs, "Vercel Blob usage and pricing" |
+| `rawi.vercel.app` is in use by someone else. `rawi-captions.vercel.app` was free. | HTTP requests from the sandbox, 11 December 2026 |
+| OpenAI's lowest cost current text model is `gpt-6-luna`: 0.10 US dollars per million input tokens and 0.50 per million output tokens. It supports the Responses API, structured outputs and `reasoning.effort` set to `none`. | OpenAI docs: models page, `gpt-6-luna` model page, pricing page |
+| The Responses API takes structured output as `text.format` with `type: "json_schema"`, a `name`, a `schema` and `strict: true`. | OpenAI docs, "Structured outputs" guide |
+| OpenAI can enforce a hard monthly spend limit on an organization, a project or a single API key. Requests over it get a 429. Enforcement is not instant, so spend can go slightly over. | OpenAI docs, "Spend limits" guide |
+| The speech service refuses a real M4A file labelled `audio/x-m4a` with 415 and accepts the same bytes labelled `audio/mp4`. | Test against the stub service with an AAC file made with PyAV |
+| Mixat is by Maryam Khalifa Al Ali and Hanan Aldarmaki (SIGUL workshop at LREC-COLING 2024). | https://h-aldarmaki.github.io/mixat |
+
 ## Not verified yet
 
 | Question | Owner |
@@ -96,3 +114,4 @@ not in this file or in the linked source.
 | The live calls to OpenAI `gpt-transcribe` and Gemini `gemini-3.5-transcribe`, and loading the gated Cohere Arabic model. The code follows the current docs and model card and is tested against stand-in clients, but no keys or gated access exist in the sandbox. Sending audio inline to `gemini-3.5-transcribe` is documented as supported, but the doc sample that shows inline audio uses another Gemini model. | First Colab run |
 | In the handful of Casablanca clips looked at so far, the references write the word "and" as a separate word where models attach it to the next word. If that holds across the split it raises WER for every model in the same way. Check it on the full transcripts, then decide whether the normaliser should join it. | Parth and the eval thread, after the first full run |
 | A real deploy of `services/asr` to Modal, and a WebSocket session through Modal. Both are checked by the deploy workflow the first time it runs with the Modal secrets in place. | Thread C |
+| How an iPhone labels a voice memo picked in Safari. The page accepts `audio/x-m4a`, `audio/m4a`, `audio/mp4` and a blank label with an `.m4a` name, but no iPhone was at hand. Android Chrome and iPhone Safari were not run in CI either: the browser tests use Chromium with a phone sized screen. | Parth, on his iPhone on Sunday 13 December |
