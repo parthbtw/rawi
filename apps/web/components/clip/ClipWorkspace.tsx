@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { prepareAudioFile } from "@/lib/asr/audioFile";
-import { TranscribeError, transcribeClip } from "@/lib/asr/client";
-import type { Segment, TranscribeResponse } from "@/lib/asr/contract";
+import { TranscribeError, fetchHealth, transcribeClip } from "@/lib/asr/client";
+import type { HealthResponse, Segment, TranscribeResponse } from "@/lib/asr/contract";
 import {
   SAMPLE_CLIPS,
   SOURCE_NOTES,
@@ -25,6 +25,14 @@ type ClipWorkspaceProps = {
 };
 
 type OpenTerm = { segmentId: number; termId: string };
+
+type ClipLoader = (signal: AbortSignal) => Promise<File>;
+
+// What the one GET /health call on page open found.
+type ServiceState =
+  | { status: "checking" }
+  | { status: "ready"; health: HealthResponse }
+  | { status: "no_answer" };
 
 const ACCEPT = "audio/*,.wav,.mp3,.m4a,.mp4,.flac,.ogg,.oga,.opus,.webm";
 
@@ -49,10 +57,26 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
   const [translationModel, setTranslationModel] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [openTerm, setOpenTerm] = useState<OpenTerm | null>(null);
+  const [service, setService] = useState<ServiceState>({ status: "checking" });
+  const [canRetry, setCanRetry] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const runRef = useRef<AbortController | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const lastClipRef = useRef<{ load: ClipLoader; name: string } | null>(null);
+
+  // One call when the page opens. It starts the speech model early, so the
+  // first clip waits less, and shows which model is running. It is never
+  // repeated on a timer, which would keep the GPU running for an open tab.
+  useEffect(() => {
+    if (!asrUrl) return;
+    const controller = new AbortController();
+    void fetchHealth(asrUrl, { signal: controller.signal }).then((health) => {
+      if (controller.signal.aborted) return;
+      setService(health ? { status: "ready", health } : { status: "no_answer" });
+    });
+    return () => controller.abort();
+  }, [asrUrl]);
 
   useEffect(
     () => () => {
@@ -98,8 +122,10 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
   }, []);
 
   const run = useCallback(
-    async (load: (signal: AbortSignal) => Promise<File>, name: string) => {
+    async (load: ClipLoader, name: string) => {
       runRef.current?.abort();
+      lastClipRef.current = { load, name };
+      setCanRetry(false);
       const controller = new AbortController();
       runRef.current = controller;
       const { signal } = controller;
@@ -117,10 +143,12 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
       audioUrlRef.current = null;
       setAudioUrl(null);
 
-      const fail = (text: string) => {
+      // `retry` says whether sending the same clip again could work.
+      const fail = (text: string, retry = false) => {
         if (signal.aborted) return;
         setPhase("error");
         setMessage(text);
+        setCanRetry(retry);
       };
 
       if (!asrUrl) {
@@ -132,7 +160,7 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
       try {
         file = await load(signal);
       } catch {
-        fail("The clip could not be loaded. Check your connection and try again.");
+        fail("The clip could not be loaded. Check your connection and try again.", true);
         return;
       }
       if (signal.aborted) return;
@@ -151,16 +179,29 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
       try {
         transcript = await transcribeClip(asrUrl, prepared.file, { signal });
       } catch (error) {
+        const retryable =
+          !(error instanceof TranscribeError) ||
+          ["network", "timeout", "internal_error", "model_unavailable", "bad_response"].includes(
+            error.code,
+          );
         fail(
           error instanceof TranscribeError
             ? error.message
             : "Something went wrong. Try again.",
+          retryable,
         );
         return;
       }
       if (signal.aborted) return;
       setResult(transcript);
       setPhase("done");
+      // A clip that worked proves the service is up, whatever the first
+      // check found.
+      setService((current) =>
+        current.status === "ready"
+          ? current
+          : { status: "ready", health: { status: "ok", model_id: transcript.model_id } },
+      );
       if (transcript.segments.length > 0) {
         try {
           await translate(transcript.segments, signal);
@@ -205,11 +246,35 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
     setActiveId(activeSegmentId(result.segments, audio.currentTime));
   };
 
+  const retry = () => {
+    const last = lastClipRef.current;
+    if (last) void run(last.load, last.name);
+  };
+
   const busy = phase === "loading" || phase === "transcribing";
   const sampleSources = [...new Set(SAMPLE_CLIPS.map((sample) => sample.source))];
 
   return (
     <div className="mt-4 flex flex-col gap-4">
+      {asrUrl && (
+        <p className="text-sm" data-testid="service-status">
+          {service.status === "checking" &&
+            "Speech model: starting. This can take a minute or two. You can choose a clip while you wait."}
+          {service.status === "ready" && (
+            <>
+              Speech model ready: <code>{service.health.model_id}</code>
+              {service.health.model_revision && (
+                <>
+                  {" "}
+                  (revision <code>{service.health.model_revision.slice(0, 12)}</code>)
+                </>
+              )}
+            </>
+          )}
+          {service.status === "no_answer" &&
+            "Speech model: no answer yet. You can still try a clip."}
+        </p>
+      )}
       <section aria-labelledby="choose-heading">
         <h2 id="choose-heading" className="text-xl font-bold">
           1. Choose a clip
@@ -262,9 +327,16 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
         )}
       </div>
       {phase === "error" && message && (
-        <p role="alert" data-testid="clip-error" className="border p-2 font-bold">
-          {message}
-        </p>
+        <div className="border p-2">
+          <p role="alert" data-testid="clip-error" className="font-bold">
+            {message}
+          </p>
+          {canRetry && (
+            <button type="button" className="mt-2 min-h-11 border px-3" onClick={retry}>
+              Try again
+            </button>
+          )}
+        </div>
       )}
 
       {audioUrl && (

@@ -1,6 +1,7 @@
 import {
   ASR_ERROR_CODES,
   type AsrErrorCode,
+  type HealthResponse,
   type Segment,
   type TranscribeResponse,
 } from "@/lib/asr/contract";
@@ -33,11 +34,12 @@ const FRIENDLY: Record<TranscribeFailure, string> = {
   audio_too_long:
     "This clip is longer than 5 minutes. Choose a clip of 5 minutes or less.",
   internal_error: "The speech service had a problem. Try again.",
-  model_unavailable:
-    "The speech model is still starting. Wait a moment and try again.",
+  // The service answers this only when the model failed to load for good.
+  model_unavailable: "The speech model is not available right now. Try again later.",
   network:
-    "The speech service could not be reached. Check your connection and try again.",
-  timeout: "The speech service took too long. Try again, or use a shorter clip.",
+    "The speech service could not be reached. It may still be starting. Check your connection and try again.",
+  timeout:
+    "The speech service took too long. It may still be starting. Try again, or use a shorter clip.",
   bad_response: "The speech service sent an answer this page does not understand.",
 };
 
@@ -142,4 +144,33 @@ export async function transcribeClip(
     throw new TranscribeError("bad_response", FRIENDLY.bad_response);
   }
   return parsed;
+}
+
+// Asks GET /health once. On a cold service the answer comes only after the
+// model has loaded, so this both warms the service and reports its model.
+// Returns null when the service does not answer in time or is unavailable.
+export async function fetchHealth(
+  baseUrl: string,
+  options: TranscribeOptions = {},
+): Promise<HealthResponse | null> {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const timeout = AbortSignal.timeout(options.timeoutMs ?? TRANSCRIBE_TIMEOUT_MS);
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, timeout])
+    : timeout;
+  try {
+    const response = await fetchImpl(`${baseUrl.replace(/\/+$/, "")}/health`, { signal });
+    if (!response.ok) return null;
+    const payload: unknown = await response.json();
+    if (!isRecord(payload) || typeof payload.model_id !== "string") return null;
+    return {
+      status: typeof payload.status === "string" ? payload.status : "ok",
+      model_id: payload.model_id,
+      model_revision:
+        typeof payload.model_revision === "string" ? payload.model_revision : null,
+      streaming: typeof payload.streaming === "boolean" ? payload.streaming : undefined,
+    };
+  } catch {
+    return null;
+  }
 }
