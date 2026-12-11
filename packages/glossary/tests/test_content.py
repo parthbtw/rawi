@@ -45,6 +45,49 @@ def test_every_category_has_terms(terms):
     assert thin == []
 
 
+# Words that every Arabic speaker uses on any topic. If one of them were
+# marked distinctive, it would flatter the heritage term accuracy score.
+EVERYDAY_IDS = [
+    "tamr",
+    "rutab",
+    "nakhla",
+    "majlis",
+    "gahwa",
+    "ibl",
+    "saqr",
+    "lulu",
+    "qasida",
+    "badu",
+]
+
+
+def test_everyday_words_are_not_distinctive(terms):
+    by_id = {entry["id"]: entry for entry in terms}
+    flattering = [name for name in EVERYDAY_IDS if by_id[name]["distinctive"]]
+    assert flattering == []
+
+
+def test_every_category_has_distinctive_terms(terms):
+    # The heritage test set needs distinctive terms from every category.
+    schema = load("glossary.schema.json")
+    categories = schema["$defs"]["term"]["properties"]["category"]["enum"]
+    counts = Counter(entry["category"] for entry in terms if entry["distinctive"])
+    thin = [category for category in categories if counts[category] < 5]
+    assert thin == []
+
+
+def test_every_entry_that_is_not_distinctive_has_a_written_reason(terms):
+    # VERIFICATION.md gives the reason for every flag set to false. The
+    # table and the flags must name the same entries.
+    notes = (PACKAGE_DIR / "VERIFICATION.md").read_text(encoding="utf-8")
+    start = notes.index("### Entries that are not distinctive")
+    table = notes[start : notes.index("\n### ", start + 1)]
+    rows = re.findall(r"^\| `([a-z0-9-]+)` \| [^|]+ \| ([^|]+) \|$", table, re.M)
+    explained = [name for name, reason in rows if reason.strip()]
+    flagged = [entry["id"] for entry in terms if not entry["distinctive"]]
+    assert sorted(explained) == sorted(flagged)
+
+
 def test_every_entry_has_one_evidence_record(terms, evidence):
     assert sorted(evidence) == sorted(entry["id"] for entry in terms)
 
