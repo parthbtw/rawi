@@ -28,9 +28,12 @@ Speed matters, but a broken foundation costs more than a slow one.
    uncommitted work.
 5. Never commit secrets. Never ask Parth to paste a key into a chat. Tell him
    the secret's name and where to store it.
-6. Never train or tune on the Mixat test split or the Casablanca Emirati test
-   split (Hugging Face `UBC-NLP/Casablanca`, config `UAE`, split `test`).
-   They are scored only.
+6. Never use the Mixat test split or the Casablanca Emirati test split
+   (Hugging Face `UBC-NLP/Casablanca`, config `UAE`, split `test`) to train,
+   tune or choose a model. Models are scored on them and nothing else.
+   Playing a few chosen test clips back in the app and in the people test is
+   allowed. Once a clip is chosen for playback it must never inform a
+   training or tuning decision.
 7. Check facts against current documentation before building on them,
    especially model IDs, library versions and dataset access. If something
    in the brief is wrong or out of date, say so and propose the fix instead

@@ -6,8 +6,10 @@ in plain Python files that can be linted and tested.
 
 Rules for everything in this folder:
 
-- Never train or tune on the Mixat test split or the Casablanca Emirati test
-  split (config `UAE`, split `test`). They are scored only.
+- Never use the Mixat test split or the Casablanca Emirati test split
+  (config `UAE`, split `test`) to train, tune or choose a model. Models are
+  scored on them and nothing else. Playing a few chosen test clips back in
+  the app and in the people test is allowed.
 - Score with the `rawi_eval` package from `eval/`, so every model is
   measured the same way.
 - Never write a secret into a notebook or script. Read secrets from Colab's
