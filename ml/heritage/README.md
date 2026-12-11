@@ -144,3 +144,22 @@ python -m rawi_heritage generate --out <folder>
 # Dry run with a fake voice: no key, no network
 python -m rawi_heritage generate --out <folder> --provider fake --limit 3
 ```
+
+## Scoring a model on the test set
+
+Once the test audio is on Drive, `ml/notebooks/score.ipynb` scores a model
+on it: first the unchanged baseline, called version 0, and later the frozen
+fine-tuned checkpoint on the same clips. The steps are in
+`ml/notebooks/README.md`. The number to report is distinctive heritage terms
+as matched out of total, under one metric version for both models, with the
+label that the set is synthetic and not checked by a native speaker.
+
+```bash
+cd ml/scripts
+python -m rawi_bakeoff run --results-dir <results folder> \
+    --models cohere-transcribe-2 --datasets heritage_test \
+    --heritage-audio <the folder that holds test/>
+```
+
+Only the `test` folder is read for scoring. The training audio is never
+scored and the test audio is never trained on.

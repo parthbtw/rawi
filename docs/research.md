@@ -94,6 +94,15 @@ Checked on 11 December 2026.
 | The Azure text to speech REST call is a POST of SSML to `https://<region>.tts.speech.microsoft.com/cognitiveservices/v1` with the headers `Ocp-Apim-Subscription-Key`, `Content-Type: application/ssml+xml`, `X-Microsoft-OutputFormat` and `User-Agent`. `uaenorth` is one of the regions. `riff-24khz-16bit-mono-pcm` is one of the output formats. | https://learn.microsoft.com/en-us/azure/ai-services/speech-service/rest-text-to-speech |
 | The Azure free tier (F0) gives 0.5 million neural characters a month and allows 20 text to speech requests per 60 seconds. | https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/ and https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-services-quotas-and-limits |
 
+### Scoring fine-tuned checkpoints
+
+Checked on 11 December 2026.
+
+| Fact | Source |
+| --- | --- |
+| In `transformers` 5.27.0, `pipeline(...)` and `from_pretrained(...)` both take `revision`, which can be a branch name, a tag name or a commit ID. The bake-off passes the full commit ID of a fine-tuned checkpoint, so the weights that load cannot change under the run. | `src/transformers/pipelines/__init__.py` and `src/transformers/modeling_utils.py` at the tag `v5.27.0` on GitHub |
+| `transformers` 5.27.0 no longer records the loaded commit on the model config (`_commit_hash` is dropped on load). The scripts therefore do not try to read back which commit was loaded. They rely on the commit ID being immutable. | The same files |
+
 ### Supabase
 
 | Fact | Source |
@@ -189,4 +198,5 @@ the text to speech voices are recorded by the thread that owns `ml/heritage`.
 | How long Colab takes to upload a 26 GB checkpoint to Google Drive after the file is complete on the Colab disk. The pipeline keeps the checkpoint before the newest one for ten minutes and falls back to it when the newest is not whole. Ten minutes is a guess until the early check report shows the real save time. | Parth's first full run |
 | A real deploy of `services/asr` to Modal, and a WebSocket session through Modal. Both are checked by the deploy workflow the first time it runs with the Modal secrets in place. | Thread C |
 | How an iPhone labels a voice memo picked in Safari. The page accepts `audio/x-m4a`, `audio/m4a`, `audio/mp4` and a blank label with an `.m4a` name, but no iPhone was at hand. Android Chrome and iPhone Safari were not run in CI either: the browser tests use Chromium with a phone sized screen. | Parth, on his iPhone on Sunday 13 December |
+| Loading a fine-tuned checkpoint from a private Hugging Face repo at a pinned revision, and scoring the heritage test set on a GPU. Both are tested in the sandbox against stand-ins for the model libraries and with a fake voice. No checkpoint exists yet and the sandbox has no GPU. The steps in `ml/notebooks/README.md` for copying a full commit ID from the Hugging Face website are written from memory of the site, not from a walk through it. | First run of `ml/notebooks/score.ipynb` on Colab |
 | The heritage set in `ml/heritage`: no live Azure call has been made from the cloud sandbox, which has no key. The request follows the docs above and is tested against a stand-in. The sentences are written in Emirati wording by the project and have not been checked by a native speaker. The portal click steps in `ml/heritage/README.md` are from the docs, not from a walk through the portal. | First Colab run, and a native speaker if one can be found |

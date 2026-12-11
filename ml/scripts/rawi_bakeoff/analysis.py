@@ -27,8 +27,8 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from rawi_bakeoff.config import DATASETS, MODELS
-from rawi_bakeoff.store import RESULTS_MD, ResultStore
-from rawi_eval import cer, normalise, wer
+from rawi_bakeoff.store import ResultStore
+from rawi_eval import METRIC_VERSIONS, ORIGINAL_METRIC_VERSION, cer, normalise, wer
 
 WAW = "\N{ARABIC LETTER WAW}"
 ANALYSIS_DIR = "analysis"
@@ -354,15 +354,26 @@ def demo_candidates(
 
 
 def saved_scores(store: ResultStore) -> dict:
-    """Every saved score file, and the results table saved next to them."""
+    """Every saved score file, and the results tables saved next to them.
+
+    Scores of every metric version are collected. Each one carries its
+    version number, and a file from before versions existed is version 1.
+    """
     scores = []
-    for dataset_key, model_key in store.runs():
-        saved = store.load_scores(dataset_key, model_key)
-        if saved is not None:
-            scores.append(saved)
-    table_path = store.root / RESULTS_MD
-    table = table_path.read_text(encoding="utf-8") if table_path.exists() else None
-    return {"scores": scores, "results_md": table}
+    tables = {}
+    for version in sorted(METRIC_VERSIONS):
+        for dataset_key, model_key in store.runs():
+            saved = store.load_scores(dataset_key, model_key, version)
+            if saved is not None:
+                scores.append({"metric_version": version, **saved})
+        table_path = store.results_md_path(version)
+        if table_path.exists():
+            tables[str(version)] = table_path.read_text(encoding="utf-8")
+    return {
+        "scores": scores,
+        "results_md": tables.get(str(ORIGINAL_METRIC_VERSION)),
+        "results_md_by_version": tables,
+    }
 
 
 def analyse(
@@ -500,7 +511,8 @@ def summary_text(analysis: dict, *, show_clips: int = 25) -> str:
     for scores in analysis["scores"]:
         heritage = scores.get("heritage", {})
         lines.append(
-            f"  {scores.get('dataset')} / {scores.get('model')}: "
+            f"  {scores.get('dataset')} / {scores.get('model')} "
+            f"(metric version {scores.get('metric_version')}): "
             f"WER {_percent(scores['wer']['rate'])}, "
             f"CER {_percent(scores['cer']['rate'])}, "
             f"clips {scores.get('clips')}, failed {scores.get('clips_failed')}, "
