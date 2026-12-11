@@ -112,6 +112,11 @@ def _command_generate(args: argparse.Namespace) -> int:
             f"{len(outcome.failed)} failed, {outcome.seconds / 60:.1f} minutes "
             "of audio in the folder"
         )
+        if outcome.remade:
+            print(
+                f"  {outcome.remade} of the clips made were voiced again, because "
+                "the saved audio was not of the sentence as it reads now"
+            )
         for clip_id, reason in outcome.failed[:10]:
             print(f"  failed {clip_id}: {reason}")
         if not outcome.complete:

@@ -72,6 +72,11 @@ records which text to speech provider voiced the folder. A run with another
 provider is refused, so the test tones of a dry run can never be kept as
 speech. A folder that holds clips but no `provider.json` is refused too.
 
+Running the notebook again only voices what is missing. A clip is kept when
+the index says it was voiced from the sentence as it reads now. If a training
+sentence is corrected, its clips are voiced again on the next run, so the
+audio and the sentence in the index always belong together.
+
 ## One time setup: the Azure Speech key
 
 The voices come from Microsoft Azure Speech. Its free tier covers this set:

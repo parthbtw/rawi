@@ -322,6 +322,86 @@ def test_generate_refuses_an_unreadable_provider_record(tmp_path):
         generate(tmp_path, "test", SENTENCES, Recorder(), log=lambda _: None)
 
 
+def test_a_corrected_sentence_is_voiced_again(tmp_path):
+    generate(tmp_path, "train", SENTENCES, Recorder(), log=lambda _: None)
+    # The second sentence is corrected. Its id and voices stay the same.
+    corrected = [
+        SENTENCES[0],
+        Sentence(id="s2", text="السدو حرفة قديمة جدا", voices=("voice-a", "voice-b")),
+    ]
+
+    again = Recorder()
+    outcome = generate(tmp_path, "train", corrected, again, log=lambda _: None)
+
+    # Only the two clips of the changed sentence are requested, with the new text.
+    assert again.requests == [
+        ("السدو حرفة قديمة جدا", "voice-a"),
+        ("السدو حرفة قديمة جدا", "voice-b"),
+    ]
+    assert (outcome.made, outcome.remade, outcome.kept) == (2, 2, 1)
+    rows = _lines(tmp_path / "train" / "index.jsonl")
+    assert [row["text"] for row in rows] == [
+        "تعلمت السدو",
+        "السدو حرفة قديمة جدا",
+        "السدو حرفة قديمة جدا",
+    ]
+
+
+def test_old_audio_is_never_indexed_under_a_new_sentence(tmp_path):
+    generate(tmp_path, "train", SENTENCES, Recorder(), log=lambda _: None)
+    corrected = [
+        SENTENCES[0],
+        Sentence(id="s2", text="السدو حرفة قديمة جدا", voices=("voice-a", "voice-b")),
+    ]
+    index = tmp_path / "train" / "index.jsonl"
+
+    # The service fails for the new sentence: its old audio leaves the index.
+    failing = Recorder(fail={"السدو حرفة قديمة جدا"})
+    outcome = generate(tmp_path, "train", corrected, failing, log=lambda _: None)
+    assert not outcome.complete
+    assert [row["clip_id"] for row in _lines(index)] == ["s1__voice-a"]
+
+    # A run with a limit that stops before the changed clips leaves them out too.
+    generate(tmp_path, "train", corrected, Recorder(), limit=1, log=lambda _: None)
+    assert [row["clip_id"] for row in _lines(index)] == ["s1__voice-a"]
+
+    # The next full run voices them, and they are back with the new sentence.
+    final = Recorder()
+    outcome = generate(tmp_path, "train", corrected, final, log=lambda _: None)
+    assert len(final.requests) == 2
+    assert outcome.complete
+    assert [row["text"] for row in _lines(index)][1:] == ["السدو حرفة قديمة جدا"] * 2
+
+
+def test_a_clip_is_in_the_index_as_soon_as_it_is_saved(tmp_path):
+    seen = []
+
+    class Watching(Recorder):
+        def synthesize(self, text, voice):
+            index = tmp_path / "test" / "index.jsonl"
+            seen.append(len(_lines(index)) if index.exists() else 0)
+            return super().synthesize(text, voice)
+
+    generate(tmp_path, "test", SENTENCES, Watching(), log=lambda _: None)
+    # A run that is killed outright still knows every clip it finished.
+    assert seen == [0, 1, 2]
+
+
+def test_a_clip_the_index_does_not_know_is_voiced_again(tmp_path):
+    generate(tmp_path, "test", SENTENCES, Recorder(), log=lambda _: None)
+    index = tmp_path / "test" / "index.jsonl"
+    lines = index.read_bytes().split(b"\n")
+    # The last line was cut short by a disconnect.
+    index.write_bytes(b"\n".join(lines[:2]) + b"\n" + lines[2][:25])
+
+    again = Recorder()
+    outcome = generate(tmp_path, "test", SENTENCES, again, log=lambda _: None)
+
+    assert again.requests == [("السدو حرفة قديمة", "voice-b")]
+    assert (outcome.kept, outcome.made, outcome.complete) == (2, 1, True)
+    assert len(_lines(index)) == 3
+
+
 # The generate command.
 
 
