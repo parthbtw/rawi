@@ -60,12 +60,17 @@ Audio is never stored in git. The notebook saves it to Google Drive:
 MyDrive/rawi/heritage/ABOUT.txt
 MyDrive/rawi/heritage/test/<clip id>.wav
 MyDrive/rawi/heritage/test/index.jsonl
+MyDrive/rawi/heritage/test/provider.json
 MyDrive/rawi/heritage/train/<clip id>.wav
 MyDrive/rawi/heritage/train/index.jsonl
+MyDrive/rawi/heritage/train/provider.json
 ```
 
-The files are 24 kHz mono WAV. `index.jsonl` lists every clip with its
-sentence, voice, length and SHA-256.
+The files are 24 kHz mono WAV. `index.jsonl` lists every saved clip of the
+set with its sentence, voice, provider, length and SHA-256. `provider.json`
+records which text to speech provider voiced the folder. A run with another
+provider is refused, so the test tones of a dry run can never be kept as
+speech. A folder that holds clips but no `provider.json` is refused too.
 
 ## One time setup: the Azure Speech key
 

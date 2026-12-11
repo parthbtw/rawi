@@ -12,7 +12,11 @@ from pathlib import Path
 
 from rawi_eval import load_glossary
 from rawi_heritage import LABEL
-from rawi_heritage.generate import TooManyFailuresError, generate
+from rawi_heritage.generate import (
+    ProviderMismatchError,
+    TooManyFailuresError,
+    generate,
+)
 from rawi_heritage.manifest import (
     DEFAULT_GLOSSARY,
     HERITAGE_DIR,
@@ -96,7 +100,7 @@ def _command_generate(args: argparse.Namespace) -> int:
             outcome = generate(
                 args.out, name, manifests[name], synthesizer, limit=args.limit
             )
-        except SetupError as error:
+        except (SetupError, ProviderMismatchError) as error:
             print(f"  STOPPED: {error}")
             return 2
         except TooManyFailuresError as error:
