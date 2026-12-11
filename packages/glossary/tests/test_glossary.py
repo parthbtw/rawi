@@ -19,6 +19,7 @@ SAMPLE_ENTRY = {
     "transliteration": "gahwa",
     "explanation_en": "Test explanation. It has two sentences.",
     "category": "food_hospitality",
+    "distinctive": False,
     "al_dhafra_connection": "Test connection.",
     "source_url": "https://example.com/source",
     "status": "needs_review",
@@ -110,6 +111,9 @@ def test_schema_requires_every_field(validator, field):
         ("explanation_en", ""),
         ("explanation_en", "x" * 321),
         ("category", "sports"),
+        ("distinctive", "true"),
+        ("distinctive", 1),
+        ("distinctive", None),
         ("al_dhafra_connection", ""),
         ("source_url", "example.com/source"),
         ("source_url", ""),
@@ -120,6 +124,12 @@ def test_schema_rejects_bad_values(validator, field, bad_value):
     entry = copy.deepcopy(SAMPLE_ENTRY)
     entry[field] = bad_value
     assert not validator.is_valid(document(entry))
+
+
+@pytest.mark.parametrize("flag", [True, False])
+def test_schema_accepts_both_distinctive_values(validator, flag):
+    entry = {**SAMPLE_ENTRY, "distinctive": flag}
+    assert validator.is_valid(document(entry))
 
 
 def test_schema_rejects_unknown_fields(validator):
