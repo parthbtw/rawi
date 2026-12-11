@@ -6,6 +6,7 @@ import { TranscribeError, fetchHealth, transcribeClip } from "@/lib/asr/client";
 import type { HealthResponse, Segment, TranscribeResponse } from "@/lib/asr/contract";
 import {
   SAMPLE_CLIPS,
+  SOURCE_LABELS,
   SOURCE_NOTES,
   formatTime,
   sampleUrl,
@@ -292,6 +293,7 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
                     onClick={() => onPickSample(sample)}
                   >
                     {sample.title}
+                    <span className="block text-sm">{SOURCE_LABELS[sample.source]}</span>
                   </button>
                 </li>
               ))}

@@ -37,6 +37,10 @@ test("a sample clip gives timed Arabic captions, English lines and the model ID"
 
   // The page says where the sample speech comes from.
   await expect(page.getByText("not checked by a native speaker")).toBeVisible();
+  await expect(page.getByText("Maryam Khalifa Al Ali and Hanan Aldarmaki")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Real speech, from Mixat" }),
+  ).toHaveCount(3);
 
   // The stub speaks 7 sentences in a 20 second clip.
   const lines = page.getByTestId("caption-line");

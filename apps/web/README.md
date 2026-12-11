@@ -102,6 +102,21 @@ and the files live in the folder named by `NEXT_PUBLIC_SAMPLES_BASE_URL`.
 Samples are 16 bit PCM WAV files, so the deployed check can build its large
 test file from one.
 
+| Sample | Source | Why it is there |
+| --- | --- | --- |
+| `heritage-1` | Synthetic speech from an open text to speech model | Three sentences about the Al Dhafra Festival, so a visitor can tap a heritage term. An interim clip: it is replaced when the heritage set is voiced. |
+| `mixat-test-00955`, `mixat-test-01314`, `mixat-test-01035` | Mixat test split | Real Emirati speech. The number is the row position in the test split of `sqrk/mixat-tri` at revision `ea2f4bb`. |
+
+Each sample button shows which kind it is, and the page credits Mixat. The
+Mixat test split has no clip in which a heritage term is really spoken, so
+the tappable terms come from the synthetic clip. A clip that is played back
+here must never inform a training or tuning decision.
+
+`lib/translate/seed.json` holds the English for the lines version 0 writes
+for the Mixat samples. The lines are keyed by their Arabic text, so they
+stop matching when another model writes different captions, and the route
+then asks OpenAI as it does for any clip.
+
 ## Tests
 
 ```bash
