@@ -434,6 +434,28 @@ def test_a_filled_baseline_cache_does_not_stand_in_for_the_fine_tuned_model(
     assert "| Rawi (revision 0123456789ab) | Built-in sample (dry run) |" in table
 
 
+def test_a_dry_run_of_a_checkpoint_does_not_stand_in_for_the_checkpoint(
+    store: ResultStore, terms
+):
+    # The same repo and revision, first as a dry run with made-up outputs.
+    dry = checkpoint_spec("parthbtw/rawi-asr", REVISION, "fake", "Rawi")
+    assert dry.key == TUNED.key + "--dry-run"
+    assert dry.label == "Rawi (revision 0123456789ab, dry run)"
+    run_bakeoff(store, ["sample"], [dry], terms, build=Builder(), log=_quiet)
+    dry_before = _files(store, "sample", dry.key)
+
+    build = Builder()
+    outcomes = run_bakeoff(store, ["sample"], [TUNED], terms, build=build, log=_quiet)
+
+    # The checkpoint itself was loaded and heard every clip.
+    assert [o.status for o in outcomes] == [SCORED]
+    assert build.built[0].spec.kind == "cohere_asr_v2"
+    assert build.built[0].clips_seen == 6
+    assert len(store.load_records("sample", TUNED.key)) == 6
+    assert store.load_identity("sample", TUNED.key)["kind"] == "cohere_asr_v2"
+    assert _files(store, "sample", dry.key) == dry_before
+
+
 def test_a_model_is_refused_when_its_folder_holds_another_models_transcripts(
     store: ResultStore, terms
 ):

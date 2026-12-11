@@ -74,6 +74,9 @@ Results are never confused between models:
   character commit ID of its weights. A branch name such as `main` is
   refused. Its run key is `ft--<owner>--<name>--<first 12 characters of the
   commit ID>`, so two revisions of one repo are two runs.
+  A dry run of a checkpoint, with `--checkpoint-kind fake`, gets
+  `--dry-run` at the end of its key and "dry run" in its label, so its
+  made-up outputs are never taken for the checkpoint's.
 - A model is refused, not skipped, when the folder it would use holds
   transcripts made by another model or revision. Nothing is run or scored
   then. `report` refuses such a folder as well.

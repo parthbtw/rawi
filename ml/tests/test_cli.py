@@ -139,12 +139,15 @@ def test_a_checkpoint_is_scored_under_a_key_with_its_revision(tmp_path, capsys):
     assert main([*run, *_checkpoint(), *label]) == 0
     output = capsys.readouterr().out
     # Naming a checkpoint runs the checkpoint alone, and it is really run.
-    assert "== Rawi (revision 0123456789ab) ==" in output
+    assert "== Rawi (revision 0123456789ab, dry run) ==" in output
     assert "== Fake model (dry run) ==" not in output
     assert "0 clips saved, running the rest" in output
-    assert "Rawi (revision 0123456789ab) on Built-in sample (dry run): scored" in output
+    assert (
+        "Rawi (revision 0123456789ab, dry run) on Built-in sample (dry run): scored"
+        in output
+    )
 
-    folder = results / "sample" / "ft--parthbtw--rawi-asr--0123456789ab"
+    folder = results / "sample" / "ft--parthbtw--rawi-asr--0123456789ab--dry-run"
     identity = json.loads((folder / "run.json").read_text(encoding="utf-8"))
     assert identity["revision"] == REVISION
     lines = (folder / "transcripts.jsonl").read_text(encoding="utf-8").splitlines()
@@ -155,7 +158,9 @@ def test_a_checkpoint_is_scored_under_a_key_with_its_revision(tmp_path, capsys):
     # next to the baseline, under one metric version.
     assert main(["report", *common]) == 0
     table = capsys.readouterr().out
-    assert "| Rawi (revision 0123456789ab) | Built-in sample (dry run) |" in table
+    assert (
+        "| Rawi (revision 0123456789ab, dry run) | Built-in sample (dry run) |" in table
+    )
     assert "| Fake model (dry run) | Built-in sample (dry run) |" in table
     assert "Skipping" not in table
 

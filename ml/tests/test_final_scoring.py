@@ -238,7 +238,7 @@ def test_the_run_command_passes_the_final_test_scoring_switch_on(
     assert seen["final_test_scoring"] is True
     assert seen["datasets"] == TEST_SETS
     assert [model.key for model in seen["models"]] == [
-        "ft--parthbtw--rawi-asr--0123456789ab"
+        "ft--parthbtw--rawi-asr--0123456789ab--dry-run"
     ]
 
     # Without the switch the runner is told so, and it is the one that refuses.

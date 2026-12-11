@@ -226,6 +226,9 @@ _REPO_ID = re.compile(r"[A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*", re.ASCII)
 _FULL_REVISION = re.compile(r"[0-9a-f]{40}")
 
 
+DRY_RUN_SUFFIX = "--dry-run"
+
+
 def checkpoint_key(repo: str, revision: str) -> str:
     """The run key of a fine-tuned checkpoint: its repo and its revision."""
     return f"{CHECKPOINT_PREFIX}--{repo.replace('/', '--')}--{revision[:12]}"
@@ -255,9 +258,16 @@ def checkpoint_spec(
     label = (label or "").strip() or f"Fine-tuned {repo}"
     if "|" in label or "\n" in label:
         raise ValueError("checkpoint label must be one line without a | character")
+    key = checkpoint_key(repo, revision)
+    shown = f"revision {revision[:12]}"
+    if kind == "fake":
+        # A dry run writes made-up outputs. It gets a key and a label of its
+        # own, so its transcripts can never be taken for the checkpoint's.
+        key += DRY_RUN_SUFFIX
+        shown += ", dry run"
     return ModelSpec(
-        key=checkpoint_key(repo, revision),
-        label=f"{label} (revision {revision[:12]})",
+        key=key,
+        label=f"{label} ({shown})",
         kind=kind,
         model_id=repo,
         secret="HF_TOKEN",

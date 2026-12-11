@@ -95,13 +95,15 @@ def test_score_notebook_scores_a_model_on_the_heritage_test_set(tmp_path, monkey
 def test_score_notebook_scores_a_checkpoint_under_its_own_key(tmp_path, monkeypatch):
     output, results = _execute(tmp_path, monkeypatch, checkpoint="parthbtw/rawi-asr")
     assert f"Scoring the checkpoint parthbtw/rawi-asr at {REVISION}" in output
-    folder = results / "heritage_test" / "ft--parthbtw--rawi-asr--0123456789ab"
+    folder = results / "heritage_test" / "ft--parthbtw--rawi-asr--0123456789ab--dry-run"
     identity = json.loads((folder / "run.json").read_text(encoding="utf-8"))
     assert (identity["model_id"], identity["revision"]) == (
         "parthbtw/rawi-asr",
         REVISION,
     )
-    assert f"| Rawi fine-tuned (revision 0123456789ab) | {TEST_SET} |" in output
+    assert (
+        f"| Rawi fine-tuned (revision 0123456789ab, dry run) | {TEST_SET} |" in output
+    )
     assert not (results / "heritage_test" / "fake").exists()
     # Naming a checkpoint does not start the final test scoring.
     assert "The final test scoring is switched off." in output
@@ -120,11 +122,11 @@ def test_score_notebook_runs_the_final_test_scoring_only_when_switched_on(
     assert f"Final test scoring of parthbtw/rawi-asr at {REVISION}" in output
     assert "The final test scoring is switched off." not in output
     # The dry run stands in the built-in sample for the two test splits.
-    folder = results / "sample" / "ft--parthbtw--rawi-asr--0123456789ab"
+    folder = results / "sample" / "ft--parthbtw--rawi-asr--0123456789ab--dry-run"
     lines = (folder / "transcripts.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(lines) == 6
-    row = "| Rawi fine-tuned (revision 0123456789ab) | Built-in sample (dry run) |"
-    assert row in output
+    label = "Rawi fine-tuned (revision 0123456789ab, dry run)"
+    assert f"| {label} | Built-in sample (dry run) |" in output
 
 
 def test_score_notebook_final_test_scoring_needs_a_checkpoint(tmp_path, monkeypatch):
