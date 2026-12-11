@@ -1,7 +1,9 @@
 # How the glossary was verified
 
 Checked on 10 December 2026. `glossary.json` has 138 entries: 131 are
-`verified` and 7 are `needs_review`.
+`verified` and 7 are `needs_review`. Since 11 December 2026 every entry also
+says whether the term is distinctive: 93 are and 45 are not. See
+"Distinctive terms" below.
 
 | Category | Entries | Verified | Needs review |
 | --- | --- | --- | --- |
@@ -48,6 +50,115 @@ is right, so a reader who knows the dialect should still read the list.
 | `jilafa` | جلافة | The meaning comes from matching the English and Arabic versions of one sentence. No page defines the word. |
 | `mahadir-liwa` | محاضر ليوا | The source uses the name but does not explain the word mahadir. Reading it as settlements is an inference. |
 | `khameer` | خمير | The Arabic spelling was found only in a list of page titles, not in a sentence about the bread. |
+
+## Distinctive terms
+
+Every entry has a `distinctive` flag. It lets the heritage term accuracy
+metric report a score on distinctive terms only, so that everyday words such
+as the words for dates or majlis cannot flatter the result.
+
+| Category | Distinctive | Not distinctive |
+| --- | --- | --- |
+| `camels_mazayna` | 10 | 13 |
+| `dates_palms` | 12 | 5 |
+| `falconry` | 7 | 4 |
+| `nabati_poetry` | 7 | 1 |
+| `crafts` | 8 | 1 |
+| `desert_life` | 14 | 3 |
+| `pearling_sea` | 12 | 8 |
+| `food_hospitality` | 11 | 9 |
+| `festival_events` | 12 | 1 |
+| Total | 93 | 45 |
+
+The rule:
+
+- `true`: dialect or specialist heritage vocabulary such as مزاينة، نوخذة
+  or سدو, a named Al Dhafra event, or an Al Dhafra place name.
+- `false`: ordinary Arabic that turns up on any topic, or a term with a
+  spelling that reads as an everyday word once the metric normalises the
+  text and allows attached particles.
+- The question is whether the word belongs to general Arabic, not whether
+  Emiratis use it every day. كندورة and غترة are daily words in the UAE and
+  still count as distinctive.
+- Where it was hard to decide, the flag leans to `false`. A term left out
+  of the distinctive score costs little. An everyday word left in makes the
+  score look better than it is.
+
+The flag is a judgement. It does not come from a source, and no native
+speaker has checked it yet. The 7 entries that need review carry a flag like
+every other entry. Their text and status did not change.
+
+### Entries that are not distinctive
+
+| id | Term | Why it is not distinctive |
+| --- | --- | --- |
+| `mahaliyat` | محليات | Ordinary word for local things. |
+| `wadh` | وضح | Same letters as the common verb for "made clear". |
+| `mafrooda` | مفرودة | Ordinary adjective, "spread out". |
+| `haqayiq` | حقايق | Dialect spelling of the word for "facts". |
+| `laqiya` | لقية | After normalising it reads as "he found it". |
+| `thaniya` | ثنية | Ordinary word for a fold. The plural is part of a common phrase for "within". |
+| `jadhaa` | جذعة | After normalising it reads as "its trunk". |
+| `hayel` | حايل | Common spelling of the word for a barrier and of the city of Hail. |
+| `ibl` | إبل | General Arabic word for camels. With the attached particle for "with" it also matches the place name بابل. |
+| `naqa` | ناقة | General Arabic word for a female camel. |
+| `baeer` | بعير | General Arabic word for a camel. |
+| `qaoud` | قعود | Ordinary word for "sitting". |
+| `mudammer` | مضمر | Ordinary word for "implied" or "hidden". |
+| `qarya-turathiyya` | قرية تراثية | Two ordinary words that fit any heritage village anywhere. |
+| `nakhla` | نخلة | General Arabic word for a palm tree. |
+| `rutab` | رطب | General Arabic word for fresh dates, and the same letters as "moist". |
+| `tamr` | تمر | General Arabic word for dates. |
+| `bisr` | بسر | Same letters as "with a secret". |
+| `leef` | ليف | Ordinary word for fibre. |
+| `saqr` | صقر | General Arabic word for a falcon, and a man's name. |
+| `shaheen` | شاهين | A common man's name and family name. |
+| `burqa` | برقع | Also the face covering, which is the more common meaning. |
+| `wakr` | وكر | Ordinary word for a nest or den, used for any hideout. |
+| `qasida` | قصيدة | General Arabic word for a poem. |
+| `abaya` | عباءة | General Arabic word for the garment, used across the Arab world. |
+| `badu` | بدو | General Arabic word for Bedouin. The variant بدوي is also a family name. |
+| `sidr` | سدر | A tree name used across the Arab world. |
+| `katheeb` | كثيب | Standard Arabic word for a dune, used in any text about deserts. |
+| `ghaus` | غوص | Ordinary word for any kind of diving. |
+| `seib` | سيب | Reads as "leave it" in several dialects. |
+| `mahar` | محار | General Arabic word for shells and oysters. |
+| `lulu` | لؤلؤ | General Arabic word for pearls. |
+| `mahmal` | محمل | Same letters as ordinary words for "loaded" and "carrier". |
+| `boom` | بوم | Same letters as the word for an owl. |
+| `shira` | شراع | General Arabic word for a sail. |
+| `tajdeef` | تجديف | Ordinary word for any rowing, and for blasphemy. |
+| `gahwa` | قهوة | General Arabic word for coffee. |
+| `finjan` | فنجان | General Arabic word for a small cup. |
+| `hail` | هيل | Everyday kitchen word for cardamom. |
+| `khameer` | خمير | Ordinary word for leavened dough. |
+| `regag` | رقاق | Same letters as the plural of "thin". |
+| `laban-hamidh` | لبن حامض | Two ordinary words, "sour milk". |
+| `dibs` | دبس | General Arabic word for molasses and fruit syrup. |
+| `halib-al-ibl` | حليب الإبل | Two general words, "camel milk". |
+| `majlis` | مجلس | Ordinary word for a council, a session or a sitting room. |
+
+### Closest calls
+
+An Arabic speaker should look at these first.
+
+Marked distinctive, but could be argued the other way: `muhajjanat`,
+`saqr-hurr`, `agal`, `fasila`, `saaf`, `rub-al-khali`, `madinat-zayed`,
+`diyeen`, `qaffal`, `harees`, `thareed`, `luqaimat`, `machboos`, `saloona`,
+`loomi`. Three of them have a spelling that can read as something else:
+صالونة becomes "his salon" after normalising, لومي can read as "my blame",
+and the variant مكبوس is also a word for pickled food in Levantine Arabic.
+The other readings are uncommon, so the three stay distinctive.
+
+Marked not distinctive, but could be argued the other way: `mafrooda`,
+`thaniya`, `jadhaa`, `naqa`, `baeer`, `qarya-turathiyya`, `bisr`, `abaya`,
+`badu`, `sidr`, `katheeb`, `finjan`, `hail`, `dibs`.
+
+### One spelling removed
+
+`ghais` (غيص) lost its variant غواص on 11 December 2026. It is the everyday
+word for any diver, so keeping it would have made a distinctive term match
+ordinary speech. The source page still gives it as a gloss of غيص.
 
 ## Sources
 
@@ -99,7 +210,9 @@ Sites that were not used:
    مجلس، محمل، بوم، سيب، تجديف، رقاق، خمير، برقع، غوص، حقايق.
    صقر and شاهين are also men's names, and إبل matches the place name بابل
    through the attached particle for "with".
-   Check their `per_term` counts before trusting a heritage score.
+   All of these entries are now marked `distinctive: false`, so a score on
+   distinctive terms leaves them out. They still count in a score over all
+   terms, so check their `per_term` counts before trusting that one.
 6. Terms stored with the article. `العيالة`, `الدلة` and `التلي` keep the
    article because the bare words collide with everyday words after
    normalisation (for example the bare form of al-ayyala reads as "his
@@ -107,9 +220,11 @@ Sites that were not used:
 7. Spellings confirmed through another form. For 7 entries the page named in
    `spelling_seen_at` shows a variant and not the main spelling:
    `sibaq-al-hijin`, `tamr`, `khalas`, `fasila`, `saqqar`, `shir-nabati`, `laban-hamidh`.
-   12 of the 49 variants are not on that page and were seen on another
-   Arabic page instead. All of these are regular plural, definite or
-   alternative forms of a spelling that was seen.
+   The glossary has 49 variants. 12 of them are not on that page and were
+   seen on another Arabic page instead. The variant of `rakib-ali` has no
+   page at all, which is why that entry needs review. All the others are
+   regular plural, definite or alternative forms of a spelling that was
+   seen.
 
 ## Terms left out
 
