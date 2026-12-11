@@ -100,7 +100,26 @@ The log never holds transcript text.
 
 The share is how many words sit where the clip is loud. It is near 1.00
 when timestamps are sound. Below 0.80 the service logs a warning that the
-timestamps may be drifting, and `vad` is the safer setting.
+timestamps may be drifting, and `vad` is the safer setting. On quiet speech
+over room noise the share reads low even when the times are right, because
+the loudness check then finds only the loudest syllables. Judge a model's
+timestamps on clear recordings.
+
+Cohere Transcribe 2.0 sometimes times the first words of a clip inside a
+long quiet lead, well before the speech starts. In 80 test clips with leads
+of 2 to 60 seconds it did so twice, both times with a lead of 10 seconds or
+more. The service therefore moves any word that the model times more than
+one second before the first speech in the clip, and spreads those words
+between the start of the speech and the first word it left alone. It logs
+a line when it does:
+
+```
+INFO rawi_asr.hf_engine: Moved 4 words that the model timed before the speech starts at 200.6 s.
+```
+
+Only the lead of a clip is guarded. First words timed early after a long
+silence in the middle of a clip are not moved, because the loudness check
+cannot tell such a silence from quiet speech.
 
 The voice detection is a plain loudness check, not a trained detector. It
 works when speech is clearly louder than the room. Whisper models can
@@ -199,7 +218,10 @@ The check must run against the new copy, not the one that ran before. Two
 things make sure of that. The workflow deploys with Modal's `recreate`
 strategy, which stops the old containers as soon as the new version is
 active and holds requests until a new container has started; callers see
-a wait of one cold start, not an error. And the check first asks
+a wait of one cold start, not an error. Modal recommends its default
+strategy for production apps because it has no such wait; this service
+accepts the wait on purpose, so that a deploy is never judged on old code.
+And the check first asks
 `GET /health` again, every 5 seconds for at most 10 minutes, until the
 service answers in the current shape and reports the model and revision
 that were meant. Only then does it run the other checks. A service that

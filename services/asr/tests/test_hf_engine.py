@@ -20,8 +20,8 @@ from rawi_asr.audio import DecodedAudio
 from rawi_asr.config import Settings
 from rawi_asr.engines import build_engine
 from rawi_asr.errors import ErrorCode, ServiceError
-from rawi_asr.hf_engine import BACKENDS, load_hf_engine
-from rawi_asr.lines import MAX_LINE_SECONDS
+from rawi_asr.hf_engine import BACKENDS, hold_words_to_the_speech, load_hf_engine
+from rawi_asr.lines import MAX_LINE_SECONDS, Word
 from rawi_asr.stub import StubEngine
 
 TWO_UTTERANCES = np.concatenate(
@@ -279,6 +279,93 @@ def test_sound_timestamps_are_not_reported_as_drifting(hub, caplog):
         fake_engine(hub).transcribe(clip(TWO_UTTERANCES))
     assert "may be drifting" not in caplog.text
     assert "share of words inside speech regions 1.00" in caplog.text
+
+
+# Speech from 20 to 24 seconds, after a long quiet lead.
+LATE_SPEECH = np.concatenate([quiet(20.0), tone(4.0), quiet(1.0)])
+
+
+class EarlyFirstWords(FakeBackend):
+    """Times its first `count` words in the quiet lead, as Cohere sometimes does."""
+
+    def __init__(self, times: list[tuple[float, float]]) -> None:
+        super().__init__()
+        self.times = times
+
+    def words(self, samples):
+        words = super().words(samples)
+        early = [
+            Word(start, end, word.text)
+            for (start, end), word in zip(self.times, words, strict=False)
+        ]
+        return early + words[len(early) :]
+
+
+def test_first_words_timed_in_a_long_quiet_lead_are_held_to_the_speech(hub, caplog):
+    backend = EarlyFirstWords([(3.5, 3.6), (7.0, 7.7)])
+    with caplog.at_level("INFO"):
+        lines = fake_engine(hub, backend=backend).transcribe(clip(LATE_SPEECH))
+
+    assert [line.text for line in lines] == [SENTENCES[0]]
+    assert lines[0].start == pytest.approx(20.0, abs=0.2)
+    assert lines[0].end == pytest.approx(24.0, abs=0.2)
+    assert "Moved 2 words" in caplog.text
+
+
+def test_held_words_fill_the_time_up_to_the_first_word_left_alone():
+    words = [
+        Word(3.0, 3.2, "a"),
+        Word(7.0, 7.5, "b"),
+        Word(12.0, 20.5, "c"),
+        Word(21.5, 21.9, "d"),
+    ]
+    held, moved = hold_words_to_the_speech(words, 20.0)
+    assert moved == 3
+    assert [word.text for word in held] == ["a", "b", "c", "d"]
+    assert held[0].start == 20.0
+    assert held[2].end == pytest.approx(21.5)
+    assert held[1].start == pytest.approx(held[0].end)
+    assert held[3] == Word(21.5, 21.9, "d")
+
+
+def test_held_words_use_the_margin_when_the_next_word_starts_at_once():
+    # The first word left alone is a soft start just before the loud part.
+    words = [Word(3.0, 3.2, "a"), Word(5.0, 5.2, "b"), Word(19.6, 19.9, "c")]
+    held, moved = hold_words_to_the_speech(words, 20.0)
+    assert moved == 2
+    assert held[0].start == pytest.approx(19.2)
+    assert held[1].end == pytest.approx(19.6)
+    assert held[2] == Word(19.6, 19.9, "c")
+    starts = [word.start for word in held]
+    assert starts == sorted(starts)
+    assert all(word.end >= word.start for word in held)
+
+
+def test_held_words_with_nothing_after_them_end_where_the_model_said():
+    held, moved = hold_words_to_the_speech(
+        [Word(2.0, 2.5, "a"), Word(9.0, 22.0, "b")], 20.0
+    )
+    assert moved == 2
+    assert held[0].start == 20.0
+    assert held[1].end == 22.0
+
+    held, moved = hold_words_to_the_speech([Word(2.0, 2.5, "a")], 20.0)
+    assert held == [Word(20.0, 20.2, "a")]
+
+
+def test_words_near_the_speech_or_after_it_are_left_alone():
+    # A soft start just before the loud part, and words in a later quiet
+    # stretch that the loudness check may have missed.
+    words = [Word(19.2, 19.5, "a"), Word(20.1, 20.4, "b"), Word(40.0, 40.3, "c")]
+    held, moved = hold_words_to_the_speech(words, 20.0)
+    assert held == words
+    assert moved == 0
+
+
+def test_a_clip_that_starts_with_speech_is_left_alone(hub, caplog):
+    with caplog.at_level("INFO"):
+        fake_engine(hub).transcribe(clip(TWO_UTTERANCES))
+    assert "Moved" not in caplog.text
 
 
 def test_a_model_deployed_with_a_gpu_refuses_to_run_on_the_cpu(hub):

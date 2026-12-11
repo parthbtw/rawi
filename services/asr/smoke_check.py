@@ -132,10 +132,13 @@ def health_once(
         isinstance(body.get("model_id"), str) and bool(body["model_id"]),
         f"GET /health has no model_id: {body}",
     )
-    revision_reported = body.get("model_revision", "missing")
+    revision_reported = body.get("model_revision", "")
     expect(
-        revision_reported is None
-        or (isinstance(revision_reported, str) and bool(revision_reported)),
+        "model_revision" in body
+        and (
+            revision_reported is None
+            or (isinstance(revision_reported, str) and bool(revision_reported))
+        ),
         f"GET /health has no usable model_revision: {body}",
     )
     expect(
