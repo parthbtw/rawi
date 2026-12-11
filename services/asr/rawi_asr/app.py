@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from rawi_asr.audio import measure_duration
+from rawi_asr.audio import decode_audio
 from rawi_asr.config import (
     ACCEPTED_AUDIO_TYPES,
     MAX_CLIP_SECONDS,
@@ -25,7 +25,7 @@ from rawi_asr.config import (
     MAX_STREAM_SECONDS,
     Settings,
 )
-from rawi_asr.engines import get_engine
+from rawi_asr.engines import Engine, build_engine
 from rawi_asr.errors import (
     HTTP_STATUS,
     INTERNAL_ERROR_MESSAGE,
@@ -45,6 +45,8 @@ _MAX_BODY_BYTES = MAX_FILE_BYTES + _MULTIPART_OVERHEAD_BYTES
 class HealthResponse(BaseModel):
     status: str
     model_id: str
+    model_revision: str | None
+    streaming: bool
 
 
 class Segment(BaseModel):
@@ -96,13 +98,42 @@ _TRANSCRIBE_ERRORS = {
 }
 
 
+class EngineHolder:
+    """The engine, or the reason it could not be loaded."""
+
+    def __init__(self, settings: Settings, engine: Engine | None = None) -> None:
+        self._engine = engine
+        self._problem: ServiceError | None = None
+        if engine is None:
+            try:
+                self._engine = build_engine(settings)
+            except ServiceError as problem:
+                logger.error("The model is unavailable: %s", problem.message)
+                self._problem = problem
+
+    def get(self) -> Engine:
+        """Return the engine, or raise `model_unavailable`."""
+        if self._engine is None:
+            assert self._problem is not None
+            raise self._problem
+        return self._engine
+
+
 def create_app(
     settings: Settings | None = None,
     *,
+    engine: Engine | None = None,
     max_stream_seconds: float = MAX_STREAM_SECONDS,
 ) -> FastAPI:
-    """Build the app. Settings come from the environment unless given."""
+    """Build the app and load its model.
+
+    Settings come from the environment unless given. The model is loaded
+    here, before the app takes its first request, so a slow load is part of
+    the start of the service and not of somebody's clip. Tests pass their
+    own `engine`.
+    """
     settings = settings or Settings.from_env()
+    holder = EngineHolder(settings, engine)
     app = FastAPI(
         title="Rawi speech service",
         version="1",
@@ -116,9 +147,15 @@ def create_app(
     )
     _add_error_handlers(app)
 
-    @app.get("/health")
+    @app.get("/health", responses={503: {"model": ErrorResponse}})
     async def health() -> HealthResponse:
-        return HealthResponse(status="ok", model_id=settings.model_id)
+        engine = holder.get()
+        return HealthResponse(
+            status="ok",
+            model_id=engine.model_id,
+            model_revision=engine.model_revision,
+            streaming=engine.streaming,
+        )
 
     @app.post(
         "/transcribe",
@@ -127,7 +164,7 @@ def create_app(
     )
     async def transcribe(request: Request) -> TranscribeResponse:
         try:
-            return await _transcribe(request, settings)
+            return await _transcribe(request, holder)
         except (ServiceError, StarletteHTTPException):
             raise
         except Exception as error:
@@ -141,24 +178,24 @@ def create_app(
 
     @app.websocket("/stream")
     async def stream(websocket: WebSocket) -> None:
-        await handle_stream(websocket, settings, max_stream_seconds)
+        await handle_stream(websocket, settings, holder.get, max_stream_seconds)
 
     return app
 
 
-async def _transcribe(request: Request, settings: Settings) -> TranscribeResponse:
+async def _transcribe(request: Request, holder: EngineHolder) -> TranscribeResponse:
     data = await _read_audio_field(request)
-    engine = get_engine(settings.model_id)
-    duration = await run_in_threadpool(measure_duration, data, MAX_CLIP_SECONDS)
-    segments = [
-        Segment(id=position, start=caption.start, end=caption.end, text=caption.text)
-        for position, caption in enumerate(engine.transcribe(duration))
-    ]
+    engine = holder.get()
+    audio = await run_in_threadpool(decode_audio, data, MAX_CLIP_SECONDS)
+    lines = await run_in_threadpool(engine.transcribe, audio)
     return TranscribeResponse(
         model_id=engine.model_id,
         language="ar",
-        duration=round(duration, 2),
-        segments=segments,
+        duration=round(audio.duration, 2),
+        segments=[
+            Segment(id=position, start=line.start, end=line.end, text=line.text)
+            for position, line in enumerate(lines)
+        ],
     )
 
 
@@ -244,6 +281,3 @@ def _add_error_handlers(app: FastAPI) -> None:
     async def unexpected(_: Request, error: Exception) -> JSONResponse:
         logger.error("Unexpected error", exc_info=error)
         return respond(500, ErrorCode.INTERNAL_ERROR, INTERNAL_ERROR_MESSAGE)
-
-
-app = create_app()

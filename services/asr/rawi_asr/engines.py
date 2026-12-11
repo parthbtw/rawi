@@ -1,21 +1,46 @@
-"""Picks the engine for a model id.
+"""Picks and builds the engine for the configured model.
 
-Only the stub exists so far. The real model is added here in a later round.
-Until then any other model id counts as a model that failed to load, which
-the contract reports as `model_unavailable`.
+An engine turns one decoded clip into caption lines. The stub returns fixed
+fake captions. Any other model id is a Hugging Face repo loaded by
+`rawi_asr.hf_engine`.
 """
 
 from __future__ import annotations
 
-from rawi_asr.config import STUB_MODEL_ID
-from rawi_asr.errors import ErrorCode, ServiceError
-from rawi_asr.stub import StubEngine
+from typing import Protocol
+
+from rawi_asr.audio import DecodedAudio
+from rawi_asr.config import Settings
+from rawi_asr.lines import Line
+from rawi_asr.stub import StubEngine, StubStream
 
 
-def get_engine(model_id: str) -> StubEngine:
-    if model_id == STUB_MODEL_ID:
+class Engine(Protocol):
+    # The id the service reports in every answer.
+    model_id: str
+    # The exact commit of the model repo that was loaded. None for the stub.
+    model_revision: str | None
+    # Whether WebSocket /stream works with this engine.
+    streaming: bool
+
+    def transcribe(self, audio: DecodedAudio) -> list[Line]:
+        """Return the caption lines for one clip, in time order."""
+        ...
+
+    def open_stream(self) -> StubStream:
+        """Start one live session. Only called when `streaming` is true."""
+        ...
+
+
+def build_engine(settings: Settings) -> Engine:
+    """Load the engine for `settings`.
+
+    Raises ServiceError with `model_unavailable` when the model cannot be
+    loaded, which the contract reports with status 503.
+    """
+    if settings.is_stub:
         return StubEngine()
-    raise ServiceError(
-        ErrorCode.MODEL_UNAVAILABLE,
-        f"The model '{model_id}' is not available in this version of the service.",
-    )
+    # Imported here so the stub never needs the model packages.
+    from rawi_asr.hf_engine import load_hf_engine
+
+    return load_hf_engine(settings)

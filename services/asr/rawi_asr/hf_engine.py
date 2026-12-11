@@ -1,0 +1,364 @@
+"""The real engine: a Hugging Face speech model at one pinned revision.
+
+Two model families are supported, told apart by `model_type` in the repo's
+config.json: `cohere_asr_v2` (Cohere Transcribe 2.0) and `whisper`. A model
+fine-tuned from either keeps its family, so it loads the same way.
+
+The model and its processor are both read from one snapshot folder of the
+Hugging Face cache, the one for the commit named by RAWI_MODEL_REVISION, so
+they cannot come from different revisions. The revision reported in
+GET /health is the commit that folder belongs to.
+
+torch, transformers and huggingface_hub are imported only inside the
+functions that need them. They are in the `model` dependency group, which
+the tests and the stub do not install.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import threading
+import time
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Protocol
+
+import numpy as np
+
+from rawi_asr.audio import DecodedAudio
+from rawi_asr.config import (
+    ENGINE_SAMPLE_RATE,
+    LINE_TIMING_VAD,
+    LINE_TIMING_WORDS,
+    LINE_TIMINGS,
+    MODEL_REVISION_ENV,
+    Settings,
+)
+from rawi_asr.errors import ErrorCode, ServiceError
+from rawi_asr.lines import MAX_LINE_SECONDS, Line, Word, fit_lines, words_to_lines
+from rawi_asr.stub import StubStream
+from rawi_asr.vad import Region, share_inside, speech_regions, split_long_regions
+
+logger = logging.getLogger(__name__)
+
+LANGUAGE = "ar"
+# A full commit id, so the model cannot change under a moving name such as
+# `main` or a tag.
+_FULL_COMMIT = re.compile(r"[0-9a-f]{40}")
+# Pieces of audio sent through the model together.
+BATCH_SIZE = 8
+# In `vad` timing, a pause this long ends a line.
+VAD_LINE_PAUSE_SECONDS = 0.45
+# In `words` timing, fewer words than this share inside the loud parts of
+# the clip is logged as a warning. It is the sign of drifting timestamps.
+LOW_TIMING_AGREEMENT = 0.8
+
+
+class TimestampsUnavailable(Exception):
+    """The model gave text but no usable word timestamps for it."""
+
+
+class Backend(Protocol):
+    """One model family."""
+
+    def words(self, samples: np.ndarray) -> list[Word]:
+        """Transcribe one clip and time every word."""
+        ...
+
+    def texts(self, pieces: Sequence[np.ndarray]) -> list[str]:
+        """Transcribe each piece of audio on its own."""
+        ...
+
+
+class HfEngine:
+    """Transcribes clips with one loaded model."""
+
+    streaming = False
+
+    def __init__(
+        self,
+        model_id: str,
+        model_revision: str,
+        backend: Backend,
+        line_timing: str = LINE_TIMING_WORDS,
+    ) -> None:
+        self.model_id = model_id
+        self.model_revision = model_revision
+        self.line_timing = line_timing
+        self._backend = backend
+        # One clip at a time. The GPU is not shared between requests.
+        self._lock = threading.Lock()
+
+    def transcribe(self, audio: DecodedAudio) -> list[Line]:
+        regions = speech_regions(audio.samples)
+        if not regions:
+            # Nothing in the clip is loud enough to be speech. The model is
+            # not asked, because some models invent words for silence.
+            return []
+        started = time.monotonic()
+        with self._lock:
+            lines, timing, agreement = self._lines(audio, regions)
+        logger.info(
+            "Transcribed %.1f s of audio in %.1f s: %d lines, timing from %s, "
+            "share of words inside speech regions %s",
+            audio.duration,
+            time.monotonic() - started,
+            len(lines),
+            timing,
+            "n/a" if agreement is None else f"{agreement:.2f}",
+        )
+        return lines
+
+    def open_stream(self) -> StubStream:
+        raise ServiceError(
+            ErrorCode.STREAMING_UNAVAILABLE,
+            "Live captions are not available with this model.",
+        )
+
+    def _lines(
+        self, audio: DecodedAudio, regions: list[Region]
+    ) -> tuple[list[Line], str, float | None]:
+        if self.line_timing == LINE_TIMING_WORDS:
+            try:
+                words = self._backend.words(audio.samples)
+            except TimestampsUnavailable as problem:
+                logger.warning(
+                    "No word timestamps for this clip (%s). "
+                    "Timing its lines from the audio instead.",
+                    problem,
+                )
+            else:
+                agreement = share_inside([(w.start, w.end) for w in words], regions)
+                if agreement < LOW_TIMING_AGREEMENT:
+                    logger.warning(
+                        "Only %.0f%% of the words sit where the clip has speech. "
+                        "The word timestamps of this model may be drifting.",
+                        agreement * 100,
+                    )
+                return (
+                    words_to_lines(words, audio.duration),
+                    LINE_TIMING_WORDS,
+                    agreement,
+                )
+        return self._lines_from_regions(audio), LINE_TIMING_VAD, None
+
+    def _lines_from_regions(self, audio: DecodedAudio) -> list[Line]:
+        """Time lines by the pauses in the audio, one model call per line."""
+        spans = split_long_regions(
+            speech_regions(audio.samples, min_silence=VAD_LINE_PAUSE_SECONDS),
+            audio.samples,
+            MAX_LINE_SECONDS,
+        )
+        lines: list[Line] = []
+        for first in range(0, len(spans), BATCH_SIZE):
+            batch = spans[first : first + BATCH_SIZE]
+            pieces = [
+                audio.samples[
+                    int(begin * ENGINE_SAMPLE_RATE) : int(end * ENGINE_SAMPLE_RATE)
+                ]
+                for begin, end in batch
+            ]
+            texts = self._backend.texts(pieces)
+            lines.extend(
+                Line(begin, end, text)
+                for (begin, end), text in zip(batch, texts, strict=True)
+            )
+        return fit_lines(lines, audio.duration)
+
+
+def load_hf_engine(
+    settings: Settings,
+    *,
+    snapshot_download: Callable[..., str] | None = None,
+    backends: dict[str, Callable[[Path], Backend]] | None = None,
+) -> HfEngine:
+    """Fetch the pinned snapshot of the model repo and load it.
+
+    `snapshot_download` and `backends` are replaced in tests, which have no
+    model packages and no network.
+    """
+    revision = settings.model_revision
+    if revision is None or not _FULL_COMMIT.fullmatch(revision):
+        raise _unavailable(
+            f"The model '{settings.model_id}' needs {MODEL_REVISION_ENV} set to "
+            "the full 40 character commit id of the revision to load."
+        )
+    if settings.line_timing not in LINE_TIMINGS:
+        raise _unavailable(
+            f"RAWI_LINE_TIMING is '{settings.line_timing}'. "
+            f"It must be one of: {', '.join(LINE_TIMINGS)}."
+        )
+    backends = BACKENDS if backends is None else backends
+    try:
+        if snapshot_download is None:
+            from huggingface_hub import snapshot_download
+        folder = Path(snapshot_download(settings.model_id, revision=revision))
+        loaded_revision = folder.name
+        if loaded_revision != revision:
+            raise _unavailable(
+                f"Asked for revision {revision} of '{settings.model_id}' "
+                f"but found {loaded_revision}."
+            )
+        model_type = json.loads((folder / "config.json").read_text("utf-8")).get(
+            "model_type"
+        )
+        if model_type not in backends:
+            raise _unavailable(
+                f"The model '{settings.model_id}' is of type '{model_type}'. "
+                f"Supported types: {', '.join(sorted(backends))}."
+            )
+        backend = backends[model_type](folder)
+    except ServiceError:
+        raise
+    except Exception as error:
+        logger.exception("Could not load the model '%s'", settings.model_id)
+        raise _unavailable(
+            f"The model '{settings.model_id}' at revision {revision} "
+            f"could not be loaded: {type(error).__name__}."
+        ) from error
+    logger.info(
+        "Loaded %s (%s) at revision %s", settings.model_id, model_type, loaded_revision
+    )
+    return HfEngine(settings.model_id, loaded_revision, backend, settings.line_timing)
+
+
+def _unavailable(message: str) -> ServiceError:
+    return ServiceError(ErrorCode.MODEL_UNAVAILABLE, message)
+
+
+def _device() -> str:
+    import torch
+
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+class CohereAsrV2Backend:
+    """Cohere Transcribe 2.0 and models fine-tuned from it.
+
+    The processor cuts audio longer than about 35 seconds at quiet points
+    and `audio_chunk_index` puts the pieces back in order.
+    """
+
+    def __init__(self, folder: Path) -> None:
+        from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor
+
+        self._processor = AutoProcessor.from_pretrained(folder)
+        self._model = AutoModelForSpeechSeq2Seq.from_pretrained(folder)
+        self._model.to(_device()).eval()
+
+    def words(self, samples: np.ndarray) -> list[Word]:
+        import torch
+
+        inputs = self._processor.apply_transcription_request(samples, language=LANGUAGE)
+        chunk_index = inputs["audio_chunk_index"]
+        inputs = inputs.to(self._model.device, dtype=self._model.dtype)
+        with torch.inference_mode():
+            output = self._model.generate(**inputs, return_alignment_logits=True)
+        texts = self._processor.decode(output.sequences, skip_special_tokens=True)
+        if not any(text.strip() for text in texts):
+            return []
+        try:
+            aligned = self._processor.align_word_timestamps(
+                texts,
+                output.alignment_logits,
+                inputs["attention_mask"],
+                language=LANGUAGE,
+                audio_chunk_index=chunk_index,
+            )[0]
+        except Exception as error:
+            raise TimestampsUnavailable(type(error).__name__) from error
+        if aligned.get("alignment_error") or aligned.get("unaligned_words"):
+            raise TimestampsUnavailable(
+                str(aligned.get("alignment_error") or "some words were not aligned")
+            )
+        return _words_from_chunks(aligned.get("chunks") or [])
+
+    def texts(self, pieces: Sequence[np.ndarray]) -> list[str]:
+        import torch
+
+        inputs = self._processor.apply_transcription_request(
+            list(pieces), language=LANGUAGE
+        )
+        chunk_index = inputs["audio_chunk_index"]
+        inputs = inputs.to(self._model.device, dtype=self._model.dtype)
+        with torch.inference_mode():
+            tokens = self._model.generate(**inputs)
+        return list(
+            self._processor.decode(
+                tokens, skip_special_tokens=True, audio_chunk_index=chunk_index
+            )
+        )
+
+
+class WhisperBackend:
+    """Whisper and models fine-tuned from it.
+
+    Whisper invents text for silence and steady noise. The engine never
+    sends it a clip with no speech regions, but noise between utterances
+    can still produce stray words.
+    """
+
+    def __init__(self, folder: Path) -> None:
+        import torch
+        from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor, pipeline
+
+        device = _device()
+        processor = AutoProcessor.from_pretrained(folder)
+        model = AutoModelForSpeechSeq2Seq.from_pretrained(
+            folder, dtype=torch.float16 if device == "cuda" else torch.float32
+        )
+        model.to(device).eval()
+        self._pipeline = pipeline(
+            "automatic-speech-recognition",
+            model=model,
+            tokenizer=processor.tokenizer,
+            feature_extractor=processor.feature_extractor,
+        )
+
+    def _run(self, audio: object, timestamps: bool) -> object:
+        return self._pipeline(
+            audio,
+            chunk_length_s=30,
+            batch_size=BATCH_SIZE,
+            return_timestamps="word" if timestamps else False,
+            generate_kwargs={"language": "arabic", "task": "transcribe"},
+            ignore_warning=True,
+        )
+
+    def words(self, samples: np.ndarray) -> list[Word]:
+        try:
+            result = self._run(_pipeline_audio(samples), timestamps=True)
+        except (ValueError, KeyError, AttributeError) as error:
+            # A model saved without alignment heads cannot time its words.
+            raise TimestampsUnavailable(type(error).__name__) from error
+        return _words_from_chunks(result.get("chunks") or [])
+
+    def texts(self, pieces: Sequence[np.ndarray]) -> list[str]:
+        results = self._run([_pipeline_audio(piece) for piece in pieces], False)
+        return [result["text"].strip() for result in results]
+
+
+def _pipeline_audio(samples: np.ndarray) -> dict:
+    return {"raw": samples, "sampling_rate": ENGINE_SAMPLE_RATE}
+
+
+def _words_from_chunks(chunks: Sequence[dict]) -> list[Word]:
+    """Read the `{"text", "timestamp": (start, end)}` items both families give."""
+    words: list[Word] = []
+    for chunk in chunks:
+        start, end = chunk["timestamp"]
+        if start is None:
+            start = words[-1].end if words else 0.0
+        if end is None:
+            # Whisper leaves the last word open when the audio is cut off.
+            end = start
+        words.append(Word(float(start), float(end), str(chunk["text"]).strip()))
+    return words
+
+
+BACKENDS: dict[str, Callable[[Path], Backend]] = {
+    "cohere_asr_v2": CohereAsrV2Backend,
+    "whisper": WhisperBackend,
+}

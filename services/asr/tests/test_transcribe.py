@@ -35,7 +35,12 @@ def assert_error(response, status: int, code: str) -> None:
 def test_health_reports_the_model(client):
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "model_id": "stub"}
+    assert response.json() == {
+        "status": "ok",
+        "model_id": "stub",
+        "model_revision": None,
+        "streaming": True,
+    }
 
 
 def test_transcribe_returns_the_contract_shape(client):
@@ -283,11 +288,10 @@ def test_long_compressed_clip_is_too_long(client):
     assert_error(post_clip(client, clip, "audio/webm"), 422, "audio_too_long")
 
 
-def test_unknown_model_id_is_model_unavailable(unavailable_client):
-    assert unavailable_client.get("/health").json() == {
-        "status": "ok",
-        "model_id": "not-a-real-model",
-    }
+def test_a_model_that_cannot_load_is_model_unavailable(unavailable_client):
+    health = unavailable_client.get("/health", headers={"origin": WEB_ORIGIN})
+    assert_error(health, 503, "model_unavailable")
+    assert health.headers["access-control-allow-origin"] == WEB_ORIGIN
     response = post_clip(unavailable_client, wav_clip(1.0))
     assert_error(response, 503, "model_unavailable")
 
@@ -296,7 +300,7 @@ def test_unexpected_failure_is_internal_error(client, monkeypatch):
     def explode(*_args, **_kwargs):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(app_module, "measure_duration", explode)
+    monkeypatch.setattr(app_module, "decode_audio", explode)
     response = post_clip(client, wav_clip(1.0), "audio/wav")
 
     assert_error(response, 500, "internal_error")
@@ -324,11 +328,16 @@ def test_unknown_path_and_wrong_method_use_the_error_shape(client):
     assert_error(client.get("/transcribe"), 405, "invalid_request")
 
 
-def test_model_id_is_read_from_the_environment(monkeypatch):
+def test_settings_are_read_from_the_environment(monkeypatch):
     monkeypatch.setenv("RAWI_MODEL_ID", "from-the-environment")
-    monkeypatch.delenv("RAWI_ALLOWED_ORIGINS", raising=False)
+    monkeypatch.setenv("RAWI_ALLOWED_ORIGINS", WEB_ORIGIN)
+    monkeypatch.delenv("RAWI_MODEL_REVISION", raising=False)
     client = TestClient(create_app())
-    assert client.get("/health").json()["model_id"] == "from-the-environment"
+    # The model named there cannot load, and the answer says which one.
+    response = client.get("/health", headers={"origin": WEB_ORIGIN})
+    assert_error(response, 503, "model_unavailable")
+    assert "from-the-environment" in response.json()["error"]["message"]
+    assert response.headers["access-control-allow-origin"] == WEB_ORIGIN
 
 
 def test_allowed_origin_gets_cors_headers(client):
@@ -353,7 +362,7 @@ def test_errors_also_carry_cors_headers(client, monkeypatch):
     assert_error(response, 400, "invalid_request")
     assert response.headers["access-control-allow-origin"] == WEB_ORIGIN
 
-    monkeypatch.setattr(app_module, "measure_duration", lambda *_: 1 / 0)
+    monkeypatch.setattr(app_module, "decode_audio", lambda *_: 1 / 0)
     response = client.post(
         "/transcribe",
         files={"audio": ("clip", wav_clip(1.0), "audio/wav")},

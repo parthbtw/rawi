@@ -12,22 +12,41 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+import numpy as np
 import pytest
 import uvicorn
+from fakes import (
+    MODEL_ID,
+    NEW_REVISION,
+    OLD_REVISION,
+    SENTENCES,
+    FakeBackend,
+    FakeHub,
+    fake_engine,
+    fake_settings,
+)
+from samples import tone, wav_of
 
+import check_clips
 import smoke_check
 from rawi_asr.app import create_app
 from rawi_asr.config import Settings
+from rawi_asr.engines import Engine
+from rawi_asr.lines import Line
+from rawi_asr.stub import StubEngine
 
 
 @contextmanager
-def serve(settings: Settings) -> Iterator[str]:
+def serve(settings: Settings, engine: Engine | None = None) -> Iterator[str]:
     """Serve the app on a free local port and yield its base URL."""
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     config = uvicorn.Config(
-        create_app(settings), host="127.0.0.1", port=port, log_level="warning"
+        create_app(settings, engine=engine),
+        host="127.0.0.1",
+        port=port,
+        log_level="warning",
     )
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
@@ -51,23 +70,60 @@ def no_proxy(monkeypatch):
         monkeypatch.delenv(name.lower(), raising=False)
 
 
+@pytest.fixture(autouse=True)
+def pretend_speech(monkeypatch):
+    """Two tone bursts stand in for the two real sentences.
+
+    The fake model hears SENTENCES in them, so those are what was "said".
+    Nothing is downloaded.
+    """
+    clips = [
+        (wav_of(tone(3.0)), SENTENCES[0]),
+        (wav_of(tone(5.0)), SENTENCES[1]),
+    ]
+    monkeypatch.setattr(check_clips, "fetch_all", lambda: clips)
+
+
+@pytest.fixture
+def hub(tmp_path) -> FakeHub:
+    return FakeHub(tmp_path)
+
+
+def run_check(engine: Engine, *arguments: str) -> int:
+    with serve(fake_settings(), engine) as url:
+        return smoke_check.main([url, *arguments])
+
+
 def test_smoke_check_passes_against_the_stub(capsys):
     with serve(Settings(model_id="stub")) as url:
         assert smoke_check.main([url]) == 0
 
     output = capsys.readouterr().out
-    assert "GET /health: ok, model_id is stub" in output
-    assert "a 3.0 second clip came back with segment count 1" in output
+    assert (
+        "GET /health: ok, model_id is stub, model_revision is None, "
+        "streaming is true" in output
+    )
+    assert "a silent 3.0 second clip came back with segment count 1" in output
+    assert "real speech" not in output
     assert "WebSocket /stream: ok, 5 caption messages, 1 of them final" in output
     assert "All checks passed." in output
 
 
-def test_smoke_check_fails_when_the_model_is_unavailable(capsys):
+def test_smoke_check_passes_when_the_stub_was_intended(capsys):
+    with serve(Settings(model_id="stub")) as url:
+        assert smoke_check.main([url, "--expect-model-id", "stub"]) == 0
+    assert "The model and revision are the ones intended." in capsys.readouterr().out
+
+
+def test_smoke_check_fails_when_the_model_is_unavailable(monkeypatch, capsys):
+    # A service that says its model did not load is not asked again.
+    monkeypatch.setattr(smoke_check, "HEALTH_WAIT_SECONDS", 30.0)
     with serve(Settings(model_id="not-a-real-model")) as url:
         assert smoke_check.main([url]) == 1
 
     output = capsys.readouterr().out
-    assert "FAILED: POST /transcribe answered 503" in output
+    assert "FAILED: GET /health answered 503" in output
+    assert "model_unavailable" in output
     assert "All checks passed." not in output
 
 
@@ -82,6 +138,200 @@ def test_smoke_check_fails_when_nothing_is_listening(monkeypatch, capsys):
     assert "FAILED: GET /health failed" in capsys.readouterr().out
 
 
-def test_smoke_check_needs_exactly_one_url(capsys):
+def test_smoke_check_needs_a_url(capsys):
     assert smoke_check.main([]) == 2
     assert "Usage" in capsys.readouterr().out
+
+
+def test_smoke_check_passes_against_a_real_engine(hub, capsys):
+    assert (
+        run_check(
+            fake_engine(hub),
+            "--expect-model-id",
+            MODEL_ID,
+            "--expect-revision",
+            NEW_REVISION,
+        )
+        == 0
+    )
+
+    output = capsys.readouterr().out
+    assert f"model_id is {MODEL_ID}, model_revision is {NEW_REVISION}" in output
+    assert "streaming is false" in output
+    assert "The model and revision are the ones intended." in output
+    assert "a silent 3.0 second clip came back with segment count 0" in output
+    assert "POST /transcribe with real speech: ok, a 10.0 second clip" in output
+    assert "with 2 lines" in output
+    assert SENTENCES[0] in output
+    assert SENTENCES[1] in output
+    assert "refused with streaming_unavailable and close code 1008" in output
+    assert "All checks passed." in output
+
+
+def test_an_older_revision_of_the_same_repo_fails_the_check(hub, capsys):
+    # The service loaded OLD_REVISION of the repo. The deploy meant
+    # NEW_REVISION of the same repo. Everything else about the service is
+    # fine, and the check must still fail.
+    engine = fake_engine(hub, OLD_REVISION)
+    assert (
+        run_check(
+            engine, "--expect-model-id", MODEL_ID, "--expect-revision", NEW_REVISION
+        )
+        == 1
+    )
+
+    output = capsys.readouterr().out
+    assert f"FAILED: the service reports model_revision {OLD_REVISION!r}" in output
+    assert f"but {NEW_REVISION!r} was intended" in output
+    assert "All checks passed." not in output
+    # The same service passes when the old revision is the intended one.
+    assert (
+        run_check(
+            engine, "--expect-model-id", MODEL_ID, "--expect-revision", OLD_REVISION
+        )
+        == 0
+    )
+
+
+def test_another_model_than_intended_fails_the_check(hub, capsys):
+    assert (
+        run_check(
+            fake_engine(hub),
+            "--expect-model-id",
+            "CohereLabs/cohere-transcribe-2.0",
+            "--expect-revision",
+            NEW_REVISION,
+        )
+        == 1
+    )
+    output = capsys.readouterr().out
+    assert f"FAILED: the service reports model_id {MODEL_ID!r}" in output
+
+
+def test_the_stub_fails_the_check_when_a_real_model_was_intended(capsys):
+    with serve(Settings(model_id="stub")) as url:
+        assert smoke_check.main([url, "--expect-model-id", MODEL_ID]) == 1
+    assert "FAILED: the service reports model_id 'stub'" in capsys.readouterr().out
+
+
+class Pretender(StubEngine):
+    """The stub answering under a real model's name."""
+
+    model_id = MODEL_ID
+    model_revision = NEW_REVISION
+
+
+def test_stub_captions_under_a_real_name_fail_the_check(capsys):
+    assert run_check(Pretender()) == 1
+    output = capsys.readouterr().out
+    assert "FAILED: a silent clip came back with lines from a real model" in output
+
+
+class Scripted:
+    """A real engine with whatever `transcribe` a test gives it."""
+
+    model_id = MODEL_ID
+    model_revision = NEW_REVISION
+    streaming = False
+
+    def __init__(self, lines: list[Line]) -> None:
+        self._lines = lines
+
+    def transcribe(self, audio) -> list[Line]:
+        return self._lines if np.any(audio.samples) else []
+
+    def open_stream(self):
+        raise AssertionError("never called when streaming is false")
+
+
+BOTH = f"{SENTENCES[0]} {SENTENCES[1]}"
+
+
+def test_one_line_for_the_whole_clip_fails_the_check(capsys):
+    assert run_check(Scripted([Line(0.0, 10.0, BOTH)])) == 1
+    assert "does not match when it was spoken" in capsys.readouterr().out
+
+
+def test_a_line_across_the_silence_fails_the_check(capsys):
+    lines = [Line(0.1, 2.0, SENTENCES[0]), Line(2.0, 9.9, SENTENCES[1])]
+    assert run_check(Scripted(lines)) == 1
+    assert "does not match when it was spoken" in capsys.readouterr().out
+
+
+def test_lines_at_the_wrong_times_fail_the_check(capsys):
+    # The right words, each a few seconds late.
+    lines = [Line(3.5, 4.9, SENTENCES[0]), Line(5.0, 9.9, SENTENCES[1])]
+    assert run_check(Scripted(lines)) == 1
+    assert "does not match when it was spoken" in capsys.readouterr().out
+
+
+def test_a_missing_sentence_fails_the_check(capsys):
+    assert run_check(Scripted([Line(0.1, 2.9, SENTENCES[0])])) == 1
+    assert (
+        "FAILED: no line for the sentence at 5.00 to 10.00" in capsys.readouterr().out
+    )
+
+
+def test_the_wrong_words_fail_the_check(capsys):
+    lines = [Line(0.1, 2.9, SENTENCES[0]), Line(5.1, 9.9, "كلام آخر لا علاقة له")]
+    assert run_check(Scripted(lines)) == 1
+    assert "the text is too far from what was said" in capsys.readouterr().out
+
+
+def test_small_differences_in_the_words_pass_the_check(hub):
+    # One word in seven differs, as it might between two good models.
+    changed = SENTENCES[1].replace("قليلا", "شوي")
+    backend = FakeBackend([SENTENCES[0], changed])
+    assert run_check(fake_engine(hub, backend=backend)) == 0
+
+
+def test_a_whole_sentence_in_one_long_line_fails_the_check(monkeypatch, capsys):
+    clips = [(wav_of(tone(3.0)), SENTENCES[0]), (wav_of(tone(20.0)), SENTENCES[1])]
+    monkeypatch.setattr(check_clips, "fetch_all", lambda: clips)
+    lines = [Line(0.1, 2.9, SENTENCES[0]), Line(5.1, 24.9, SENTENCES[1])]
+    assert run_check(Scripted(lines)) == 1
+    assert "one line covers more than 15 seconds" in capsys.readouterr().out
+
+
+def test_a_clip_that_cannot_be_fetched_fails_the_check(hub, monkeypatch, capsys):
+    def no_network():
+        raise check_clips.ClipProblem("could not download")
+
+    monkeypatch.setattr(check_clips, "fetch_all", no_network)
+    assert run_check(fake_engine(hub)) == 1
+    assert "the real speech clip could not be built" in capsys.readouterr().out
+
+
+def test_live_captions_under_a_real_name_fail_the_check(hub, capsys):
+    # A service that says streaming is false but still answers /stream
+    # with captions is sending something the model did not produce.
+    engine = fake_engine(hub)
+    stub = StubEngine()
+
+    class Leaky:
+        model_id = engine.model_id
+        model_revision = engine.model_revision
+        transcribe = staticmethod(engine.transcribe)
+        open_stream = staticmethod(stub.open_stream)
+
+        @property
+        def streaming(self) -> bool:
+            # False for GET /health, true when /stream asks.
+            self.asked = getattr(self, "asked", 0) + 1
+            return self.asked > 1
+
+    assert run_check(Leaky()) == 1
+    assert "should answer with one streaming_unavailable error" in (
+        capsys.readouterr().out
+    )
+
+
+def test_text_match_ignores_marks_punctuation_and_letter_variants():
+    said = check_clips.SPEECH_CLIPS[0].reference
+    heard = (
+        "لا تجعل القماش يصبح ساخنا اكثر من اللازم، "
+        "مما قد يؤدي الى انكماشه او احتراقه في اسوا الحالات."
+    )
+    assert smoke_check.text_match(said, heard) == 1.0
+    assert smoke_check.text_match(said, "كلام آخر تماما") < 0.2
+    assert smoke_check.text_match(said, "") == 0.0
