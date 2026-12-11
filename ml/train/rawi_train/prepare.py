@@ -3,18 +3,19 @@
 Each source is split in two stores: `train` and `dev`. The dev clips are the
 ids committed in `ml/train/data_lists`. A clip stays out of both stores when
 it is unusable (too short, too long or without text) or when the screen
-found more speech in it than its transcript holds.
+found more speech in it than its transcript holds. A clip whose transcript is
+longer than Whisper can take as labels is left out of the train store.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from pathlib import Path
 
 from rawi_train import dev_split
-from rawi_train.config import SOURCES
+from rawi_train.config import BASES, LANGUAGE, SOURCES, WHISPER_LABEL_TOKENS
 from rawi_train.data import (
     Clip,
     clips_from_rows,
@@ -44,10 +45,33 @@ def store_path(stores_dir: Path, source_key: str, part: str) -> Path:
     return stores_dir / source_key / part
 
 
+def whisper_label_check(token: str | None = None) -> Callable[[str], bool]:
+    """A check that says whether a transcript is too long for Whisper's labels.
+
+    It downloads the tokenizer files of the pinned Whisper base, a few
+    megabytes, and no weights.
+    """
+    from transformers import AutoTokenizer
+
+    base = BASES["whisper-large-v3"]
+    tokenizer = AutoTokenizer.from_pretrained(
+        base.model_id, revision=base.revision, token=token
+    )
+    tokenizer.set_prefix_tokens(language=LANGUAGE, task="transcribe")
+    # The start token is not part of the labels, so it does not count.
+    limit = WHISPER_LABEL_TOKENS + 1
+    return lambda text: len(tokenizer(text).input_ids) > limit
+
+
+def _never(text: str) -> bool:
+    return False
+
+
 def partition(
     clips: Iterable[Clip | None],
     screen: Mapping[str, ScreenRow],
     dev_ids: Collection[str],
+    too_long: Callable[[str], bool] = _never,
 ) -> tuple[list[Clip], list[Clip], dict[str, int]]:
     """Sort the clips of one source into train clips and dev clips."""
     wanted = set(dev_ids)
@@ -62,7 +86,13 @@ def partition(
         )
     train: list[Clip] = []
     dev: list[Clip] = []
-    counts = {"rows": 0, "unusable": 0, "extra_speech": 0, "not_screened": 0}
+    counts = {
+        "rows": 0,
+        "unusable": 0,
+        "extra_speech": 0,
+        "not_screened": 0,
+        "too_long": 0,
+    }
     for clip in clips:
         counts["rows"] += 1
         if clip is None:
@@ -73,6 +103,8 @@ def partition(
             dev.append(clip)
         elif screen[clip.id].extra_speech:
             counts["extra_speech"] += 1
+        elif too_long(clip.text):
+            counts["too_long"] += 1
         else:
             train.append(clip)
     missing = sorted(wanted - {clip.id for clip in dev})
@@ -125,6 +157,7 @@ def prepare_source(
     sample: bool = False,
     lists: Path = dev_split.LISTS,
     token: str | None = None,
+    too_long: Callable[[str], bool] = _never,
 ) -> dict[str, object]:
     """Build the train and dev stores of one source. Returns the counts."""
     source = SOURCES[source_key]
@@ -144,7 +177,7 @@ def prepare_source(
         if saved.get("lists_hash") == lists_hash and saved.get("sample") == sample:
             return {**saved, "reused": True}
 
-    train, dev, counts = partition(rows, screen, dev_ids)
+    train, dev, counts = partition(rows, screen, dev_ids, too_long)
     if counts["rows"] != expected:
         raise ListMismatchError(
             f"{source.label} has {counts['rows']} rows, {expected} were expected."

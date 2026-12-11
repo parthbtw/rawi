@@ -22,6 +22,9 @@ SAMPLE_RATE = 16_000
 # Whisper cuts every clip at 30 seconds.
 MIN_CLIP_SECONDS = 0.5
 MAX_CLIP_SECONDS = 30.0
+# Whisper's decoder holds this many label tokens. Longer transcripts are left
+# out of training for both bases, so both train on the same clips.
+WHISPER_LABEL_TOKENS = 448
 
 # Private model repos in Parth's Hugging Face account. The winner repo holds
 # only the selected checkpoint. Early checks and trial runs go to the scratch

@@ -63,6 +63,63 @@ Results are in Google Drive, in the folder `MyDrive/rawi/bakeoff`:
 - `<test set>/<model>/scores.json` holds the full scores of one model on one
   test set.
 
+### Run the full training
+
+Do this after the early check has passed and its report has been read.
+
+1. Check Google Drive has room: about 80 GB free. While a run is going it
+   holds two resume checkpoints (26 GB each for Cohere Transcribe 2.0, 19 GB
+   each for Whisper large-v3) and two best checkpoints (9 GB or 6 GB each).
+   A finished run keeps one best checkpoint only.
+2. Open `ml/notebooks/train.ipynb` in Colab and pick the 96 GB GPU, as in
+   the one time setup above.
+3. Run the cell under "My secrets", then the cell under "My setup". The
+   early check does not have to be run again.
+4. Run the cell under "My data". The first time it downloads about 2 GB and
+   takes about ten minutes. It prints how many clips are trained on, how many
+   are dev clips and how many were left out.
+5. Run the cell under "My training runs". It trains the two base models one
+   after the other, 4 epochs each. Expect about 1 to 2 hours per model. This
+   is an estimate: the early check report gives the measured time per step
+   and per checkpoint, and the estimate here is corrected from it.
+   Leave the browser tab open. Lines that start with `dev at step` show the
+   dev WER and CER as the run goes.
+6. If Colab disconnects, reconnect, run "My secrets", "My setup" and "My
+   data" again, then "My training runs" again. A finished run is skipped. A
+   run that was cut off carries on from its last checkpoint and loses at
+   most about 25 minutes.
+7. Run the cell under "My selection". It prints a table of dev scores: each
+   base unchanged, then the best checkpoint of every run, and names the
+   winner by the rule in `ml/train/SELECTION.md`. Copy the table into the
+   fine-tuning thread. It holds dev numbers only.
+
+To try another setting, add a line to `RUNS` in the cell under "My training
+runs" (the cell shows two examples: Casablanca switched off, and festival
+noise switched on) and run that cell and "My selection" again. Runs that are
+finished are not repeated.
+
+### Push the winner
+
+Do this once, when the runs are finished and the winner should be frozen.
+
+1. Create the winner token. Log in to Hugging Face and open this link:
+   https://huggingface.co/settings/tokens/new?tokenType=fineGrained&displayName=rawi-train-winner&repos=model:parthbtw/rawi-emirati-asr&repoPermissions=repo.write
+
+   Check that the only repository listed is `parthbtw/rawi-emirati-asr` and
+   that write access is ticked for it. Press "Create token" and copy it.
+2. In Colab click the key icon, press "Add new secret", name it
+   `HF_TOKEN_WINNER`, paste the token and switch on "Notebook access".
+3. In the cell under "My winner" change `PUSH_WINNER = False` to
+   `PUSH_WINNER = True` and run the cell. It takes about ten minutes.
+4. Copy everything from the line `===== RAWI WINNER: COPY FROM HERE =====`
+   to the line `===== END OF WINNER =====` and paste it into the fine-tuning
+   thread. It holds the repo, the full revision and the dev scores, and no
+   secret.
+5. Set `PUSH_WINNER` back to `False`.
+
+The final test scoring is not in this notebook. It is done once, in
+`ml/notebooks/score.ipynb`, with the repo and revision from step 4.
+
 ### If something goes wrong
 
 - Colab disconnected: choose Runtime, then Run all again. Clips that are
@@ -77,8 +134,9 @@ Results are in Google Drive, in the folder `MyDrive/rawi/bakeoff`:
 ## train.ipynb
 
 Fine-tunes Cohere Transcribe 2.0 and Whisper large-v3 on Emirati Arabic. The
-notebook only launches the scripts in `ml/train`. For now it holds the early
-check, which is run once before any long training run.
+notebook only launches the scripts in `ml/train`. It has the early check,
+which is run once before any long training run, and then the full runs, the
+selection and the push of the winner.
 
 The early check does one weight update for each base model, saves a
 checkpoint to Google Drive, resumes from it, measures speed and memory, and
@@ -132,6 +190,63 @@ The report holds no secret. It lists library versions, the GPU, free Drive
 space, and for each model the loss of both updates, the checkpoint size, the
 peak GPU memory, the time per step and the revision that was pushed.
 
+### Run the full training
+
+Do this after the early check has passed and its report has been read.
+
+1. Check Google Drive has room: about 80 GB free. While a run is going it
+   holds two resume checkpoints (26 GB each for Cohere Transcribe 2.0, 19 GB
+   each for Whisper large-v3) and two best checkpoints (9 GB or 6 GB each).
+   A finished run keeps one best checkpoint only.
+2. Open `ml/notebooks/train.ipynb` in Colab and pick the 96 GB GPU, as in
+   the one time setup above.
+3. Run the cell under "My secrets", then the cell under "My setup". The
+   early check does not have to be run again.
+4. Run the cell under "My data". The first time it downloads about 2 GB and
+   takes about ten minutes. It prints how many clips are trained on, how many
+   are dev clips and how many were left out.
+5. Run the cell under "My training runs". It trains the two base models one
+   after the other, 4 epochs each. Expect about 1 to 2 hours per model. This
+   is an estimate: the early check report gives the measured time per step
+   and per checkpoint, and the estimate here is corrected from it.
+   Leave the browser tab open. Lines that start with `dev at step` show the
+   dev WER and CER as the run goes.
+6. If Colab disconnects, reconnect, run "My secrets", "My setup" and "My
+   data" again, then "My training runs" again. A finished run is skipped. A
+   run that was cut off carries on from its last checkpoint and loses at
+   most about 25 minutes.
+7. Run the cell under "My selection". It prints a table of dev scores: each
+   base unchanged, then the best checkpoint of every run, and names the
+   winner by the rule in `ml/train/SELECTION.md`. Copy the table into the
+   fine-tuning thread. It holds dev numbers only.
+
+To try another setting, add a line to `RUNS` in the cell under "My training
+runs" (the cell shows two examples: Casablanca switched off, and festival
+noise switched on) and run that cell and "My selection" again. Runs that are
+finished are not repeated.
+
+### Push the winner
+
+Do this once, when the runs are finished and the winner should be frozen.
+
+1. Create the winner token. Log in to Hugging Face and open this link:
+   https://huggingface.co/settings/tokens/new?tokenType=fineGrained&displayName=rawi-train-winner&repos=model:parthbtw/rawi-emirati-asr&repoPermissions=repo.write
+
+   Check that the only repository listed is `parthbtw/rawi-emirati-asr` and
+   that write access is ticked for it. Press "Create token" and copy it.
+2. In Colab click the key icon, press "Add new secret", name it
+   `HF_TOKEN_WINNER`, paste the token and switch on "Notebook access".
+3. In the cell under "My winner" change `PUSH_WINNER = False` to
+   `PUSH_WINNER = True` and run the cell. It takes about ten minutes.
+4. Copy everything from the line `===== RAWI WINNER: COPY FROM HERE =====`
+   to the line `===== END OF WINNER =====` and paste it into the fine-tuning
+   thread. It holds the repo, the full revision and the dev scores, and no
+   secret.
+5. Set `PUSH_WINNER` back to `False`.
+
+The final test scoring is not in this notebook. It is done once, in
+`ml/notebooks/score.ipynb`, with the repo and revision from step 4.
+
 ### If something goes wrong
 
 - `HF_TOKEN_SCRATCH: missing`: add the secret and switch on "Notebook
@@ -141,8 +256,25 @@ peak GPU memory, the time per step and the revision that was pushed.
   and create it again with the link in step 1.
 - One model shows `FAILED`: the other model still ran. Copy the report anyway
   and send it. The error is inside it.
-- Colab disconnected: run the three cells again. The early check starts from
-  the beginning, which is what it is for.
+- Colab disconnected during the early check: run the three cells again. The
+  early check starts from the beginning, which is what it is for.
+- Colab disconnected during a full run: see step 6 of "Run the full
+  training". Nothing has to be deleted by hand.
+- "has ... GB free and a checkpoint needs about ... GB": Google Drive is
+  full. Free up space in Drive, empty the Drive bin, and run the cell again.
+  The run resumes.
+- "is public. Nothing was pushed" or "not confirmed to be private": the
+  scripts refuse to push to a repo that is not private. Check on
+  huggingface.co that the repo is private and that `HF_TOKEN` is set.
+- "belongs to another revision" or "rows, ... were expected" in "My data":
+  the dataset on Hugging Face no longer matches the committed lists. Stop
+  and send the message to the fine-tuning thread.
+- Google Drive stops accepting files in the middle of a day: Google
+  documents a limit of 750 GB of uploads per user in 24 hours for Workspace
+  accounts, and does not say whether personal accounts have the same limit.
+  One full run writes roughly 150 GB of checkpoints, so more than four runs
+  in one day can reach it. Wait a day, then run the cell again. The run
+  resumes.
 - To run from a branch that is not merged yet: in step 2 of the setup pick
   that branch in Colab, and in the cell under "My setup" change
   `REPO_REF = "main"` to the branch name before running it.

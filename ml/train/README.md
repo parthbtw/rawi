@@ -6,11 +6,19 @@ can be chosen on evidence. The Colab notebook `ml/notebooks/train.ipynb`
 launches this package as scripts. Steps for running it on Colab are in
 `ml/notebooks/README.md`.
 
-What is here so far is the early check: one weight update, a checkpoint, a
-resume and a push for each base, with everything a long run needs already in
-place (data loading, the training loop, checkpoints, the scratch repo). The
-full runs, the dev slices, the selection rule and the winner push build on
-it in the next pull request.
+The pipeline has five steps, each a script the notebook launches:
+
+1. Early check: one weight update, a checkpoint, a resume and a push for each
+   base, in about half an hour, so a long run does not fail late.
+2. Prepare: build the train and dev clip stores from the two allowed splits.
+3. Train: a full fine-tune of one base, with dev scoring, timed checkpoints
+   on Google Drive and automatic resume. One run per base and per setting.
+4. Select: apply the selection rule in `SELECTION.md` to every run.
+5. Push the winner: the checkpoint the rule chose goes to the private winner
+   repo, and its exact revision is printed.
+
+No step produces a test number. The one final test scoring of the frozen
+winner is done in `ml/notebooks/score.ipynb`.
 
 ## Rules this package enforces
 
@@ -20,11 +28,17 @@ it in the next pull request.
   `rawi_train/config.py` be opened: the Mixat train split and the Casablanca
   Emirati validation split, each by the files of that one split.
   `tests/test_guard.py` fails if any code here names or loads a test split.
+- **Dev scores choose, and nothing else.** The rule is written in
+  `SELECTION.md` and applied by `rawi_train/selection.py`. The dev clip ids
+  are committed in `data_lists` and are held out of training in every run.
 - **Two Hugging Face repos, two tokens.** Early checks and trial runs go to
-  `parthbtw/rawi-emirati-asr-scratch` with the secret `HF_TOKEN_SCRATCH`.
-  The repo that holds the winner, `parthbtw/rawi-emirati-asr`, cannot be
-  written by anything in this package yet. A scratch token that could also
-  write to the winner repo is refused.
+  `parthbtw/rawi-emirati-asr-scratch` with the secret `HF_TOKEN_SCRATCH`. A
+  scratch token that could also write to the winner repo is refused. The repo
+  that holds the winner, `parthbtw/rawi-emirati-asr`, is written by one
+  function, called from one place, with the secret `HF_TOKEN_WINNER`, and it
+  only takes the checkpoint the selection rule chose.
+- **Private repos only.** A push is refused unless the Hub confirms that the
+  target repo is private. Weights trained on this data must not be published.
 - **No secrets, audio or weights in git.** Tokens are read from environment
   variables and never printed. Clips and checkpoints live on the Colab disk
   and Google Drive.
@@ -39,8 +53,13 @@ it in the next pull request.
   weights stay in 32 bit, so small updates are not rounded away. Pushed
   checkpoints are stored in the precision the base is published in.
 - A resume checkpoint holds the weights, the optimizer state and the position
-  in the run. One is written when the timer runs out (20 minutes by default,
-  never more than 30) and when a run stops. Only the newest is kept.
+  in the run. One is started every 25 minutes by default, never more than 30
+  apart, and one is written when a run stops.
+- Google Drive uploads in the background, so a file that is complete on the
+  Colab disk can still be on its way when Colab disconnects. The checkpoint
+  before the newest one is therefore kept for ten more minutes, and a
+  checkpoint whose files are missing or short is skipped in favour of the
+  one before it. The same holds for the best checkpoint of a run.
 - Starting a run again in the same folder resumes it. The batches of an
   epoch depend only on the seed and the epoch number, so a resumed run ends
   with exactly the weights of an unbroken run. A run folder that belongs to
@@ -48,6 +67,29 @@ it in the next pull request.
 - Clips shorter than 0.5 seconds or longer than 30 seconds are left out. The
   Cohere processor refuses longer training audio and Whisper cuts at 30
   seconds.
+- A full run scores both dev slices before the first step, twice per epoch
+  and at the last step, and keeps its best checkpoint by the selection rule.
+  Dev transcripts of every scoring pass are saved next to the run.
+- The Casablanca switch (`--casablanca on` or `off`) sets whether the
+  Casablanca train clips are trained on. Both dev slices are scored either
+  way, so the effect of Casablanca can be read from two runs.
+- The noise switch (`--noise on` or `off`) mixes crowd babble, coloured
+  noise and a short echo into about half of the training clips. The same
+  clip gets the same noise after a resume. Dev clips are never changed.
+- A run folder is named after its settings. A finished run is not trained
+  again, and its resume checkpoint is removed to give Drive its space back.
+
+## Data
+
+| Source | Rows | Left out | Dev clips | Train clips |
+| --- | --- | --- | --- | --- |
+| Mixat train split (`sqrk/mixat-tri`) | 3,727 | @@MIXAT_LEFT@@ | 300 | @@MIXAT_TRAIN@@ |
+| Casablanca Emirati validation split | 813 | 2 with extra speech | 163 | 648 |
+
+`python -m rawi_train screen` found that about a quarter of the Mixat train
+clips hold more speech than their transcript. They are left out of training
+and out of the dev slice. `SELECTION.md` has the rule and the reason. The
+screen tables in `data_lists` hold numbers only, never transcript text.
 
 ## Layout
 
@@ -58,8 +100,13 @@ it in the next pull request.
 | `rawi_train/data.py`, `audio.py`, `text.py` | Loading clips, 16 kHz mono audio, training text. |
 | `rawi_train/adapters.py` | One adapter per model family: batches, loss, transcription. |
 | `rawi_train/trainer.py`, `checkpoint.py` | The training loop, timed checkpoints and resume. |
-| `rawi_train/hub.py` | Pushes to the scratch repo and the token checks. |
+| `rawi_train/hub.py` | Pushes to the scratch repo and to the winner repo, and the token checks. |
 | `rawi_train/screen.py` | Finds clips whose audio holds more speech than their transcript. |
+| `rawi_train/dev_split.py`, `data_lists` | The seeded dev slices: the code that draws them and the committed ids. |
+| `rawi_train/prepare.py` | Builds the train and dev clip stores. |
+| `rawi_train/evaluate.py` | Dev WER and CER with `rawi_eval`. |
+| `rawi_train/selection.py`, `SELECTION.md` | The selection rule, in code and in words. |
+| `rawi_train/augment.py` | The festival noise switch. |
 | `rawi_train/early_check.py`, `stages.py`, `cli.py` | The early check and the commands the notebook launches. |
 | `rawi_train/tiny.py` | Tiny random models with the real architectures, for tests and dry runs. |
 | `tests` | Tests, including the early check and the notebook as dry runs. |
@@ -92,6 +139,22 @@ python -m rawi_train early-check --work-dir <folder> --drive-dir <folder> \
 python -m rawi_train early-check --work-dir /content/rawi_work \
     --drive-dir /content/drive/MyDrive/rawi/train
 
-# Count the words an unchanged model hears beyond each transcript
+# Count the words an unchanged model hears beyond each transcript, then
+# write the screen table and the dev ids of that source into data_lists
 python -m rawi_train screen --source mixat_train --output <file>.jsonl
+python -m rawi_train write-lists --source mixat_train --screen-output <file>.jsonl
+
+# Build the train and dev stores (add --sample for made up clips)
+python -m rawi_train prepare --stores <folder>
+
+# One full run. The run folder is <drive>/runs/<name made from the settings>
+python -m rawi_train train --base cohere-transcribe-2 --stores <folder> \
+    --drive-dir <drive> --casablanca on --noise off --epochs 4
+
+# Apply the selection rule to every run under <drive>/runs
+python -m rawi_train select --drive-dir <drive>
+
+# Push the rule's winner to the winner repo (needs HF_TOKEN_WINNER)
+python -m rawi_train push-winner --drive-dir <drive> --stores <folder> \
+    --work-dir <folder>
 ```

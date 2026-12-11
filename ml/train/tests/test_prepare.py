@@ -33,6 +33,7 @@ def test_clips_are_sorted_into_train_and_dev_and_the_rest_is_counted():
         "unusable": 2,
         "extra_speech": 2,
         "not_screened": 1,
+        "too_long": 0,
         "train": 3,
         "dev": 2,
     }
@@ -121,3 +122,30 @@ def test_real_stores_are_built_from_the_committed_lists(tmp_path, monkeypatch):
     assert report["train"] == len(screen) - flagged - len(dev_ids)
     saved = json.loads((tmp_path / source.key / prepare.REPORT).read_text())
     assert saved["train"] == report["train"]
+
+
+def test_a_transcript_too_long_for_whisper_is_left_out_of_training_only():
+    clips = sample_source_clips("mixat_train", 6)
+    long_text = clips[2].text
+    train, dev, counts = prepare.partition(
+        clips, _screen(clips), [clips[1].id], too_long=lambda text: text == long_text
+    )
+    left_out = [clip.id for clip in clips if clip.text == long_text]
+    assert counts["too_long"] == len([i for i in left_out if i != clips[1].id])
+    assert not {clip.id for clip in train} & set(left_out)
+    # A dev clip stays a dev clip: the committed list is never changed.
+    assert [clip.id for clip in dev] == [clips[1].id]
+
+
+def test_the_whisper_label_check_counts_tokens_of_the_pinned_tokenizer(tiny_models):
+    from rawi_train.adapters import load_adapter
+    from rawi_train.config import WHISPER_LABEL_TOKENS
+
+    adapter = load_adapter("whisper", tiny_models["whisper-large-v3"])
+    assert adapter.model.config.max_target_positions == WHISPER_LABEL_TOKENS
+    too_long = prepare.whisper_label_check()
+    word = "\N{ARABIC LETTER MEEM}\N{ARABIC LETTER REH} "
+    texts = ["short", word * 2000, word * 40]
+    assert [too_long(text) for text in texts] == [False, True, False]
+    # The store check and the model's own check agree.
+    assert adapter.too_long(texts) == [1]

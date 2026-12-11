@@ -110,6 +110,38 @@ def test_a_base_that_fails_is_reported_and_the_other_still_runs(
     assert report["bases"]["whisper-large-v3"]["status"] == "ok"
 
 
+def test_a_second_process_that_did_not_resume_fails_the_base(
+    tiny_models, tmp_path, monkeypatch, capsys
+):
+    real_stage = early_check._stage
+
+    def stage(arguments, result_path):
+        result = real_stage(arguments, result_path)
+        if "--measure" in map(str, arguments):
+            # As if the second process had started again from the base model.
+            result["resumed_from"] = None
+        return result
+
+    monkeypatch.setattr(early_check, "_stage", stage)
+    code = early_check.run_early_check(
+        base_keys=["whisper-large-v3"],
+        work_dir=tmp_path / "work",
+        drive_dir=tmp_path / "drive",
+        dry_run=True,
+        hub_dir=tmp_path / "hub",
+    )
+    assert code == 1
+    printed = capsys.readouterr().out
+    assert "Whisper large-v3: FAILED" in printed
+    assert "did not resume from the checkpoint" in printed
+    # Nothing of a base that failed this check is pushed.
+    assert (
+        not (tmp_path / "hub" / "parthbtw")
+        .joinpath("rawi-emirati-asr-scratch", "early-check", "whisper-large-v3")
+        .exists()
+    )
+
+
 def test_a_token_that_reaches_the_winner_repo_stops_the_check_at_once(
     tmp_path, monkeypatch
 ):

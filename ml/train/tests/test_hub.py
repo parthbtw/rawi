@@ -324,3 +324,68 @@ def test_pushed_weights_are_in_the_precision_the_base_is_published_in(
     again = load_adapter(base.kind, folder)
     assert next(again.model.parameters()).dtype == torch.float32
     assert len(again.transcribe([torch.zeros(16_000).numpy()], max_new_tokens=2)) == 1
+
+
+class _OpenHub(hub.FolderHub):
+    def __init__(self, root, private):
+        super().__init__(root)
+        self.private = private
+
+    def is_private(self, repo):
+        return self.private
+
+
+@pytest.mark.parametrize(
+    ("private", "words"), [(False, "is public"), (None, "not confirmed")]
+)
+def test_nothing_is_pushed_to_a_repo_that_is_not_known_to_be_private(
+    tmp_path, private, words
+):
+    stand_in = _OpenHub(tmp_path / "hub", private)
+    folder = _model_folder(tmp_path)
+    with pytest.raises(hub.PushRefusedError, match=words):
+        hub.push_to_scratch(stand_in, folder, "trial", "x")
+    with pytest.raises(hub.PushRefusedError, match=words):
+        hub.push_winner(stand_in, folder, _CHOSEN, "x")
+    assert not (tmp_path / "hub").exists()
+
+
+def test_the_real_hub_reads_privacy_with_the_read_token_when_it_must(monkeypatch):
+    import huggingface_hub
+
+    class Info:
+        def __init__(self, private):
+            self.private = private
+
+    class FakeApi:
+        def __init__(self, token=None):
+            self.token = token
+
+        def model_info(self, repo):
+            if self.token == "write-only":
+                raise PermissionError("403")
+            return Info(repo != "someone/public")
+
+    monkeypatch.setattr(huggingface_hub, "HfApi", FakeApi)
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    assert hub.RealHub("full").is_private(SCRATCH_REPO) is True
+    assert hub.RealHub("full").is_private("someone/public") is False
+    # A token that cannot read the repo's details proves nothing by itself.
+    assert hub.RealHub("write-only").is_private(SCRATCH_REPO) is None
+    monkeypatch.setenv("HF_TOKEN", "read")
+    assert hub.RealHub("write-only").is_private(SCRATCH_REPO) is True
+    assert hub.RealHub("write-only").is_private("someone/public") is False
+
+
+def test_a_token_whose_reach_cannot_be_read_is_let_through_to_the_hub():
+    """The Hub itself refuses a write the token is not allowed to make."""
+
+    class Reach:
+        def token_reach(self, repo):
+            return "unknown"
+
+    assert hub.check_winner_token(Reach()) == "unknown"
+    assert hub.check_scratch_token(Reach()) == {
+        "scratch": "unknown",
+        "winner": "unknown",
+    }

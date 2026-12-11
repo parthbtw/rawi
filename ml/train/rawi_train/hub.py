@@ -19,6 +19,7 @@ import torch
 from safetensors.torch import load_file, save_file
 
 from rawi_train.config import (
+    READ_TOKEN_ENV,
     SCRATCH_REPO,
     SCRATCH_TOKEN_ENV,
     WINNER_REPO,
@@ -112,6 +113,9 @@ class FolderHub:
     def token_reach(self, repo: str) -> str:
         return "dry run"
 
+    def is_private(self, repo: str) -> bool | None:
+        return True
+
 
 class RealHub:
     """The Hugging Face Hub, used with one token."""
@@ -149,6 +153,25 @@ class RealHub:
     def token_reach(self, repo: str) -> str:
         """Say what this token may do to `repo`: "write", "none" or "unknown"."""
         return token_reach(self.api.whoami(), repo)
+
+    def is_private(self, repo: str) -> bool | None:
+        """Whether `repo` is private, or None when that cannot be read.
+
+        A token that may only write one repo is not always allowed to read
+        the repo's details, so the read token is asked as well.
+        """
+        from huggingface_hub import HfApi
+
+        readers = [self.api]
+        read_token = os.environ.get(READ_TOKEN_ENV, "").strip()
+        if read_token:
+            readers.append(HfApi(token=read_token))
+        for api in readers:
+            try:
+                return bool(api.model_info(repo).private)
+            except Exception:
+                continue
+        return None
 
 
 def token_reach(identity: Mapping[str, object], repo: str) -> str:
@@ -259,6 +282,15 @@ def _push(
     message: str,
     replace: bool = False,
 ) -> dict[str, object]:
+    # Weights trained on this data must never be published. A push goes
+    # ahead only when the repo is known to be private.
+    private = hub.is_private(repo)
+    if private is not True:
+        state = "public" if private is False else "not confirmed to be private"
+        raise PushRefusedError(
+            f"{repo} is {state}. Nothing was pushed. Make the repo private, and "
+            f"check that the secret {READ_TOKEN_ENV} is set so this can be read."
+        )
     revision = hub.upload(folder, repo, path_in_repo, message, replace)
     prefix = f"{path_in_repo}/" if path_in_repo else ""
     expected = {

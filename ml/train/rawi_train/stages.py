@@ -39,7 +39,7 @@ from rawi_train.hub import (
     to_serving_precision,
     winner_hub,
 )
-from rawi_train.prepare import prepare_source, store_path
+from rawi_train.prepare import prepare_source, store_path, whisper_label_check
 from rawi_train.trainer import (
     BEST,
     BEST_SLOTS,
@@ -170,10 +170,13 @@ def run_prepare(
 ) -> dict[str, object]:
     """Build the train and dev stores of each source."""
     token = os.environ.get(READ_TOKEN_ENV) or None
+    too_long = whisper_label_check(token)
     report: dict[str, object] = {}
     for key in source_keys:
         print(f"Preparing {SOURCES[key].label}", flush=True)
-        entry = prepare_source(key, stores_dir, sample=sample, token=token)
+        entry = prepare_source(
+            key, stores_dir, sample=sample, token=token, too_long=too_long
+        )
         report[key] = entry
         note = " (already built)" if entry["reused"] else ""
         print(
@@ -181,6 +184,7 @@ def run_prepare(
             f"({entry['train_hours']} h), {entry['dev']} dev clips "
             f"({entry['dev_hours']} h). Left out: {entry['extra_speech']} with "
             f"more speech than their transcript, {entry['unusable']} unusable, "
+            f"{entry['too_long']} with a transcript too long for Whisper, "
             f"{entry['not_screened']} not screened.{note}",
             flush=True,
         )
