@@ -14,6 +14,10 @@ With `--expect-model-id` and `--expect-revision` it fails when the service
 reports a different model or a different revision of it. The deploy
 workflow passes the values it meant to deploy.
 
+Right after a deploy the copy that ran before can still be the one that
+answers. So GET /health is asked again until the service answers as
+intended, for at most ten minutes, before anything else is checked.
+
 When the service runs a real model it also sends real Arabic speech: two
 sentences with two seconds of silence between them (see check_clips.py).
 The answer must have separate lines on each side of the silence, at the
@@ -40,8 +44,10 @@ import check_clips
 
 STUB_MODEL_ID = "stub"
 # A new container can take a while to start, and one with a real model
-# longer still, so the first call is retried.
-HEALTH_ATTEMPTS = 60
+# longer still. Until it has started, nothing answers, or the copy that ran
+# before the deploy answers. So GET /health is asked again, this often and
+# for at most this long, until the service answers as intended.
+HEALTH_LIMIT_SECONDS = 600.0
 HEALTH_WAIT_SECONDS = 5.0
 # Modal cuts an HTTP request off after 150 seconds.
 REQUEST_TIMEOUT_SECONDS = 150.0
@@ -62,44 +68,79 @@ class CheckFailed(Exception):
     pass
 
 
+class ModelDidNotLoad(CheckFailed):
+    """The service is up and says its model did not load. Waiting is no use."""
+
+
 def expect(condition: bool, problem: str) -> None:
     if not condition:
         raise CheckFailed(problem)
 
 
-def check_health(client: httpx2.Client) -> dict:
-    problem = "no attempt was made"
-    for attempt in range(HEALTH_ATTEMPTS):
-        if attempt:
-            time.sleep(HEALTH_WAIT_SECONDS)
+def check_health(
+    client: httpx2.Client, model_id: str | None = None, revision: str | None = None
+) -> dict:
+    """Ask GET /health until the service answers as the deploy intended.
+
+    A service that does not answer, answers in an older shape or reports
+    another model than the one intended may be the copy from before the
+    deploy, so it is asked again until HEALTH_LIMIT_SECONDS have passed.
+    """
+    started = time.monotonic()
+    last_problem = ""
+    while True:
         try:
-            response = client.get("/health")
-        except httpx2.HTTPError as error:
-            problem = f"GET /health failed: {error!r}"
-            continue
-        if response.status_code == 200:
-            body = response.json()
-            expect(body.get("status") == "ok", f"GET /health answered {body}")
-            expect(
-                isinstance(body.get("model_id"), str) and bool(body["model_id"]),
-                f"GET /health has no model_id: {body}",
-            )
-            revision = body.get("model_revision", "missing")
-            expect(
-                revision is None or (isinstance(revision, str) and bool(revision)),
-                f"GET /health has no usable model_revision: {body}",
-            )
-            expect(
-                isinstance(body.get("streaming"), bool),
-                f"GET /health has no streaming flag: {body}",
-            )
-            return body
+            return health_once(client, model_id, revision)
+        except ModelDidNotLoad:
+            raise
+        except CheckFailed as failure:
+            problem = str(failure)
+        waited = time.monotonic() - started
+        if waited + HEALTH_WAIT_SECONDS > HEALTH_LIMIT_SECONDS:
+            if waited >= HEALTH_WAIT_SECONDS:
+                problem += f" (still so after {waited:.0f} seconds of waiting)"
+            raise CheckFailed(problem)
+        if problem != last_problem:
+            print(f"Waiting for the service to answer as intended: {problem}")
+            last_problem = problem
+        time.sleep(HEALTH_WAIT_SECONDS)
+
+
+def health_once(
+    client: httpx2.Client, model_id: str | None, revision: str | None
+) -> dict:
+    """One GET /health. The body when it is as intended, CheckFailed if not."""
+    try:
+        response = client.get("/health")
+    except httpx2.HTTPError as error:
+        raise CheckFailed(f"GET /health failed: {error!r}") from error
+    if response.status_code != 200:
         problem = f"GET /health answered {response.status_code}: {response.text[:300]}"
         if response.status_code == 503 and "model_unavailable" in response.text:
-            # The service is up and says its model did not load. Waiting
-            # will not change that.
-            break
-    raise CheckFailed(problem)
+            raise ModelDidNotLoad(problem)
+        raise CheckFailed(problem)
+    try:
+        body = response.json()
+    except ValueError as error:
+        raise CheckFailed(f"GET /health is not JSON: {response.text[:300]}") from error
+    expect(isinstance(body, dict), f"GET /health answered {body}")
+    expect(body.get("status") == "ok", f"GET /health answered {body}")
+    expect(
+        isinstance(body.get("model_id"), str) and bool(body["model_id"]),
+        f"GET /health has no model_id: {body}",
+    )
+    revision_reported = body.get("model_revision", "missing")
+    expect(
+        revision_reported is None
+        or (isinstance(revision_reported, str) and bool(revision_reported)),
+        f"GET /health has no usable model_revision: {body}",
+    )
+    expect(
+        isinstance(body.get("streaming"), bool),
+        f"GET /health has no streaming flag: {body}",
+    )
+    check_expected_model(body, model_id, revision)
+    return body
 
 
 def check_expected_model(
@@ -326,13 +367,12 @@ def run(base_url: str, model_id: str | None, revision: str | None) -> None:
     base_url = base_url.rstrip("/")
     print(f"Speech service URL: {base_url}")
     with httpx2.Client(base_url=base_url, timeout=REQUEST_TIMEOUT_SECONDS) as client:
-        health = check_health(client)
+        health = check_health(client, model_id, revision)
         print(
             f"GET /health: ok, model_id is {health['model_id']}, "
             f"model_revision is {health['model_revision']}, "
             f"streaming is {str(health['streaming']).lower()}"
         )
-        check_expected_model(health, model_id, revision)
         if model_id is not None or revision is not None:
             print("The model and revision are the ones intended.")
         body = check_transcribe(client, health["model_id"])
