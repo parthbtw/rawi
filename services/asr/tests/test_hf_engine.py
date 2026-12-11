@@ -349,8 +349,29 @@ def test_held_words_with_nothing_after_them_end_where_the_model_said():
     assert held[0].start == 20.0
     assert held[1].end == 22.0
 
-    held, moved = hold_words_to_the_speech([Word(2.0, 2.5, "a")], 20.0)
+    # One word that the model stretched over many seconds.
+    held, moved = hold_words_to_the_speech([Word(2.0, 11.5, "a")], 20.0)
     assert held == [Word(20.0, 20.2, "a")]
+
+
+def test_words_at_the_pace_of_speech_in_the_lead_are_left_alone():
+    # Faint speech the loudness check did not hear, timed right by the
+    # model, followed by a louder sentence.
+    faint = [Word(1.0 + 0.4 * index, 1.3 + 0.4 * index, "w") for index in range(19)]
+    words = [*faint, Word(17.6, 18.0, "x"), Word(18.1, 18.5, "y")]
+    held, moved = hold_words_to_the_speech(words, 17.5)
+    assert held == words
+    assert moved == 0
+
+    # Two words in two seconds, then nothing until the louder sentence.
+    words = [Word(1.0, 2.0, "a"), Word(2.0, 3.0, "b"), Word(10.0, 11.0, "c")]
+    assert hold_words_to_the_speech(words, 9.9) == (words, 0)
+
+    # One short word may be a real faint word, so it stays too.
+    assert hold_words_to_the_speech([Word(2.0, 2.5, "a")], 20.0) == (
+        [Word(2.0, 2.5, "a")],
+        0,
+    )
 
 
 def test_words_near_the_speech_or_after_it_are_left_alone():
@@ -360,6 +381,33 @@ def test_words_near_the_speech_or_after_it_are_left_alone():
     held, moved = hold_words_to_the_speech(words, 20.0)
     assert held == words
     assert moved == 0
+
+
+def test_a_lead_that_is_not_steady_background_keeps_the_model_times(hub, caplog):
+    # Something faint stands out from the room noise at 1 to 3 seconds. It
+    # is too quiet to count as speech, so the first speech found is at 9
+    # seconds. The words the model timed in the lead may be real.
+    samples = np.concatenate(
+        [quiet(1.0), tone(2.0, level=0.03), quiet(6.0), tone(3.0), quiet(0.5)]
+    ) + hiss(12.5, level=0.01)
+    backend = EarlyFirstWords([(1.2, 1.3), (6.0, 6.1)])
+    with caplog.at_level("INFO"):
+        lines = fake_engine(hub, backend=backend).transcribe(clip(samples))
+
+    assert lines[0].start == pytest.approx(1.2, abs=0.05)
+    assert "Moved" not in caplog.text
+
+
+def test_a_steady_noisy_lead_still_has_its_early_words_held(hub, caplog):
+    samples = np.concatenate([quiet(20.0), tone(4.0), quiet(1.0)]) + hiss(
+        25.0, level=0.01
+    )
+    backend = EarlyFirstWords([(3.5, 3.6), (7.0, 7.7)])
+    with caplog.at_level("INFO"):
+        lines = fake_engine(hub, backend=backend).transcribe(clip(samples))
+
+    assert lines[0].start == pytest.approx(20.0, abs=0.2)
+    assert "Moved 2 words" in caplog.text
 
 
 def test_a_clip_that_starts_with_speech_is_left_alone(hub, caplog):

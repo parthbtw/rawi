@@ -29,6 +29,10 @@ ABOVE_NOISE_DB = 10.0
 # of a room or a microphone, not speech.
 NOISE_CEILING_DB = -30.0
 MIN_DYNAMIC_RANGE_DB = 6.0
+# A stretch whose loud and quiet frames are closer together than this holds
+# nothing but steady background. Faint speech under the speech threshold
+# still stands out by more than this.
+STEADY_RANGE_DB = 4.0
 # A dip shorter than this inside speech does not end the region.
 MIN_SILENCE_SECONDS = 0.3
 # A burst shorter than this is a click, not speech.
@@ -149,6 +153,22 @@ def _split_region(
         *_split_region((begin, cut), samples, max_seconds, sample_rate),
         *_split_region((cut, end), samples, max_seconds, sample_rate),
     ]
+
+
+def steady_until(
+    samples: np.ndarray, seconds: float, sample_rate: int = ENGINE_SAMPLE_RATE
+) -> bool:
+    """Whether the clip holds only steady background up to `seconds`.
+
+    True for silence and for an even hiss. False when anything stands out
+    from the background, such as faint speech that `speech_regions` did not
+    count as speech, a cough or a door.
+    """
+    levels = _frame_levels(samples[: max(0, int(seconds * sample_rate))], sample_rate)
+    if levels.size == 0:
+        return False
+    spread = float(np.percentile(levels, 95) - np.percentile(levels, 10))
+    return spread < STEADY_RANGE_DB
 
 
 def share_inside(spans: Sequence[Region], regions: Sequence[Region]) -> float:

@@ -108,10 +108,19 @@ timestamps on clear recordings.
 Cohere Transcribe 2.0 sometimes times the first words of a clip inside a
 long quiet lead, well before the speech starts. In 80 test clips with leads
 of 2 to 60 seconds it did so twice, both times with a lead of 10 seconds or
-more. The service therefore moves any word that the model times more than
-one second before the first speech in the clip, and spreads those words
-between the start of the speech and the first word it left alone. It logs
-a line when it does:
+more. The service therefore moves words that the model times more than one
+second before the first speech in the clip, and spreads them between the
+start of the speech and the first word it left alone. It does so only when
+two things hold, because the loudness check does not hear faint speech
+that the model can still transcribe and time correctly:
+
+- the lead holds nothing but steady background (its loud and quiet frames
+  are less than 4 dB apart), and
+- the words in the lead are scattered, fewer than one word per second.
+  Words that follow each other at the pace of speech stay where the model
+  put them.
+
+It logs a line when it moves words:
 
 ```
 INFO rawi_asr.hf_engine: Moved 4 words that the model timed before the speech starts at 200.6 s.
@@ -119,7 +128,8 @@ INFO rawi_asr.hf_engine: Moved 4 words that the model timed before the speech st
 
 Only the lead of a clip is guarded. First words timed early after a long
 silence in the middle of a clip are not moved, because the loudness check
-cannot tell such a silence from quiet speech.
+cannot tell such a silence from quiet speech. A single short word timed
+early is not moved either, because it may be a real faint word.
 
 The voice detection is a plain loudness check, not a trained detector. It
 works when speech is clearly louder than the room. Whisper models can

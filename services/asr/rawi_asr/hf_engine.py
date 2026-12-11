@@ -39,7 +39,13 @@ from rawi_asr.config import (
 from rawi_asr.errors import ErrorCode, ServiceError
 from rawi_asr.lines import MAX_LINE_SECONDS, Line, Word, fit_lines, words_to_lines
 from rawi_asr.stub import StubStream
-from rawi_asr.vad import Region, share_inside, speech_regions, split_long_regions
+from rawi_asr.vad import (
+    Region,
+    share_inside,
+    speech_regions,
+    split_long_regions,
+    steady_until,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +66,10 @@ LOW_TIMING_AGREEMENT = 0.8
 EARLY_WORD_MARGIN_SECONDS = 1.0
 # The least time each moved word should get.
 HELD_WORD_SECONDS = 0.2
+# Words that follow each other at least this fast, in words per second, are
+# real speech, however faint. The words the model misplaces in a lead are
+# a few words scattered over many seconds.
+SPOKEN_WORDS_PER_SECOND = 1.0
 
 
 class TimestampsUnavailable(Exception):
@@ -147,13 +157,21 @@ class HfEngine:
                         "The word timestamps of this model may be drifting.",
                         agreement * 100,
                     )
-                words, moved = hold_words_to_the_speech(words, regions[0][0])
+                moved = 0
+                speech_start = regions[0][0]
+                # Only a lead that holds nothing but steady background is
+                # proof that no word was spoken there. Faint speech the
+                # loudness check missed keeps the times the model gave it.
+                if steady_until(
+                    audio.samples, speech_start - EARLY_WORD_MARGIN_SECONDS
+                ):
+                    words, moved = hold_words_to_the_speech(words, speech_start)
                 if moved:
                     logger.info(
                         "Moved %d words that the model timed before the speech "
                         "starts at %.1f s.",
                         moved,
-                        regions[0][0],
+                        speech_start,
                     )
                 return (
                     words_to_lines(words, audio.duration),
@@ -196,6 +214,10 @@ def hold_words_to_the_speech(
     start of the speech and the first word after them, so they are spread
     evenly over that stretch.
 
+    Words in the lead that follow each other at the pace of speech are left
+    alone: they are faint speech that the loudness check did not hear, and
+    the model timed them right.
+
     Only the lead is looked at. Between two stretches of speech the
     loudness check can miss quiet words, so a word there is left where the
     model put it.
@@ -205,6 +227,9 @@ def hold_words_to_the_speech(
     if not in_lead:
         return list(words), 0
     count = in_lead[-1] + 1
+    span = max(word.end for word in words[:count]) - words[0].start
+    if count >= span * SPOKEN_WORDS_PER_SECOND:
+        return list(words), 0
     if count < len(words):
         finish = words[count].start
     else:
