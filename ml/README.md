@@ -22,6 +22,9 @@ Rules for everything in this folder:
 | --- | --- |
 | `notebooks/bakeoff.ipynb` | The bake-off notebook for Colab. Steps to run it are in `notebooks/README.md`. |
 | `scripts/rawi_bakeoff` | The bake-off scripts the notebook launches. See `scripts/README.md`. |
+| `heritage` | The synthetic heritage set: sentences rich in glossary terms and the voices that speak them. See `heritage/README.md`. |
+| `notebooks/heritage.ipynb` | Voices the heritage set with text to speech and saves the audio to Google Drive. |
+| `scripts/rawi_heritage` | The scripts that check and voice the heritage set. |
 | `tests` | Tests for the scripts, including a dry run of the whole notebook. |
 | `requirements-colab.txt` | The libraries the notebook installs on Colab. |
 

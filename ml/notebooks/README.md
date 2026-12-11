@@ -73,3 +73,10 @@ Results are in Google Drive, in the folder `MyDrive/rawi/bakeoff`:
   line shows the error. A model that fails 8 clips in a row is stopped at
   once, so a wrong key costs seconds, not hours. Fix the cause, then run all
   again to retry only what failed.
+
+## heritage.ipynb
+
+Voices the synthetic heritage set with text to speech and saves the audio to
+Google Drive, in `MyDrive/rawi/heritage`. It needs no GPU. It needs two
+secrets, `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`. The one time Azure
+setup and the steps to run it are in `ml/heritage/README.md`.

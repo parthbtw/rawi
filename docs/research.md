@@ -63,6 +63,17 @@ not in this file or in the linked source.
 | Gemini's speech to text model is `gemini-3.5-transcribe`, called with `client.interactions.create` on API version `v1beta` in the `google-genai` SDK. Its only Arabic language code is `ar-EG`, so the bake-off lets it detect the language. The SDK reads `GEMINI_API_KEY`. | https://ai.google.dev/gemini-api/docs/transcribe and the model page; `google-genai` 3.9.0 README |
 | Library versions used on Colab: `transformers` 5.27.0, `datasets` 5.2.0, `torch` 2.15.0, `openai` 3.66.0, `google-genai` 3.9.0. `datasets` returns the original file bytes with `Audio(decode=False)`, so no audio decoding library is needed from it. | PyPI; installed and ran in the sandbox |
 
+### Text to speech for the heritage set
+
+Checked on 11 December 2026.
+
+| Fact | Source |
+| --- | --- |
+| Azure Speech has two UAE Arabic voices, `ar-AE-FatimaNeural` and `ar-AE-HamdanNeural`. It also has two voices each for Bahrain, Kuwait, Oman, Qatar and Saudi Arabia (`ar-BH`, `ar-KW`, `ar-OM`, `ar-QA`, `ar-SA`). | https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support?tabs=tts |
+| Amazon Polly has two Gulf Arabic voices under `ar-AE`, Hala and Zayd. No mainstream provider checked offers more than two UAE voices, so a test set and a training set cannot both use UAE voices without sharing one. | https://docs.aws.amazon.com/polly/latest/dg/available-voices.html |
+| The Azure text to speech REST call is a POST of SSML to `https://<region>.tts.speech.microsoft.com/cognitiveservices/v1` with the headers `Ocp-Apim-Subscription-Key`, `Content-Type: application/ssml+xml`, `X-Microsoft-OutputFormat` and `User-Agent`. `uaenorth` is one of the regions. `riff-24khz-16bit-mono-pcm` is one of the output formats. | https://learn.microsoft.com/en-us/azure/ai-services/speech-service/rest-text-to-speech |
+| The Azure free tier (F0) gives 0.5 million neural characters a month and allows 20 text to speech requests per 60 seconds. | https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/ and https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-services-quotas-and-limits |
+
 ### Supabase
 
 | Fact | Source |
@@ -115,3 +126,4 @@ not in this file or in the linked source.
 | In the handful of Casablanca clips looked at so far, the references write the word "and" as a separate word where models attach it to the next word. If that holds across the split it raises WER for every model in the same way. Check it on the full transcripts, then decide whether the normaliser should join it. | Parth and the eval thread, after the first full run |
 | A real deploy of `services/asr` to Modal, and a WebSocket session through Modal. Both are checked by the deploy workflow the first time it runs with the Modal secrets in place. | Thread C |
 | How an iPhone labels a voice memo picked in Safari. The page accepts `audio/x-m4a`, `audio/m4a`, `audio/mp4` and a blank label with an `.m4a` name, but no iPhone was at hand. Android Chrome and iPhone Safari were not run in CI either: the browser tests use Chromium with a phone sized screen. | Parth, on his iPhone on Sunday 13 December |
+| The heritage set in `ml/heritage`: no live Azure call has been made from the cloud sandbox, which has no key. The request follows the docs above and is tested against a stand-in. The sentences are written in Emirati wording by the project and have not been checked by a native speaker. The portal click steps in `ml/heritage/README.md` are from the docs, not from a walk through the portal. | First Colab run, and a native speaker if one can be found |

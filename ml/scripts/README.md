@@ -55,3 +55,14 @@ How it behaves:
 
 Secrets are read from environment variables: `HF_TOKEN`, `OPENAI_API_KEY`
 and `GEMINI_API_KEY`. The notebook sets them from Colab's secrets panel.
+
+## rawi_heritage
+
+Checks and voices the synthetic heritage set in `ml/heritage`. The steps and
+the rules of the set are in `ml/heritage/README.md`.
+
+```bash
+python -m rawi_heritage check
+python -m rawi_heritage generate --out <folder>
+python -m rawi_heritage generate --out <folder> --provider fake --limit 3
+```
