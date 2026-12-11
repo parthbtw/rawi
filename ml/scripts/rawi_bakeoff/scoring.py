@@ -12,7 +12,14 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 
 from rawi_bakeoff.config import DatasetSpec, ModelSpec
-from rawi_eval import GlossaryTerm, cer, evaluate, heritage_term_accuracy, wer
+from rawi_eval import (
+    ORIGINAL_METRIC_VERSION,
+    GlossaryTerm,
+    cer,
+    evaluate,
+    heritage_term_accuracy,
+    wer,
+)
 from rawi_eval.metrics import ErrorRate
 
 # Letters the normaliser does not fold into their Arabic twins. A model that
@@ -65,7 +72,10 @@ def score_run(
         for record in records
     ]
     failed = sum(1 for record in records if record.get("error"))
-    result = evaluate(references, hypotheses, terms)
+    # The original bake-off metric. Later versions are chosen by the caller.
+    result = evaluate(
+        references, hypotheses, terms, metric_version=ORIGINAL_METRIC_VERSION
+    )
     strict = heritage_term_accuracy(references, hypotheses, terms, allow_prefixes=False)
 
     alternates: dict[str, dict] = {}

@@ -6,6 +6,7 @@ import pytest
 from rawi_eval import (
     GlossaryTerm,
     TermCount,
+    distinctive_terms,
     heritage_term_accuracy,
     load_glossary,
 )
@@ -179,7 +180,52 @@ def test_load_glossary_reads_terms_and_variants(tmp_path):
         ),
         encoding="utf-8",
     )
-    assert load_glossary(path) == [GAHWA]
+    # No distinctive flag means not distinctive. needs_review means unverified.
+    assert load_glossary(path) == [
+        GlossaryTerm(id="gahwa", term="قهوة", variants=("گهوة",), verified=False)
+    ]
+
+
+def _entry(term_id: str, term: str, **fields) -> dict:
+    return {"id": term_id, "term": term, "variants": [], **fields}
+
+
+def test_load_glossary_reads_the_distinctive_flag_and_the_status(tmp_path):
+    path = tmp_path / "glossary.json"
+    entries = [
+        _entry("sadu", "سدو", distinctive=True, status="verified"),
+        _entry("tamr", "تمر", distinctive=False, status="verified"),
+        _entry("razeef", "رزيف", distinctive=True, status="needs_review"),
+        # Only a real true counts, so a stray string cannot switch the flag on.
+        _entry("majlis", "مجلس", distinctive="yes"),
+    ]
+    path.write_text(json.dumps({"version": 1, "terms": entries}), encoding="utf-8")
+
+    terms = {term.id: term for term in load_glossary(path)}
+
+    assert (terms["sadu"].distinctive, terms["sadu"].verified) == (True, True)
+    assert (terms["tamr"].distinctive, terms["tamr"].verified) == (False, True)
+    assert (terms["razeef"].distinctive, terms["razeef"].verified) == (True, False)
+    assert (terms["majlis"].distinctive, terms["majlis"].verified) == (False, True)
+
+
+def test_distinctive_terms_keeps_verified_distinctive_terms_only():
+    sadu = GlossaryTerm(id="sadu", term="سدو", distinctive=True)
+    razeef = GlossaryTerm(id="razeef", term="رزيف", distinctive=True, verified=False)
+    assert distinctive_terms([sadu, TAMR, razeef]) == [sadu]
+
+
+def test_everyday_words_do_not_count_towards_the_distinctive_score():
+    sadu = GlossaryTerm(id="sadu", term="سدو", distinctive=True)
+    references = ["السدو والتمر", "تمر وتمر"]
+    hypotheses = ["السد والتمر", "تمر وتمر"]
+    everything = heritage_term_accuracy(references, hypotheses, [sadu, TAMR])
+    distinctive = heritage_term_accuracy(
+        references, hypotheses, distinctive_terms([sadu, TAMR])
+    )
+    # The easy everyday word hides that the one heritage term was lost.
+    assert (everything.matched, everything.total) == (3, 4)
+    assert (distinctive.matched, distinctive.total) == (0, 1)
 
 
 def test_load_glossary_reads_the_repo_glossary():
@@ -189,3 +235,5 @@ def test_load_glossary_reads_the_repo_glossary():
     terms = load_glossary(repo_glossary)
     assert all(isinstance(term, GlossaryTerm) for term in terms)
     assert len({term.id for term in terms}) == len(terms)
+    # The flag is set by the glossary thread. Here only its type is checked.
+    assert all(isinstance(term.distinctive, bool) for term in terms)
