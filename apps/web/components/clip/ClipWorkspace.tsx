@@ -262,7 +262,7 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
         )}
       </div>
       {phase === "error" && message && (
-        <p role="alert" className="border p-2 font-bold">
+        <p role="alert" data-testid="clip-error" className="border p-2 font-bold">
           {message}
         </p>
       )}
