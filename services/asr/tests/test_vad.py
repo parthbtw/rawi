@@ -130,3 +130,18 @@ def test_a_click_in_a_long_silent_recording_is_not_speech():
 
 def test_long_steady_low_noise_still_has_no_speech():
     assert speech_regions(hiss(300.0)) == []
+
+
+def test_one_second_of_speech_in_five_minutes_is_found():
+    # Speech is a third of one percent of the clip.
+    clip = np.concatenate([quiet(120.0), tone(1.0), quiet(179.0)])
+    regions = speech_regions(clip)
+    assert len(regions) == 1
+    assert regions[0][0] == pytest.approx(120.0, abs=0.15)
+    assert regions[0][1] == pytest.approx(121.0, abs=0.15)
+
+
+@pytest.mark.parametrize("seconds", [0.001, 0.02, 0.05, 0.09])
+def test_a_clip_shorter_than_any_speech_has_no_speech(seconds):
+    assert speech_regions(tone(seconds)) == []
+    assert speech_regions(quiet(seconds)) == []

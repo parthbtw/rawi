@@ -195,6 +195,16 @@ right times, with text close to what was said, and unless a silent clip
 comes back with no lines. The run summary on GitHub shows the URL, the
 lines and the timings.
 
+The check must run against the new copy, not the one that ran before. Two
+things make sure of that. The workflow deploys with Modal's `recreate`
+strategy, which stops the old containers as soon as the new version is
+active and holds requests until a new container has started; callers see
+a wait of one cold start, not an error. And the check first asks
+`GET /health` again, every 5 seconds for at most 10 minutes, until the
+service answers in the current shape and reports the model and revision
+that were meant. Only then does it run the other checks. A service that
+says its model could not be loaded fails the check at once.
+
 The URL has this form, where `<workspace>` is the Modal workspace name and
 `<region>` is chosen by Modal:
 

@@ -156,7 +156,12 @@ jobs:
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
-        run: uv run --locked modal deploy modal_app.py
+        # With the recreate strategy Modal stops the containers of the
+        # version before as soon as the new version is active, and holds
+        # requests until a new container has started. Its default lets the
+        # old containers answer for minutes, so the check below could pass
+        # or fail on the old code.
+        run: uv run --locked modal deploy --strategy recreate modal_app.py
 
       - name: Find the URL
         id: url

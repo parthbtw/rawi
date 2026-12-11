@@ -101,7 +101,10 @@ def check_health(
                 problem += f" (still so after {waited:.0f} seconds of waiting)"
             raise CheckFailed(problem)
         if problem != last_problem:
-            print(f"Waiting for the service to answer as intended: {problem}")
+            print(
+                f"Waiting for the service to answer as intended: {problem}",
+                flush=True,
+            )
             last_problem = problem
         time.sleep(HEALTH_WAIT_SECONDS)
 
