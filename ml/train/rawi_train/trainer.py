@@ -12,6 +12,7 @@ import hashlib
 import json
 import math
 import random
+import shutil
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
@@ -20,9 +21,13 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader, Dataset
 
+from rawi_train import selection
 from rawi_train.adapters import Adapter, Batch
+from rawi_train.augment import NoisyClips
 from rawi_train.checkpoint import (
+    NoSpaceError,
     folder_bytes,
+    free_folder,
     latest_checkpoint,
     load_checkpoint,
     read_state,
@@ -32,6 +37,10 @@ from rawi_train.data import Clip
 
 CHECKPOINTS = "checkpoints"
 TRAIN_LOG = "train_log.jsonl"
+METRICS = "metrics.jsonl"
+BEST = "best.json"
+_BEST_SLOTS = ("best-a", "best-b")
+DevScores = dict[str, dict[str, float]]
 # Batches are built from clips of similar length, so little padding is wasted.
 _POOL_BATCHES = 20
 
@@ -51,9 +60,16 @@ class Settings:
     batch_size: int = 16
     learning_rate: float = 1e-5
     weight_decay: float = 0.0
-    warmup_steps: int = 0
+    # The share of the planned steps spent warming the learning rate up.
+    warmup_ratio: float = 0.1
     epochs: float = 1.0
     grad_clip: float = 1.0
+    # The sources trained on, which is where the Casablanca switch shows.
+    sources: tuple[str, ...] = ()
+    # Festival noise on training clips, on or off.
+    noise: bool = False
+    # How often an epoch stops to score the dev slices.
+    evals_per_epoch: int = 2
 
     def fingerprint(self, clip_ids: Sequence[str]) -> str:
         """A short hash of the settings and of the exact training clips."""
@@ -65,10 +81,11 @@ class Settings:
 def learning_rate_at(step: int, total_steps: int, settings: Settings) -> float:
     """Linear warm up, then a straight line down to a tenth of the peak."""
     peak = settings.learning_rate
-    if step < settings.warmup_steps:
-        return peak * (step + 1) / settings.warmup_steps
-    span = max(1, total_steps - settings.warmup_steps)
-    done = min(1.0, (step - settings.warmup_steps) / span)
+    warmup = round(settings.warmup_ratio * total_steps)
+    if step < warmup:
+        return peak * (step + 1) / warmup
+    span = max(1, total_steps - warmup)
+    done = min(1.0, (step - warmup) / span)
     return peak * (1.0 - 0.9 * done)
 
 
@@ -126,9 +143,11 @@ class Trainer:
         run_dir: Path,
         *,
         workers: int = 0,
+        evaluator: Callable[[Adapter, Path], DevScores] | None = None,
         log: Callable[[str], None] = print,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        self.evaluator = evaluator
         self.adapter = adapter
         self.clips = clips
         self.durations = list(durations)
@@ -149,10 +168,93 @@ class Trainer:
         self.resumed_from: int | None = None
         self.last_checkpoint: dict[str, object] | None = None
         self.losses: list[float] = []
+        self.metrics: list[dict[str, object]] = []
+        self.best: dict[str, object] | None = None
 
     @property
     def checkpoint_root(self) -> Path:
         return self.run_dir / CHECKPOINTS
+
+    @property
+    def casablanca_on(self) -> bool:
+        return selection.CASABLANCA in self.settings.sources
+
+    def _read_records(self) -> None:
+        """Pick up the dev scores and the best checkpoint of an earlier process."""
+        metrics, best = self.run_dir / METRICS, self.run_dir / BEST
+        if metrics.is_file():
+            lines = metrics.read_text(encoding="utf-8").splitlines()
+            self.metrics = [json.loads(line) for line in lines if line.strip()]
+        if best.is_file():
+            self.best = json.loads(best.read_text(encoding="utf-8"))
+        records = [*self.metrics, *([self.best] if self.best else [])]
+        if any(record.get("fingerprint") != self.fingerprint for record in records):
+            raise ResumeMismatchError(
+                f"{self.run_dir} holds dev scores of a run with other settings or "
+                "other training clips. Use a new run name, or pass --fresh."
+            )
+
+    def evaluate(self) -> None:
+        """Score the model on the dev slices and keep it if it is the best so far.
+
+        Step 0 is the unchanged base model. It is scored for comparison and is
+        never a candidate, because the winner must be a fine-tuned checkpoint.
+        """
+        if self.evaluator is None or any(
+            record["step"] == self.step for record in self.metrics
+        ):
+            return
+        started = self.clock()
+        outputs = self.run_dir / "dev_outputs" / f"step-{self.step:07d}"
+        scores = self.evaluator(self.adapter, outputs)
+        entry = selection.candidate(
+            step=self.step, dev_scores=scores, casablanca_on=self.casablanca_on
+        )
+        entry["seconds"] = round(self.clock() - started, 1)
+        entry["fingerprint"] = self.fingerprint
+        self.metrics.append(entry)
+        with (self.run_dir / METRICS).open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry) + "\n")
+        shown = ", ".join(
+            f"{name} WER {score['wer']} CER {score['cer']}"
+            for name, score in scores.items()
+        )
+        self.log(f"dev at step {self.step}: {shown}")
+        if self.step == 0:
+            return
+        if self.best is None or selection.pick([self.best, entry]) is entry:
+            self._keep_best(entry)
+
+    def _keep_best(self, entry: dict[str, object]) -> None:
+        # The new best is written to the free slot and only then announced in
+        # best.json, so a disconnect never leaves the run without a best.
+        used = self.best["folder"] if self.best else None
+        slot = next(name for name in _BEST_SLOTS if name != used)
+        folder = self.run_dir / slot
+        if folder.exists():
+            free_folder(folder)
+        weights = sum(
+            parameter.numel() * parameter.element_size()
+            for parameter in self.adapter.model.parameters()
+        )
+        free = shutil.disk_usage(self.run_dir).free
+        if free < 1.05 * weights:
+            raise NoSpaceError(
+                f"{self.run_dir} has {free / 1e9:.1f} GB free and the best "
+                f"checkpoint needs about {weights / 1e9:.1f} GB. Free up space "
+                "there and start the run again: it resumes where it stopped."
+            )
+        self.adapter.save(folder)
+        self.best = {**entry, "folder": slot}
+        temporary = self.run_dir / f"{BEST}.new"
+        temporary.write_text(json.dumps(self.best, indent=2), encoding="utf-8")
+        temporary.replace(self.run_dir / BEST)
+        if used:
+            free_folder(self.run_dir / str(used))
+        self.log(
+            f"New best checkpoint: step {self.step}, "
+            f"selection score {entry['selection_score']:.2f}."
+        )
 
     def resume(self) -> bool:
         """Carry on from the newest checkpoint in the run folder, if any."""
@@ -169,6 +271,7 @@ class Trainer:
         load_checkpoint(checkpoint, self.adapter.model, self.optimizer)
         self.step = int(saved["step"])
         self.resumed_from = self.step
+        self._read_records()
         self.log(f"Resumed from the checkpoint at step {self.step}.")
         return True
 
@@ -201,9 +304,10 @@ class Trainer:
         batches = epoch_batches(
             self.durations, self.settings.batch_size, self.settings.seed, epoch
         )
-        dataset = _BatchDataset(
-            self.clips, batches[first_batch:], self.adapter.collator
-        )
+        clips = self.clips
+        if self.settings.noise:
+            clips = NoisyClips(self.clips, self.settings.seed, epoch)
+        dataset = _BatchDataset(clips, batches[first_batch:], self.adapter.collator)
         return DataLoader(
             dataset, batch_size=None, shuffle=False, num_workers=self.workers
         )
@@ -223,6 +327,18 @@ class Trainer:
         self.optimizer.zero_grad(set_to_none=True)
         return float(loss.item())
 
+    def _eval_due(self) -> bool:
+        """Dev scoring happens before the first step, at even points inside
+        every epoch, at the end of every epoch and at the last step."""
+        per_epoch = max(1, self.settings.evals_per_epoch)
+        marks = {
+            round(part * self.steps_per_epoch / per_epoch) % self.steps_per_epoch
+            for part in range(1, per_epoch + 1)
+        }
+        return (
+            self.step % self.steps_per_epoch in marks or self.step == self.total_steps
+        )
+
     def run(
         self, max_steps: int | None = None, checkpoint_minutes: float = 20.0
     ) -> dict[str, object]:
@@ -234,7 +350,13 @@ class Trainer:
         self.adapter.model.train()
         last_save = self.clock()
         started = self.clock()
+        if self.resumed_from is None:
+            self._read_records()
         with (self.run_dir / TRAIN_LOG).open("a", encoding="utf-8") as log_file:
+            # Covers the unchanged base at step 0, and a run that was cut off
+            # between the last step of an epoch and its dev scoring.
+            if self._eval_due():
+                self.evaluate()
             while self.step < stop_at:
                 epoch, first_batch = divmod(self.step, self.steps_per_epoch)
                 for batch in self._loader(epoch, first_batch):
@@ -254,19 +376,28 @@ class Trainer:
                         f"step {self.step}/{self.total_steps} "
                         f"loss {loss:.4f} ({record['seconds']} s)"
                     )
+                    if self._eval_due():
+                        self.evaluate()
                     if self.step >= stop_at:
                         break
                     if self.clock() - last_save >= checkpoint_minutes * 60:
                         self.save()
                         last_save = self.clock()
-        if self.losses or self.last_checkpoint is None:
+        # A finished run that kept a best checkpoint needs no resume point.
+        finished = self.step >= self.total_steps
+        if not (finished and self.best) and (
+            self.losses or self.last_checkpoint is None
+        ):
             self.save()
         return {
             "step": self.step,
             "total_steps": self.total_steps,
             "steps_per_epoch": self.steps_per_epoch,
+            "finished": self.step >= self.total_steps,
             "resumed_from": self.resumed_from,
             "losses": [round(loss, 5) for loss in self.losses],
             "train_seconds": round(self.clock() - started, 1),
             "checkpoint": self.last_checkpoint,
+            "metrics": self.metrics,
+            "best": self.best,
         }

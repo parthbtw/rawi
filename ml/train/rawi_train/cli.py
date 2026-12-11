@@ -21,6 +21,19 @@ def _base_keys(value: str) -> list[str]:
     return keys
 
 
+def _source_keys(value: str) -> list[str]:
+    keys = [key.strip() for key in value.split(",")]
+    unknown = [key for key in keys if key not in SOURCES]
+    if unknown:
+        raise argparse.ArgumentTypeError(
+            f"Unknown source {unknown}. Choose from: {', '.join(SOURCES)}."
+        )
+    return keys
+
+
+_SWITCH = ("on", "off")
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="rawi_train", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -46,31 +59,76 @@ def _parser() -> argparse.ArgumentParser:
     screen.add_argument("--output", type=Path, required=True)
     screen.add_argument("--batch-size", type=int, default=8)
 
-    train = commands.add_parser("train", help="Train one base on a clip store.")
+    lists = commands.add_parser(
+        "write-lists", help="Write the screen table and dev ids of a source."
+    )
+    lists.add_argument("--source", choices=list(SOURCES), required=True)
+    lists.add_argument("--screen-output", type=Path, required=True)
+
+    prepare = commands.add_parser("prepare", help="Build the train and dev stores.")
+    prepare.add_argument("--stores", type=Path, required=True)
+    prepare.add_argument("--sources", type=_source_keys, default=list(SOURCES))
+    prepare.add_argument("--sample", action="store_true")
+    prepare.add_argument("--result", type=Path)
+
+    train = commands.add_parser("train", help="Train one base model.")
     train.add_argument("--base", choices=list(BASES), required=True)
-    train.add_argument("--store", type=Path, required=True)
-    train.add_argument("--run-dir", type=Path, required=True)
+    data = train.add_mutually_exclusive_group(required=True)
+    data.add_argument("--store", type=Path, help="One store, for the early check.")
+    data.add_argument("--stores", type=Path, help="The prepared stores: a full run.")
+    where = train.add_mutually_exclusive_group(required=True)
+    where.add_argument("--run-dir", type=Path)
+    where.add_argument("--drive-dir", type=Path, help="Run under <drive>/runs.")
+    train.add_argument("--casablanca", choices=_SWITCH, default="on")
+    train.add_argument("--noise", choices=_SWITCH, default="off")
     train.add_argument("--model-ref")
+    train.add_argument("--tiny-dir", type=Path, help="Dry runs: use a tiny model.")
     train.add_argument("--max-steps", type=int)
     train.add_argument("--epochs", type=float, default=1.0)
     train.add_argument("--batch-size", type=int)
     train.add_argument("--learning-rate", type=float)
+    train.add_argument("--evals-per-epoch", type=int, default=2)
+    train.add_argument("--dev-batch-size", type=int)
+    train.add_argument("--dev-max-new-tokens", type=int)
     train.add_argument("--checkpoint-minutes", type=float, default=20.0)
     train.add_argument("--workers", type=int, default=0)
     train.add_argument("--fresh", action="store_true")
     train.add_argument("--measure", action="store_true")
     train.add_argument("--result", type=Path)
 
+    select = commands.add_parser("select", help="Apply the selection rule.")
+    select.add_argument("--drive-dir", type=Path, required=True)
+    select.add_argument("--result", type=Path)
+
+    winner = commands.add_parser(
+        "push-winner", help="Push the rule's winner to the winner repo."
+    )
+    winner.add_argument("--drive-dir", type=Path, required=True)
+    winner.add_argument("--stores", type=Path, required=True)
+    winner.add_argument("--work-dir", type=Path, required=True)
+    winner.add_argument("--dev-max-new-tokens", type=int)
+    winner.add_argument("--export-tolerance", type=float)
+    winner.add_argument("--hub-dir", type=Path)
+    winner.add_argument("--result", type=Path)
+
     push = commands.add_parser("push-scratch", help="Push a run to the scratch repo.")
     push.add_argument("--base", choices=list(BASES), required=True)
-    push.add_argument("--store", type=Path, required=True)
+    clips = push.add_mutually_exclusive_group(required=True)
+    clips.add_argument("--store", type=Path)
+    clips.add_argument("--stores", type=Path)
     push.add_argument("--run-dir", type=Path, required=True)
     push.add_argument("--work-dir", type=Path, required=True)
     push.add_argument("--name", required=True)
+    push.add_argument("--best", action="store_true")
     push.add_argument("--model-ref")
     push.add_argument("--hub-dir", type=Path)
     push.add_argument("--result", type=Path)
     return parser
+
+
+def run_name(base: str, casablanca: str, noise: str, epochs: float) -> str:
+    """The folder name of a full run, which spells out its settings."""
+    return f"{base}--casablanca-{casablanca}--noise-{noise}--epochs-{epochs:g}"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -123,30 +181,82 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Screened {count} clips of {source.label}.", flush=True)
         return 0
 
-    if args.command == "train":
+    if args.command == "write-lists":
+        from rawi_train import dev_split
+
+        rows = dev_split.rows_from_screen_output(args.screen_output)
+        count = dev_split.write_lists(args.source, rows)
+        print(f"Wrote {len(rows)} screen rows and {count} dev ids.", flush=True)
+        return 0
+
+    if args.command == "prepare":
+        result = stages.run_prepare(
+            stores_dir=args.stores, source_keys=args.sources, sample=args.sample
+        )
+    elif args.command == "train":
         if args.checkpoint_minutes > 30:
             raise SystemExit("Checkpoints must be at most 30 minutes apart.")
+        if args.store is not None and args.run_dir is None:
+            raise SystemExit("A run on one store needs --run-dir.")
+        run_dir = args.run_dir
+        if run_dir is None:
+            name = run_name(args.base, args.casablanca, args.noise, args.epochs)
+            run_dir = args.drive_dir / stages.RUNS / name
+        model_ref = args.model_ref
+        if args.tiny_dir is not None:
+            from rawi_train.tiny import build_tiny
+
+            tiny = args.tiny_dir / args.base
+            if not (tiny / "config.json").is_file():
+                build_tiny(BASES[args.base], tiny)
+            model_ref = str(tiny)
+        extra = {}
+        if args.dev_max_new_tokens is not None:
+            extra["dev_max_new_tokens"] = args.dev_max_new_tokens
         result = stages.run_train(
             base_key=args.base,
             store_dir=args.store,
-            run_dir=args.run_dir,
-            model_ref=args.model_ref,
+            stores_dir=args.stores,
+            run_dir=run_dir,
+            casablanca=args.casablanca == "on",
+            noise=args.noise == "on",
+            model_ref=model_ref,
             max_steps=args.max_steps,
             epochs=args.epochs,
             batch_size=args.batch_size,
             learning_rate=args.learning_rate,
+            evals_per_epoch=args.evals_per_epoch,
+            dev_batch_size=args.dev_batch_size,
             checkpoint_minutes=args.checkpoint_minutes,
             workers=args.workers,
             fresh=args.fresh,
             with_measure=args.measure,
+            **extra,
+        )
+    elif args.command == "select":
+        result = stages.run_select(drive_dir=args.drive_dir)
+    elif args.command == "push-winner":
+        extra = {}
+        if args.dev_max_new_tokens is not None:
+            extra["dev_max_new_tokens"] = args.dev_max_new_tokens
+        if args.export_tolerance is not None:
+            extra["export_tolerance"] = args.export_tolerance
+        result = stages.run_push_winner(
+            drive_dir=args.drive_dir,
+            stores_dir=args.stores,
+            work_dir=args.work_dir,
+            hub_dir=args.hub_dir,
+            **extra,
         )
     else:
         result = stages.run_push_scratch(
             base_key=args.base,
             store_dir=args.store,
+            stores_dir=args.stores,
             run_dir=args.run_dir,
             work_dir=args.work_dir,
             name=args.name,
+            best=args.best,
             model_ref=args.model_ref,
             hub_dir=args.hub_dir,
         )

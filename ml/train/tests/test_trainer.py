@@ -78,7 +78,7 @@ def test_batches_group_clips_of_similar_length():
 
 
 def test_learning_rate_warms_up_then_falls_to_a_tenth():
-    settings = _settings("whisper-large-v3", learning_rate=1.0, warmup_steps=4)
+    settings = _settings("whisper-large-v3", learning_rate=1.0, warmup_ratio=4 / 104)
     assert learning_rate_at(0, 104, settings) == pytest.approx(0.25)
     assert learning_rate_at(3, 104, settings) == pytest.approx(1.0)
     assert learning_rate_at(54, 104, settings) == pytest.approx(0.55)
@@ -261,3 +261,224 @@ def test_a_checkpoint_is_not_started_without_room_for_it(
     with pytest.raises(NoSpaceError, match="GB free"):
         trainer.save()
     assert latest_checkpoint(tmp_path / "run" / "checkpoints") is None
+
+
+# Dev scoring, the best checkpoint and the two switches.
+
+
+class _Scripted:
+    """A stand-in for dev scoring that returns scripted WER values in order."""
+
+    def __init__(self, mixat, casablanca=None):
+        self.mixat = list(mixat)
+        self.casablanca = list(casablanca or [40.0] * len(self.mixat))
+        self.calls = 0
+        self.folders = []
+
+    def __call__(self, adapter, outputs):
+        index = self.calls
+        self.calls += 1
+        self.folders.append(outputs.name)
+        return {
+            "mixat_train": {"wer": self.mixat[index], "cer": 5.0},
+            "casablanca_uae_validation": {"wer": self.casablanca[index], "cer": 9.0},
+        }
+
+
+_BOTH = ("mixat_train", "casablanca_uae_validation")
+
+
+def test_dev_scoring_runs_before_training_inside_epochs_and_at_the_end(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    scripted = _Scripted([30, 20, 18, 19, 17, 21, 22])
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    trainer = _trainer(
+        tiny_models, key, clips, tmp_path / "run", settings=settings, evaluator=scripted
+    )
+    summary = trainer.run()
+
+    # Two steps per epoch, three epochs: scored at steps 0, 2, 4 and 6.
+    assert [entry["step"] for entry in summary["metrics"]] == [0, 2, 4, 6]
+    assert scripted.folders == [f"step-{step:07d}" for step in (0, 2, 4, 6)]
+    assert summary["finished"] is True
+    assert summary["best"]["step"] == 4
+    assert summary["best"]["selection_score"] == pytest.approx((18 + 40) / 2)
+    lines = (tmp_path / "run" / "metrics.jsonl").read_text().splitlines()
+    assert [json.loads(line)["step"] for line in lines] == [0, 2, 4, 6]
+
+    twice = _settings(key, sources=_BOTH, evals_per_epoch=2)
+    other = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "twice",
+        settings=twice,
+        evaluator=_Scripted([30] * 7),
+    )
+    assert [entry["step"] for entry in other.run()["metrics"]] == list(range(7))
+
+
+def test_the_unchanged_base_is_scored_and_is_never_the_best_checkpoint(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    scripted = _Scripted([10, 50, 60, 70])
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    trainer = _trainer(
+        tiny_models, key, clips, tmp_path / "run", settings=settings, evaluator=scripted
+    )
+    summary = trainer.run()
+    assert summary["metrics"][0]["step"] == 0
+    assert summary["best"]["step"] == 2
+
+
+def test_the_best_checkpoint_is_a_whole_model_and_the_older_best_is_removed(
+    tiny_models, base_key, clips, tmp_path
+):
+    scripted = _Scripted([30, 20, 25, 15])
+    settings = _settings(base_key, sources=_BOTH, evals_per_epoch=1)
+    run_dir = tmp_path / "run"
+    trainer = _trainer(
+        tiny_models, base_key, clips, run_dir, settings=settings, evaluator=scripted
+    )
+    summary = trainer.run()
+
+    best = json.loads((run_dir / "best.json").read_text())
+    assert best["step"] == 6 and best == summary["best"]
+    slots = sorted(
+        path.name for path in run_dir.iterdir() if path.name.startswith("best-")
+    )
+    assert slots == [best["folder"]]
+    reloaded = load_adapter(BASES[base_key].kind, run_dir / best["folder"])
+    for (name, saved), (_, live) in zip(
+        reloaded.model.named_parameters(),
+        trainer.adapter.model.named_parameters(),
+        strict=True,
+    ):
+        assert torch.equal(saved, live), name
+    # A finished run that kept its best checkpoint writes no resume point.
+    assert latest_checkpoint(run_dir / "checkpoints") is None
+
+
+def test_with_casablanca_off_the_best_checkpoint_is_chosen_on_mixat_alone(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    scripted = _Scripted([30, 20, 21, 22], casablanca=[40, 90, 10, 10])
+    settings = _settings(key, sources=("mixat_train",), evals_per_epoch=1)
+    trainer = _trainer(
+        tiny_models, key, clips, tmp_path / "run", settings=settings, evaluator=scripted
+    )
+    assert trainer.casablanca_on is False
+    best = trainer.run()["best"]
+    assert best["step"] == 2
+    assert best["selection_score"] == pytest.approx(20.0)
+    # Both dev slices are still reported.
+    assert set(best["dev_scores"]) == set(_BOTH)
+
+
+def test_a_resumed_run_keeps_its_dev_scores_and_does_not_score_a_step_twice(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    first_scores = _Scripted([30, 20])
+    first = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=settings,
+        evaluator=first_scores,
+    )
+    first.run(max_steps=3)
+    assert first_scores.calls == 2
+
+    later_scores = _Scripted([25, 15])
+    second = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=settings,
+        evaluator=later_scores,
+    )
+    assert second.resume() is True
+    summary = second.run()
+
+    assert later_scores.folders == ["step-0000004", "step-0000006"]
+    assert [entry["step"] for entry in summary["metrics"]] == [0, 2, 4, 6]
+    assert summary["best"]["step"] == 6
+
+
+def test_dev_scores_of_another_run_in_the_folder_are_refused(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=settings,
+        evaluator=_Scripted([30, 20, 20, 20]),
+    ).run()
+    other = _settings(key, sources=_BOTH, evals_per_epoch=1, noise=True)
+    changed = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=other,
+        evaluator=_Scripted([30, 20, 20, 20]),
+    )
+    with pytest.raises(ResumeMismatchError, match="dev scores"):
+        changed.run()
+
+
+def test_the_best_checkpoint_is_not_started_without_room_for_it(
+    tiny_models, clips, tmp_path, monkeypatch
+):
+    import shutil
+    from collections import namedtuple
+
+    from rawi_train.checkpoint import NoSpaceError
+
+    key = "whisper-large-v3"
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    trainer = _trainer(
+        tiny_models,
+        key,
+        clips,
+        tmp_path / "run",
+        settings=settings,
+        evaluator=_Scripted([30, 20]),
+    )
+    usage = namedtuple("usage", "total used free")
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(10, 10, 100))
+    with pytest.raises(NoSpaceError, match="best"):
+        trainer.run()
+
+
+def test_the_noise_switch_changes_the_training_audio_and_is_part_of_the_run(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    quiet = _trainer(tiny_models, key, clips, tmp_path / "quiet")
+    noisy_settings = _settings(key, noise=True)
+    noisy = _trainer(
+        tiny_models, key, clips, tmp_path / "noisy", settings=noisy_settings
+    )
+    assert quiet.fingerprint != noisy.fingerprint
+
+    def features(trainer):
+        return torch.cat([batch["input_features"] for batch in trainer._loader(0, 0)])
+
+    assert not torch.equal(features(quiet), features(noisy))
+    assert torch.equal(features(noisy), features(noisy))
+    labels = [batch["labels"] for batch in quiet._loader(0, 0)]
+    noisy_labels = [batch["labels"] for batch in noisy._loader(0, 0)]
+    assert all(torch.equal(a, b) for a, b in zip(labels, noisy_labels, strict=True))

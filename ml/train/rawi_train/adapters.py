@@ -77,6 +77,10 @@ class Adapter:
         """Turn clips into the tensors one weight update needs."""
         return self.collator(clips)
 
+    def too_long(self, texts: Sequence[str]) -> list[int]:
+        """Positions of transcripts that are longer than the model accepts."""
+        return []
+
     def loss(self, batch: Batch) -> torch.Tensor:
         """The training loss of one batch, with bf16 maths on a GPU."""
         device = self.device
@@ -207,6 +211,16 @@ class WhisperAdapter(Adapter):
             start_token=int(self.model.config.decoder_start_token_id),
             max_tokens=int(self.model.config.max_target_positions),
         )
+
+    def too_long(self, texts: Sequence[str]) -> list[int]:
+        # The start token is not part of the labels, so it does not count.
+        limit = int(self.model.config.max_target_positions) + 1
+        tokenizer = self.processor.tokenizer
+        return [
+            position
+            for position, text in enumerate(texts)
+            if len(tokenizer(text).input_ids) > limit
+        ]
 
     @torch.inference_mode()
     def transcribe(
