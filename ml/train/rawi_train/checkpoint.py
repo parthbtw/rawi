@@ -125,7 +125,18 @@ def load_checkpoint(
             checkpoint / OPTIMIZER, map_location=device, weights_only=True
         )
         optimizer.load_state_dict(extras["optimizer"])
-        torch.set_rng_state(extras["torch_rng"].cpu())
-        if extras["cuda_rng"] and torch.cuda.is_available():
-            torch.cuda.set_rng_state_all(extras["cuda_rng"])
+        restore_rng(extras["torch_rng"], extras["cuda_rng"])
     return read_state(checkpoint)
+
+
+def restore_rng(torch_rng: torch.Tensor, cuda_rng: list[torch.Tensor]) -> None:
+    """Put the random number generators back where the checkpoint left them."""
+    # The checkpoint file is loaded onto the model's device, which moves these
+    # states to the GPU too. PyTorch only accepts them as CPU byte tensors.
+    torch.set_rng_state(torch_rng.cpu())
+    if not cuda_rng or not torch.cuda.is_available():
+        return
+    states = [state.cpu() for state in cuda_rng]
+    # A runtime with a different number of GPUs keeps its own fresh states.
+    if len(states) == torch.cuda.device_count():
+        torch.cuda.set_rng_state_all(states)
