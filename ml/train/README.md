@@ -54,7 +54,11 @@ winner is done in `ml/notebooks/score.ipynb`.
   checkpoints are stored in the precision the base is published in.
 - A resume checkpoint holds the weights, the optimizer state and the position
   in the run. One is started every 25 minutes by default, never more than 30
-  apart, and one is written when a run stops.
+  apart, and one is written when a run stops. A dev scoring pass does not
+  stretch that: when the pass due next would end after the interval, the
+  checkpoint is written before it, using the longest dev pass of the run so
+  far as the estimate. The interval is not part of what identifies a run, so
+  it can be changed between a run and its resume.
 - Google Drive uploads in the background, so a file that is complete on the
   Colab disk can still be on its way when Colab disconnects. The checkpoint
   before the newest one is therefore kept for ten more minutes, and a

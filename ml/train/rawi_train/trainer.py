@@ -368,13 +368,29 @@ class Trainer:
             self.step % self.steps_per_epoch in marks or self.step == self.total_steps
         )
 
+    def _scoring_seconds(self) -> float:
+        """How long the dev pass due at this step is expected to take.
+
+        It is the longest dev pass of the run so far, and 0 when no dev pass
+        will run at this step.
+        """
+        if self.evaluator is None or not self._eval_due():
+            return 0.0
+        if any(record["step"] == self.step for record in self.metrics):
+            return 0.0
+        return max(
+            (float(record.get("seconds", 0.0)) for record in self.metrics),
+            default=0.0,
+        )
+
     def run(
         self, max_steps: int | None = None, checkpoint_minutes: float = 25.0
     ) -> dict[str, object]:
         """Train until the planned steps or `max_steps` are done.
 
-        A resume checkpoint is started every `checkpoint_minutes`. Dev scoring
-        can delay one by the time a scoring pass takes.
+        A resume checkpoint is started every `checkpoint_minutes`. When a dev
+        scoring pass would carry the timer past that, the checkpoint is
+        written before the pass, so scoring does not stretch the interval.
         """
         stop_at = (
             self.total_steps if max_steps is None else min(max_steps, self.total_steps)
@@ -410,6 +426,14 @@ class Trainer:
                         f"step {self.step}/{self.total_steps} "
                         f"loss {loss:.4f} ({record['seconds']} s)"
                     )
+                    scoring = self._scoring_seconds()
+                    waited = self.clock() - last_save
+                    if scoring and waited + scoring >= checkpoint_minutes * 60:
+                        # The dev pass due now would end after the interval,
+                        # so the checkpoint is written first.
+                        last_save = self.clock()
+                        self.save()
+                        prune_at = self.clock() + GRACE_MINUTES * 60
                     if self._eval_due():
                         self.evaluate()
                     if self.step >= stop_at:
@@ -425,8 +449,11 @@ class Trainer:
                         prune_at = self.clock() + GRACE_MINUTES * 60
         # A finished run that kept a best checkpoint needs no resume point.
         finished = self.step >= self.total_steps
+        saved_here = bool(
+            self.last_checkpoint and self.last_checkpoint["step"] == self.step
+        )
         if not (finished and self.best) and (
-            self.losses or self.last_checkpoint is None
+            (self.losses and not saved_here) or self.last_checkpoint is None
         ):
             self.save()
         return {

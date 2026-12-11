@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import itertools
 import json
 
 import pytest
@@ -604,6 +605,74 @@ def test_a_run_cut_off_right_after_a_dev_scoring_does_not_score_that_step_again(
         25,
         15,
     ]
+
+
+def _slow_scoring_run(tiny_models, clips, run_dir, max_steps):
+    """A run with one minute per weight update and nine minutes per dev pass,
+    which is due after every second update. Returns when each save started
+    and at which step."""
+    key = "whisper-large-v3"
+    now = [0.0]
+    scores = _Scripted([30.0] * 40)
+
+    def slow_scoring(adapter, outputs):
+        now[0] += 9 * 60.0
+        return scores(adapter, outputs)
+
+    trainer = _trainer(
+        tiny_models,
+        key,
+        clips,
+        run_dir,
+        settings=_settings(
+            key, sources=_BOTH, evals_per_epoch=1, epochs=10, learning_rate=1e-5
+        ),
+        evaluator=slow_scoring,
+        clock=lambda: now[0],
+    )
+    update = trainer._update
+
+    def timed_update(batch):
+        now[0] += 60.0
+        return update(batch)
+
+    trainer._update = timed_update
+    starts, steps = [], []
+    save = trainer.save
+
+    def spy():
+        starts.append(now[0])
+        steps.append(trainer.step)
+        return save()
+
+    trainer.save = spy
+    trainer.run(max_steps=max_steps, checkpoint_minutes=25)
+    return starts, steps, now[0]
+
+
+def test_dev_scoring_never_pushes_resume_checkpoints_over_30_minutes_apart(
+    tiny_models, clips, tmp_path
+):
+    starts, steps, ended = _slow_scoring_run(tiny_models, clips, tmp_path / "run", 17)
+
+    moments = [0.0, *starts, ended]
+    gaps = [later - earlier for earlier, later in itertools.pairwise(moments)]
+    assert len(starts) >= 3
+    assert max(gaps) <= 30 * 60
+    assert steps == sorted(set(steps))
+    assert steps[-1] == 17
+
+
+def test_a_checkpoint_written_before_a_dev_pass_is_not_written_again_at_the_stop(
+    tiny_models, clips, tmp_path
+):
+    # The dev pass after update 4 would end 31 minutes into the run, so the
+    # checkpoint of step 4 is written before it, 22 minutes in. The run stops
+    # at that step and must not write the same checkpoint a second time.
+    starts, steps, _ = _slow_scoring_run(tiny_models, clips, tmp_path / "run", 4)
+
+    assert steps == [4]
+    assert starts == [22 * 60.0]
 
 
 def test_dev_scores_of_another_run_in_the_folder_are_refused(

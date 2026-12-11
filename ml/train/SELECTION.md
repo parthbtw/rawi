@@ -78,3 +78,7 @@ split.
   is not the result.
 - The Casablanca dev slice has 163 clips (about 12 minutes), so small
   differences on it are noise.
+- The clips with more speech than their transcript were found with a small
+  model of the Cohere family, and they are left out of the dev slices too.
+  The dev slices may therefore lean slightly toward what a Cohere model
+  finds easy. Both bases are scored on the same clips.
