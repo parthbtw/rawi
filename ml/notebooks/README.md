@@ -71,8 +71,8 @@ Do this after the early check has passed and its report has been read.
    holds two resume checkpoints (26 GB each for Cohere Transcribe 2.0, 19 GB
    each for Whisper large-v3) and two best checkpoints (9 GB or 6 GB each).
    A finished run keeps one best checkpoint only.
-2. Open `ml/notebooks/train.ipynb` in Colab and pick the 96 GB GPU, as in
-   the one time setup above.
+2. Open `ml/notebooks/train.ipynb` in Colab and pick the G4 GPU, as in the
+   one time setup above.
 3. Run the cell under "My secrets", then the cell under "My setup". The
    early check does not have to be run again.
 4. Run the cell under "My data". The first time it downloads about 2 GB and
@@ -163,7 +163,8 @@ pushes the result to the private scratch repo. It never loads a test split.
    | `HF_TOKEN_SCRATCH` | The scratch token from step 1 |
 
 4. Pick the GPU. In the Colab menu choose Runtime, then Change runtime type.
-   Pick the GPU with 96 GB of memory (RTX PRO 6000) and save.
+   Pick the GPU shown as G4 (the RTX PRO 6000 with 96 GB of memory) and
+   save. The cell under "My setup" prints the GPU and its memory.
 5. Check Google Drive has room. The early check writes one resume checkpoint
    per model: about 26 GB for Cohere Transcribe 2.0, then about 19 GB for
    Whisper large-v3. Each is deleted when the next one is written, so 60 GB
@@ -198,8 +199,8 @@ Do this after the early check has passed and its report has been read.
    holds two resume checkpoints (26 GB each for Cohere Transcribe 2.0, 19 GB
    each for Whisper large-v3) and two best checkpoints (9 GB or 6 GB each).
    A finished run keeps one best checkpoint only.
-2. Open `ml/notebooks/train.ipynb` in Colab and pick the 96 GB GPU, as in
-   the one time setup above.
+2. Open `ml/notebooks/train.ipynb` in Colab and pick the G4 GPU, as in the
+   one time setup above.
 3. Run the cell under "My secrets", then the cell under "My setup". The
    early check does not have to be run again.
 4. Run the cell under "My data". The first time it downloads about 2 GB and
