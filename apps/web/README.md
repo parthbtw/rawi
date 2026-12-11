@@ -23,6 +23,12 @@ ready. The call is never repeated on a timer, because that would keep the GPU
 running for as long as a tab is open. If a first call fails while the model
 is still starting, the page offers **Try again**, which sends the same clip.
 
+The wait messages say "about 30 seconds". The speech service thread measured
+version 0 on the test copy of the service on 11 December 2026: a sleeping
+service answers `/health` after about 19 seconds, a 5 minute clip takes about
+6 seconds on a running service, and the service goes to sleep after 5 idle
+minutes.
+
 How the data moves:
 
 1. The browser sends the audio straight to the speech service

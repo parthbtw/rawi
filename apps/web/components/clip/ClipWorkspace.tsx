@@ -259,7 +259,7 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
       {asrUrl && (
         <p className="text-sm" data-testid="service-status">
           {service.status === "checking" &&
-            "Speech model: starting. This can take a minute or two. You can choose a clip while you wait."}
+            "Speech model: starting. This can take about 30 seconds. You can choose a clip while you wait."}
           {service.status === "ready" && (
             <>
               Speech model ready: <code>{service.health.model_id}</code>
@@ -321,8 +321,8 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
         {phase === "loading" && <p>Loading the clip.</p>}
         {phase === "transcribing" && (
           <p>
-            Writing the captions. The first clip can take a minute or two while
-            the speech model starts.
+            Writing the captions. The first clip can take about 30 seconds
+            while the speech model starts.
           </p>
         )}
       </div>

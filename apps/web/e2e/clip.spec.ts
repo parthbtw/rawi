@@ -247,6 +247,18 @@ test("the page checks the speech service once when it opens", async ({ page }) =
   expect(healthCalls).toBe(1);
 });
 
+test("the page says how long a sleeping speech model takes to start", async ({ page }) => {
+  // Hold the health answer back, as a sleeping service does.
+  await page.route(`${ASR_URL}/health`, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await route.continue();
+  });
+  await page.goto("/clip");
+  const status = page.getByTestId("service-status");
+  await expect(status).toContainText("This can take about 30 seconds");
+  await expect(status).toContainText("Speech model ready: stub");
+});
+
 test("a failed first call can be tried again with one tap", async ({ page }) => {
   // The first upload fails as it does when the model is still starting.
   let attempts = 0;
