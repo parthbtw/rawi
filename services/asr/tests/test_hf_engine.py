@@ -190,6 +190,20 @@ def test_a_clip_without_speech_gives_no_lines_and_never_reaches_the_model(
     assert backend.text_calls == []
 
 
+@pytest.mark.parametrize("timing", ["words", "vad"])
+def test_one_short_sentence_in_a_long_quiet_recording_reaches_the_model(hub, timing):
+    # Someone says one phrase and forgets to stop recording.
+    samples = np.concatenate([quiet(2.0), tone(1.5), quiet(86.5)])
+    backend = FakeBackend()
+    engine = fake_engine(hub, backend=backend, line_timing=timing)
+
+    lines = engine.transcribe(clip(samples + hiss(90.0, level=0.003)))
+
+    assert [line.text for line in lines] == [SENTENCES[0]]
+    assert lines[0].start == pytest.approx(2.0, abs=0.2)
+    assert lines[0].end == pytest.approx(3.5, abs=0.2)
+
+
 def test_a_model_that_hears_nothing_gives_no_lines(hub):
     class Deaf(FakeBackend):
         def words(self, samples):

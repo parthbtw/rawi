@@ -50,18 +50,23 @@ def speech_regions(
     levels = _frame_levels(samples, sample_rate)
     if levels.size == 0:
         return []
-    loud = float(np.percentile(levels, 95))
-    quiet = float(np.percentile(levels, 10))
-    if loud < ABSOLUTE_FLOOR_DB:
-        return []
-    if loud < NOISE_CEILING_DB and loud - quiet < MIN_DYNAMIC_RANGE_DB:
-        return []
-    # The threshold sits above the quiet parts, never below the absolute
-    # floor, and always under the loud parts so some frames can pass.
-    threshold = min(max(quiet + ABOVE_NOISE_DB, ABSOLUTE_FLOOR_DB), loud - 3.0)
-    active = levels > threshold
-
     total = len(samples) / sample_rate
+    regions = _regions(
+        _active_frames(levels, float(np.percentile(levels, 95))), total, min_silence
+    )
+    if not regions:
+        # The level of the loud parts was read from the whole clip. That
+        # misses a short sentence in a long quiet recording, where speech
+        # is only a few frames in a hundred, so a clip that seems to hold
+        # nothing is judged again by its loudest moment.
+        regions = _regions(
+            _active_frames(levels, _loudest_moment(levels)), total, min_silence
+        )
+    return regions
+
+
+def _regions(active: np.ndarray, total: float, min_silence: float) -> list[Region]:
+    """Turn marked frames into padded spans, dropping dips and clicks."""
     regions: list[Region] = []
     start: int | None = None
     for position, is_active in enumerate([*active.tolist(), False]):
@@ -85,6 +90,30 @@ def speech_regions(
         begin = max(begin - PAD_SECONDS, padded[-1][1] if padded else 0.0)
         padded.append((begin, min(end + PAD_SECONDS, total)))
     return padded
+
+
+def _active_frames(levels: np.ndarray, loud: float) -> np.ndarray:
+    """Mark the frames that are speech, given the level of the loud parts."""
+    nothing = np.zeros(levels.size, dtype=bool)
+    quiet = float(np.percentile(levels, 10))
+    if loud < ABSOLUTE_FLOOR_DB:
+        return nothing
+    if loud < NOISE_CEILING_DB and loud - quiet < MIN_DYNAMIC_RANGE_DB:
+        return nothing
+    # The threshold sits above the quiet parts, never below the absolute
+    # floor, and always under the loud parts so some frames can pass.
+    threshold = min(max(quiet + ABOVE_NOISE_DB, ABSOLUTE_FLOOR_DB), loud - 3.0)
+    return levels > threshold
+
+
+def _loudest_moment(levels: np.ndarray) -> float:
+    """The level that the loudest MIN_SPEECH_SECONDS of the clip reach.
+
+    One or two loud frames are a click, so the single loudest frame is not
+    used.
+    """
+    frames = min(levels.size, max(1, round(MIN_SPEECH_SECONDS / FRAME_SECONDS)))
+    return float(np.partition(levels, -frames)[-frames])
 
 
 def split_long_regions(

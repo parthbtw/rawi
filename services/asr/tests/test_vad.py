@@ -102,3 +102,31 @@ def test_loud_steady_sound_is_left_for_the_model_to_judge():
     regions = speech_regions(tone(3.0))
     assert len(regions) == 1
     assert regions[0] == (0.0, 3.0)
+
+
+def test_a_short_sentence_in_a_long_silent_recording_is_found():
+    # Speech is under 2 % of the clip, so the level of the clip as a whole
+    # is the level of silence.
+    clip = np.concatenate([quiet(2.0), tone(1.0), quiet(57.0)])
+    regions = speech_regions(clip)
+    assert len(regions) == 1
+    assert regions[0][0] == pytest.approx(2.0, abs=0.15)
+    assert regions[0][1] == pytest.approx(3.0, abs=0.15)
+
+
+def test_a_short_sentence_in_a_long_quiet_room_is_found():
+    clip = np.concatenate([quiet(40.0), tone(1.0), quiet(1.0), tone(0.8), quiet(17.2)])
+    regions = speech_regions(clip + hiss(60.0, level=0.003))
+    assert len(regions) == 2
+    assert regions[0][0] == pytest.approx(40.0, abs=0.15)
+    assert regions[1][1] == pytest.approx(42.8, abs=0.15)
+
+
+def test_a_click_in_a_long_silent_recording_is_not_speech():
+    clip = np.concatenate([quiet(30.0), tone(0.04), quiet(30.0)])
+    assert speech_regions(clip) == []
+    assert speech_regions(clip + hiss(60.04, level=0.003)) == []
+
+
+def test_long_steady_low_noise_still_has_no_speech():
+    assert speech_regions(hiss(300.0)) == []
