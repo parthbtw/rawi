@@ -79,6 +79,9 @@ def _scores_match_folder(
     model_id = scores.get("model_id")
     if not isinstance(model_id, str):
         return False
+    # A folder copied by hand under another key still names its first key.
+    if scores.get("model") != model_key:
+        return False
     try:
         store.check_identity(
             dataset_key,

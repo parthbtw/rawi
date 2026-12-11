@@ -10,6 +10,7 @@ from pathlib import Path
 import nbformat
 import pytest
 from nbclient import NotebookClient
+from nbclient.exceptions import CellExecutionError
 
 from rawi_heritage import LABEL
 
@@ -29,10 +30,11 @@ def _text(notebook) -> str:
     return "\n".join(parts)
 
 
-def _execute(tmp_path, monkeypatch, checkpoint=""):
+def _execute(tmp_path, monkeypatch, checkpoint="", final=False):
     monkeypatch.setenv("RAWI_BAKEOFF_DRY_RUN", "1")
     monkeypatch.setenv("RAWI_BAKEOFF_RESULTS_DIR", str(tmp_path / "results"))
     monkeypatch.setenv("RAWI_SCORE_DRY_RUN_CHECKPOINT", checkpoint)
+    monkeypatch.setenv("RAWI_SCORE_DRY_RUN_FINAL", "1" if final else "")
     for name in SECRETS:
         monkeypatch.setenv(name, f"sentinel-value-of-{name}")
     notebook = nbformat.read(NOTEBOOK, as_version=4)
@@ -79,9 +81,15 @@ def test_score_notebook_scores_a_model_on_the_heritage_test_set(tmp_path, monkey
     assert row in table
     assert not (results / "benchmark_results.md").exists()
 
-    # The last cell lists clips that are safe to offer as samples in the app.
+    # The term hits cell lists clips that are safe to offer as samples in the app.
     assert f"== Fake model (dry run) on {TEST_SET} ==" in output
     assert "No clip had every distinctive term written right." in output
+
+    # The final test scoring is off, so only the heritage test set was scored.
+    assert "The final test scoring is switched off." in output
+    assert sorted(path.name for path in results.iterdir() if path.is_dir()) == [
+        "heritage_test"
+    ]
 
 
 def test_score_notebook_scores_a_checkpoint_under_its_own_key(tmp_path, monkeypatch):
@@ -95,6 +103,55 @@ def test_score_notebook_scores_a_checkpoint_under_its_own_key(tmp_path, monkeypa
     )
     assert f"| Rawi fine-tuned (revision 0123456789ab) | {TEST_SET} |" in output
     assert not (results / "heritage_test" / "fake").exists()
+    # Naming a checkpoint does not start the final test scoring.
+    assert "The final test scoring is switched off." in output
+    assert "Final test scoring of" not in output
+    assert [path.name for path in results.iterdir() if path.is_dir()] == [
+        "heritage_test"
+    ]
+
+
+def test_score_notebook_runs_the_final_test_scoring_only_when_switched_on(
+    tmp_path, monkeypatch
+):
+    output, results = _execute(
+        tmp_path, monkeypatch, checkpoint="parthbtw/rawi-asr", final=True
+    )
+    assert f"Final test scoring of parthbtw/rawi-asr at {REVISION}" in output
+    assert "The final test scoring is switched off." not in output
+    # The dry run stands in the built-in sample for the two test splits.
+    folder = results / "sample" / "ft--parthbtw--rawi-asr--0123456789ab"
+    lines = (folder / "transcripts.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 6
+    row = "| Rawi fine-tuned (revision 0123456789ab) | Built-in sample (dry run) |"
+    assert row in output
+
+
+def test_score_notebook_final_test_scoring_needs_a_checkpoint(tmp_path, monkeypatch):
+    with pytest.raises(CellExecutionError, match="frozen fine-tuned checkpoint"):
+        _execute(tmp_path, monkeypatch, final=True)
+    assert not (tmp_path / "results" / "sample").exists()
+
+
+def test_score_notebook_keeps_the_final_test_scoring_apart_and_off():
+    cells = nbformat.read(NOTEBOOK, as_version=4).cells
+    code = [cell.source for cell in cells if cell.cell_type == "code"]
+    # The switch is in the last code cell only, and it is off as committed.
+    assert [index for index, text in enumerate(code) if "--final-test-scoring" in text]
+    assert all("--final-test-scoring" not in text for text in code[:-1])
+    assert code[-1].count("FINAL_TEST_SCORING = False") == 1
+    assert 'FINAL_DATASETS = "mixat_test,casablanca_uae_test"' in code[-1]
+    # The ordinary run names the heritage test set and no public test split.
+    ordinary = "\n".join(code[:-1])
+    assert 'DATASETS = "heritage_test"' in ordinary
+    assert "mixat_test" not in ordinary and "casablanca_uae_test" not in ordinary
+    # Its section says when it may run.
+    section = cells[-2]
+    assert section.cell_type == "markdown"
+    assert section.source.startswith("The one final test scoring")
+    assert "switched off" in section.source
+    assert "It runs once" in section.source
+    assert "confirmed that the fine-tuned winner is frozen" in section.source
 
 
 def test_score_notebook_is_committed_without_outputs():

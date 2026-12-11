@@ -171,15 +171,34 @@ native speaker. The table says so.
    Transcribe 2.0, or `whisper` for a checkpoint of Whisper.
 3. The `HF_TOKEN` secret must be able to read the checkpoint repo. A token
    of type "Read" on the account that owns the repo is enough.
-4. For the one final test scoring of the frozen winner, also set `DATASETS`
-   in the same cell to `"mixat_test,casablanca_uae_test,heritage_test"`.
-   This is done once, after the winner is frozen. A checkpoint is never
-   chosen by a score from this notebook.
+4. Leave `DATASETS` as `"heritage_test"`. The notebook refuses a
+   fine-tuned checkpoint on the two public test splits in this cell.
 5. Choose Runtime, then Run all.
 
 The checkpoint gets a results folder of its own, named after its repo and
 commit ID. If a folder holds transcripts of another model or revision, the
 run is refused with a message and nothing is scored.
+
+### The one final test scoring
+
+The last section of the notebook scores the frozen fine-tuned winner on the
+Mixat test split and the Casablanca Emirati test split. It is switched off
+and does nothing in an ordinary run. It runs once in the whole project,
+after Parth has confirmed that the winner is frozen. A checkpoint is never
+chosen or changed by a score from this notebook.
+
+1. Confirm in the project that the winner is frozen, and note its repo and
+   full commit ID.
+2. In the cell under "My model", set `CHECKPOINT_REPO`, `CHECKPOINT_REVISION`
+   and `CHECKPOINT_KIND` for the frozen winner, as in the steps above.
+3. In the last code cell, change `FINAL_TEST_SCORING = False` to
+   `FINAL_TEST_SCORING = True`.
+4. Choose Runtime, then Run all. The last cell prints the results table
+   with the baseline rows and the fine-tuned rows under the same metric
+   version.
+5. If Colab disconnects, run all again. The same checkpoint carries on from
+   its saved clips. A second, different checkpoint is refused, because the
+   final scoring was already done.
 
 ## train.ipynb
 

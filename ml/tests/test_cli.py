@@ -216,3 +216,27 @@ def test_report_publishes_nothing_from_a_refused_folder(tmp_path, capsys):
     saved = (results / "benchmark_results.v2.md").read_text(encoding="utf-8")
     assert "No results yet" in saved
     assert benchmark.read_text(encoding="utf-8") == before
+
+
+def test_report_never_replaces_the_published_version_1_table(tmp_path, capsys):
+    results = tmp_path / "results"
+    common = ["--results-dir", str(results), "--glossary", str(_glossary(tmp_path))]
+    version = ["--metric-version", "1"]
+    run = ["run", *common, "--models", "fake", "--datasets", "sample"]
+    assert main([*run, *version]) == 0
+    benchmark = tmp_path / "benchmark.md"
+    shutil.copyfile(DEFAULT_BENCHMARK_MD, benchmark)
+    published = benchmark.read_bytes()
+    capsys.readouterr()
+
+    assert main(["report", *common, *version, "--benchmark-md", str(benchmark)]) == 2
+
+    output = capsys.readouterr().out
+    assert "is not replaced by a report" in output
+    assert "benchmark_results.md" in output
+    # The hand-written table, with its Gemini row, is as it was.
+    assert benchmark.read_bytes() == published
+    assert (
+        "Gemini"
+        in published.decode("utf-8").split(START_MARKER)[1].split(END_MARKER)[0]
+    )

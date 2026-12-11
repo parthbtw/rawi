@@ -16,7 +16,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from rawi_bakeoff.audio import decode_audio, duration_seconds
-from rawi_bakeoff.config import DATASETS, MODELS, DatasetSpec, ModelSpec
+from rawi_bakeoff.config import (
+    DATASETS,
+    MODELS,
+    PUBLIC_TEST_SETS,
+    DatasetSpec,
+    ModelSpec,
+)
 from rawi_bakeoff.data import Clip, clip_ids, load_clips
 from rawi_bakeoff.report import collect_scores, write_results_md
 from rawi_bakeoff.scoring import is_done, score_run, transcripts_fingerprint
@@ -42,6 +48,10 @@ ALREADY_DONE = "already done"
 NO_KEY = "skipped, key missing"
 FAILED = "failed"
 REFUSED = "refused, the folder holds another model's transcripts"
+
+
+class FinalScoringError(ValueError):
+    """A fine-tuned model may not be scored on a public test split this way."""
 
 
 class ModelNotWorkingError(RuntimeError):
@@ -278,6 +288,66 @@ def _outcome(
     )
 
 
+def is_bakeoff_model(model: ModelSpec) -> bool:
+    """True for the general models of the bake-off, exactly as configured."""
+    return MODELS.get(model.key) == model
+
+
+def check_final_scoring(
+    store: ResultStore,
+    dataset_keys: Sequence[str],
+    models: Sequence[ModelSpec],
+    *,
+    final_test_scoring: bool,
+) -> None:
+    """Guard the one final scoring of a fine-tuned model on the public test splits.
+
+    The Mixat and Casablanca Emirati test splits may never help to choose a
+    model. The general models of the bake-off are scored on them freely. A
+    fine-tuned model is scored on them once: for the frozen winner, when the
+    final test scoring is asked for by name, and never for a second
+    checkpoint. Raises FinalScoringError before anything is loaded or saved.
+    """
+    tuned = [model for model in models if not is_bakeoff_model(model)]
+    if final_test_scoring and not tuned:
+        raise FinalScoringError(
+            "the final test scoring is for a fine-tuned checkpoint, and none was "
+            "named. Nothing was run."
+        )
+    guarded = [key for key in dataset_keys if key in PUBLIC_TEST_SETS]
+    if not tuned or not guarded:
+        return
+    sets = " and ".join(DATASETS[key].label for key in guarded)
+    if not final_test_scoring:
+        raise FinalScoringError(
+            f"{tuned[0].label} is a fine-tuned model, and {sets} may not be "
+            "scored for it in an ordinary run. Nothing was run. These test "
+            "splits are scored once, for the frozen winner, in the final test "
+            "scoring section of ml/notebooks/score.ipynb (the switch "
+            "--final-test-scoring), after Parth confirms the winner is frozen."
+        )
+    if len(tuned) > 1:
+        raise FinalScoringError(
+            "the final test scoring is for one frozen checkpoint, and "
+            f"{len(tuned)} fine-tuned models were named. Nothing was run."
+        )
+    earlier = sorted(
+        {
+            model_key
+            for dataset_key, model_key in store.runs()
+            if dataset_key in PUBLIC_TEST_SETS
+            and model_key not in MODELS
+            and model_key != tuned[0].key
+        }
+    )
+    if earlier:
+        raise FinalScoringError(
+            "the final test scoring was already done for another fine-tuned "
+            f"model: {', '.join(earlier)}. It happens once, so nothing was run "
+            f"for {tuned[0].label}."
+        )
+
+
 def run_bakeoff(
     store: ResultStore,
     dataset_keys: Sequence[str],
@@ -286,6 +356,7 @@ def run_bakeoff(
     *,
     limit: int | None = None,
     version: int = CURRENT_METRIC_VERSION,
+    final_test_scoring: bool = False,
     build: Callable[[ModelSpec], Transcriber] = build_transcriber,
     loader: Callable[[DatasetSpec, int | None], Iterable[Clip]] = load_clips,
     log: Callable[[str], None] = print,
@@ -295,10 +366,16 @@ def run_bakeoff(
     `models` holds keys of the bake-off models, or whole specs for models
     that are not in the config, such as a fine-tuned checkpoint. Scores are
     saved under the given metric version.
+
+    A fine-tuned model is refused on the public test splits unless
+    `final_test_scoring` is set. See `check_final_scoring`.
     """
+    specs = [MODELS[entry] if isinstance(entry, str) else entry for entry in models]
+    check_final_scoring(
+        store, dataset_keys, specs, final_test_scoring=final_test_scoring
+    )
     outcomes: list[Outcome] = []
-    for entry in models:
-        model = MODELS[entry] if isinstance(entry, str) else entry
+    for model in specs:
         model_key = model.key
         log(f"\n== {model.label} ==")
         transcriber: Transcriber | None = None

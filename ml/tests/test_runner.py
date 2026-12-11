@@ -574,3 +574,33 @@ def test_scores_from_before_fingerprints_are_kept_by_their_clip_counts(
 
     assert rescore(store, sample, fake, [], 1) == old
     assert store.scores_path("sample", "fake", 1).read_bytes() == published
+
+
+def test_scores_from_before_fingerprints_are_made_again_when_the_counts_change(
+    store: ResultStore, terms
+):
+    sample, fake = DATASETS["sample"], MODELS["fake"]
+    run_bakeoff(
+        store, ["sample"], ["fake"], terms, version=1, build=Builder(), log=_quiet
+    )
+    old = store.load_scores("sample", "fake", 1)
+    del old["transcripts_sha256"]
+    store.save_scores("sample", "fake", old, 1)
+    records = list(store.load_records("sample", "fake").values())
+
+    # One clip now counts as failed, so the old file no longer fits.
+    broken = {**records[0], "hypothesis": None, "error": "timed out"}
+    store.append_records("sample", "fake", [broken])
+    again = rescore(store, sample, fake, terms, 1)
+    assert again["clips_failed"] == old["clips_failed"] + 1
+    assert again["transcripts_sha256"]
+    assert store.load_scores("sample", "fake", 1) == again
+
+    # One more clip than the old file counted.
+    del again["transcripts_sha256"]
+    store.save_scores("sample", "fake", again, 1)
+    extra = {**records[0], "clip_id": "extra-clip", "index": len(records)}
+    store.append_records("sample", "fake", [extra])
+    more = rescore(store, sample, fake, terms, 1)
+    assert more["clips"] == old["clips"] + 1
+    assert more["transcripts_sha256"]

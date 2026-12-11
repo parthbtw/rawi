@@ -31,6 +31,12 @@ python -m rawi_bakeoff run --results-dir <folder> --datasets heritage_test \
     --checkpoint-repo <owner/name> --checkpoint-revision <full commit id> \
     --checkpoint-kind cohere_asr_v2 --checkpoint-label "Rawi fine-tuned"
 
+# The one final test scoring of the frozen winner on the public test splits
+python -m rawi_bakeoff run --results-dir <folder> \
+    --datasets mixat_test,casablanca_uae_test --final-test-scoring \
+    --checkpoint-repo <owner/name> --checkpoint-revision <full commit id> \
+    --checkpoint-kind cohere_asr_v2 --checkpoint-label "Rawi fine-tuned"
+
 # Dry run with built-in sample clips and a fake model: no GPU, network or keys
 python -m rawi_bakeoff run --results-dir <folder> --models fake --datasets sample
 
@@ -76,6 +82,20 @@ Results are never confused between models:
   checkpoint of Cohere Transcribe 2.0, `whisper` for a checkpoint of
   Whisper, and `cohere_asr` for a checkpoint of Cohere Transcribe Arabic.
 
+The public test splits are scored once for a fine-tuned checkpoint:
+
+- A fine-tuned checkpoint is refused on the Mixat test split and the
+  Casablanca Emirati test split unless `--final-test-scoring` is given.
+  Nothing is loaded or saved then. The bake-off models and
+  `--datasets heritage_test` need no switch.
+- `--final-test-scoring` is for the one frozen winner, after Parth has
+  confirmed the freeze. It takes exactly one checkpoint. Once one
+  checkpoint has a results folder on a public test split, any other
+  checkpoint is refused there. The same checkpoint can be run again to
+  carry on after a disconnect.
+- In Colab this is the last section of `ml/notebooks/score.ipynb`, which is
+  switched off until `FINAL_TEST_SCORING` is set to `True`.
+
 Scores carry a metric version:
 
 - The versions are defined in `eval/src/rawi_eval/versions.py`. Version 1
@@ -90,6 +110,9 @@ Scores carry a metric version:
   published number.
 - A version 1 score file is kept as first saved for as long as the
   transcripts behind it are the same, even when the glossary changes.
+- `report --metric-version 1` never writes into `docs/benchmark.md`. The
+  version 1 table there is the published bake-off table, written by hand
+  with the Gemini row that no score file holds.
 
 The heritage test set:
 
@@ -98,6 +121,8 @@ The heritage test set:
   folder named by `--heritage-audio`, which the heritage notebook fills.
 - It is never part of `--datasets all`, and every clip must be present
   before a model is loaded.
+- The test tones a dry run saves are refused for any model but the fake
+  one, so a score on tones is never read as a score on speech.
 - It is synthetic speech that has not been checked by a native speaker, and
   its label says so in every table.
 

@@ -35,7 +35,12 @@ from rawi_bakeoff.config import (
     model_from_identity,
     resolve_keys,
 )
-from rawi_bakeoff.data import HERITAGE_AUDIO_ENV, heritage_files
+from rawi_bakeoff.data import (
+    HERITAGE_AUDIO_ENV,
+    HeritageAudioError,
+    heritage_files,
+    heritage_provider,
+)
 from rawi_bakeoff.report import (
     collect_scores,
     results_block,
@@ -49,6 +54,7 @@ from rawi_bakeoff.store import ResultStore, RunMismatchError, write_text_atomic
 from rawi_eval import (
     CURRENT_METRIC_VERSION,
     METRIC_VERSIONS,
+    ORIGINAL_METRIC_VERSION,
     GlossaryTerm,
     load_glossary,
 )
@@ -84,16 +90,30 @@ def _checkpoint(args: argparse.Namespace) -> ModelSpec | None:
     )
 
 
-def _prepare_heritage(args: argparse.Namespace, dataset_keys: Sequence[str]) -> None:
+def _prepare_heritage(
+    args: argparse.Namespace,
+    dataset_keys: Sequence[str],
+    models: Sequence[ModelSpec],
+) -> None:
     """Point the loader at the heritage audio and check every clip is there.
 
     This runs before any model is loaded, so no GPU time is spent on a
-    heritage test set that cannot be scored in full.
+    heritage test set that cannot be scored in full. The test tones a dry
+    run saves are refused for a real model: a score on them would read as a
+    score on speech.
     """
     if args.heritage_audio is not None:
         os.environ[HERITAGE_AUDIO_ENV] = str(args.heritage_audio)
-    if any(DATASETS[key].source == HERITAGE for key in dataset_keys):
-        heritage_files(args.limit)
+    if not any(DATASETS[key].source == HERITAGE for key in dataset_keys):
+        return
+    heritage_files(args.limit)
+    if heritage_provider() == "fake" and any(model.kind != "fake" for model in models):
+        raise HeritageAudioError(
+            f"the heritage audio in {os.environ[HERITAGE_AUDIO_ENV]} is the test "
+            "tones of a dry run, not speech. Nothing was run. Voice the set "
+            "with the heritage notebook into a folder of its own, and name "
+            "that folder."
+        )
 
 
 def _command_run(args: argparse.Namespace) -> int:
@@ -108,7 +128,8 @@ def _command_run(args: argparse.Namespace) -> int:
     if checkpoint is not None:
         models.append(checkpoint)
     dataset_keys = resolve_keys(args.datasets, DATASETS, REAL_DATASETS, "test set")
-    _prepare_heritage(args, dataset_keys)
+    specs = [MODELS[entry] if isinstance(entry, str) else entry for entry in models]
+    _prepare_heritage(args, dataset_keys, specs)
     outcomes = run_bakeoff(
         store,
         dataset_keys,
@@ -116,6 +137,7 @@ def _command_run(args: argparse.Namespace) -> int:
         _terms(args.glossary),
         limit=args.limit,
         version=args.metric_version,
+        final_test_scoring=args.final_test_scoring,
     )
     print(summarise(outcomes))
     print(f"\nScores are under metric version {args.metric_version}.")
@@ -128,7 +150,7 @@ def _command_quick_look(args: argparse.Namespace) -> int:
     resolve_keys(args.dataset, DATASETS, (), "test set")
     resolve_keys(args.model, MODELS, (), "model")
     args.limit = args.clips
-    _prepare_heritage(args, [args.dataset])
+    _prepare_heritage(args, [args.dataset], [MODELS[args.model]])
     outcomes = run_bakeoff(
         store,
         [args.dataset],
@@ -157,6 +179,15 @@ def _command_report(args: argparse.Namespace) -> int:
     store = ResultStore(args.results_dir)
     terms = _terms(args.glossary)
     version = args.metric_version
+    if version == ORIGINAL_METRIC_VERSION and args.benchmark_md is not None:
+        # The published table was written by hand, with the Gemini row that
+        # no score file holds. A report must never replace it.
+        raise ValueError(
+            "the metric version 1 table in the benchmark file is the published "
+            "bake-off table and is not replaced by a report. Leave out "
+            "--benchmark-md to rebuild the version 1 table next to the "
+            f"transcripts, in {store.results_md_path(version).name}."
+        )
     refused: set[tuple[str, str]] = set()
     for dataset_key, model_key in store.runs():
         model = _saved_model(store, dataset_key, model_key)
@@ -310,6 +341,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--checkpoint-label",
         default=None,
         help="The name shown for the checkpoint in the results table.",
+    )
+    run.add_argument(
+        "--final-test-scoring",
+        action="store_true",
+        help=(
+            "Allow the one final scoring of the frozen fine-tuned checkpoint on "
+            "the Mixat and Casablanca Emirati test splits. Without it a "
+            "fine-tuned checkpoint is refused on those test sets."
+        ),
     )
     run.add_argument(
         "--strict", action="store_true", help="Exit with an error if anything failed."

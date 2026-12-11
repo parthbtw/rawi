@@ -5,12 +5,19 @@ import json
 import pytest
 
 from rawi_bakeoff.cli import main
-from rawi_bakeoff.config import DATASETS, HERITAGE, HERITAGE_LABEL, REAL_DATASETS
+from rawi_bakeoff.config import (
+    DATASETS,
+    HERITAGE,
+    HERITAGE_LABEL,
+    REAL_DATASETS,
+    REAL_MODELS,
+)
 from rawi_bakeoff.data import (
     HERITAGE_AUDIO_ENV,
     HeritageAudioError,
     clip_ids,
     heritage_files,
+    heritage_provider,
     load_clips,
 )
 from rawi_bakeoff.report import results_block
@@ -205,6 +212,37 @@ def test_the_command_scores_the_heritage_test_set(audio, tmp_path, capsys, monke
     )
     assert scores["clips"] == HERITAGE_TEST.expected_clips
     assert scores["complete"] is True
+
+
+def test_the_test_tones_of_a_dry_run_are_refused_for_a_real_model(
+    audio, tmp_path, capsys, monkeypatch
+):
+    monkeypatch.delenv(HERITAGE_AUDIO_ENV, raising=False)
+    monkeypatch.setenv(HERITAGE_AUDIO_ENV, str(audio))
+    assert heritage_provider() == "fake"
+    monkeypatch.delenv(HERITAGE_AUDIO_ENV)
+    results = tmp_path / "results"
+    run = ["run", "--results-dir", str(results), "--heritage-audio", str(audio)]
+    run += ["--datasets", "heritage_test"]
+
+    assert main([*run, "--models", REAL_MODELS[0]]) == 2
+    output = capsys.readouterr().out
+    assert "test tones of a dry run, not speech. Nothing was run." in output
+    # A real model next to the fake one is refused as well.
+    assert main([*run, "--models", f"fake,{REAL_MODELS[0]}"]) == 2
+    # No model section was started and nothing was saved.
+    assert "==" not in output + capsys.readouterr().out
+    assert not results.exists()
+
+
+def test_the_provider_of_the_heritage_audio_is_read_from_its_record(
+    tmp_path, monkeypatch
+):
+    monkeypatch.delenv(HERITAGE_AUDIO_ENV, raising=False)
+    assert heritage_provider() is None
+    # A folder voiced before the record existed says nothing, and is allowed.
+    monkeypatch.setenv(HERITAGE_AUDIO_ENV, str(tmp_path))
+    assert heritage_provider() is None
 
 
 def test_term_hits_lists_the_shortest_clips_with_every_term_right(store, terms):

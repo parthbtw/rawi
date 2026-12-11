@@ -35,6 +35,7 @@ def _scores(
         "metric_version": version,
         "dataset": dataset,
         "dataset_label": DATASETS[dataset].label,
+        "model": model_label,
         "model_label": model_label,
         "model_id": model_label,
         "clips": clips,
@@ -223,6 +224,10 @@ def test_collect_scores_leaves_out_scores_the_folder_no_longer_backs(
     nameless = _scores("nameless", "mixat_test", 0.3)
     del nameless["model_id"]
     store.save_scores("mixat_test", "nameless", nameless, 1)
+    # A folder copied by hand under another key: its score file still names
+    # the key it was saved under.
+    save("copied", [{**clip, "model_id": "same"}])
+    store.save_scores("mixat_test", "copied", _scores("same", "mixat_test", 0.3), 1)
 
     assert [s["model_label"] for s in collect_scores(store, version=1)] == ["same"]
     # A folder refused by the caller is left out even when it looks consistent.

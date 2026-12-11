@@ -208,6 +208,9 @@ MODELS: dict[str, ModelSpec] = {
 # are only for dry runs and tests, so they are never part of "all". The
 # heritage test set is synthetic and is only scored when asked for by name.
 REAL_DATASETS = ("mixat_test", "casablanca_uae_test")
+# The public test splits. A fine-tuned checkpoint is scored on them once, for
+# the frozen winner only, and only when the final test scoring is asked for.
+PUBLIC_TEST_SETS = REAL_DATASETS
 REAL_MODELS = tuple(key for key in MODELS if key != "fake")
 
 # Fine-tuned checkpoints are loaded the same way as the base model they came

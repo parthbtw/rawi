@@ -21,6 +21,7 @@ import numpy as np
 from rawi_bakeoff.audio import TARGET_RATE, encode_wav
 from rawi_bakeoff.config import DATASETS, HERITAGE, SAMPLE, DatasetSpec
 from rawi_heritage import manifest as heritage_manifest
+from rawi_heritage.generate import saved_provider
 
 # Asking for this many clips or fewer streams them instead of downloading the
 # whole split, so the five clip first look starts in seconds.
@@ -127,6 +128,18 @@ def heritage_files(
             "notebook to the end first."
         )
     return [(folder / spec.filename, spec) for spec in specs]
+
+
+def heritage_provider() -> str | None:
+    """Which text to speech provider voiced the saved heritage test clips.
+
+    None when no folder is named or the folder has no record. The dry run
+    voices the set with test tones, under the provider name "fake".
+    """
+    root = os.environ.get(HERITAGE_AUDIO_ENV)
+    if not root:
+        return None
+    return saved_provider(Path(root) / heritage_manifest.TEST)
 
 
 def heritage_clips(limit: int | None = None) -> Iterator[Clip]:
