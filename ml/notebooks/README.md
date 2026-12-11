@@ -79,7 +79,7 @@ Results are in Google Drive, in the folder `MyDrive/rawi/bakeoff`:
 
 Looks closer at the transcripts the bake-off saved to Google Drive. It runs
 no model, so it needs no GPU and no secret, and takes a few minutes. It
-answers three questions:
+answers four questions:
 
 - How much does each model's score change when a standalone word for "and"
   is joined to the next word, in the reference and the model output alike?
@@ -87,6 +87,10 @@ answers three questions:
   close? These are candidates for playback in the app and in the people
   test. They are never used to train, tune or choose a model.
 - What are the saved scores of every run?
+- Do some test clips hold more speech than their reference? Each model's
+  word errors are split into substitutions, deletions and insertions, and
+  clips where every model wrote at least three more words than the
+  reference are counted and listed. Nothing is rescored or removed.
 
 ### Steps
 

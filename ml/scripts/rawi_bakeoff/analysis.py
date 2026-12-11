@@ -11,6 +11,12 @@ Three questions are answered from the transcripts already on Drive:
    They are never used to train, tune or choose a model.
 3. What are the saved scores of every run? They are copied into the output
    so the results table can be written into the repo without retyping.
+4. Do some references hold less than was said? In the Mixat training data
+   some clips carry more speech than their transcript. If the test clips do
+   too, every model is charged insertions for words that were really
+   spoken. Each run's errors are split into substitutions, deletions and
+   insertions, and clips where every model wrote clearly more words than
+   the reference are counted and listed.
 """
 
 from __future__ import annotations
@@ -155,6 +161,88 @@ def and_check(store: ResultStore, dataset_key: str, *, examples: int = 5) -> dic
     }
 
 
+def extra_speech_check(
+    store: ResultStore,
+    dataset_key: str,
+    *,
+    extra_words: int = 3,
+    examples: int = 15,
+) -> dict:
+    """Split each run's word errors by kind, and find clips that may hold
+    more speech than their reference.
+
+    A clip is flagged when every model that transcribed it wrote at least
+    `extra_words` more words than the reference has. One model adding words
+    is that model's mistake. All models adding words to the same clip points
+    at the reference. Nothing is rescored or removed here: this only
+    measures how large the pattern is.
+    """
+    runs = [model for dataset, model in store.runs() if dataset == dataset_key]
+    rows = []
+    extra_by_clip: dict[str, dict[str, int]] = {}
+    clip_info: dict[str, dict] = {}
+    for model_key in runs:
+        pairs = _pairs(store, dataset_key, model_key)
+        if not pairs:
+            continue
+        rate = wer(
+            [pair["reference"] for pair in pairs],
+            [pair["hypothesis"] for pair in pairs],
+        )
+        errors = rate.errors
+        rows.append(
+            {
+                "model": model_key,
+                "model_label": _label(model_key, MODELS),
+                "wer": rate.rate,
+                "substitutions": rate.substitutions,
+                "deletions": rate.deletions,
+                "insertions": rate.insertions,
+                "reference_words": rate.reference_length,
+                "insertion_share_of_errors": (
+                    rate.insertions / errors if errors else None
+                ),
+            }
+        )
+        for pair in pairs:
+            reference_words = len(pair["reference"].split())
+            if not reference_words:
+                continue
+            extra = len(pair["hypothesis"].split()) - reference_words
+            extra_by_clip.setdefault(pair["clip_id"], {})[model_key] = extra
+            clip_info.setdefault(
+                pair["clip_id"],
+                {
+                    "clip_id": pair["clip_id"],
+                    "seconds": pair["duration_s"],
+                    "reference_words": reference_words,
+                    "reference": pair["reference_raw"],
+                    "outputs": {},
+                },
+            )["outputs"][model_key] = pair["hypothesis_raw"]
+    scored = [model["model"] for model in rows]
+    flagged = []
+    if len(scored) >= 2:
+        for clip, extras in extra_by_clip.items():
+            if len(extras) == len(scored) and min(extras.values()) >= extra_words:
+                flagged.append(
+                    {**clip_info[clip], "fewest_extra_words": min(extras.values())}
+                )
+    flagged.sort(key=lambda clip: (-clip["fewest_extra_words"], clip["clip_id"]))
+    rows.sort(key=lambda row: (row["wer"] is None, row["wer"] or 0.0))
+    return {
+        "dataset": dataset_key,
+        "dataset_label": _label(dataset_key, DATASETS),
+        "models": rows,
+        "extra_words": extra_words,
+        "clips": len(extra_by_clip),
+        "clips_flagged": len(flagged),
+        "flagged_reference_words": sum(clip["reference_words"] for clip in flagged),
+        "flagged_clip_ids": [clip["clip_id"] for clip in flagged],
+        "examples": flagged[:examples],
+    }
+
+
 def demo_candidates(
     store: ResultStore,
     dataset_key: str,
@@ -278,6 +366,7 @@ def analyse(
         "made_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "runs": [list(run) for run in store.runs()],
         "and_check": [and_check(store, key) for key in and_datasets],
+        "extra_speech_check": [extra_speech_check(store, key) for key in and_datasets],
         "demo_candidates": (
             None
             if demo_dataset is None
@@ -337,6 +426,35 @@ def summary_text(analysis: dict, *, show_clips: int = 25) -> str:
                 f"    reference: {example['reference']}",
                 f"    model:     {example['hypothesis']}",
             ]
+
+    for check in analysis.get("extra_speech_check", []):
+        lines += ["", f"== Kinds of word error: {check['dataset_label']} =="]
+        lines.append(
+            "  model | WER % | substitutions | deletions | insertions "
+            "| insertions as % of errors"
+        )
+        for row in check["models"]:
+            lines.append(
+                f"  {row['model']} | {_percent(row['wer'])} "
+                f"| {row['substitutions']} | {row['deletions']} "
+                f"| {row['insertions']} "
+                f"| {_percent(row['insertion_share_of_errors'])}"
+            )
+        lines.append(
+            f"  Clips where every model wrote at least {check['extra_words']} "
+            f"more words than the reference: {check['clips_flagged']} of "
+            f"{check['clips']} ({check['flagged_reference_words']} reference words)"
+        )
+        for clip in check["examples"][:5]:
+            seconds = "?" if clip["seconds"] is None else f"{clip['seconds']:.1f}"
+            lines += [
+                f"  example {clip['clip_id']}  {seconds} s, "
+                f"{clip['reference_words']} reference words, every model "
+                f"at least {clip['fewest_extra_words']} more",
+                f"    reference: {clip['reference']}",
+            ]
+            for model_key, output in clip["outputs"].items():
+                lines.append(f"    {model_key}: {output}")
 
     demo = analysis["demo_candidates"]
     if demo is not None:

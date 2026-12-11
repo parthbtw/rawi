@@ -7,6 +7,7 @@ from rawi_bakeoff.analysis import (
     analyse,
     and_check,
     demo_candidates,
+    extra_speech_check,
     join_standalone_and,
     summary_text,
 )
@@ -182,3 +183,65 @@ def test_summary_text_reads_as_plain_lines(store):
     assert "whisper-large-v3 | 0 | 100.0 | 100.0 | +0.0" in text
     assert "mixat_test-00000  5.0 s, 5 words" in text
     assert "None found." in text
+
+
+def test_extra_speech_check_splits_errors_and_flags_clips_all_models_overrun(store):
+    short = f"{WENT} {SOUQ}"
+    longer = f"{WENT} {SOUQ} {AND}{BOUGHT} {DATES} {CAMEL}"
+    clips_a = [
+        # Both models wrote three more words than the reference: flagged.
+        (short, longer, 6.0),
+        # Only this model added words: its own mistake, not flagged.
+        (short, longer, 4.0),
+        # A dropped word and a swapped word.
+        (longer, f"{WENT} {SOUQ} {DATES} {SOUQ}", 5.0),
+    ]
+    clips_b = [
+        (short, f"{longer} {CAMEL}", 6.0),
+        (short, short, 4.0),
+        (longer, longer, 5.0),
+    ]
+    _save(store, "mixat_test", "whisper-large-v3", clips_a)
+    _save(store, "mixat_test", "cohere-transcribe-2", clips_b)
+
+    check = extra_speech_check(store, "mixat_test")
+    assert [row["model"] for row in check["models"]] == [
+        "cohere-transcribe-2",
+        "whisper-large-v3",
+    ]
+    whisper = check["models"][1]
+    assert (whisper["substitutions"], whisper["deletions"], whisper["insertions"]) == (
+        1,
+        1,
+        6,
+    )
+    assert whisper["insertion_share_of_errors"] == pytest.approx(6 / 8)
+    assert whisper["reference_words"] == 9
+    cohere = check["models"][0]
+    assert (cohere["substitutions"], cohere["deletions"], cohere["insertions"]) == (
+        0,
+        0,
+        4,
+    )
+
+    assert (check["clips"], check["clips_flagged"]) == (3, 1)
+    assert check["flagged_clip_ids"] == ["mixat_test-00000"]
+    assert check["flagged_reference_words"] == 2
+    example = check["examples"][0]
+    assert example["fewest_extra_words"] == 3
+    assert example["outputs"]["cohere-transcribe-2"] == f"{longer} {CAMEL}"
+
+    text = summary_text(analyse(store, ["mixat_test"], None))
+    assert "== Kinds of word error: Mixat test ==" in text
+    assert "whisper-large-v3 | 88.9 | 1 | 1 | 6 | 75.0" in text
+    assert (
+        "at least 3 more words than the reference: 1 of 3 (2 reference words)" in text
+    )
+
+
+def test_extra_speech_check_needs_two_models_to_flag_a_clip(store):
+    short = f"{WENT} {SOUQ}"
+    _save(store, "mixat_test", "whisper-large-v3", [(short, short * 4 + " a b c", 5.0)])
+    check = extra_speech_check(store, "mixat_test")
+    assert check["clips_flagged"] == 0
+    assert check["models"][0]["insertions"] > 0
