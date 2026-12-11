@@ -180,3 +180,76 @@ native speaker. The table says so.
 The checkpoint gets a results folder of its own, named after its repo and
 commit ID. If a folder holds transcripts of another model or revision, the
 run is refused with a message and nothing is scored.
+
+## train.ipynb
+
+Fine-tunes Cohere Transcribe 2.0 and Whisper large-v3 on Emirati Arabic. The
+notebook only launches the scripts in `ml/train`. For now it holds the early
+check, which is run once before any long training run.
+
+The early check does one weight update for each base model, saves a
+checkpoint to Google Drive, resumes from it, measures speed and memory, and
+pushes the result to the private scratch repo. It never loads a test split.
+
+### One time setup
+
+1. Create the scratch token. Log in to Hugging Face and open this link:
+   https://huggingface.co/settings/tokens/new?tokenType=fineGrained&displayName=rawi-train-scratch&repos=model:parthbtw/rawi-emirati-asr-scratch&repoPermissions=repo.write
+
+   The form is filled in already. Check that the only repository listed is
+   `parthbtw/rawi-emirati-asr-scratch` and that write access is ticked for
+   it. Press "Create token" and copy the token.
+2. Open the notebook in Colab. Go to https://colab.research.google.com, choose
+   File, then Open notebook, then the GitHub tab. Type `parthbtw/rawi`, press
+   Enter, keep the branch `main` and click `ml/notebooks/train.ipynb`.
+3. Add the secrets. Click the key icon in the left sidebar of Colab. For each
+   row below press "Add new secret", type the name exactly, paste the value
+   and switch on "Notebook access".
+
+   | Name | Value |
+   | --- | --- |
+   | `HF_TOKEN` | Your Hugging Face read token, the one the bake-off uses |
+   | `HF_TOKEN_SCRATCH` | The scratch token from step 1 |
+
+4. Pick the GPU. In the Colab menu choose Runtime, then Change runtime type.
+   Pick the GPU with 96 GB of memory (RTX PRO 6000) and save.
+5. Check Google Drive has room. The early check writes one resume checkpoint
+   per model: about 26 GB for Cohere Transcribe 2.0, then about 19 GB for
+   Whisper large-v3. Each is deleted when the next one is written, so 60 GB
+   free is enough.
+
+### Run the early check
+
+1. Run the code cells one at a time, from the top: the cell under "My
+   secrets", the cell under "My setup", then the cell under "My early
+   check". To run a cell, click it and press the play button on its left.
+2. After the first cell, check that both lines say `set`.
+3. During the second cell Colab asks for access to Google Drive. Allow it.
+   The cell ends by printing the GPU. It must show about 96 GB.
+4. The third cell takes about 20 to 30 minutes. A token or library problem
+   shows in the first minutes. The rest is mostly downloading the two models
+   and writing their large checkpoints to Google Drive.
+5. When it ends, copy everything from the line
+   `===== RAWI EARLY CHECK REPORT: COPY FROM HERE =====` to the line
+   `===== END OF REPORT =====` and paste it into the fine-tuning thread. The
+   same report is saved in Google Drive as
+   `MyDrive/rawi/train/early-check/early_check_report.json`.
+
+The report holds no secret. It lists library versions, the GPU, free Drive
+space, and for each model the loss of both updates, the checkpoint size, the
+peak GPU memory, the time per step and the revision that was pushed.
+
+### If something goes wrong
+
+- `HF_TOKEN_SCRATCH: missing`: add the secret and switch on "Notebook
+  access", then run the first cell again.
+- "The HF_TOKEN_SCRATCH token can also write to parthbtw/rawi-emirati-asr":
+  the token is too wide. Delete it at https://huggingface.co/settings/tokens
+  and create it again with the link in step 1.
+- One model shows `FAILED`: the other model still ran. Copy the report anyway
+  and send it. The error is inside it.
+- Colab disconnected: run the three cells again. The early check starts from
+  the beginning, which is what it is for.
+- To run from a branch that is not merged yet: in step 2 of the setup pick
+  that branch in Colab, and in the cell under "My setup" change
+  `REPO_REF = "main"` to the branch name before running it.

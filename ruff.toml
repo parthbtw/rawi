@@ -3,7 +3,7 @@ target-version = "py311"
 line-length = 88
 extend-exclude = ["node_modules", ".next"]
 # Lets import sorting recognise the repo's own packages from any directory.
-src = ["eval/src", "services/asr", "ml/scripts", "scripts"]
+src = ["eval/src", "services/asr", "ml/scripts", "ml/train", "scripts"]
 
 [lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]

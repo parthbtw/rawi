@@ -23,7 +23,7 @@ export const SAMPLE_CLIPS: SampleClip[] = [
 
 export const SOURCE_NOTES: Record<SampleSource, string> = {
   synthetic:
-    "Synthetic voice: made with text to speech from a sentence written for Rawi. Not a real speaker.",
+    "Synthetic speech: sentences written for this project and voiced by text to speech. Not a real speaker, and not checked by a native speaker.",
   mixat:
     "From Mixat, a dataset of Emirati speech by Maryam Khalifa Al Ali and Hanan Aldarmaki (2024), licence CC BY-NC-SA 4.0. Test split, used for playback only.",
 };

@@ -102,3 +102,27 @@ jobs:
       - name: Bake-off tests and notebook dry run
         working-directory: ml
         run: uv run --locked pytest
+
+  train:
+    name: Training pipeline tests and dry run
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The tests build tiny models from the small processor and config files
+      # of the two base models. A missing download must fail, not skip.
+      RAWI_REQUIRE_HUB: "1"
+      HF_HUB_DISABLE_PROGRESS_BARS: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "ml/train/uv.lock"
+      - name: Keep the small base model files between runs
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface/hub
+          key: hf-small-files-${{ hashFiles('ml/train/rawi_train/config.py', 'ml/train/rawi_train/tiny.py') }}
+      - name: Training tests, early check dry run and notebook dry run
+        working-directory: ml/train
+        run: uv run --locked pytest

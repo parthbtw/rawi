@@ -27,7 +27,9 @@ Rules for everything in this folder:
 | `scripts/rawi_heritage` | The scripts that check and voice the heritage set. |
 | `notebooks/score.ipynb` | Scores one model, the unchanged baseline or a fine-tuned checkpoint, on the heritage test set. |
 | `tests` | Tests for the scripts, including a dry run of the whole notebook. |
-| `requirements-colab.txt` | The libraries the notebook installs on Colab. |
+| `requirements-colab.txt` | The libraries the bake-off notebook installs on Colab. |
+| `notebooks/train.ipynb` | The fine-tuning notebook for Colab. Steps to run it are in `notebooks/README.md`. |
+| `train` | The fine-tuning pipeline the notebook launches, with its own tests. See `train/README.md`. |
 
 ## Run the tests
 
