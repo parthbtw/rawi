@@ -138,6 +138,8 @@ the text to speech voices are recorded by the thread that owns `ml/heritage`.
 | OpenAI can enforce a hard monthly spend limit on an organization, a project or a single API key. Requests over it get a 429. Enforcement is not instant, so spend can go slightly over. | OpenAI docs, "Spend limits" guide |
 | The speech service refuses a real M4A file labelled `audio/x-m4a` with 415 and accepts the same bytes labelled `audio/mp4`. | Test against the stub service with an AAC file made with PyAV |
 | Mixat is by Maryam Khalifa Al Ali and Hanan Aldarmaki (SIGUL workshop at LREC-COLING 2024). | https://h-aldarmaki.github.io/mixat |
+| A file in a public Vercel Blob store is served at `https://<store id>.public.blob.vercel-storage.com/<path>` with `access-control-allow-origin: *`, byte ranges and `cache-control: public, max-age=2592000` (30 days). So a page on another address can fetch a sample, and a changed sample needs a new file name. | Response headers of the uploaded sample, read from the sandbox on 11 December 2026 |
+| On the live address `https://rawi-captions.vercel.app` the clip page opens, the sample loads from the Blob store, and `POST /api/translate` answers with English lines from `gpt-6-luna` in under 3 seconds. A call to that route from another origin gets 403. | Chromium with an iPhone sized screen and curl from the sandbox, 11 December 2026 |
 
 ## Not verified yet
 
