@@ -171,7 +171,11 @@ native speaker. The table says so.
    Transcribe 2.0, or `whisper` for a checkpoint of Whisper.
 3. The `HF_TOKEN` secret must be able to read the checkpoint repo. A token
    of type "Read" on the account that owns the repo is enough.
-4. Choose Runtime, then Run all.
+4. For the one final test scoring of the frozen winner, also set `DATASETS`
+   in the same cell to `"mixat_test,casablanca_uae_test,heritage_test"`.
+   This is done once, after the winner is frozen. A checkpoint is never
+   chosen by a score from this notebook.
+5. Choose Runtime, then Run all.
 
 The checkpoint gets a results folder of its own, named after its repo and
 commit ID. If a folder holds transcripts of another model or revision, the
