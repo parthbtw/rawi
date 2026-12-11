@@ -1,0 +1,12 @@
+# Installed by ml/notebooks/train.ipynb on Colab, on top of what Colab ships.
+# Colab's own GPU build of torch is used as it is.
+# Versions were checked on 11 December 2026, see docs/research.md.
+# transformers 5.27 is the first release that can train Cohere Transcribe 2.0.
+transformers>=5.27,<6
+datasets>=5.2,<6
+huggingface_hub>=2.7,<3
+safetensors>=0.5
+soundfile>=0.13
+scipy>=1.14
+sentencepiece
+protobuf
