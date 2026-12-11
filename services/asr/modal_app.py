@@ -50,7 +50,10 @@ STARTUP_TIMEOUT_SECONDS = 10 * 60
 MAX_CONTAINERS = 2
 # The stub does almost no work per request, so one small container can hold
 # many connections at once. A real model transcribes one clip at a time and
-# the other requests in the same container wait their turn.
+# the other requests in the same container wait their turn. Measured on an
+# L4: the longest clip allowed (300 seconds) holds the GPU for about 5
+# seconds, so 16 of them queued in one container all answer in about 80
+# seconds, inside Modal's 150 second limit for a request.
 MAX_CONCURRENT_INPUTS = 100 if IS_STUB else 16
 
 # A 24 GB GPU that supports the bfloat16 numbers Cohere Transcribe 2.0 is

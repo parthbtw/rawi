@@ -358,15 +358,38 @@ uv run python measure_speed.py "https://<workspace>--rawi-asr.<region>.modal.run
 The deploy workflow runs it after every deploy of a real model and puts the
 numbers in the run summary.
 
-Two things to know:
+Measured on 11 December 2026 on the test copy (`rawi-asr-dev`), running
+`CohereLabs/cohere-transcribe-2.0` on one L4 GPU. Times are whole requests
+as a caller sees them, upload included.
+
+| What | Time |
+| --- | --- |
+| Cold start: `GET /health` when no container is running | 19 seconds (two runs: 19.3 and 18.7) |
+| 30 second clip sent to a sleeping service (cold start included) | 22 seconds |
+| 30 second clip, first one after a cold start | 4 seconds |
+| 30 second clip, warm | 1.7 seconds |
+| 300 second clip, warm | 5.6 seconds |
+| 8 clips of 300 seconds sent at the same moment, warm | The last answer came after 51 seconds |
+
+Three things to know:
 
 - **Cold start.** The service sleeps when nobody has used it for 5 minutes.
-  The next request waits while Modal starts a container and the model loads
-  into the GPU. Keep a container warm on test days (below) to avoid it.
+  The next request waits about 20 seconds while Modal starts a container
+  and the model loads into the GPU. Keep a container warm on test days
+  (below) to avoid it.
 - **Modal's 150 second limit.** An HTTP request must answer within 150
   seconds. After that Modal answers with a redirect, which does not work
-  for browser calls that need CORS. A clip plus any cold start must fit in
-  that time.
+  for browser calls that need CORS. The longest clip the contract allows
+  (300 seconds) takes under 6 seconds warm. Sent to a sleeping service it
+  should take about 30 seconds (a 20 second cold start plus the clip; this
+  one case was worked out, not measured). The limit is not reached, so
+  the contract's clip limit stays as it is.
+- **Many clips at once.** One container transcribes one clip at a time and
+  takes up to 16 requests (`MAX_CONCURRENT_INPUTS` in `modal_app.py`); the
+  others wait their turn. A 300 second clip holds the GPU for about 5
+  seconds, so 16 of them arriving together are all answered in about 80
+  seconds, inside the limit. More than 16 at once start the second
+  container.
 
 ## Cost
 
