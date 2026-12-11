@@ -232,3 +232,46 @@ test("the translation route refuses oversized and cross-site requests", async ({
   const wrongMethod = await request.get("/api/translate");
   expect(wrongMethod.status()).toBe(405);
 });
+
+test("the page checks the speech service once when it opens", async ({ page }) => {
+  let healthCalls = 0;
+  page.on("request", (request) => {
+    if (request.url() === `${ASR_URL}/health`) healthCalls += 1;
+  });
+  await page.goto("/clip");
+  await expect(page.getByTestId("service-status")).toContainText("Speech model ready: stub");
+  await page.waitForTimeout(1500);
+  expect(healthCalls).toBe(1);
+});
+
+test("a failed first call can be tried again with one tap", async ({ page }) => {
+  // The first upload fails as it does when the model is still starting.
+  let attempts = 0;
+  await page.route(`${ASR_URL}/transcribe`, async (route) => {
+    attempts += 1;
+    if (attempts === 1) await route.abort("failed");
+    else await route.continue();
+  });
+  await page.goto("/clip");
+  await page.getByLabel(/upload your own audio file/).setInputFiles({
+    name: "ok.wav",
+    mimeType: "audio/wav",
+    buffer: toneWav(8),
+  });
+  await expect(page.getByTestId("clip-error")).toContainText("could not be reached");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByTestId("caption-line")).toHaveCount(3);
+  await expect(page.getByTestId("clip-error")).toHaveCount(0);
+  expect(attempts).toBe(2);
+});
+
+test("a file the service will never accept offers no retry", async ({ page }) => {
+  await page.goto("/clip");
+  await page.getByLabel(/upload your own audio file/).setInputFiles({
+    name: "long.wav",
+    mimeType: "audio/wav",
+    buffer: toneWav(301, 8000),
+  });
+  await expect(page.getByTestId("clip-error")).toContainText("longer than 5 minutes");
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+});

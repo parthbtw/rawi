@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { contractAudioType, prepareAudioFile } from "@/lib/asr/audioFile";
-import { TranscribeError, parseTranscribeResponse, transcribeClip } from "@/lib/asr/client";
+import {
+  TranscribeError,
+  fetchHealth,
+  parseTranscribeResponse,
+  transcribeClip,
+} from "@/lib/asr/client";
 import {
   ACCEPTED_AUDIO_TYPES,
   ASR_ERROR_CODES,
@@ -173,5 +178,51 @@ describe("transcribeClip", () => {
   it("rejects an answer with no segments array", () => {
     expect(parseTranscribeResponse({ model_id: "stub", duration: 1 })).toBeNull();
     expect(parseTranscribeResponse(null)).toBeNull();
+  });
+});
+
+describe("fetchHealth", () => {
+  const respond = (body: unknown, status = 200) =>
+    (async (url: string) => {
+      expect(url).toBe("https://asr.example/health");
+      return Response.json(body, { status });
+    }) as unknown as typeof fetch;
+
+  it("reads the answer of contract version 1", async () => {
+    const health = await fetchHealth("https://asr.example/", {
+      fetchImpl: respond({ status: "ok", model_id: "stub" }),
+    });
+    expect(health).toEqual({
+      status: "ok",
+      model_id: "stub",
+      model_revision: null,
+      streaming: undefined,
+    });
+  });
+
+  it("reads the model revision and streaming flag of contract version 2", async () => {
+    const health = await fetchHealth("https://asr.example", {
+      fetchImpl: respond({
+        status: "ok",
+        model_id: "org/model",
+        model_revision: "0123456789abcdef0123456789abcdef01234567",
+        streaming: false,
+      }),
+    });
+    expect(health?.model_id).toBe("org/model");
+    expect(health?.model_revision).toBe("0123456789abcdef0123456789abcdef01234567");
+    expect(health?.streaming).toBe(false);
+  });
+
+  it("returns null when the model failed to load, the answer is odd or nothing answers", async () => {
+    const unavailable = respond({ error: { code: "model_unavailable", message: "x" } }, 503);
+    expect(await fetchHealth("https://asr.example", { fetchImpl: unavailable })).toBeNull();
+    expect(
+      await fetchHealth("https://asr.example", { fetchImpl: respond({ status: "ok" }) }),
+    ).toBeNull();
+    const offline = (async () => {
+      throw new TypeError("Failed to fetch");
+    }) as unknown as typeof fetch;
+    expect(await fetchHealth("https://asr.example", { fetchImpl: offline })).toBeNull();
   });
 });
