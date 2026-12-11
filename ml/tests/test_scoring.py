@@ -2,7 +2,7 @@ import pytest
 
 from rawi_bakeoff.config import DATASETS, MODELS
 from rawi_bakeoff.data import sample_clips, sample_fake_outputs
-from rawi_bakeoff.scoring import is_done, score_run
+from rawi_bakeoff.scoring import is_done, score_run, transcripts_fingerprint
 from rawi_eval import GlossaryTerm
 
 SAMPLE = DATASETS["sample"]
@@ -157,3 +157,21 @@ def test_versions_one_and_two_give_the_same_wer_and_cer(terms):
 def test_an_unknown_metric_version_is_refused(terms):
     with pytest.raises(ValueError, match="unknown metric version 7"):
         _score(_records(), terms, version=7)
+
+
+def test_the_fingerprint_follows_what_a_score_is_made_from():
+    first = {"clip_id": "a", "index": 0, "reference": "x y", "hypothesis": "x y"}
+    second = {"clip_id": "b", "index": 1, "reference": "z", "hypothesis": "z"}
+    base = transcripts_fingerprint([first, second])
+
+    # The order of the records and extra fields do not matter.
+    assert transcripts_fingerprint([second, {**first, "duration_s": 3.0}]) == base
+    # A failed clip scores as an empty output whatever its error says.
+    failed = transcripts_fingerprint([{**first, "error": "timed out"}, second])
+    assert failed == transcripts_fingerprint([{**first, "error": "HTTP 500"}, second])
+    # Anything a score is made from changes it.
+    assert failed != base
+    assert transcripts_fingerprint([{**first, "hypothesis": "x"}, second]) != base
+    assert transcripts_fingerprint([{**first, "reference": "x"}, second]) != base
+    other = {**first, "extra_references": {"transliteration": "x y"}}
+    assert transcripts_fingerprint([other, second]) != base

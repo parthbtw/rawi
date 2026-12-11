@@ -19,7 +19,7 @@ from rawi_bakeoff.audio import decode_audio, duration_seconds
 from rawi_bakeoff.config import DATASETS, MODELS, DatasetSpec, ModelSpec
 from rawi_bakeoff.data import Clip, clip_ids, load_clips
 from rawi_bakeoff.report import collect_scores, write_results_md
-from rawi_bakeoff.scoring import is_done, score_run
+from rawi_bakeoff.scoring import is_done, score_run, transcripts_fingerprint
 from rawi_bakeoff.store import ResultStore, RunMismatchError
 from rawi_bakeoff.transcribers import (
     MissingSecretError,
@@ -76,8 +76,19 @@ def run_identity(dataset: DatasetSpec, model: ModelSpec) -> dict:
 
 
 def _same_transcripts(saved: dict, records: Sequence[dict]) -> bool:
+    """Whether a saved score was made from these transcripts.
+
+    A score file names the fingerprint of its transcripts, so a changed
+    reference or output is seen even when the number of clips is the same.
+    The score files of the first bake-off were saved before fingerprints
+    existed. They are matched by their clip counts, as they always were:
+    scoring them again with today's glossary would change published numbers.
+    """
     failed = sum(1 for record in records if record.get("error"))
-    return saved.get("clips") == len(records) and saved.get("clips_failed") == failed
+    if saved.get("clips") != len(records) or saved.get("clips_failed") != failed:
+        return False
+    fingerprint = saved.get("transcripts_sha256")
+    return fingerprint is None or fingerprint == transcripts_fingerprint(records)
 
 
 def rescore(

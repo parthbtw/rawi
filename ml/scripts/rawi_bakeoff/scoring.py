@@ -7,6 +7,8 @@ running a model again. Every score names the metric version that made it.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -50,6 +52,30 @@ def _lookalikes(texts: Sequence[str]) -> dict[str, int]:
 def is_done(record: dict | None) -> bool:
     """True when a clip has a saved transcript and no error."""
     return record is not None and not record.get("error")
+
+
+def transcripts_fingerprint(records: Sequence[dict]) -> str:
+    """A hash of everything in the saved transcripts that a score is made from.
+
+    Two sets of transcripts with the same fingerprint give the same scores
+    under one metric version and one glossary. The order of the records and
+    the wording of an error message do not change it.
+    """
+    rows = sorted(
+        (
+            [
+                record["clip_id"],
+                record["reference"],
+                record.get("extra_references") or {},
+                "" if record.get("error") else record.get("hypothesis", ""),
+                bool(record.get("error")),
+            ]
+            for record in records
+        ),
+        key=lambda row: row[0],
+    )
+    text = json.dumps(rows, ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def score_run(
@@ -109,6 +135,7 @@ def score_run(
         "model_revision": model.revision,
         "clips": len(records),
         "clips_failed": failed,
+        "transcripts_sha256": transcripts_fingerprint(records),
         "requested_clips": requested_clips,
         "complete": complete,
         "audio_seconds": round(

@@ -536,3 +536,41 @@ def test_original_scores_are_kept_while_the_transcripts_are_the_same(
     assert rescore(store, sample, fake, [], 2)["heritage"]["total"] == 0
     assert store.scores_path("sample", "fake", 1).read_bytes() == published
     assert store.load_scores("sample", "fake", 2)["metric_version"] == 2
+
+
+def test_original_scores_are_made_again_when_a_transcript_changes(
+    store: ResultStore, terms
+):
+    sample, fake = DATASETS["sample"], MODELS["fake"]
+    run_bakeoff(
+        store, ["sample"], ["fake"], terms, version=1, build=Builder(), log=_quiet
+    )
+    published = store.load_scores("sample", "fake", 1)
+    records = list(store.load_records("sample", "fake").values())
+
+    # One output is replaced. The number of clips and failures stays the same.
+    changed = {**records[0], "hypothesis": "شيء آخر تماما"}
+    store.append_records("sample", "fake", [changed])
+
+    again = rescore(store, sample, fake, terms, 1)
+    assert again["clips"] == published["clips"]
+    assert again["wer"]["rate"] > published["wer"]["rate"]
+    assert again["transcripts_sha256"] != published["transcripts_sha256"]
+    assert store.load_scores("sample", "fake", 1) == again
+
+
+def test_scores_from_before_fingerprints_are_kept_by_their_clip_counts(
+    store: ResultStore, terms
+):
+    sample, fake = DATASETS["sample"], MODELS["fake"]
+    run_bakeoff(
+        store, ["sample"], ["fake"], terms, version=1, build=Builder(), log=_quiet
+    )
+    # A score file of the first bake-off: no fingerprint in it.
+    old = store.load_scores("sample", "fake", 1)
+    del old["transcripts_sha256"]
+    store.save_scores("sample", "fake", old, 1)
+    published = store.scores_path("sample", "fake", 1).read_bytes()
+
+    assert rescore(store, sample, fake, [], 1) == old
+    assert store.scores_path("sample", "fake", 1).read_bytes() == published
