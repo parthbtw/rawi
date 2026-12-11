@@ -14,9 +14,7 @@ from rawi_eval import (
 
 EVERYDAY = GlossaryTerm(id="tamr", term="تمر", distinctive=False)
 DISTINCTIVE = GlossaryTerm(id="sadu", term="سدو", distinctive=True)
-UNDER_REVIEW = GlossaryTerm(
-    id="yedaa", term="يدعة", distinctive=True, verified=False
-)
+UNDER_REVIEW = GlossaryTerm(id="yedaa", term="يدعة", distinctive=True, verified=False)
 GLOSSARY = [EVERYDAY, DISTINCTIVE, UNDER_REVIEW]
 
 REFERENCES = ["كلينا تمر في المجلس", "تعلمت السدو من امي", "اليدعة ناقة"]
@@ -26,7 +24,7 @@ HYPOTHESES = ["كلينا تمر في المجلس", "تعلمت السد من �
 def test_the_original_version_is_one_and_stays_available():
     assert ORIGINAL_METRIC_VERSION == 1
     assert 1 in METRIC_VERSIONS
-    assert CURRENT_METRIC_VERSION == max(METRIC_VERSIONS)
+    assert max(METRIC_VERSIONS) == CURRENT_METRIC_VERSION
     assert sorted(METRIC_VERSIONS) == list(range(1, CURRENT_METRIC_VERSION + 1))
     for number, version in METRIC_VERSIONS.items():
         assert version.number == number

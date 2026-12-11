@@ -6,6 +6,8 @@ are recorded in docs/research.md. Change an ID only after checking it again.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,9 +19,23 @@ DEFAULT_BENCHMARK_MD = REPO_ROOT / "docs" / "benchmark.md"
 ARABIC = "ar"
 
 
+HUB = "hub"
+SAMPLE = "sample"
+HERITAGE = "heritage"
+
+# Said wherever the heritage test set appears, so nobody reads its numbers as
+# a result on real speech.
+HERITAGE_LABEL = "Heritage test (synthetic speech, not checked by a native speaker)"
+
+
 @dataclass(frozen=True)
 class DatasetSpec:
-    """One test set. `repo` is None for the built-in sample used by dry runs."""
+    """One test set.
+
+    `source` says where its clips come from: a Hugging Face dataset repo, the
+    built-in sample used by dry runs, or the synthetic heritage test set,
+    whose sentences are in ml/heritage and whose audio is on Drive.
+    """
 
     key: str
     label: str
@@ -37,11 +53,19 @@ class DatasetSpec:
     # and the shared normaliser turns them into word breaks.
     unbracketed_columns: tuple[str, ...] = ()
     expected_clips: int | None = None
+    source: str = HUB
 
 
 @dataclass(frozen=True)
 class ModelSpec:
-    """One candidate. `secret` names the environment variable it needs."""
+    """One model to score. `secret` names the environment variable it needs.
+
+    `key` names the folder its transcripts are saved in, so two models must
+    never share one. `revision` is the exact Hugging Face commit of the
+    weights. The bake-off baselines were run without a pinned revision, so
+    theirs is None. A fine-tuned checkpoint always has one, and it is part of
+    the key.
+    """
 
     key: str
     label: str
@@ -50,6 +74,7 @@ class ModelSpec:
     secret: str | None = None
     secret_required: bool = False
     batch_size: int = 1
+    revision: str | None = None
 
 
 DATASETS: dict[str, DatasetSpec] = {
@@ -91,6 +116,19 @@ DATASETS: dict[str, DatasetSpec] = {
             extra_reference_columns=("transliteration",),
             unbracketed_columns=("transliteration",),
             expected_clips=6,
+            source=SAMPLE,
+        ),
+        DatasetSpec(
+            key="heritage_test",
+            label=HERITAGE_LABEL,
+            repo=None,
+            config=None,
+            split="test",
+            revision=None,
+            text_column="text",
+            # The size of the frozen test manifest in ml/heritage.
+            expected_clips=156,
+            source=HERITAGE,
         ),
     )
 }
@@ -167,9 +205,82 @@ MODELS: dict[str, ModelSpec] = {
 }
 
 # What `--datasets all` and `--models all` mean. The sample and the fake model
-# are only for dry runs and tests, so they are never part of "all".
+# are only for dry runs and tests, so they are never part of "all". The
+# heritage test set is synthetic and is only scored when asked for by name.
 REAL_DATASETS = ("mixat_test", "casablanca_uae_test")
 REAL_MODELS = tuple(key for key in MODELS if key != "fake")
+
+# Fine-tuned checkpoints are loaded the same way as the base model they came
+# from. The batch sizes match the baselines of each family.
+CHECKPOINT_KINDS: dict[str, int] = {
+    "whisper": 16,
+    "cohere_asr_v2": 8,
+    "cohere_asr": 1,
+    "fake": 4,
+}
+CHECKPOINT_PREFIX = "ft"
+_REPO_ID = re.compile(r"[A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*", re.ASCII)
+_FULL_REVISION = re.compile(r"[0-9a-f]{40}")
+
+
+def checkpoint_key(repo: str, revision: str) -> str:
+    """The run key of a fine-tuned checkpoint: its repo and its revision."""
+    return f"{CHECKPOINT_PREFIX}--{repo.replace('/', '--')}--{revision[:12]}"
+
+
+def checkpoint_spec(
+    repo: str, revision: str, kind: str, label: str | None = None
+) -> ModelSpec:
+    """The model spec of a fine-tuned checkpoint on the Hugging Face Hub.
+
+    The revision must be the full 40 character commit ID, never a branch name
+    such as "main". A branch moves when new weights are pushed, and the saved
+    transcripts would then belong to a model that can no longer be named.
+    """
+    repo = repo.strip()
+    revision = revision.strip()
+    if not _REPO_ID.fullmatch(repo):
+        raise ValueError(f"checkpoint repo must look like owner/name, got {repo!r}")
+    if not _FULL_REVISION.fullmatch(revision):
+        raise ValueError(
+            "checkpoint revision must be the full 40 character commit ID of "
+            f"the weights on Hugging Face, got {revision!r}"
+        )
+    if kind not in CHECKPOINT_KINDS:
+        choices = ", ".join(key for key in CHECKPOINT_KINDS if key != "fake")
+        raise ValueError(f"unknown checkpoint kind {kind!r}. Choose from: {choices}")
+    label = (label or "").strip() or f"Fine-tuned {repo}"
+    if "|" in label or "\n" in label:
+        raise ValueError("checkpoint label must be one line without a | character")
+    return ModelSpec(
+        key=checkpoint_key(repo, revision),
+        label=f"{label} (revision {revision[:12]})",
+        kind=kind,
+        model_id=repo,
+        secret="HF_TOKEN",
+        # Fine-tuned weights are kept in a private repo, so the token is needed.
+        secret_required=kind != "fake",
+        batch_size=CHECKPOINT_KINDS[kind],
+        revision=revision,
+    )
+
+
+def model_from_identity(identity: Mapping[str, object]) -> ModelSpec | None:
+    """Rebuild the spec of a saved run from its identity file.
+
+    Used to score and list runs of fine-tuned checkpoints, which are not in
+    MODELS. Returns None when the identity does not hold what a spec needs.
+    """
+    try:
+        return ModelSpec(
+            key=str(identity["model"]),
+            label=str(identity["model_label"]),
+            kind=str(identity["kind"]),
+            model_id=str(identity["model_id"]),
+            revision=identity.get("revision") or None,
+        )
+    except KeyError:
+        return None
 
 
 def resolve_keys(

@@ -2,6 +2,11 @@
 
 The test splits are read only to be transcribed and scored. Nothing here feeds
 a training or tuning step.
+
+The heritage test set is different from the two public test sets: its
+sentences are the frozen manifest in ml/heritage, and its audio is text to
+speech saved on Drive by the heritage notebook. It is synthetic and has not
+been checked by a native speaker.
 """
 
 from __future__ import annotations
@@ -14,7 +19,8 @@ from pathlib import Path
 import numpy as np
 
 from rawi_bakeoff.audio import TARGET_RATE, encode_wav
-from rawi_bakeoff.config import DATASETS, DatasetSpec
+from rawi_bakeoff.config import DATASETS, HERITAGE, SAMPLE, DatasetSpec
+from rawi_heritage import manifest as heritage_manifest
 
 # Asking for this many clips or fewer streams them instead of downloading the
 # whole split, so the five clip first look starts in seconds.
@@ -72,8 +78,73 @@ def clips_from_rows(
         )
 
 
+# The folder the heritage notebook saved the audio in. It holds test/ and
+# train/. Only test/ is ever read here.
+HERITAGE_AUDIO_ENV = "RAWI_HERITAGE_AUDIO"
+
+
+class HeritageAudioError(ValueError):
+    """The heritage test audio is missing or does not match the manifest."""
+
+
+def _heritage_specs(limit: int | None) -> list[heritage_manifest.ClipSpec]:
+    """The clips of the frozen heritage test manifest, in order."""
+    if heritage_manifest.digest(heritage_manifest.TEST) != (
+        heritage_manifest.frozen_digest()
+    ):
+        raise HeritageAudioError(
+            "ml/heritage/test_manifest.jsonl differs from its frozen digest. "
+            "The heritage test set must not change once made."
+        )
+    specs = heritage_manifest.clips(
+        heritage_manifest.load_manifest(heritage_manifest.TEST)
+    )
+    return specs if limit is None else specs[:limit]
+
+
+def heritage_files(
+    limit: int | None = None,
+) -> list[tuple[Path, heritage_manifest.ClipSpec]]:
+    """The saved file of every heritage test clip, with its manifest entry.
+
+    Raises HeritageAudioError when the folder is not named or a clip is
+    missing. The command line calls this before any model is loaded, so GPU
+    time is never spent on a set that cannot be scored in full.
+    """
+    root = os.environ.get(HERITAGE_AUDIO_ENV)
+    if not root:
+        raise HeritageAudioError(
+            "the heritage test set needs the folder its audio was saved in. "
+            f"Pass --heritage-audio, or set {HERITAGE_AUDIO_ENV}."
+        )
+    folder = Path(root) / heritage_manifest.TEST
+    specs = _heritage_specs(limit)
+    missing = [spec.filename for spec in specs if not (folder / spec.filename).exists()]
+    if missing:
+        raise HeritageAudioError(
+            f"{len(missing)} of {len(specs)} heritage test clips are not in "
+            f"{folder}, the first being {missing[0]}. Run the heritage "
+            "notebook to the end first."
+        )
+    return [(folder / spec.filename, spec) for spec in specs]
+
+
+def heritage_clips(limit: int | None = None) -> Iterator[Clip]:
+    """Yield the heritage test clips: saved speech plus the sentence it voices."""
+    for index, (path, spec) in enumerate(heritage_files(limit)):
+        yield Clip(
+            clip_id=spec.clip_id,
+            index=index,
+            audio=path.read_bytes(),
+            reference=spec.text,
+            source_id=spec.sentence_id,
+        )
+
+
 def clip_ids(spec: DatasetSpec, limit: int | None) -> list[str] | None:
     """The IDs a run will cover, when they are known without opening the data."""
+    if spec.source == HERITAGE:
+        return [clip.clip_id for clip in _heritage_specs(limit)]
     if spec.expected_clips is None:
         return None
     count = spec.expected_clips if limit is None else min(limit, spec.expected_clips)
@@ -82,9 +153,12 @@ def clip_ids(spec: DatasetSpec, limit: int | None) -> list[str] | None:
 
 def load_clips(spec: DatasetSpec, limit: int | None = None) -> Iterator[Clip]:
     """Yield the clips of a test set, the first `limit` of them if given."""
-    if spec.repo is None:
+    if spec.source == SAMPLE:
         clips = sample_clips()
         yield from clips if limit is None else clips[:limit]
+        return
+    if spec.source == HERITAGE:
+        yield from heritage_clips(limit)
         return
     # Imported here so tests and dry runs do not need the datasets library.
     from datasets import Audio, load_dataset

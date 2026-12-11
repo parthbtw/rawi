@@ -119,9 +119,7 @@ def wer(
     Without a `metric_version` the original rules apply. That default never
     moves, so a number can only change when a caller asks for newer rules.
     """
-    return _error_rate(
-        references, hypotheses, characters=False, version=metric_version
-    )
+    return _error_rate(references, hypotheses, characters=False, version=metric_version)
 
 
 def cer(
@@ -135,9 +133,7 @@ def cer(
     Spaces between words count as characters. The default metric version is
     the original one, as for `wer`.
     """
-    return _error_rate(
-        references, hypotheses, characters=True, version=metric_version
-    )
+    return _error_rate(references, hypotheses, characters=True, version=metric_version)
 
 
 def evaluate(

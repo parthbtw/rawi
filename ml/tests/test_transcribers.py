@@ -1,5 +1,6 @@
 import base64
 import io
+import sys
 from types import SimpleNamespace
 
 import numpy as np
@@ -7,7 +8,7 @@ import pytest
 import soundfile
 
 from rawi_bakeoff.audio import TARGET_RATE
-from rawi_bakeoff.config import MODELS
+from rawi_bakeoff.config import MODELS, checkpoint_key, checkpoint_spec
 from rawi_bakeoff.transcribers import (
     FakeTranscriber,
     GeminiTranscriber,
@@ -206,3 +207,95 @@ def test_rate_limits_and_server_errors_are_still_retried(status):
     transcriber.transcribe([CLIP])
     assert client.calls == 5
     assert waits == [2.0, 4.0, 8.0, 16.0]
+
+
+REVISION = "0123456789abcdef0123456789abcdef01234567"
+
+
+class FakeTransformers:
+    """Stands in for the transformers library and records how models are loaded."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, tuple, dict]] = []
+        model = SimpleNamespace(to=lambda device: model, eval=lambda: 0)
+        self.AutoProcessor = SimpleNamespace(
+            from_pretrained=self._record("processor", object())
+        )
+        self.AutoModelForSpeechSeq2Seq = SimpleNamespace(
+            from_pretrained=self._record("model", model)
+        )
+        self.pipeline = self._record("pipeline", SimpleNamespace(model=model))
+
+    def _record(self, name, result):
+        def call(*args, **kwargs):
+            self.calls.append((name, args, kwargs))
+            return result
+
+        return call
+
+
+@pytest.fixture
+def transformers(monkeypatch):
+    fake = FakeTransformers()
+    monkeypatch.setitem(sys.modules, "transformers", fake)
+    monkeypatch.setattr(
+        "rawi_bakeoff.transcribers._torch_device", lambda: ("cpu", "float32")
+    )
+    monkeypatch.setenv("HF_TOKEN", "sentinel")
+    return fake
+
+
+@pytest.mark.parametrize("kind", ["whisper", "cohere_asr_v2", "cohere_asr"])
+def test_a_checkpoint_is_loaded_at_exactly_its_revision(transformers, kind):
+    spec = checkpoint_spec("parthbtw/rawi-asr", REVISION, kind)
+    build_transcriber(spec)
+    assert transformers.calls
+    for _, args, kwargs in transformers.calls:
+        assert "parthbtw/rawi-asr" in (*args, kwargs.get("model"))
+        assert kwargs["revision"] == REVISION
+
+
+@pytest.mark.parametrize("key", ["whisper-large-v3", "cohere-transcribe-2"])
+def test_a_baseline_is_loaded_as_it_was_for_the_bake_off(transformers, key):
+    build_transcriber(MODELS[key])
+    # No revision is pinned for a baseline, so none is passed.
+    assert transformers.calls
+    assert all("revision" not in kwargs for _, _, kwargs in transformers.calls)
+
+
+def test_checkpoint_specs_name_the_repo_and_revision_in_the_key():
+    spec = checkpoint_spec(" parthbtw/rawi-asr ", REVISION, "whisper", "Rawi")
+    assert spec.key == "ft--parthbtw--rawi-asr--0123456789ab"
+    assert spec.key == checkpoint_key("parthbtw/rawi-asr", REVISION)
+    assert spec.label == "Rawi (revision 0123456789ab)"
+    assert (spec.model_id, spec.revision) == ("parthbtw/rawi-asr", REVISION)
+    assert (spec.secret, spec.secret_required) == ("HF_TOKEN", True)
+    assert spec.batch_size == MODELS["whisper-large-v3"].batch_size
+    assert spec.key not in MODELS
+    unnamed = checkpoint_spec("parthbtw/rawi-asr", REVISION, "whisper")
+    assert unnamed.label == "Fine-tuned parthbtw/rawi-asr (revision 0123456789ab)"
+
+
+@pytest.mark.parametrize(
+    ("repo", "revision", "kind", "label", "said"),
+    [
+        ("rawi-asr", REVISION, "whisper", None, "must look like owner/name"),
+        ("a/b/c", REVISION, "whisper", None, "must look like owner/name"),
+        ("../x/y", REVISION, "whisper", None, "must look like owner/name"),
+        ("parthbtw/rawi-asr", "main", "whisper", None, "full 40 character"),
+        ("parthbtw/rawi-asr", REVISION.upper(), "whisper", None, "full 40"),
+        ("parthbtw/rawi-asr", REVISION, "openai", None, "unknown checkpoint kind"),
+        ("parthbtw/rawi-asr", REVISION, "whisper", "a | b", "one line without"),
+    ],
+)
+def test_a_checkpoint_that_cannot_be_named_exactly_is_refused(
+    repo, revision, kind, label, said
+):
+    with pytest.raises(ValueError, match=said):
+        checkpoint_spec(repo, revision, kind, label)
+
+
+def test_every_baseline_runs_without_a_pinned_revision():
+    # The published bake-off numbers were made this way. Pinning one now
+    # would make the saved transcripts look like another model's.
+    assert all(spec.revision is None for spec in MODELS.values())

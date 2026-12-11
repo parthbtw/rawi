@@ -75,11 +75,12 @@ def test_notebook_runs_top_to_bottom_on_the_sample(executed):
     # Its values are pinned in test_scoring.py with a glossary of their own.
     row = re.compile(
         r"\| Fake model \(dry run\) \| Built-in sample \(dry run\) "
-        r"\| 16\.7 \| 9\.1 \| (n/a|\d{1,3}\.\d) \| 6 \|"
+        r"\| 16\.7 \| 9\.1 \| (none in the references|\d+ of \d+) \| 6 \|"
     )
     shown = row.search(output)
     assert shown
-    for name in ("benchmark_results.md", "benchmark.md"):
+    assert "Metric version 2." in output
+    for name in ("benchmark_results.v2.md", "benchmark.md"):
         saved = row.search((results / name).read_text(encoding="utf-8"))
         assert saved and saved.group(0) == shown.group(0)
     lines = (results / "sample" / "fake" / "transcripts.jsonl").read_text().splitlines()
@@ -93,7 +94,10 @@ def test_analysis_notebook_runs_top_to_bottom_on_the_sample(tmp_path, monkeypatc
 
     assert '"And" written as a word of its own: Built-in sample (dry run)' in output
     assert "Demo clip candidates: Built-in sample (dry run)" in output
-    assert "sample / fake: WER 16.7, CER 9.1, clips 6, failed 0" in output
+    assert (
+        "sample / fake (metric version 2): WER 16.7, CER 9.1, clips 6, failed 0"
+        in output
+    )
     assert "sentinel-value-of" not in output
 
     saved = json.loads(

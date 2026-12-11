@@ -74,9 +74,7 @@ def metric_version(number: int) -> MetricVersion:
         ) from None
 
 
-def heritage_terms(
-    terms: Sequence[GlossaryTerm], number: int
-) -> list[GlossaryTerm]:
+def heritage_terms(terms: Sequence[GlossaryTerm], number: int) -> list[GlossaryTerm]:
     """The glossary terms a metric version counts for the heritage score."""
     if metric_version(number).heritage_scope == DISTINCTIVE_TERMS:
         return distinctive_terms(terms)

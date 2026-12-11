@@ -4,24 +4,37 @@ python -m rawi_bakeoff quick-look --results-dir DIR
 python -m rawi_bakeoff run --results-dir DIR
 python -m rawi_bakeoff report --results-dir DIR --benchmark-md docs/benchmark.md
 python -m rawi_bakeoff analyse --results-dir DIR
+
+Scoring a fine-tuned checkpoint, which gets a run key of its own:
+
+python -m rawi_bakeoff run --results-dir DIR --datasets heritage_test \
+    --heritage-audio DIR --checkpoint-repo OWNER/NAME \
+    --checkpoint-revision FULL_COMMIT_ID --checkpoint-kind cohere_asr_v2
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 from collections.abc import Sequence
 from pathlib import Path
 
 from rawi_bakeoff.analysis import ANALYSIS_DIR, ANALYSIS_JSON, analyse, summary_text
 from rawi_bakeoff.config import (
+    CHECKPOINT_KINDS,
     DATASETS,
     DEFAULT_GLOSSARY,
+    HERITAGE,
     MODELS,
     REAL_DATASETS,
     REAL_MODELS,
+    ModelSpec,
+    checkpoint_spec,
+    model_from_identity,
     resolve_keys,
 )
+from rawi_bakeoff.data import HERITAGE_AUDIO_ENV, heritage_files
 from rawi_bakeoff.report import (
     collect_scores,
     results_block,
@@ -30,31 +43,81 @@ from rawi_bakeoff.report import (
     write_results_md,
 )
 from rawi_bakeoff.runner import rescore, run_bakeoff, summarise
-from rawi_bakeoff.store import ResultStore, write_text_atomic
-from rawi_eval import GlossaryTerm, load_glossary
+from rawi_bakeoff.store import ResultStore, RunMismatchError, write_text_atomic
+from rawi_eval import (
+    CURRENT_METRIC_VERSION,
+    METRIC_VERSIONS,
+    GlossaryTerm,
+    load_glossary,
+)
 
 
 def _terms(path: Path) -> list[GlossaryTerm]:
     if not path.exists():
-        print(f"No glossary at {path}. Heritage term accuracy will be n/a.")
+        print(f"No glossary at {path}. No heritage term will be counted.")
         return []
     terms = load_glossary(path)
     if not terms:
-        print("The glossary has no terms yet. Heritage term accuracy will be n/a.")
+        print("The glossary has no terms yet. No heritage term will be counted.")
     return terms
+
+
+def _checkpoint(args: argparse.Namespace) -> ModelSpec | None:
+    """The fine-tuned checkpoint named on the command line, if one was."""
+    given = (args.checkpoint_repo, args.checkpoint_revision, args.checkpoint_kind)
+    if not any(given):
+        if args.checkpoint_label:
+            raise ValueError("--checkpoint-label needs --checkpoint-repo")
+        return None
+    if not all(given):
+        raise ValueError(
+            "a checkpoint needs all three of --checkpoint-repo, "
+            "--checkpoint-revision and --checkpoint-kind"
+        )
+    return checkpoint_spec(
+        args.checkpoint_repo,
+        args.checkpoint_revision,
+        args.checkpoint_kind,
+        args.checkpoint_label,
+    )
+
+
+def _prepare_heritage(args: argparse.Namespace, dataset_keys: Sequence[str]) -> None:
+    """Point the loader at the heritage audio and check every clip is there.
+
+    This runs before any model is loaded, so no GPU time is spent on a
+    heritage test set that cannot be scored in full.
+    """
+    if args.heritage_audio is not None:
+        os.environ[HERITAGE_AUDIO_ENV] = str(args.heritage_audio)
+    if any(DATASETS[key].source == HERITAGE for key in dataset_keys):
+        heritage_files(args.limit)
 
 
 def _command_run(args: argparse.Namespace) -> int:
     store = ResultStore(args.results_dir)
+    checkpoint = _checkpoint(args)
+    # Naming a checkpoint scores that checkpoint alone, unless models are
+    # asked for as well.
+    requested = args.models or ("" if checkpoint else "all")
+    models: list[str | ModelSpec] = []
+    if requested:
+        models += resolve_keys(requested, MODELS, REAL_MODELS, "model")
+    if checkpoint is not None:
+        models.append(checkpoint)
+    dataset_keys = resolve_keys(args.datasets, DATASETS, REAL_DATASETS, "test set")
+    _prepare_heritage(args, dataset_keys)
     outcomes = run_bakeoff(
         store,
-        resolve_keys(args.datasets, DATASETS, REAL_DATASETS, "test set"),
-        resolve_keys(args.models, MODELS, REAL_MODELS, "model"),
+        dataset_keys,
+        models,
         _terms(args.glossary),
         limit=args.limit,
+        version=args.metric_version,
     )
     print(summarise(outcomes))
-    print(f"\nEverything is saved in {store.root}")
+    print(f"\nScores are under metric version {args.metric_version}.")
+    print(f"Everything is saved in {store.root}")
     return 1 if args.strict and not all(outcome.ok for outcome in outcomes) else 0
 
 
@@ -62,8 +125,15 @@ def _command_quick_look(args: argparse.Namespace) -> int:
     store = ResultStore(args.results_dir)
     resolve_keys(args.dataset, DATASETS, (), "test set")
     resolve_keys(args.model, MODELS, (), "model")
+    args.limit = args.clips
+    _prepare_heritage(args, [args.dataset])
     outcomes = run_bakeoff(
-        store, [args.dataset], [args.model], _terms(args.glossary), limit=args.clips
+        store,
+        [args.dataset],
+        [args.model],
+        _terms(args.glossary),
+        limit=args.clips,
+        version=args.metric_version,
     )
     print()
     print(
@@ -73,24 +143,41 @@ def _command_quick_look(args: argparse.Namespace) -> int:
     return 1 if args.strict and not all(outcome.ok for outcome in outcomes) else 0
 
 
+def _saved_model(store: ResultStore, dataset_key: str, model_key: str):
+    """The spec of a saved run: from the config, or from its identity file."""
+    if model_key in MODELS:
+        return MODELS[model_key]
+    identity = store.load_identity(dataset_key, model_key)
+    return None if identity is None else model_from_identity(identity)
+
+
 def _command_report(args: argparse.Namespace) -> int:
     store = ResultStore(args.results_dir)
     terms = _terms(args.glossary)
+    version = args.metric_version
+    refused = 0
     for dataset_key, model_key in store.runs():
-        if dataset_key not in DATASETS or model_key not in MODELS:
+        model = _saved_model(store, dataset_key, model_key)
+        if dataset_key not in DATASETS or model is None:
             print(f"Skipping {dataset_key}/{model_key}: not in the bake-off config.")
             continue
-        rescore(store, DATASETS[dataset_key], MODELS[model_key], terms)
-    all_scores = collect_scores(store, include_partial=args.include_partial)
-    path = write_results_md(store, all_scores)
-    block = results_block(all_scores)
+        try:
+            rescore(store, DATASETS[dataset_key], model, terms, version)
+        except RunMismatchError as error:
+            refused += 1
+            print(f"REFUSED {dataset_key}/{model_key}: {error}")
+    all_scores = collect_scores(
+        store, version=version, include_partial=args.include_partial
+    )
+    path = write_results_md(store, all_scores, version)
+    block = results_block(all_scores, version)
     if not args.quiet:
         print(block + "\n")
-    print(f"Results table saved to {path}")
+    print(f"Results table for metric version {version} saved to {path}")
     if args.benchmark_md is not None:
-        update_benchmark_md(args.benchmark_md, block)
+        update_benchmark_md(args.benchmark_md, block, version)
         print(f"Results table written into {args.benchmark_md}")
-    return 0
+    return 1 if refused else 0
 
 
 def _command_analyse(args: argparse.Namespace) -> int:
@@ -133,14 +220,60 @@ def build_parser() -> argparse.ArgumentParser:
             default=DEFAULT_GLOSSARY,
             help="Path to glossary.json. Defaults to the one in this repo.",
         )
+        command.add_argument(
+            "--metric-version",
+            type=int,
+            default=CURRENT_METRIC_VERSION,
+            choices=sorted(METRIC_VERSIONS),
+            help="The scoring rules to use. Defaults to the newest version. "
+            "Version 1 is the original bake-off metric.",
+        )
+
+    def heritage(command: argparse.ArgumentParser) -> None:
+        command.add_argument(
+            "--heritage-audio",
+            type=Path,
+            default=None,
+            help="The folder the heritage notebook saved its audio in. Needed "
+            f"for the heritage test set. Can also be set as {HERITAGE_AUDIO_ENV}.",
+        )
 
     run = commands.add_parser("run", help="Score models on test sets.")
     common(run)
-    run.add_argument("--models", default="all", help='Comma separated keys, or "all".')
+    heritage(run)
     run.add_argument(
-        "--datasets", default="all", help='Comma separated keys, or "all".'
+        "--models",
+        default=None,
+        help='Comma separated keys, or "all". Defaults to "all", or to no '
+        "bake-off model when a checkpoint is named.",
+    )
+    run.add_argument(
+        "--datasets",
+        default="all",
+        help='Comma separated keys, or "all" for the two public test sets.',
     )
     run.add_argument("--limit", type=int, default=None, help="Only the first N clips.")
+    run.add_argument(
+        "--checkpoint-repo",
+        default=None,
+        help="Hugging Face repo of a fine-tuned checkpoint, as owner/name.",
+    )
+    run.add_argument(
+        "--checkpoint-revision",
+        default=None,
+        help="The full 40 character commit ID of the checkpoint's weights.",
+    )
+    run.add_argument(
+        "--checkpoint-kind",
+        default=None,
+        choices=sorted(CHECKPOINT_KINDS),
+        help="The model family the checkpoint is loaded as.",
+    )
+    run.add_argument(
+        "--checkpoint-label",
+        default=None,
+        help="The name shown for the checkpoint in the results table.",
+    )
     run.add_argument(
         "--strict", action="store_true", help="Exit with an error if anything failed."
     )
@@ -150,6 +283,7 @@ def build_parser() -> argparse.ArgumentParser:
         "quick-look", help="Run a few clips through one model and print the pairs."
     )
     common(quick)
+    heritage(quick)
     quick.add_argument("--model", default="openai-gpt-transcribe")
     quick.add_argument("--dataset", default="casablanca_uae_test")
     quick.add_argument("--clips", type=int, default=5)

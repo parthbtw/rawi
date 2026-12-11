@@ -7,6 +7,8 @@ from rawi_bakeoff.report import (
     END_MARKER,
     START_MARKER,
     collect_scores,
+    markers,
+    matched_of_total,
     percent,
     results_block,
     side_by_side_html,
@@ -17,9 +19,20 @@ from rawi_bakeoff.runner import rescore, run_bakeoff
 from rawi_bakeoff.store import ResultStore
 
 
-def _scores(model_label, dataset, wer_rate, *, heritage=(None, 0), clips=10, **extra):
+def _scores(
+    model_label,
+    dataset,
+    wer_rate,
+    *,
+    heritage=(None, 0),
+    clips=10,
+    version=1,
+    **extra,
+):
     accuracy, total = heritage
+    matched = 0 if accuracy is None else round(accuracy * total)
     return {
+        "metric_version": version,
         "dataset": dataset,
         "dataset_label": DATASETS[dataset].label,
         "model_label": model_label,
@@ -29,7 +42,7 @@ def _scores(model_label, dataset, wer_rate, *, heritage=(None, 0), clips=10, **e
         "complete": True,
         "wer": {"rate": wer_rate},
         "cer": {"rate": None if wer_rate is None else wer_rate / 2},
-        "heritage": {"accuracy": accuracy, "total": total},
+        "heritage": {"accuracy": accuracy, "matched": matched, "total": total},
         "alternate_references": {},
         **extra,
     }
@@ -42,27 +55,70 @@ def test_percent_has_one_decimal_place():
     assert percent(None) == "n/a"
 
 
-def test_results_block_has_the_benchmark_columns():
+def test_the_original_results_block_keeps_the_bake_off_columns():
     block = results_block(
-        [_scores("Model A", "mixat_test", 0.25, heritage=(0.5, 8), clips=1585)]
+        [_scores("Model A", "mixat_test", 0.25, heritage=(0.5, 8), clips=1585)], 1
     )
     lines = block.splitlines()
-    assert lines[0] == (
+    # The table opens by naming the metric version that made it.
+    assert lines[0].startswith("Metric version 1. The original bake-off metric.")
+    assert lines[2] == (
         "| Model | Test set | WER % | CER % | Heritage term accuracy % "
         "| Clips | Terms |"
     )
-    assert lines[2] == "| Model A | Mixat test | 25.0 | 12.5 | 50.0 | 1585 | 8 |"
-    assert len(lines) == 3
+    assert lines[4] == "| Model A | Mixat test | 25.0 | 12.5 | 50.0 | 1585 | 8 |"
+    assert len(lines) == 5
+
+
+def test_a_later_results_block_reports_distinctive_terms_as_matched_of_total():
+    rows = [
+        _scores("Baseline", "heritage_test", 0.4, heritage=(0.25, 191), version=2),
+        _scores("Tuned", "heritage_test", 0.2, heritage=(0.75, 191), version=2),
+    ]
+    block = results_block(rows, 2)
+    lines = block.splitlines()
+    assert lines[0].startswith("Metric version 2. ")
+    assert lines[2] == (
+        "| Model | Test set | WER % | CER % | Distinctive heritage terms | Clips |"
+    )
+    test_set = "Heritage test (synthetic speech, not checked by a native speaker)"
+    assert lines[4] == f"| Baseline | {test_set} | 40.0 | 20.0 | 48 of 191 | 10 |"
+    assert lines[5] == f"| Tuned | {test_set} | 20.0 | 10.0 | 143 of 191 | 10 |"
+    # No bare percentage stands in for the heritage score.
+    assert "Heritage term accuracy %" not in block
+    # The set is labelled wherever it appears.
+    assert "Synthetic speech." in block
+    assert "They have not been checked by a native speaker." in block
+    assert "Everyday words such as the words for dates or majlis" in block
+
+
+def test_the_synthetic_note_only_appears_with_the_heritage_test_set():
+    block = results_block(
+        [_scores("Model A", "mixat_test", 0.25, heritage=(0.5, 4), version=2)], 2
+    )
+    assert "| Model A | Mixat test | 25.0 | 12.5 | 2 of 4 | 10 |" in block
+    assert "Synthetic speech" not in block
+
+
+def test_matched_of_total_says_when_the_references_hold_no_term():
+    assert matched_of_total({"matched": 3, "total": 7}) == "3 of 7"
+    assert matched_of_total({"matched": 0, "total": 0}) == "none in the references"
 
 
 def test_results_block_without_results_keeps_the_placeholder_row():
-    assert "| No results yet | | | | | | |" in results_block([])
+    assert "| No results yet | | | | | | |" in results_block([], 1)
+    assert "| No results yet | | | | | |" in results_block([], 2)
+
+
+def test_each_metric_version_has_markers_of_its_own():
+    assert markers(1) == (START_MARKER, END_MARKER)
+    assert markers(2) == ("<!-- results-v2:start -->", "<!-- results-v2:end -->")
 
 
 def test_results_block_explains_what_a_reader_must_know():
     failed = _scores("Model A", "mixat_test", 0.3, clips_failed=4, complete=False)
     partial = _scores("Model B", "mixat_test", 0.2, requested_clips=5, clips=5)
-    block = results_block([failed, partial])
+    block = results_block([failed, partial], 1)
     assert (
         "Model A on Mixat test: 4 clips failed and count as empty transcripts" in block
     )
@@ -73,56 +129,82 @@ def test_results_block_explains_what_a_reader_must_know():
 def test_results_block_lists_the_alternate_mixat_reference():
     alternate = {"transliteration": {"wer": {"rate": 0.1}, "cer": {"rate": 0.05}}}
     block = results_block(
-        [_scores("Model A", "mixat_test", 0.3, alternate_references=alternate)]
+        [_scores("Model A", "mixat_test", 0.3, alternate_references=alternate)], 1
     )
     assert "| Model A | Mixat test | transliteration | 10.0 | 5.0 |" in block
 
 
-def test_update_benchmark_md_replaces_only_the_results(tmp_path):
+def test_update_benchmark_md_replaces_only_the_table_of_its_version(tmp_path):
     path = tmp_path / "benchmark.md"
     shutil.copyfile(DEFAULT_BENCHMARK_MD, path)
     before = path.read_text(encoding="utf-8")
-    update_benchmark_md(path, results_block([_scores("Model A", "mixat_test", 0.25)]))
+    start, end = markers(2)
+    row = _scores("Model A", "mixat_test", 0.25, heritage=(0.5, 4), version=2)
+    update_benchmark_md(path, results_block([row], 2), 2)
     after = path.read_text(encoding="utf-8")
-    assert "| Model A | Mixat test | 25.0 |" in after
-    assert "No results yet" not in after
-    # Everything outside the markers is untouched.
-    assert after.split(START_MARKER)[0] == before.split(START_MARKER)[0]
-    assert after.split(END_MARKER)[1] == before.split(END_MARKER)[1]
+    assert "| Model A | Mixat test | 25.0 | 12.5 | 2 of 4 |" in after
+    # Everything outside the markers is untouched, and that includes the
+    # published table of the original bake-off.
+    assert after.split(start)[0] == before.split(start)[0]
+    assert after.split(end)[1] == before.split(end)[1]
+    original = before.split(START_MARKER)[1].split(END_MARKER)[0]
+    assert "| Cohere Transcribe 2.0 | Mixat test | 16.5 | 6.2 | 1585 |" in original
+    assert after.split(START_MARKER)[1].split(END_MARKER)[0] == original
     # Writing again replaces the table instead of stacking a second one.
-    update_benchmark_md(path, results_block([_scores("Model B", "mixat_test", 0.5)]))
+    row = _scores("Model B", "mixat_test", 0.5, version=2)
+    update_benchmark_md(path, results_block([row], 2), 2)
     again = path.read_text(encoding="utf-8")
     assert "Model A" not in again
-    assert again.count("| Model | Test set |") == 1
+    assert again.count("| Distinctive heritage terms |") == 1
 
 
 def test_update_benchmark_md_refuses_a_file_without_markers(tmp_path):
     path = tmp_path / "benchmark.md"
     path.write_text("# Benchmark\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no results markers for metric version 2"):
+        update_benchmark_md(path, "table", 2)
+    path.write_text(f"{START_MARKER}\n{END_MARKER}\n", encoding="utf-8")
+    # The markers of version 1 are not a place to write a version 2 table.
     with pytest.raises(ValueError, match="no results markers"):
-        update_benchmark_md(path, "table")
+        update_benchmark_md(path, "table", 2)
 
 
 def test_collect_scores_leaves_out_partial_runs_and_sorts_by_wer(store: ResultStore):
-    def save(dataset, model, rate, requested=None):
+    def save(dataset, model, rate, requested=None, version=1):
         store.append_records(dataset, model, [{"clip_id": "a", "index": 0}])
         store.save_scores(
             dataset,
             model,
-            {**_scores(model, dataset, rate), "requested_clips": requested},
+            {
+                **_scores(model, dataset, rate, version=version),
+                "requested_clips": requested,
+            },
+            version,
         )
 
     save("casablanca_uae_test", "worse", 0.6)
     save("casablanca_uae_test", "better", 0.4)
     save("mixat_test", "only", 0.9)
     save("mixat_test", "first-look", 0.1, requested=5)
-    found = [(s["dataset"], s["model_label"]) for s in collect_scores(store)]
+    save("mixat_test", "newer-rules", 0.2, version=2)
+    found = [(s["dataset"], s["model_label"]) for s in collect_scores(store, version=1)]
     assert found == [
         ("mixat_test", "only"),
         ("casablanca_uae_test", "better"),
         ("casablanca_uae_test", "worse"),
     ]
-    assert len(collect_scores(store, include_partial=True)) == 4
+    assert len(collect_scores(store, version=1, include_partial=True)) == 4
+    # A table never mixes metric versions.
+    second = collect_scores(store, version=2)
+    assert [s["model_label"] for s in second] == ["newer-rules"]
+
+
+def test_collect_scores_ignores_a_score_file_that_names_another_version(
+    store: ResultStore,
+):
+    store.append_records("mixat_test", "m", [{"clip_id": "a", "index": 0}])
+    store.save_scores("mixat_test", "m", _scores("m", "mixat_test", 0.3, version=1), 2)
+    assert collect_scores(store, version=2) == []
 
 
 def test_side_by_side_shows_reference_against_output(store: ResultStore, terms):
@@ -153,6 +235,6 @@ def test_side_by_side_marks_a_failed_clip(store: ResultStore, terms):
             }
         ],
     )
-    rescore(store, DATASETS["sample"], MODELS["fake"], terms)
+    rescore(store, DATASETS["sample"], MODELS["fake"], terms, 2)
     assert "[failed: <boom>]" in side_by_side_text(store, "sample", "fake")
     assert "[failed: &lt;boom&gt;]" in side_by_side_html(store.root, "sample", "fake")

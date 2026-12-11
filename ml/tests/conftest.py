@@ -39,10 +39,16 @@ def store(tmp_path) -> ResultStore:
 
 @pytest.fixture
 def terms() -> list[GlossaryTerm]:
-    """A tiny glossary whose terms occur in the built-in sample."""
+    """A tiny glossary whose terms occur in the built-in sample.
+
+    The three craft and festival words are distinctive. The word for a she
+    camel is an everyday word, as it is in the real glossary.
+    """
     return [
-        GlossaryTerm(id="naqa", term="ناقة"),
-        GlossaryTerm(id="sadu", term="سدو"),
-        GlossaryTerm(id="mazayna", term="مزاينة", variants=("مزاينه",)),
-        GlossaryTerm(id="saqqar", term="صقار"),
+        GlossaryTerm(id="naqa", term="ناقة", distinctive=False),
+        GlossaryTerm(id="sadu", term="سدو", distinctive=True),
+        GlossaryTerm(
+            id="mazayna", term="مزاينة", variants=("مزاينه",), distinctive=True
+        ),
+        GlossaryTerm(id="saqqar", term="صقار", distinctive=True),
     ]

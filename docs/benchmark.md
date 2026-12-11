@@ -1,7 +1,7 @@
 # Benchmark
 
 How well each speech model transcribes Emirati Arabic. The bake-off scripts
-in `ml/scripts` write the results table below. Do not edit the table by hand.
+in `ml/scripts` write the results tables below. Do not edit a table by hand.
 
 ## Test sets
 
@@ -13,6 +13,19 @@ in `ml/scripts` write the results table below. Do not edit the table by hand.
 A few chosen test clips are also played back in the app and in the people
 test. A clip chosen for playback never informs a training or tuning
 decision.
+
+There is a third set, the heritage test set, because the two public test
+sets hold almost no heritage terms:
+
+| Test set | Source | Use |
+| --- | --- | --- |
+| Heritage test | 156 sentences written for this project, each with at least one distinctive glossary term, voiced by text to speech with the two UAE Arabic voices of Azure Speech. The sentences are in `ml/heritage/test_manifest.jsonl`, which is frozen. The audio is kept outside git. | Scoring only. No sentence and no voice of it is in the training data. |
+
+The heritage test set is synthetic speech. Its sentences were written for
+this project and voiced by text to speech, and they have not been checked by
+a native speaker. A score on it shows whether a model writes heritage terms
+when they are clearly spoken by a synthetic voice. It does not show how the
+model does on real Emirati speakers.
 
 ## How the models are run
 
@@ -41,7 +54,21 @@ punctuation removed, digits and Latin case unified.
 | CER | Character error rate: the same at character level, counting spaces. | Lower |
 | Heritage term accuracy | Of the glossary terms present in the reference transcripts, the share that also appear in the model's transcripts. Listed spelling variants count as matches, and so do the attached particles for "and", "the", "with", "for" and "like". | Higher |
 
-## Results
+### Metric versions
+
+A score is only comparable with a score made under the same rules, so the
+scoring rules carry a version number. Every saved score names its version,
+every table below says which version made it, and a baseline row and a
+fine-tuned row are only compared under the same version. A change to the
+rules is always a new version. Numbers published under an older version stay
+as they are.
+
+| Version | Rules |
+| --- | --- |
+| 1 | The original bake-off metric. WER and CER as described above. Heritage term accuracy counts every glossary term. |
+| 2 | WER and CER exactly as in version 1. Heritage terms are counted only for verified glossary terms that the glossary marks distinctive, so everyday words such as the words for dates or majlis cannot flatter the score. The result is reported as matched out of total, not as a bare percentage. |
+
+## Results of the bake-off (metric version 1)
 
 Each row is one model on one test set, used unchanged. WER and CER are
 percentages with one decimal place. Clips is the number of clips scored.
@@ -97,17 +124,42 @@ slices held out from the training data, by a rule written down before the
 first training run.
 
 The numbers above are also the baseline that the fine-tuned model is
-compared against, on the same test sets and with the same metric.
+compared against, on the same test sets and under the same metric version.
+
+## Results under metric version 2
+
+This table is where the unchanged baseline, called version 0 in the app, and
+the fine-tuned model are compared. Every row is scored from saved
+transcripts under metric version 2. Distinctive heritage terms is shown as
+matched of total: of the times a distinctive glossary term is said in the
+references, how many the model also wrote.
+
+<!-- results-v2:start -->
+
+Metric version 2. WER and CER as in version 1. Heritage terms are counted only for verified glossary terms marked distinctive, so everyday words cannot flatter the score.
+
+| Model | Test set | WER % | CER % | Distinctive heritage terms | Clips |
+| --- | --- | --- | --- | --- | --- |
+| No results yet | | | | | |
+
+<!-- results-v2:end -->
+
+Rows on the heritage test set are results on synthetic speech that has not
+been checked by a native speaker.
 
 ## Raw transcripts
 
 The bake-off keeps every reference and model output for later analysis.
 They are saved to Google Drive by the notebook, in `MyDrive/rawi/bakeoff`,
 one `transcripts.jsonl` file per model and test set. They are not stored in
-git. The table above can be rebuilt from them at any time, for example after
-the glossary gains terms, without running a model again:
+git. Each folder also holds a `run.json` file naming the model, and the exact
+revision of a fine-tuned checkpoint, that its transcripts came from. A model
+is refused if the folder it would use holds another model's transcripts.
+
+The table of a metric version can be rebuilt from the transcripts at any
+time, without running a model again. This writes the version 2 table:
 
 ```bash
 cd ml/scripts
-python -m rawi_bakeoff report --results-dir <results folder> --benchmark-md ../../docs/benchmark.md
+python -m rawi_bakeoff report --results-dir <results folder> --metric-version 2 --benchmark-md ../../docs/benchmark.md
 ```

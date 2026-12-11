@@ -9,6 +9,10 @@ passed is the language, because every clip is Emirati Arabic:
 - Gemini 3.5 Transcribe detects the language itself. Its only Arabic language
   code is Egyptian, which would be the wrong hint.
 
+A model spec with a revision, such as a fine-tuned checkpoint, is loaded at
+exactly that Hugging Face commit. The revision is always a full commit ID,
+which the Hub can never point at other weights.
+
 Heavy libraries are imported inside the classes, so tests and dry runs work
 without torch, transformers or the API clients installed.
 """
@@ -95,6 +99,15 @@ def _hf_token() -> str | None:
     return os.environ.get("HF_TOKEN") or None
 
 
+def _revision(spec: ModelSpec) -> dict[str, str]:
+    """The revision argument for a Hugging Face load, when the spec pins one.
+
+    The bake-off baselines pin none and are loaded exactly as they were for
+    the published results.
+    """
+    return {"revision": spec.revision} if spec.revision else {}
+
+
 class WhisperTranscriber(Transcriber):
     def __init__(self, spec: ModelSpec) -> None:
         super().__init__(spec)
@@ -107,6 +120,7 @@ class WhisperTranscriber(Transcriber):
             dtype=dtype,
             device=device,
             token=_hf_token(),
+            **_revision(spec),
         )
 
     def _transcribe_batch(self, audio: Sequence[np.ndarray]) -> list[str]:
@@ -131,9 +145,11 @@ class _CohereBase(Transcriber):
 
         device, dtype = _torch_device()
         token = _hf_token()
-        self._processor = AutoProcessor.from_pretrained(spec.model_id, token=token)
+        self._processor = AutoProcessor.from_pretrained(
+            spec.model_id, token=token, **_revision(spec)
+        )
         self._model = AutoModelForSpeechSeq2Seq.from_pretrained(
-            spec.model_id, dtype=dtype, token=token
+            spec.model_id, dtype=dtype, token=token, **_revision(spec)
         ).to(device)
         self._model.eval()
 
@@ -307,7 +323,9 @@ class FakeTranscriber(Transcriber):
         self._outputs = sample_fake_outputs()
 
     def _transcribe_batch(self, audio: Sequence[np.ndarray]) -> list[str]:
-        return [self._outputs[len(samples)] for samples in audio]
+        # A clip that is not one of the sample clips, such as a heritage clip
+        # voiced by the fake voice, gets an empty transcript.
+        return [self._outputs.get(len(samples), "") for samples in audio]
 
 
 _KINDS: dict[str, type[Transcriber]] = {

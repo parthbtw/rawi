@@ -25,6 +25,7 @@ Rules for everything in this folder:
 | `heritage` | The synthetic heritage set: sentences rich in glossary terms and the voices that speak them. See `heritage/README.md`. |
 | `notebooks/heritage.ipynb` | Voices the heritage set with text to speech and saves the audio to Google Drive. |
 | `scripts/rawi_heritage` | The scripts that check and voice the heritage set. |
+| `notebooks/score.ipynb` | Scores one model, the unchanged baseline or a fine-tuned checkpoint, on the heritage test set. |
 | `tests` | Tests for the scripts, including a dry run of the whole notebook. |
 | `requirements-colab.txt` | The libraries the notebook installs on Colab. |
 

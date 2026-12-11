@@ -2,12 +2,16 @@
 
 Safe to stop and start again at any point. Clips that already have a saved
 transcript are never sent to a model twice.
+
+Saved transcripts are reused only for the exact model that made them. Each
+run folder records its model and revision, and a model is refused, not
+skipped, when the folder it would use holds another model's transcripts.
 """
 
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -16,7 +20,7 @@ from rawi_bakeoff.config import DATASETS, MODELS, DatasetSpec, ModelSpec
 from rawi_bakeoff.data import Clip, clip_ids, load_clips
 from rawi_bakeoff.report import collect_scores, write_results_md
 from rawi_bakeoff.scoring import is_done, score_run
-from rawi_bakeoff.store import ResultStore
+from rawi_bakeoff.store import ResultStore, RunMismatchError
 from rawi_bakeoff.transcribers import (
     MissingSecretError,
     Output,
@@ -24,7 +28,7 @@ from rawi_bakeoff.transcribers import (
     _describe,
     build_transcriber,
 )
-from rawi_eval import GlossaryTerm
+from rawi_eval import CURRENT_METRIC_VERSION, ORIGINAL_METRIC_VERSION, GlossaryTerm
 
 PROGRESS_EVERY = 50
 # A model that fails this many clips in a row is not going to recover by
@@ -37,6 +41,7 @@ SCORED = "scored"
 ALREADY_DONE = "already done"
 NO_KEY = "skipped, key missing"
 FAILED = "failed"
+REFUSED = "refused, the folder holds another model's transcripts"
 
 
 class ModelNotWorkingError(RuntimeError):
@@ -49,10 +54,30 @@ class Outcome:
     dataset: str
     status: str
     detail: str = ""
+    model_label: str = ""
+    dataset_label: str = ""
 
     @property
     def ok(self) -> bool:
         return self.status in (SCORED, ALREADY_DONE)
+
+
+def run_identity(dataset: DatasetSpec, model: ModelSpec) -> dict:
+    """What a run folder records about the model its transcripts came from."""
+    return {
+        "dataset": dataset.key,
+        "model": model.key,
+        "model_label": model.label,
+        "kind": model.kind,
+        "model_id": model.model_id,
+        "revision": model.revision,
+        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+
+
+def _same_transcripts(saved: dict, records: Sequence[dict]) -> bool:
+    failed = sum(1 for record in records if record.get("error"))
+    return saved.get("clips") == len(records) and saved.get("clips_failed") == failed
 
 
 def rescore(
@@ -60,11 +85,26 @@ def rescore(
     dataset: DatasetSpec,
     model: ModelSpec,
     terms: Sequence[GlossaryTerm],
+    version: int,
 ) -> dict | None:
-    """Score every saved transcript of one run and save the scores."""
-    records = list(store.load_records(dataset.key, model.key).values())
+    """Score every saved transcript of one run and save the scores.
+
+    Raises RunMismatchError when the transcripts came from another model or
+    revision. Scores of the original metric version are kept as first saved
+    for as long as the transcripts behind them are the same, so the published
+    bake-off numbers do not drift when the glossary changes.
+    """
+    saved_records = store.load_records(dataset.key, model.key)
+    store.check_identity(
+        dataset.key, model.key, model.model_id, model.revision, saved_records.values()
+    )
+    records = list(saved_records.values())
     if not records:
         return None
+    if version == ORIGINAL_METRIC_VERSION:
+        saved = store.load_scores(dataset.key, model.key, version)
+        if saved is not None and _same_transcripts(saved, records):
+            return saved
     expected = dataset.expected_clips
     partial = expected is not None and len(records) < expected
     scores = score_run(
@@ -74,8 +114,9 @@ def rescore(
         terms,
         requested_clips=len(records) if partial else None,
         expected_clips=expected,
+        version=version,
     )
-    store.save_scores(dataset.key, model.key, scores)
+    store.save_scores(dataset.key, model.key, scores, version)
     return scores
 
 
@@ -92,6 +133,7 @@ def _record(
         "duration_s": None if duration is None else round(duration, 3),
         "seconds": round(seconds, 3),
         "model_id": model.model_id,
+        "revision": model.revision,
         "at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     if output.error:
@@ -212,39 +254,79 @@ def _transcribe_pending(
     return ran, failed
 
 
+def _outcome(
+    model: ModelSpec, dataset: DatasetSpec, status: str, detail: str = ""
+) -> Outcome:
+    return Outcome(
+        model.key,
+        dataset.key,
+        status,
+        detail,
+        model_label=model.label,
+        dataset_label=dataset.label,
+    )
+
+
 def run_bakeoff(
     store: ResultStore,
     dataset_keys: Sequence[str],
-    model_keys: Sequence[str],
+    models: Sequence[str | ModelSpec],
     terms: Sequence[GlossaryTerm],
     *,
     limit: int | None = None,
+    version: int = CURRENT_METRIC_VERSION,
     build: Callable[[ModelSpec], Transcriber] = build_transcriber,
     loader: Callable[[DatasetSpec, int | None], Iterable[Clip]] = load_clips,
     log: Callable[[str], None] = print,
 ) -> list[Outcome]:
-    """Score each model on each test set, skipping whatever is already saved."""
+    """Score each model on each test set, skipping whatever is already saved.
+
+    `models` holds keys of the bake-off models, or whole specs for models
+    that are not in the config, such as a fine-tuned checkpoint. Scores are
+    saved under the given metric version.
+    """
     outcomes: list[Outcome] = []
-    for model_key in model_keys:
-        model = MODELS[model_key]
+    for entry in models:
+        model = MODELS[entry] if isinstance(entry, str) else entry
+        model_key = model.key
         log(f"\n== {model.label} ==")
         transcriber: Transcriber | None = None
         blocked: Outcome | None = None
+
         try:
             for dataset_key in dataset_keys:
                 dataset = DATASETS[dataset_key]
                 if blocked is not None:
                     outcomes.append(
-                        Outcome(model_key, dataset_key, blocked.status, blocked.detail)
+                        _outcome(model, dataset, blocked.status, blocked.detail)
                     )
                     continue
                 records = store.load_records(dataset_key, model_key)
+                try:
+                    store.check_identity(
+                        dataset_key,
+                        model_key,
+                        model.model_id,
+                        model.revision,
+                        records.values(),
+                    )
+                except RunMismatchError as error:
+                    # Never fall back to the saved transcripts: they belong
+                    # to another model, and scoring them here would publish
+                    # that model's numbers under this one's name.
+                    log(f"  REFUSED on {dataset.label}: {error}")
+                    outcomes.append(_outcome(model, dataset, REFUSED, str(error)))
+                    continue
+                if store.load_identity(dataset_key, model_key) is None:
+                    store.save_identity(
+                        dataset_key, model_key, run_identity(dataset, model)
+                    )
                 done = {clip for clip, record in records.items() if is_done(record)}
                 wanted = clip_ids(dataset, limit)
                 if wanted is not None and done.issuperset(wanted):
-                    rescore(store, dataset, model, terms)
+                    rescore(store, dataset, model, terms, version)
                     log(f"  {dataset.label}: already transcribed, skipping")
-                    outcomes.append(Outcome(model_key, dataset_key, ALREADY_DONE))
+                    outcomes.append(_outcome(model, dataset, ALREADY_DONE))
                     continue
 
                 if transcriber is None:
@@ -253,12 +335,10 @@ def run_bakeoff(
                         transcriber = build(model)
                     except MissingSecretError as error:
                         log(f"  SKIPPED: {error}. Add it in the Colab secrets panel.")
-                        blocked = Outcome(model_key, dataset_key, NO_KEY, str(error))
+                        blocked = _outcome(model, dataset, NO_KEY, str(error))
                     except Exception as error:
                         log(f"  FAILED to load: {_describe(error)}")
-                        blocked = Outcome(
-                            model_key, dataset_key, FAILED, _describe(error)
-                        )
+                        blocked = _outcome(model, dataset, FAILED, _describe(error))
                     if blocked is not None:
                         outcomes.append(blocked)
                         continue
@@ -277,20 +357,18 @@ def run_bakeoff(
                     )
                 except ModelNotWorkingError as error:
                     log(f"  FAILED on {dataset.label}: {error}")
-                    rescore(store, dataset, model, terms)
-                    blocked = Outcome(model_key, dataset_key, FAILED, str(error))
+                    rescore(store, dataset, model, terms, version)
+                    blocked = _outcome(model, dataset, FAILED, str(error))
                     outcomes.append(blocked)
                     continue
                 except Exception as error:
                     # Everything transcribed so far is already saved.
                     log(f"  FAILED on {dataset.label}: {_describe(error)}")
-                    rescore(store, dataset, model, terms)
-                    outcomes.append(
-                        Outcome(model_key, dataset_key, FAILED, _describe(error))
-                    )
+                    rescore(store, dataset, model, terms, version)
+                    outcomes.append(_outcome(model, dataset, FAILED, _describe(error)))
                     continue
-                scores = rescore(store, dataset, model, terms)
-                write_results_md(store, collect_scores(store))
+                scores = rescore(store, dataset, model, terms, version)
+                write_results_md(store, collect_scores(store, version=version), version)
                 detail = f"{ran} clips run"
                 if failed:
                     detail += f", {failed} failed and will be retried on the next run"
@@ -300,19 +378,25 @@ def run_bakeoff(
                     detail += f", WER {shown} over {scores['clips']} clips"
                 log(f"  {dataset.label}: saved. {detail}")
                 status = FAILED if failed else SCORED
-                outcomes.append(Outcome(model_key, dataset_key, status, detail))
+                outcomes.append(_outcome(model, dataset, status, detail))
         finally:
             if transcriber is not None:
                 transcriber.close()
-    write_results_md(store, collect_scores(store))
+    write_results_md(store, collect_scores(store, version=version), version)
     return outcomes
+
+
+def _label(labels: Mapping[str, object], key: str, given: str) -> str:
+    if given:
+        return given
+    return labels[key].label if key in labels else key
 
 
 def summarise(outcomes: Sequence[Outcome]) -> str:
     lines = ["", "Summary"]
     for outcome in outcomes:
-        model = MODELS[outcome.model].label
-        dataset = DATASETS[outcome.dataset].label
+        model = _label(MODELS, outcome.model, outcome.model_label)
+        dataset = _label(DATASETS, outcome.dataset, outcome.dataset_label)
         tail = f" ({outcome.detail})" if outcome.detail else ""
         lines.append(f"  {model} on {dataset}: {outcome.status}{tail}")
     return "\n".join(lines)

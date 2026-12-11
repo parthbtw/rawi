@@ -3,6 +3,7 @@ import pytest
 from rawi_bakeoff.config import DATASETS, MODELS
 from rawi_bakeoff.data import sample_clips, sample_fake_outputs
 from rawi_bakeoff.scoring import is_done, score_run
+from rawi_eval import GlossaryTerm
 
 SAMPLE = DATASETS["sample"]
 FAKE = MODELS["fake"]
@@ -26,9 +27,15 @@ def _records(hypotheses=None, errors=()):
     return records
 
 
-def _score(records, terms, expected=6):
+def _score(records, terms, expected=6, version=2):
     return score_run(
-        SAMPLE, FAKE, records, terms, requested_clips=None, expected_clips=expected
+        SAMPLE,
+        FAKE,
+        records,
+        terms,
+        requested_clips=None,
+        expected_clips=expected,
+        version=version,
     )
 
 
@@ -45,6 +52,8 @@ def test_sample_scores_match_a_count_by_hand(terms):
     assert scores["complete"] is True
     assert scores["audio_seconds"] == 9.0
     assert (scores["model"], scores["dataset"]) == ("fake", "sample")
+    assert scores["metric_version"] == 2
+    assert scores["model_revision"] is None
 
 
 def test_heritage_terms_are_counted_with_and_without_prefixes(terms):
@@ -106,3 +115,45 @@ def test_is_done_needs_a_record_without_an_error():
     assert is_done({"clip_id": "a", "hypothesis": ""}) is True
     assert is_done({"clip_id": "a", "hypothesis": "", "error": "boom"}) is False
     assert is_done(None) is False
+
+
+EVERYDAY = "\N{ARABIC LETTER TEH}\N{ARABIC LETTER MEEM}\N{ARABIC LETTER REH}"
+
+
+def test_version_two_leaves_everyday_words_out_of_the_heritage_score(terms):
+    # The last sample clip says "dates" and the fake model writes it right.
+    # Counted, that easy word would lift the score from 2 of 3 to 3 of 4.
+    glossary = [*terms, GlossaryTerm(id="tamr", term=EVERYDAY, distinctive=False)]
+    second = _score(_records(), glossary, version=2)["heritage"]
+    assert (second["matched"], second["total"]) == (2, 3)
+    assert (second["scope"], second["terms_counted"]) == ("distinctive", 3)
+    assert "tamr" not in second["per_term"]
+
+    first = _score(_records(), glossary, version=1)["heritage"]
+    assert (first["matched"], first["total"]) == (3, 4)
+    assert (first["scope"], first["terms_counted"]) == ("all", 5)
+
+
+def test_a_term_under_review_is_not_counted_in_version_two(terms):
+    glossary = [
+        term
+        if term.id != "sadu"
+        else GlossaryTerm(id="sadu", term=term.term, distinctive=True, verified=False)
+        for term in terms
+    ]
+    heritage = _score(_records(), glossary, version=2)["heritage"]
+    assert (heritage["matched"], heritage["total"]) == (1, 2)
+
+
+def test_versions_one_and_two_give_the_same_wer_and_cer(terms):
+    first = _score(_records(), terms, version=1)
+    second = _score(_records(), terms, version=2)
+    assert first["metric_version"] == 1
+    assert first["wer"] == second["wer"]
+    assert first["cer"] == second["cer"]
+    assert first["alternate_references"] == second["alternate_references"]
+
+
+def test_an_unknown_metric_version_is_refused(terms):
+    with pytest.raises(ValueError, match="unknown metric version 7"):
+        _score(_records(), terms, version=7)

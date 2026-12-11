@@ -1,4 +1,9 @@
-"""Turning saved scores into the results table and the side by side view."""
+"""Turning saved scores into the results table and the side by side view.
+
+Every table is built from the scores of one metric version and says which
+one. Baseline and fine-tuned rows are only ever listed together when they
+were scored under the same version.
+"""
 
 from __future__ import annotations
 
@@ -6,18 +11,44 @@ import html
 from collections.abc import Sequence
 from pathlib import Path
 
-from rawi_bakeoff.config import DATASETS, MODELS
-from rawi_bakeoff.store import RESULTS_MD, ResultStore, write_text_atomic
-from rawi_eval import wer
+from rawi_bakeoff.config import DATASETS, HERITAGE, MODELS
+from rawi_bakeoff.store import ResultStore, write_text_atomic
+from rawi_eval import ORIGINAL_METRIC_VERSION, metric_version, wer
+from rawi_heritage import LABEL as HERITAGE_NOTE
 
+# The markers of metric version 1, the original bake-off table.
 START_MARKER = "<!-- results:start -->"
 END_MARKER = "<!-- results:end -->"
 
-_HEADER = (
+_ORIGINAL_HEADER = (
     "| Model | Test set | WER % | CER % | Heritage term accuracy % | Clips | Terms |",
     "| --- | --- | --- | --- | --- | --- | --- |",
 )
-_EMPTY_ROW = "| No results yet | | | | | | |"
+_ORIGINAL_EMPTY_ROW = "| No results yet | | | | | | |"
+_HEADER = (
+    "| Model | Test set | WER % | CER % | Distinctive heritage terms | Clips |",
+    "| --- | --- | --- | --- | --- | --- |",
+)
+_EMPTY_ROW = "| No results yet | | | | | |"
+
+
+def markers(version: int) -> tuple[str, str]:
+    """The comments in benchmark.md that the table of one version sits between."""
+    if version == ORIGINAL_METRIC_VERSION:
+        return START_MARKER, END_MARKER
+    return f"<!-- results-v{version}:start -->", f"<!-- results-v{version}:end -->"
+
+
+def version_line(version: int) -> str:
+    """The sentence that opens every table and names its metric version."""
+    return f"Metric version {version}. {metric_version(version).summary}"
+
+
+def matched_of_total(heritage: dict) -> str:
+    """Heritage terms as matched out of total, never as a bare percentage."""
+    if not heritage.get("total"):
+        return "none in the references"
+    return f"{heritage['matched']} of {heritage['total']}"
 
 
 def percent(rate: float | None) -> str:
@@ -36,8 +67,10 @@ def _order(scores: dict) -> tuple[int, float, str]:
     return (position, float("inf") if rate is None else rate, scores["model_label"])
 
 
-def collect_scores(store: ResultStore, *, include_partial: bool = False) -> list[dict]:
-    """Saved scores, best WER first within each test set.
+def collect_scores(
+    store: ResultStore, *, version: int, include_partial: bool = False
+) -> list[dict]:
+    """Saved scores of one metric version, best WER first within each test set.
 
     Runs on only part of a test set, such as the five clip first look, are
     left out unless `include_partial` is set. Their numbers are too noisy to
@@ -46,8 +79,12 @@ def collect_scores(store: ResultStore, *, include_partial: bool = False) -> list
     """
     found = []
     for dataset_key, model_key in store.runs():
-        scores = store.load_scores(dataset_key, model_key)
+        scores = store.load_scores(dataset_key, model_key, version)
         if scores is None:
+            continue
+        # A file from before versions existed is version 1. Anything else in
+        # the wrong file is left out instead of being mislabelled.
+        if scores.get("metric_version", ORIGINAL_METRIC_VERSION) != version:
             continue
         if scores.get("clips_failed", 0) >= scores.get("clips", 0):
             continue
@@ -57,26 +94,32 @@ def collect_scores(store: ResultStore, *, include_partial: bool = False) -> list
     return sorted(found, key=_order)
 
 
-def results_block(all_scores: Sequence[dict]) -> str:
+def _row(scores: dict, version: int) -> str:
+    cells = [
+        scores["model_label"],
+        scores["dataset_label"],
+        percent(scores["wer"]["rate"]),
+        percent(scores["cer"]["rate"]),
+    ]
+    if version == ORIGINAL_METRIC_VERSION:
+        cells += [
+            percent(scores["heritage"]["accuracy"]),
+            str(scores["clips"]),
+            str(scores["heritage"]["total"]),
+        ]
+    else:
+        cells += [matched_of_total(scores["heritage"]), str(scores["clips"])]
+    return "| " + " | ".join(cells) + " |"
+
+
+def results_block(all_scores: Sequence[dict], version: int) -> str:
     """The markdown that goes between the results markers of docs/benchmark.md."""
-    lines = list(_HEADER)
+    original = version == ORIGINAL_METRIC_VERSION
+    lines = [version_line(version), ""]
+    lines += _ORIGINAL_HEADER if original else _HEADER
     notes: list[str] = []
     for scores in all_scores:
-        lines.append(
-            "| "
-            + " | ".join(
-                (
-                    scores["model_label"],
-                    scores["dataset_label"],
-                    percent(scores["wer"]["rate"]),
-                    percent(scores["cer"]["rate"]),
-                    percent(scores["heritage"]["accuracy"]),
-                    str(scores["clips"]),
-                    str(scores["heritage"]["total"]),
-                )
-            )
-            + " |"
-        )
+        lines.append(_row(scores, version))
         name = f"{scores['model_label']} on {scores['dataset_label']}"
         if scores.get("requested_clips") is not None:
             notes.append(f"- {name}: only the first {scores['clips']} clips were run.")
@@ -88,13 +131,28 @@ def results_block(all_scores: Sequence[dict]) -> str:
                 "empty transcripts. Run the notebook again to retry them."
             )
     if not all_scores:
-        lines.append(_EMPTY_ROW)
-    if all_scores and all(scores["heritage"]["total"] == 0 for scores in all_scores):
+        lines.append(_ORIGINAL_EMPTY_ROW if original else _EMPTY_ROW)
+    if original:
+        if all_scores and all(
+            scores["heritage"]["total"] == 0 for scores in all_scores
+        ):
+            notes.append(
+                "- Heritage term accuracy is n/a because no glossary term occurs "
+                "in the references yet. It fills in when the report is rebuilt "
+                "after the glossary has terms."
+            )
+    elif all_scores:
         notes.append(
-            "- Heritage term accuracy is n/a because no glossary term occurs in "
-            "the references yet. It fills in when the report is rebuilt after "
-            "the glossary has terms."
+            "- Distinctive heritage terms: of the times a distinctive glossary "
+            "term is said in the references, how many the model also wrote, "
+            "as matched of total. Everyday words such as the words for dates "
+            "or majlis are not counted."
         )
+        heritage_sets = [
+            key for key, spec in DATASETS.items() if spec.source == HERITAGE
+        ]
+        if any(scores["dataset"] in heritage_sets for scores in all_scores):
+            notes.append(f"- The heritage test set: {HERITAGE_NOTE}")
     if notes:
         lines += ["", *notes]
 
@@ -122,21 +180,33 @@ def results_block(all_scores: Sequence[dict]) -> str:
     return "\n".join(lines)
 
 
-def update_benchmark_md(path: Path, block: str) -> None:
-    """Replace what sits between the results markers of a benchmark.md file."""
+def update_benchmark_md(path: Path, block: str, version: int) -> None:
+    """Replace the table of one metric version in a benchmark.md file.
+
+    Each version has its own pair of markers, so writing the table of one
+    version never touches the published table of another.
+    """
+    start_marker, end_marker = markers(version)
     text = path.read_text(encoding="utf-8")
-    start = text.find(START_MARKER)
-    end = text.find(END_MARKER)
+    start = text.find(start_marker)
+    end = text.find(end_marker)
     if start == -1 or end == -1 or end < start:
-        raise ValueError(f"{path} has no results markers to write between")
-    updated = text[: start + len(START_MARKER)] + "\n\n" + block + "\n\n" + text[end:]
+        raise ValueError(
+            f"{path} has no results markers for metric version {version} "
+            f"to write between ({start_marker} and {end_marker})"
+        )
+    updated = text[: start + len(start_marker)] + "\n\n" + block + "\n\n" + text[end:]
     write_text_atomic(path, updated)
 
 
-def write_results_md(store: ResultStore, all_scores: Sequence[dict]) -> Path:
+def write_results_md(
+    store: ResultStore, all_scores: Sequence[dict], version: int
+) -> Path:
     """Save the results table next to the transcripts, as a file of its own."""
-    path = store.root / RESULTS_MD
-    write_text_atomic(path, "# Bake-off results\n\n" + results_block(all_scores) + "\n")
+    path = store.results_md_path(version)
+    write_text_atomic(
+        path, "# Bake-off results\n\n" + results_block(all_scores, version) + "\n"
+    )
     return path
 
 
@@ -184,7 +254,12 @@ def side_by_side_html(
 ) -> str:
     """Reference against model output as a plain HTML table, for the notebook."""
     store = ResultStore(results_dir)
-    model_label = MODELS[model_key].label if model_key in MODELS else model_key
+    identity = store.load_identity(dataset_key, model_key) or {}
+    model_label = (
+        MODELS[model_key].label
+        if model_key in MODELS
+        else str(identity.get("model_label") or model_key)
+    )
     cell = 'style="text-align: right; direction: rtl; padding: 6px 12px;"'
     body = "".join(
         "<tr>"

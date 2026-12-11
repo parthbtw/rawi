@@ -158,13 +158,19 @@ def test_analyse_command_saves_one_file_and_prints_a_summary(tmp_path, capsys):
     output = capsys.readouterr().out
     assert '"And" written as a word of its own: Built-in sample (dry run)' in output
     assert "Demo clip candidates: Built-in sample (dry run)" in output
-    assert "sample / fake: WER 16.7, CER 9.1, clips 6, failed 0" in output
+    assert (
+        "sample / fake (metric version 2): WER 16.7, CER 9.1, clips 6, failed 0"
+        in output
+    )
     saved = json.loads(
         (results / "analysis" / "rawi_analysis.json").read_text(encoding="utf-8")
     )
     assert saved["runs"] == [["sample", "fake"]]
     assert saved["scores"][0]["model"] == "fake"
-    assert "| Fake model (dry run) |" in saved["results_md"]
+    assert saved["scores"][0]["metric_version"] == 2
+    # Nothing was scored under the original metric here, so its table is absent.
+    assert saved["results_md"] is None
+    assert "| Fake model (dry run) |" in saved["results_md_by_version"]["2"]
     assert saved["and_check"][0]["models"][0]["clips"] == 6
 
 

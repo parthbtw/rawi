@@ -58,11 +58,16 @@ trains or tunes a model.
 Results are in Google Drive, in the folder `MyDrive/rawi/bakeoff`:
 
 - `benchmark.md` is `docs/benchmark.md` with the results table filled in.
-- `benchmark_results.md` is the results table alone.
+- `benchmark_results.md` is the results table of the first bake-off alone,
+  made under metric version 1. A run from now on scores under the newest
+  metric version and writes `benchmark_results.v2.md` next to it. The
+  version 1 files are left as they are.
 - `<test set>/<model>/transcripts.jsonl` holds every reference and model
   output.
 - `<test set>/<model>/scores.json` holds the full scores of one model on one
-  test set.
+  test set under metric version 1, and `scores.v2.json` the scores under
+  metric version 2.
+- `<test set>/<model>/run.json` names the model the transcripts came from.
 
 ### If something goes wrong
 
@@ -119,3 +124,47 @@ Voices the synthetic heritage set with text to speech and saves the audio to
 Google Drive, in `MyDrive/rawi/heritage`. It needs no GPU. It needs two
 secrets, `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`. The one time Azure
 setup and the steps to run it are in `ml/heritage/README.md`.
+
+## score.ipynb
+
+Scores one model on the heritage test set and shows the results table under
+the newest metric version. The first run scores version 0, which is Cohere
+Transcribe 2.0 unchanged. A later run scores the frozen fine-tuned
+checkpoint on the same clips. Nothing in it trains or tunes a model.
+
+The heritage test set is synthetic speech that has not been checked by a
+native speaker. The table says so.
+
+### Steps for version 0
+
+1. Run `heritage.ipynb` to the end first. This notebook reads the audio it
+   saved in `MyDrive/rawi/heritage`.
+2. Go to https://colab.research.google.com, choose File, then Open notebook,
+   then the GitHub tab. Type `parthbtw/rawi`, pick the branch `main` and
+   click `ml/notebooks/score.ipynb`.
+3. Check the secret. Click the key icon in the left sidebar. `HF_TOKEN`
+   from the bake-off must be there with "Notebook access" switched on.
+4. Choose Runtime, then Change runtime type. Pick a GPU and save.
+5. Choose Runtime, then Run all. Allow Google Drive when Colab asks.
+6. Wait for the last cell. It shows the results table, and the browser
+   downloads `benchmark_results.v2.md`. Upload that file to the project
+   thread.
+
+### Steps for a fine-tuned checkpoint
+
+1. Find the commit ID of the weights. Open the checkpoint's repo on
+   https://huggingface.co, click "Files and versions", then the history
+   link on the right, which is labelled with the number of commits. Each
+   line has a short ID with a copy button next to it. The copy button gives
+   the full 40 character ID.
+2. In the notebook cell under "My model", set `CHECKPOINT_REPO` to the repo,
+   written as `owner/name`, and `CHECKPOINT_REVISION` to the full commit ID.
+   Set `CHECKPOINT_KIND` to `cohere_asr_v2` for a checkpoint of Cohere
+   Transcribe 2.0, or `whisper` for a checkpoint of Whisper.
+3. The `HF_TOKEN` secret must be able to read the checkpoint repo. A token
+   of type "Read" on the account that owns the repo is enough.
+4. Choose Runtime, then Run all.
+
+The checkpoint gets a results folder of its own, named after its repo and
+commit ID. If a folder holds transcripts of another model or revision, the
+run is refused with a message and nothing is scored.
