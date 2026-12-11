@@ -7,10 +7,10 @@ term.
 
 The address for testers: https://rawi-captions.vercel.app/clip
 
-**Not live yet.** When this was written the Vercel project did not exist and
-this address was not claimed. It becomes real when Parth creates the
-project. Do not hand the address to a tester until the web app thread has
-confirmed it is live and this note has been removed.
+**Not ready for testers yet.** The page opens at this address, but captions
+do not work until version 0 of the speech model is live and allows this
+address. Do not hand the address to a tester until the web app thread has
+confirmed captions on it and this note has been removed.
 
 ## Ten minutes before each session
 
@@ -73,12 +73,12 @@ your answers for my project?" If they say no, do not record anything.
 
 Common messages and what they mean:
 
-- "The speech model is still starting": wait one minute and tap the clip
-  again.
+- "The speech service took too long" or "could not be reached. It may
+  still be starting": wait one minute and tap **Try again**.
 - "English lines are missing": the captions are still valid. Note it and
   carry on with Task 1 and Task 3.
-- "The speech service could not be reached": check the phone's connection,
-  then tell the web app thread.
+- The same message a second time: check the phone's connection, then tell
+  the web app thread.
 
 ## Afterwards
 

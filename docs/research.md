@@ -109,6 +109,39 @@ not in this file or in the linked source.
 
 ## Verified on 11 December 2026
 
+### Fine-tuning
+
+| Fact | Source |
+| --- | --- |
+| `CohereLabs/cohere-transcribe-2.0` is open weights, Apache 2.0, not gated, 2.15 billion parameters stored in bf16, architecture `cohere_asr_v2`. The fine-tuning pipeline pins revision `e317dfd`. | Hugging Face model page and API |
+| Cohere Transcribe 2.0 can be fully fine-tuned with the released `transformers` 5.27.0. With `processor_kwargs={"output_labels": True}` the processor returns `labels` and the model returns a loss. The loss covers the transcript only: training the word timestamp and word boundary heads is not supported. The processor refuses training audio that enters its chunking path, so training clips must be 30 seconds or shorter. | `transformers` docs, model page "Cohere ASR v2", section "Training"; source of 5.27.0; one real weight update on `CohereLabs/cohere-transcribe-2.0-nano` (same architecture) in the sandbox, loss 5.73 before and 1.26 after |
+| `openai/whisper-large-v3` is open weights, Apache 2.0, not gated, 1.54 billion parameters stored in fp16. The pipeline pins revision `06f233f`. Full fine-tuning uses the standard `WhisperForConditionalGeneration` loss. | Hugging Face model page and API; three real weight updates on `openai/whisper-small` in the sandbox |
+| A full fine-tune keeps 32 bit master weights, gradients and two Adam moments: 16 bytes per parameter, so about 35 GB for Cohere Transcribe 2.0 and 25 GB for Whisper large-v3 before activations. Both fit a 96 GB GPU one at a time. The early check measures the real peak. | Arithmetic from the parameter counts; not yet measured on a GPU |
+| The Mixat train split in `sqrk/mixat-tri` (3,727 clips, revision `ea2f4bb`) has corrected transcripts and states CC BY-NC-SA 4.0. `MBZUAI/MIXAT` holds the same split and states no licence. Training reads `data/train-*.parquet` of `sqrk/mixat-tri` only, so no test file is listed or downloaded. | Dataset cards; Hugging Face API; streamed clips from the sandbox |
+| Mixat train is about 8.8 hours. Clip lengths run from a few milliseconds to 31.0 seconds, so a few clips are over the 30 second limit and some are too short to hold a word. | Dataset viewer statistics for the train split |
+| The Casablanca Emirati validation split is 813 clips, about 1.0 hour, the longest 24.9 seconds. | Dataset viewer statistics for `UAE` `validation` |
+| Some Mixat train clips hold more speech than their transcript: the audio runs on after the transcript ends, or a second speaker is not written down. In the first 24 clips, 6 showed this when an unchanged model transcribed them. Training on such clips teaches a model to stop early. The same check on the first 560 Casablanca validation clips flagged 2. | `python -m rawi_train screen` with `CohereLabs/cohere-transcribe-2.0-nano`, unchanged, on training sources only |
+| Reading a dataset with `streaming=True` and then exiting can crash Python during shutdown ("PyGILState_Release") with `datasets` 5.2.0 and `pyarrow` 26.0.1, after all work is done. The clip fetch therefore runs as its own process and ends it directly. | Reproduced in the sandbox |
+| SADA (`sdaiancai/sada2022` on Kaggle) is about 667 hours of Saudi television speech (Najdi, Hijazi, Khaliji and other dialects), licensed CC BY-NC-SA 4.0. It is Saudi, not Emirati. | Kaggle dataset page (licence field); dataset card of a Hugging Face mirror |
+| A Hugging Face fine-grained token can be limited to write access on one model repo, and a link can prefill the form: `https://huggingface.co/settings/tokens/new?tokenType=fineGrained&displayName=<name>&repos=model:<owner>/<repo>&repoPermissions=repo.write`. | Hugging Face Hub docs, "User access tokens" |
+| Current releases: `torch` 2.15.0, `transformers` 5.27.0, `datasets` 5.2.0, `huggingface_hub` 2.7.0, `safetensors` 0.8.0. CPU builds of `torch` install from `https://download.pytorch.org/whl/cpu`. `actions/cache` is at `v6`. | PyPI; `uv sync` in `ml/train`; tags of the action's repository |
+
+### Data terms for the fine-tuned model
+
+Parth decided on 11 December 2026 that Mixat, Casablanca, SADA and text to
+speech audio are all used for this non-commercial hackathon entry. This table
+records what each licence says, read in plain words. It is not legal advice.
+
+| Data | Licence | Training a model for a non-commercial entry | Keeping the checkpoint in a private Hugging Face repo | Serving it from Modal in a public demo |
+| --- | --- | --- | --- | --- |
+| Mixat (`sqrk/mixat-tri`) | CC BY-NC-SA 4.0. The project page adds that the podcasts were used with the hosts' permission, for research purposes. | Allowed. Credit Mixat and cite both papers. | Allowed. Nothing is shared. | Allowed while the demo is non-commercial, with credit. If the weights were ever shared, they would have to carry the same licence. |
+| Casablanca (`UBC-NLP/Casablanca`) | CC BY-NC-ND 4.0 | Allowed for private use. "No derivatives" forbids sharing adapted material, not making it. | Allowed. Nothing is shared. | Not settled. A demo hands out neither the audio nor the weights, only captions of what visitors say. Whether a model counts as adapted material is not settled law. The safe line: never publish weights trained on Casablanca. |
+| SADA (`sdaiancai/sada2022`) | CC BY-NC-SA 4.0 | Allowed, with credit. | Allowed. | Allowed while the demo is non-commercial, with credit. |
+
+All three licences are non-commercial. Prize money or a later commercial
+product would need permission from the owners of each dataset. The terms of
+the text to speech voices are recorded by the thread that owns `ml/heritage`.
+
 ### Web app clip mode
 
 | Fact | Source |
@@ -124,6 +157,8 @@ not in this file or in the linked source.
 | OpenAI can enforce a hard monthly spend limit on an organization, a project or a single API key. Requests over it get a 429. Enforcement is not instant, so spend can go slightly over. | OpenAI docs, "Spend limits" guide |
 | The speech service refuses a real M4A file labelled `audio/x-m4a` with 415 and accepts the same bytes labelled `audio/mp4`. | Test against the stub service with an AAC file made with PyAV |
 | Mixat is by Maryam Khalifa Al Ali and Hanan Aldarmaki (SIGUL workshop at LREC-COLING 2024). | https://h-aldarmaki.github.io/mixat |
+| A file in a public Vercel Blob store is served at `https://<store id>.public.blob.vercel-storage.com/<path>` with `access-control-allow-origin: *`, byte ranges and `cache-control: public, max-age=2592000` (30 days). So a page on another address can fetch a sample, and a changed sample needs a new file name. | Response headers of the uploaded sample, read from the sandbox on 11 December 2026 |
+| On the live address `https://rawi-captions.vercel.app` the clip page opens, the sample loads from the Blob store, and `POST /api/translate` answers with English lines from `gpt-6-luna` in under 3 seconds. A call to that route from another origin gets 403. | Chromium with an iPhone sized screen and curl from the sandbox, 11 December 2026 |
 
 ## Not verified yet
 
@@ -132,5 +167,6 @@ not in this file or in the linked source.
 | Whether Colab offers the RTX PRO 6000 (96 GB) runtime on Parth's plan. Third-party write-ups from November and December 2026 say it exists as the "G4" runtime and has been limited to Colab Pro+ since August 2026. Google's own pages could not be read from the sandbox. The bake-off does not depend on it: every candidate fits on a 16 GB GPU. | Parth, by looking at the runtime picker |
 | The live calls to OpenAI `gpt-transcribe` and Gemini `gemini-3.5-transcribe`, and loading the gated Cohere Arabic model. The code follows the current docs and model card and is tested against stand-in clients, but no keys or gated access exist in the sandbox. Sending audio inline to `gemini-3.5-transcribe` is documented as supported, but the doc sample that shows inline audio uses another Gemini model. | First Colab run |
 | In the handful of Casablanca clips looked at so far, the references write the word "and" as a separate word where models attach it to the next word. If that holds across the split it raises WER for every model in the same way. Check it on the full transcripts, then decide whether the normaliser should join it. | Parth and the eval thread, after the first full run |
+| Peak GPU memory and time per step of a full fine-tune of each base on the Colab GPU, writing 26 GB checkpoints to Google Drive, and a push to the private scratch repo with a fine-grained token. The code is tested end to end on tiny models with a stand-in for the Hub. | Parth's first run of the early check in `ml/notebooks/train.ipynb` |
 | A real deploy of `services/asr` to Modal, and a WebSocket session through Modal. Both are checked by the deploy workflow the first time it runs with the Modal secrets in place. | Thread C |
 | How an iPhone labels a voice memo picked in Safari. The page accepts `audio/x-m4a`, `audio/m4a`, `audio/mp4` and a blank label with an `.m4a` name, but no iPhone was at hand. Android Chrome and iPhone Safari were not run in CI either: the browser tests use Chromium with a phone sized screen. | Parth, on his iPhone on Sunday 13 December |

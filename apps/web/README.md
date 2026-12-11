@@ -17,6 +17,12 @@ The page then shows:
 - in small text, the model ID the speech service reported, so a real model
   can be told from the stub.
 
+When the page opens it calls `GET /health` once. That starts the speech
+model early, so the first clip waits less, and the page shows which model is
+ready. The call is never repeated on a timer, because that would keep the GPU
+running for as long as a tab is open. If a first call fails while the model
+is still starting, the page offers **Try again**, which sends the same clip.
+
 How the data moves:
 
 1. The browser sends the audio straight to the speech service
@@ -125,15 +131,30 @@ It is not part of CI, because it needs the live service and a GPU.
 
 ## Deployment on Vercel
 
-The plan: the app becomes the Vercel project `rawi`, built from the folder
-`apps/web`, and the `main` branch deploys to
-https://rawi-captions.vercel.app. Every pull request gets a preview address.
-Preview addresses ask for a Vercel login, so testers use the main address
-only.
+The app is the Vercel project `rawi`, built from the folder `apps/web`. The
+`main` branch deploys to https://rawi-captions.vercel.app. Every pull request
+gets a preview address. Preview addresses ask for a Vercel login, so testers
+use the main address only.
 
-**Not live yet.** When this was written the Vercel project did not exist and
-the address above was not claimed. Both become real when Parth creates the
-project. Until this note is removed, do not trust a page at that address.
+What is set up in the project:
+
+| Setting | Where it applies | Value |
+| --- | --- | --- |
+| `NEXT_PUBLIC_ASR_URL` | Production, Preview, Development | The base URL of the live speech service. |
+| `NEXT_PUBLIC_SAMPLES_BASE_URL` | Production, Preview, Development | The `samples` folder of the Blob store `rawi-samples`. |
+| `OPENAI_API_KEY` | Production | The key `rawi-web-vercel`, marked Sensitive. |
+| `BLOB_READ_WRITE_TOKEN` | Production, Preview, Development | Added by Vercel when the Blob store was connected. The app does not read it. |
+
+The sample audio is in the public Vercel Blob store `rawi-samples`, under
+`samples/`. Only synthetic clips and credited Mixat clips go into it. Vercel
+tells browsers to keep a file from the store for 30 days, so a changed clip
+gets a new file name instead of replacing the old file.
+
+**Captions do not work on the live address yet.** The page, the sample audio
+and the translation route were checked there on 11 December 2026. The speech
+service still refuses the page, because the address is not in its
+`RAWI_ALLOWED_ORIGINS` list. That list is set when version 0 of the model is
+deployed. Until this note is removed, do not hand the address to a tester.
 
 ### The OpenAI key (Parth, one time)
 
@@ -145,11 +166,12 @@ Never paste the key into a chat, an issue or a file in this repo.
    (US dollars). When the key reaches that amount OpenAI refuses further
    calls until the next month, and the page shows captions without English.
 4. Click **Create secret key** and copy the key. It is shown only once.
-5. This step needs the Vercel project to exist. Open https://vercel.com,
-   then the project **rawi**, then **Settings**,
+5. Open https://vercel.com, then the project **rawi**, then **Settings**,
    then **Environment Variables**.
 6. In **Key** type `OPENAI_API_KEY`. In **Value** paste the key. Tick
-   **Production** and **Preview**. Turn on **Sensitive**. Click **Save**.
+   **Production** only, so a preview of a pull request cannot spend the
+   key. A preview then shows captions without English. Turn on
+   **Sensitive**. Click **Save**.
 7. Open the **Deployments** tab, click the three dots on the newest
    deployment and choose **Redeploy**, so the new setting is used.
 
