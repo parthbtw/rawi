@@ -63,63 +63,6 @@ Results are in Google Drive, in the folder `MyDrive/rawi/bakeoff`:
 - `<test set>/<model>/scores.json` holds the full scores of one model on one
   test set.
 
-### Run the full training
-
-Do this after the early check has passed and its report has been read.
-
-1. Check Google Drive has room: about 80 GB free. While a run is going it
-   holds two resume checkpoints (26 GB each for Cohere Transcribe 2.0, 19 GB
-   each for Whisper large-v3) and two best checkpoints (9 GB or 6 GB each).
-   A finished run keeps one best checkpoint only.
-2. Open `ml/notebooks/train.ipynb` in Colab and pick the G4 GPU, as in the
-   one time setup above.
-3. Run the cell under "My secrets", then the cell under "My setup". The
-   early check does not have to be run again.
-4. Run the cell under "My data". The first time it downloads about 2 GB and
-   takes about ten minutes. It prints how many clips are trained on, how many
-   are dev clips and how many were left out.
-5. Run the cell under "My training runs". It trains the two base models one
-   after the other, 4 epochs each. Expect about 1 to 2 hours per model. This
-   is an estimate: the early check report gives the measured time per step
-   and per checkpoint, and the estimate here is corrected from it.
-   Leave the browser tab open. Lines that start with `dev at step` show the
-   dev WER and CER as the run goes.
-6. If Colab disconnects, reconnect, run "My secrets", "My setup" and "My
-   data" again, then "My training runs" again. A finished run is skipped. A
-   run that was cut off carries on from its last checkpoint and loses at
-   most about 25 minutes.
-7. Run the cell under "My selection". It prints a table of dev scores: each
-   base unchanged, then the best checkpoint of every run, and names the
-   winner by the rule in `ml/train/SELECTION.md`. Copy the table into the
-   fine-tuning thread. It holds dev numbers only.
-
-To try another setting, add a line to `RUNS` in the cell under "My training
-runs" (the cell shows two examples: Casablanca switched off, and festival
-noise switched on) and run that cell and "My selection" again. Runs that are
-finished are not repeated.
-
-### Push the winner
-
-Do this once, when the runs are finished and the winner should be frozen.
-
-1. Create the winner token. Log in to Hugging Face and open this link:
-   https://huggingface.co/settings/tokens/new?tokenType=fineGrained&displayName=rawi-train-winner&repos=model:parthbtw/rawi-emirati-asr&repoPermissions=repo.write
-
-   Check that the only repository listed is `parthbtw/rawi-emirati-asr` and
-   that write access is ticked for it. Press "Create token" and copy it.
-2. In Colab click the key icon, press "Add new secret", name it
-   `HF_TOKEN_WINNER`, paste the token and switch on "Notebook access".
-3. In the cell under "My winner" change `PUSH_WINNER = False` to
-   `PUSH_WINNER = True` and run the cell. It takes about ten minutes.
-4. Copy everything from the line `===== RAWI WINNER: COPY FROM HERE =====`
-   to the line `===== END OF WINNER =====` and paste it into the fine-tuning
-   thread. It holds the repo, the full revision and the dev scores, and no
-   secret.
-5. Set `PUSH_WINNER` back to `False`.
-
-The final test scoring is not in this notebook. It is done once, in
-`ml/notebooks/score.ipynb`, with the repo and revision from step 4.
-
 ### If something goes wrong
 
 - Colab disconnected: choose Runtime, then Run all again. Clips that are
@@ -207,9 +150,12 @@ Do this after the early check has passed and its report has been read.
    takes about ten minutes. It prints how many clips are trained on, how many
    are dev clips and how many were left out.
 5. Run the cell under "My training runs". It trains the two base models one
-   after the other, 4 epochs each. Expect about 1 to 2 hours per model. This
-   is an estimate: the early check report gives the measured time per step
-   and per checkpoint, and the estimate here is corrected from it.
+   after the other, 4 epochs each. Expect about 25 to 40 minutes for Cohere
+   Transcribe 2.0 and about 45 to 70 minutes for Whisper large-v3. The
+   training part is measured: the early check on the G4 took 0.3 seconds per
+   update for Cohere and 0.7 for Whisper, and a run is 800 updates. The dev
+   scoring, 9 times per run, has not been timed on a GPU yet and is the
+   larger share of the estimate.
    Leave the browser tab open. Lines that start with `dev at step` show the
    dev WER and CER as the run goes.
 6. If Colab disconnects, reconnect, run "My secrets", "My setup" and "My
