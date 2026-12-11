@@ -4,6 +4,7 @@ python -m rawi_bakeoff quick-look --results-dir DIR
 python -m rawi_bakeoff run --results-dir DIR
 python -m rawi_bakeoff report --results-dir DIR --benchmark-md docs/benchmark.md
 python -m rawi_bakeoff analyse --results-dir DIR
+python -m rawi_bakeoff term-hits --results-dir DIR
 
 Scoring a fine-tuned checkpoint, which gets a run key of its own:
 
@@ -43,6 +44,7 @@ from rawi_bakeoff.report import (
     write_results_md,
 )
 from rawi_bakeoff.runner import rescore, run_bakeoff, summarise
+from rawi_bakeoff.samples import hits_text, term_hits
 from rawi_bakeoff.store import ResultStore, RunMismatchError, write_text_atomic
 from rawi_eval import (
     CURRENT_METRIC_VERSION,
@@ -180,6 +182,25 @@ def _command_report(args: argparse.Namespace) -> int:
     return 1 if refused else 0
 
 
+def _command_term_hits(args: argparse.Namespace) -> int:
+    store = ResultStore(args.results_dir)
+    resolve_keys(args.dataset, DATASETS, (), "test set")
+    terms = _terms(args.glossary)
+    dataset = DATASETS[args.dataset]
+    shown = 0
+    for dataset_key, model_key in store.runs():
+        if dataset_key != args.dataset:
+            continue
+        model = _saved_model(store, dataset_key, model_key)
+        label = model_key if model is None else model.label
+        hits = term_hits(store, dataset_key, model_key, terms, top=args.top)
+        print(hits_text(label, dataset.label, hits) + "\n")
+        shown += 1
+    if not shown:
+        raise ValueError(f"no saved transcripts for {args.dataset} in {store.root}")
+    return 0
+
+
 def _command_analyse(args: argparse.Namespace) -> int:
     store = ResultStore(args.results_dir)
     saved = sorted({dataset for dataset, _ in store.runs()})
@@ -309,6 +330,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Also list runs that cover only part of a test set.",
     )
     report.set_defaults(handler=_command_report)
+
+    hits = commands.add_parser(
+        "term-hits",
+        help="List the shortest clips where a model wrote every distinctive "
+        "heritage term right. Runs no model.",
+    )
+    common(hits)
+    hits.add_argument("--dataset", default="heritage_test")
+    hits.add_argument("--top", type=int, default=10, help="Most clips per model.")
+    hits.set_defaults(handler=_command_term_hits)
 
     look = commands.add_parser(
         "analyse",

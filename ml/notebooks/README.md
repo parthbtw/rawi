@@ -146,9 +146,13 @@ native speaker. The table says so.
    from the bake-off must be there with "Notebook access" switched on.
 4. Choose Runtime, then Change runtime type. Pick a GPU and save.
 5. Choose Runtime, then Run all. Allow Google Drive when Colab asks.
-6. Wait for the last cell. It shows the results table, and the browser
-   downloads `benchmark_results.v2.md`. Upload that file to the project
-   thread.
+6. Wait for the last cell. The cell before it shows the results table,
+   and the browser downloads `benchmark_results.v2.md`. Upload that file to
+   the project thread.
+7. The last cell lists the shortest clips in which the model wrote every
+   distinctive heritage term right. Copy that list into the project thread
+   too. A clip from it is safe to use as a sample in the app, because its
+   heritage term can be tapped.
 
 ### Steps for a fine-tuned checkpoint
 

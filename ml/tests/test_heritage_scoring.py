@@ -15,6 +15,7 @@ from rawi_bakeoff.data import (
 )
 from rawi_bakeoff.report import results_block
 from rawi_bakeoff.runner import SCORED, run_bakeoff
+from rawi_bakeoff.samples import hits_text, term_hits
 from rawi_bakeoff.store import ResultStore
 from rawi_bakeoff.transcribers import Output, Transcriber
 from rawi_eval import load_glossary
@@ -204,3 +205,62 @@ def test_the_command_scores_the_heritage_test_set(audio, tmp_path, capsys, monke
     )
     assert scores["clips"] == HERITAGE_TEST.expected_clips
     assert scores["complete"] is True
+
+
+def test_term_hits_lists_the_shortest_clips_with_every_term_right(store, terms):
+    def record(index, reference, hypothesis, seconds, **extra):
+        return {
+            "clip_id": f"clip-{index}",
+            "index": index,
+            "reference": reference,
+            "hypothesis": hypothesis,
+            "duration_s": seconds,
+            **extra,
+        }
+
+    store.append_records(
+        "heritage_test",
+        "fake",
+        [
+            # Right, but long.
+            record(0, "تعلمت السدو من امي", "تعلمت السدو من امي", 6.0),
+            # The term was misheard.
+            record(1, "الصقار يدرب الطير", "الصقر يدرب الطير", 2.0),
+            # Right and short, so it comes first.
+            record(2, "هذي مزاينة الابل", "هاذي مزاينه الابل", 3.0),
+            # Two terms, one of them missed.
+            record(3, "السدو في مزاينة الظفرة", "السدو في الظفرة", 2.5),
+            # No distinctive term: the she camel is an everyday word.
+            record(4, "هذي ناقة", "هذي ناقة", 1.0),
+            # A failed clip never counts, whatever its text.
+            record(5, "السدو", "السدو", 1.0, error="boom"),
+        ],
+    )
+    hits = term_hits(store, "heritage_test", "fake", terms)
+    assert [hit["clip_id"] for hit in hits] == ["clip-2", "clip-0"]
+    assert hits[0]["terms"] == ["mazayna"]
+    assert term_hits(store, "heritage_test", "fake", terms, top=1) == hits[:1]
+
+    text = hits_text("Model", "Set", hits)
+    assert text.splitlines()[0] == "== Model on Set =="
+    assert "clip-2  3.0 s, terms: mazayna" in text
+    assert "No clip had every" in hits_text("Model", "Set", [])
+
+
+def test_the_term_hits_command_lists_every_model_scored_on_the_set(
+    audio, tmp_path, capsys, monkeypatch
+):
+    monkeypatch.delenv(HERITAGE_AUDIO_ENV, raising=False)
+    results = tmp_path / "results"
+    common = ["--results-dir", str(results)]
+    assert main(["term-hits", *common]) == 2
+    assert "no saved transcripts for heritage_test" in capsys.readouterr().out
+
+    run = ["run", *common, "--heritage-audio", str(audio), "--limit", "3"]
+    assert main([*run, "--datasets", "heritage_test", "--models", "fake"]) == 0
+    capsys.readouterr()
+    assert main(["term-hits", *common]) == 0
+    output = capsys.readouterr().out
+    assert f"== Fake model (dry run) on {HERITAGE_LABEL} ==" in output
+    # The fake model writes nothing for these clips, so it has no hit.
+    assert "No clip had every distinctive term written right." in output

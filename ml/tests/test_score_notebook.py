@@ -79,6 +79,10 @@ def test_score_notebook_scores_a_model_on_the_heritage_test_set(tmp_path, monkey
     assert row in table
     assert not (results / "benchmark_results.md").exists()
 
+    # The last cell lists clips that are safe to offer as samples in the app.
+    assert f"== Fake model (dry run) on {TEST_SET} ==" in output
+    assert "No clip had every distinctive term written right." in output
+
 
 def test_score_notebook_scores_a_checkpoint_under_its_own_key(tmp_path, monkeypatch):
     output, results = _execute(tmp_path, monkeypatch, checkpoint="parthbtw/rawi-asr")

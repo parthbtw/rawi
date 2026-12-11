@@ -34,6 +34,10 @@ python -m rawi_bakeoff run --results-dir <folder> --datasets heritage_test \
 # Dry run with built-in sample clips and a fake model: no GPU, network or keys
 python -m rawi_bakeoff run --results-dir <folder> --models fake --datasets sample
 
+# List the shortest heritage clips where each scored model wrote every
+# distinctive term right. These are safe to offer as sample clips in the app
+python -m rawi_bakeoff term-hits --results-dir <folder>
+
 # Look closer at saved transcripts, without running a model: the effect of a
 # standalone "and", demo clip candidates and the saved scores, in one file
 python -m rawi_bakeoff analyse --results-dir <folder>
@@ -106,6 +110,7 @@ The heritage test set:
 | `runner.py` | The loop: transcribe what is missing, save, then score. |
 | `scoring.py` | Scores saved transcripts with `rawi_eval`. |
 | `report.py` | Builds the results table and the side by side view. |
+| `samples.py` | Lists clips where a model wrote every distinctive heritage term right. |
 | `store.py` | The layout of the results folder, and the check that a folder belongs to one model and revision. |
 | `cli.py` | The commands above. |
 
