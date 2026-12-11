@@ -35,6 +35,9 @@ test("a sample clip gives timed Arabic captions, English lines and the model ID"
 
   await playSample(page);
 
+  // The page says where the sample speech comes from.
+  await expect(page.getByText("not checked by a native speaker")).toBeVisible();
+
   // The stub speaks 7 sentences in a 20 second clip.
   const lines = page.getByTestId("caption-line");
   await expect(lines).toHaveCount(7);
