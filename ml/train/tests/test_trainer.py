@@ -163,8 +163,72 @@ def test_checkpoints_are_written_on_a_timer_and_only_the_newest_is_kept(
     assert len(saved_at) >= 3
     assert saved_at[-1] == 6
     assert saved_at == sorted(set(saved_at))
+    # The newest checkpoint and at most the one before it are on disk. The
+    # one before it stays for a while because Drive uploads in the background.
     folders = sorted(path.name for path in (tmp_path / "run" / "checkpoints").iterdir())
-    assert folders == ["step-0000006"]
+    assert folders[-1] == "step-0000006"
+    assert len(folders) <= 2
+
+
+def test_the_checkpoint_before_the_newest_is_removed_after_the_grace_time(
+    tiny_models, clips, tmp_path
+):
+    # Each reading of this clock is two minutes later than the one before.
+    ticks = iter(range(0, 10_000_000, 120))
+    trainer = _trainer(
+        tiny_models,
+        "whisper-large-v3",
+        clips,
+        tmp_path / "run",
+        settings=_settings("whisper-large-v3", epochs=8),
+        clock=lambda: float(next(ticks)),
+    )
+    root = tmp_path / "run" / "checkpoints"
+    seen = []
+    update = trainer._update
+
+    def spy(batch):
+        seen.append(len(list(root.iterdir())) if root.is_dir() else 0)
+        return update(batch)
+
+    trainer._update = spy
+    trainer.run(max_steps=16, checkpoint_minutes=30)
+
+    # While a newer checkpoint is fresh there are two. Ten minutes later the
+    # older one is gone, until the next save.
+    assert max(seen) == 2
+    first_pair = seen.index(2)
+    assert 1 in seen[first_pair:]
+    later_single = seen.index(1, first_pair)
+    assert 2 in seen[later_single:]
+
+
+def test_a_checkpoint_whose_files_did_not_reach_drive_is_skipped(
+    tiny_models, clips, tmp_path
+):
+    """COMPLETE can arrive on Drive before the large files do."""
+    from rawi_train.checkpoint import prune_checkpoints, save_checkpoint
+
+    trainer = _trainer(tiny_models, "whisper-large-v3", clips, tmp_path / "run")
+    trainer.run(max_steps=1)
+    root = tmp_path / "run" / "checkpoints"
+    newer = save_checkpoint(
+        root, 2, trainer.adapter.model, trainer.optimizer, {"fingerprint": "x"}
+    )
+    assert latest_checkpoint(root) == newer
+    assert len(list(root.iterdir())) == 2
+
+    whole = (newer / MODEL).read_bytes()
+    (newer / MODEL).write_bytes(whole[: len(whole) // 2])
+    assert latest_checkpoint(root).name == "step-0000001"
+    (newer / MODEL).unlink()
+    assert latest_checkpoint(root).name == "step-0000001"
+
+    again = _trainer(tiny_models, "whisper-large-v3", clips, tmp_path / "run")
+    assert again.resume() is True
+    assert again.step == 1
+    prune_checkpoints(root)
+    assert [path.name for path in root.iterdir()] == ["step-0000001"]
 
 
 def test_a_checkpoint_cut_off_while_writing_is_never_loaded(
@@ -334,7 +398,7 @@ def test_the_unchanged_base_is_scored_and_is_never_the_best_checkpoint(
     assert summary["best"]["step"] == 2
 
 
-def test_the_best_checkpoint_is_a_whole_model_and_the_older_best_is_removed(
+def test_the_best_checkpoint_is_a_whole_model_and_the_one_before_it_is_kept(
     tiny_models, base_key, clips, tmp_path
 ):
     scripted = _Scripted([30, 20, 25, 15])
@@ -347,10 +411,11 @@ def test_the_best_checkpoint_is_a_whole_model_and_the_older_best_is_removed(
 
     best = json.loads((run_dir / "best.json").read_text())
     assert best["step"] == 6 and best == summary["best"]
-    slots = sorted(
-        path.name for path in run_dir.iterdir() if path.name.startswith("best-")
-    )
-    assert slots == [best["folder"]]
+    # The best checkpoint before this one is kept in the other slot.
+    previous = json.loads((run_dir / "best-previous.json").read_text())
+    assert previous["step"] == 2
+    assert {best["folder"], previous["folder"]} == {"best-a", "best-b"}
+    assert (run_dir / previous["folder"] / "model.safetensors").is_file()
     reloaded = load_adapter(BASES[base_key].kind, run_dir / best["folder"])
     for (name, saved), (_, live) in zip(
         reloaded.model.named_parameters(),
@@ -482,3 +547,52 @@ def test_the_noise_switch_changes_the_training_audio_and_is_part_of_the_run(
     labels = [batch["labels"] for batch in quiet._loader(0, 0)]
     noisy_labels = [batch["labels"] for batch in noisy._loader(0, 0)]
     assert all(torch.equal(a, b) for a, b in zip(labels, noisy_labels, strict=True))
+
+
+def test_loader_workers_build_the_same_batches_as_the_main_process(
+    tiny_models, base_key, clips, tmp_path
+):
+    settings = _settings(base_key, noise=True)
+    inline = _trainer(tiny_models, base_key, clips, tmp_path / "a", settings=settings)
+    workers = _trainer(
+        tiny_models, base_key, clips, tmp_path / "b", settings=settings, workers=2
+    )
+    for one, two in zip(inline._loader(0, 0), workers._loader(0, 0), strict=True):
+        assert one.keys() == two.keys()
+        for name in one:
+            assert torch.equal(one[name], two[name]), name
+
+
+def test_a_best_checkpoint_that_did_not_reach_drive_falls_back_to_the_one_before(
+    tiny_models, clips, tmp_path
+):
+    key = "whisper-large-v3"
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    run_dir = tmp_path / "run"
+    first = _trainer(
+        tiny_models,
+        key,
+        clips,
+        run_dir,
+        settings=settings,
+        evaluator=_Scripted([30, 20, 15]),
+    )
+    first.run(max_steps=5)
+    best = json.loads((run_dir / "best.json").read_text())
+    assert best["step"] == 4
+    # The record reached Drive, the weights it names did not.
+    (run_dir / best["folder"] / "model.safetensors").write_bytes(b"cut off")
+
+    later = _Scripted([18])
+    second = _trainer(
+        tiny_models, key, clips, run_dir, settings=settings, evaluator=later
+    )
+    assert second.resume() is True
+    assert second.best["step"] == 2
+    summary = second.run()
+    # Step 6 scores 18: better than step 2 (20), so it becomes the best. The
+    # lost checkpoint of step 4 is not claimed.
+    assert summary["best"]["step"] == 6
+    assert (
+        run_dir / summary["best"]["folder"] / "model.safetensors"
+    ).stat().st_size > 7

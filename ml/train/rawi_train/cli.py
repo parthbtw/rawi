@@ -90,7 +90,7 @@ def _parser() -> argparse.ArgumentParser:
     train.add_argument("--evals-per-epoch", type=int, default=2)
     train.add_argument("--dev-batch-size", type=int)
     train.add_argument("--dev-max-new-tokens", type=int)
-    train.add_argument("--checkpoint-minutes", type=float, default=20.0)
+    train.add_argument("--checkpoint-minutes", type=float, default=25.0)
     train.add_argument("--workers", type=int, default=0)
     train.add_argument("--fresh", action="store_true")
     train.add_argument("--measure", action="store_true")
@@ -116,9 +116,14 @@ def _parser() -> argparse.ArgumentParser:
     clips = push.add_mutually_exclusive_group(required=True)
     clips.add_argument("--store", type=Path)
     clips.add_argument("--stores", type=Path)
-    push.add_argument("--run-dir", type=Path, required=True)
+    run = push.add_mutually_exclusive_group(required=True)
+    run.add_argument("--run-dir", type=Path)
+    run.add_argument("--drive-dir", type=Path, help="A full run under <drive>/runs.")
+    push.add_argument("--casablanca", choices=_SWITCH, default="on")
+    push.add_argument("--noise", choices=_SWITCH, default="off")
+    push.add_argument("--epochs", type=float, default=1.0)
     push.add_argument("--work-dir", type=Path, required=True)
-    push.add_argument("--name", required=True)
+    push.add_argument("--name")
     push.add_argument("--best", action="store_true")
     push.add_argument("--model-ref")
     push.add_argument("--hub-dir", type=Path)
@@ -249,13 +254,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             **extra,
         )
     else:
+        run_dir, name = args.run_dir, args.name
+        if run_dir is None:
+            folder = run_name(args.base, args.casablanca, args.noise, args.epochs)
+            run_dir = args.drive_dir / stages.RUNS / folder
+            name = name or f"{stages.RUNS}/{folder}"
+        if not name:
+            raise SystemExit("A push from --run-dir needs --name.")
         result = stages.run_push_scratch(
             base_key=args.base,
             store_dir=args.store,
             stores_dir=args.stores,
-            run_dir=args.run_dir,
+            run_dir=run_dir,
             work_dir=args.work_dir,
-            name=args.name,
+            name=name,
             best=args.best,
             model_ref=args.model_ref,
             hub_dir=args.hub_dir,

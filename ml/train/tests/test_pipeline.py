@@ -209,9 +209,9 @@ def test_the_winner_is_pushed_whole_to_the_root_of_the_winner_repo(pipeline):
         assert (pushed - best).abs().max() < 1e-2, name
     card = (repo / "README.md").read_text()
     assert "Private" in card and base.model_id in card
-    assert "test" not in card.lower().replace("test split", "").replace(
-        "not a test", ""
-    )
+    # The card carries dev scores only.
+    assert "test" not in card.lower()
+    assert "Dev scores" in card
     assert not (pipeline.hub / SCRATCH_REPO).exists()
 
 

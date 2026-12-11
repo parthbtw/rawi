@@ -26,12 +26,15 @@ from rawi_train.adapters import Adapter, Batch
 from rawi_train.augment import NoisyClips
 from rawi_train.checkpoint import (
     NoSpaceError,
+    file_sizes,
     folder_bytes,
     free_folder,
     latest_checkpoint,
     load_checkpoint,
+    prune_checkpoints,
     read_state,
     save_checkpoint,
+    sizes_match,
 )
 from rawi_train.data import Clip
 
@@ -39,7 +42,12 @@ CHECKPOINTS = "checkpoints"
 TRAIN_LOG = "train_log.jsonl"
 METRICS = "metrics.jsonl"
 BEST = "best.json"
-_BEST_SLOTS = ("best-a", "best-b")
+PREVIOUS_BEST = "best-previous.json"
+BEST_SLOTS = ("best-a", "best-b")
+_WEIGHTS = "model.safetensors"
+# Google Drive uploads in the background. The checkpoint before the newest
+# one is kept this long, so a disconnect during the upload loses nothing.
+GRACE_MINUTES = 10.0
 DevScores = dict[str, dict[str, float]]
 # Batches are built from clips of similar length, so little padding is wasted.
 _POOL_BATCHES = 20
@@ -185,14 +193,30 @@ class Trainer:
         if metrics.is_file():
             lines = metrics.read_text(encoding="utf-8").splitlines()
             self.metrics = [json.loads(line) for line in lines if line.strip()]
-        if best.is_file():
-            self.best = json.loads(best.read_text(encoding="utf-8"))
+        self.best = self._whole_best(best) or self._whole_best(
+            self.run_dir / PREVIOUS_BEST
+        )
         records = [*self.metrics, *([self.best] if self.best else [])]
         if any(record.get("fingerprint") != self.fingerprint for record in records):
             raise ResumeMismatchError(
                 f"{self.run_dir} holds dev scores of a run with other settings or "
                 "other training clips. Use a new run name, or pass --fresh."
             )
+
+    def _whole_best(self, path: Path) -> dict[str, object] | None:
+        """The best checkpoint a record names, if its files are all there.
+
+        A disconnect can leave the record on Drive before the weights. Then
+        the best checkpoint before it is used, which is kept for this case.
+        """
+        if not path.is_file():
+            return None
+        record = json.loads(path.read_text(encoding="utf-8"))
+        folder = self.run_dir / str(record.get("folder"))
+        if sizes_match(folder, record.get("files")):
+            return record
+        self.log(f"The checkpoint named in {path.name} is not whole. Skipping it.")
+        return None
 
     def evaluate(self) -> None:
         """Score the model on the dev slices and keep it if it is the best so far.
@@ -226,11 +250,14 @@ class Trainer:
             self._keep_best(entry)
 
     def _keep_best(self, entry: dict[str, object]) -> None:
-        # The new best is written to the free slot and only then announced in
-        # best.json, so a disconnect never leaves the run without a best.
+        # Two slots: the best checkpoint and the best before it. The new best
+        # overwrites the older of the two and is announced in best.json only
+        # when it is whole, so a disconnect never leaves the run without one.
         used = self.best["folder"] if self.best else None
-        slot = next(name for name in _BEST_SLOTS if name != used)
+        slot = next(name for name in BEST_SLOTS if name != used)
         folder = self.run_dir / slot
+        if self.best:
+            self._write_record(PREVIOUS_BEST, self.best)
         if folder.exists():
             free_folder(folder)
         weights = sum(
@@ -245,16 +272,18 @@ class Trainer:
                 "there and start the run again: it resumes where it stopped."
             )
         self.adapter.save(folder)
-        self.best = {**entry, "folder": slot}
-        temporary = self.run_dir / f"{BEST}.new"
-        temporary.write_text(json.dumps(self.best, indent=2), encoding="utf-8")
-        temporary.replace(self.run_dir / BEST)
-        if used:
-            free_folder(self.run_dir / str(used))
+        files = file_sizes(folder, (_WEIGHTS,))
+        self.best = {**entry, "folder": slot, "files": files}
+        self._write_record(BEST, self.best)
         self.log(
             f"New best checkpoint: step {self.step}, "
             f"selection score {entry['selection_score']:.2f}."
         )
+
+    def _write_record(self, name: str, record: dict[str, object]) -> None:
+        temporary = self.run_dir / f"{name}.new"
+        temporary.write_text(json.dumps(record, indent=2), encoding="utf-8")
+        temporary.replace(self.run_dir / name)
 
     def resume(self) -> bool:
         """Carry on from the newest checkpoint in the run folder, if any."""
@@ -340,15 +369,20 @@ class Trainer:
         )
 
     def run(
-        self, max_steps: int | None = None, checkpoint_minutes: float = 20.0
+        self, max_steps: int | None = None, checkpoint_minutes: float = 25.0
     ) -> dict[str, object]:
-        """Train until the planned steps or `max_steps` are done."""
+        """Train until the planned steps or `max_steps` are done.
+
+        A resume checkpoint is started every `checkpoint_minutes`. Dev scoring
+        can delay one by the time a scoring pass takes.
+        """
         stop_at = (
             self.total_steps if max_steps is None else min(max_steps, self.total_steps)
         )
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self.adapter.model.train()
         last_save = self.clock()
+        prune_at: float | None = None
         started = self.clock()
         if self.resumed_from is None:
             self._read_records()
@@ -380,9 +414,15 @@ class Trainer:
                         self.evaluate()
                     if self.step >= stop_at:
                         break
+                    if prune_at is not None and self.clock() >= prune_at:
+                        prune_checkpoints(self.checkpoint_root)
+                        prune_at = None
                     if self.clock() - last_save >= checkpoint_minutes * 60:
-                        self.save()
+                        # The timer runs from the start of a save, so saves
+                        # begin no further apart than the interval.
                         last_save = self.clock()
+                        self.save()
+                        prune_at = self.clock() + GRACE_MINUTES * 60
         # A finished run that kept a best checkpoint needs no resume point.
         finished = self.step >= self.total_steps
         if not (finished and self.best) and (

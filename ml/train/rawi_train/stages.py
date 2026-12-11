@@ -42,8 +42,10 @@ from rawi_train.hub import (
 from rawi_train.prepare import prepare_source, store_path
 from rawi_train.trainer import (
     BEST,
+    BEST_SLOTS,
     CHECKPOINTS,
     METRICS,
+    PREVIOUS_BEST,
     TRAIN_LOG,
     Settings,
     Trainer,
@@ -58,9 +60,9 @@ DEV_OUTPUTS = "dev_outputs"
 _RUN_FILES = (
     CHECKPOINTS,
     DEV_OUTPUTS,
-    "best-a",
-    "best-b",
+    *BEST_SLOTS,
     BEST,
+    PREVIOUS_BEST,
     METRICS,
     TRAIN_LOG,
     RUN,
@@ -243,7 +245,7 @@ def run_train(
     evals_per_epoch: int = 2,
     dev_batch_size: int | None = None,
     dev_max_new_tokens: int = MAX_NEW_TOKENS,
-    checkpoint_minutes: float = 20.0,
+    checkpoint_minutes: float = 25.0,
     workers: int = 0,
     fresh: bool = False,
     with_measure: bool = False,
@@ -347,9 +349,14 @@ def run_train(
             | {"finished": summary["finished"]},
         )
         if summary["finished"] and summary["best"]:
-            # The best checkpoint is kept. The resume point has done its job.
-            free_folder(run_dir / CHECKPOINTS)
+            # The best checkpoint is kept. The resume point and the best
+            # checkpoint before it have done their job.
             best = summary["best"]
+            free_folder(run_dir / CHECKPOINTS)
+            for slot in BEST_SLOTS:
+                if slot != best["folder"] and (run_dir / slot).exists():
+                    free_folder(run_dir / slot)
+            (run_dir / PREVIOUS_BEST).unlink(missing_ok=True)
             print(
                 f"Run {run_dir.name} finished. Best checkpoint: step "
                 f"{best['step']}, selection score {best['selection_score']:.2f}.",
@@ -426,7 +433,7 @@ def run_select(*, drive_dir: Path) -> dict[str, object]:
     }
     _write_json(drive_dir / SELECTION, record)
 
-    print("Dev scores only. No test split was loaded.\n")
+    print("Dev scores only, from the held out dev slices.\n")
     print(f"{'run':44} {'step':>5}   Mixat dev WER CER   Casablanca dev WER CER")
     shown: set[str] = set()
     for entry in runs:
@@ -475,12 +482,11 @@ def _model_card(winner: Mapping[str, object], base: BaseSpec) -> str:
             if winner["trained_on_casablanca"]
             else "."
         ),
-        "The Mixat test split and the Casablanca Emirati test split were never "
-        "loaded during training or selection.",
+        "Nothing else was loaded during training or selection.",
         "",
         f"Run: {winner['run']}, step {winner['step']}.",
         "",
-        "Dev scores (held out dev slices, not a test split):",
+        "Dev scores (held out dev slices):",
         "",
     ]
     for key, entry in scores.items():
@@ -568,7 +574,7 @@ def run_push_winner(
         print(f"dev {key}: WER {entry['wer']} CER {entry['cer']}")
     print(WINNER_END)
     print(
-        "\nFor the final test scoring, in ml/notebooks/score.ipynb:\n"
+        "\nFor the final scoring, in ml/notebooks/score.ipynb:\n"
         f"  --checkpoint-repo {record['repo']} "
         f"--checkpoint-revision {record['revision']} "
         f"--checkpoint-kind {record['kind']}"
