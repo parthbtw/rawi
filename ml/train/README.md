@@ -83,12 +83,15 @@ winner is done in `ml/notebooks/score.ipynb`.
 
 | Source | Rows | Left out | Dev clips | Train clips |
 | --- | --- | --- | --- | --- |
-| Mixat train split (`sqrk/mixat-tri`) | 3,727 | @@MIXAT_LEFT@@ | 300 | @@MIXAT_TRAIN@@ |
+| Mixat train split (`sqrk/mixat-tri`) | 3,727 | 752 with extra speech, 123 unusable | 300 | 2,552 |
 | Casablanca Emirati validation split | 813 | 2 with extra speech | 163 | 648 |
 
-`python -m rawi_train screen` found that about a quarter of the Mixat train
-clips hold more speech than their transcript. They are left out of training
-and out of the dev slice. `SELECTION.md` has the rule and the reason. The
+Training audio: 5.7 hours of Mixat and 0.8 hours of Casablanca. Dev audio:
+38 minutes of Mixat and 13 minutes of Casablanca.
+
+`python -m rawi_train screen` found that 752 of the 3,604 usable Mixat train
+clips (21 % of the clips, 2.6 of 9.0 hours) hold more speech than their
+transcript. They are left out of training and out of the dev slice. `SELECTION.md` has the rule and the reason. The
 screen tables in `data_lists` hold numbers only, never transcript text.
 
 ## Layout

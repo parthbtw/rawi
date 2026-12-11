@@ -56,9 +56,9 @@ scoring of the frozen winner happens in `ml/notebooks/score.ipynb`.
 
 ## The clips that are left out
 
-About a quarter of the Mixat train clips hold more speech than their
-transcript: a second speaker, or audio that runs on after the transcript
-stops. Training on them teaches a model to drop words, and a dev slice with
+Of the 3,604 usable Mixat train clips, 752 (21 %) hold more speech than
+their transcript: a second speaker, or audio that runs on after the
+transcript stops. In the Casablanca Emirati validation split it is 2 of 813. Training on them teaches a model to drop words, and a dev slice with
 them punishes a model for writing what was said.
 
 `python -m rawi_train screen` transcribes every usable clip with an unchanged
