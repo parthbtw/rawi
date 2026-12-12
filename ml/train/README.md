@@ -115,11 +115,12 @@ winner is done in `ml/notebooks/score.ipynb`.
   with heritage on can be read against the same run with heritage off.
   Inside a run the report decides nothing. Between runs the count of terms
   decides a near tie and nothing else, and the pause gate never reads it.
-  The voices of the slice are the voices of the heritage training clips, so
-  a run with heritage on nearly always wins a near tie. The clips are
-  synthetic, read in a fairly standard accent and not checked by a native
-  speaker, so they can teach the spelling of a term and cannot teach
-  Emirati pronunciation. `SELECTION.md` has the details.
+  The heritage run is preferred when it is within 0.5 points on the
+  selection score. The slice shares voices with its training clips, so that
+  comparison favours it by design. The clips are synthetic, read in a
+  fairly standard accent and not checked by a native speaker, so they can
+  teach the spelling of a term and cannot teach Emirati pronunciation.
+  `SELECTION.md` has the details.
 - The pauses switch (`--pauses on` or `off`) teaches the model to write
   nothing when nobody speaks. Every training clip is speech from start to
   end, so with the switch on, in every epoch, about 45 in 100 clips get a

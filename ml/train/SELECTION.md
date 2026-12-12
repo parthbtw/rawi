@@ -24,6 +24,14 @@ with more distinctive heritage terms right on the heritage dev slice wins.
 Outside that margin the selection score alone decides. The heritage test set
 is never used to choose.
 
+What this means in plain words. The heritage run is preferred when it is
+within 0.5 points on the selection score. The heritage dev slice shares
+voices with its training clips, so that comparison favours it by design.
+So a run that trained on the heritage clips is expected to win a near tie
+almost every time, and to lose only when it costs more than 0.5 points of
+selection score. No such run had been made when this was written. Parth
+chose this on purpose and confirmed it on 12 December 2026.
+
 The selection score is the number of the first paragraph: the average joined
 dev WER, in percent. The near tie rule is part of the rule. Exactly how it
 is applied is point 5 of "Details the rule leaves open, settled here".
@@ -203,12 +211,17 @@ What the change does and does not touch:
 - The first two runs are not candidates (they have no pause check), so no
   comparison made so far is affected.
 
-What to keep in mind when reading a near tie. The ten voices of the heritage
-dev slice are the voices of the heritage training clips. A run with the
-heritage switch on has heard those voices say those terms, so it will
-nearly always write more of them right. In practice the near tie rule means
-that a run with heritage on wins against a run without it unless it costs
-more than 0.5 points of selection score.
+What the rule does in practice, and it is meant to. The heritage run is
+preferred when it is within 0.5 points on the selection score. The heritage
+dev slice shares voices with its training clips, so that comparison favours
+it by design: a run with the heritage switch on has heard those ten voices
+say those terms, and it will nearly always write more of them right. So a
+run with heritage on wins against a run without it unless it costs more
+than 0.5 points of selection score. Parth confirmed on 12 December 2026,
+before any run it applies to was compared, that this is what he wants. The
+count on the heritage dev slice is therefore not evidence that the winner
+is better at heritage terms on other voices. The one scoring of the frozen
+winner on the 156 heritage test clips shows that.
 
 ## What is scored
 
@@ -323,7 +336,8 @@ How far the heritage dev slice can be trusted:
      that pass the pause gate, one per run, scored between runs as point 2
      says. A checkpoint that fails the gate is out before any margin is
      measured. Inside one run point 1 stands and the near tie rule does not
-     apply.
+     apply. Parth confirmed this reading on 12 December 2026: the
+     candidates are the best checkpoint of each run.
    - The leader and the group. The leader is the candidate with the lowest
      selection score (an exact tie as in point 3). The group is the leader
      and every candidate whose selection score is at most 0.5 points above

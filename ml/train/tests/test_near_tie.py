@@ -305,3 +305,11 @@ def test_the_near_tie_rule_in_the_code_is_the_one_in_the_document():
     assert f"within {selection.NEAR_TIE_MARGIN} points" in selection.NEAR_TIE_RULE
     assert "12 December 2026: near ties and the heritage dev slice" in text
     assert "The heritage test set is never used to choose." in text
+    # What the rule does in practice is said in plain words, twice: under
+    # the rule and in its dated entry.
+    plain = (
+        "The heritage run is preferred when it is within 0.5 points on the "
+        "selection score. The heritage dev slice shares voices with its "
+        "training clips, so that comparison favours it by design"
+    )
+    assert text.count(plain) == 2
