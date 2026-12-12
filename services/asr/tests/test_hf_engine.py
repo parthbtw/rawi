@@ -549,6 +549,17 @@ def test_waits_under_five_seconds_are_left_in(hub, caplog):
     assert "Cut" not in caplog.text
 
 
+def test_a_long_even_sound_that_counts_as_speech_is_never_cut(hub, caplog):
+    # Loud and as even as background, for most of the clip. Only what lies
+    # outside the speech regions can be a quiet stretch.
+    samples = np.concatenate([quiet(0.5), tone(20.0), quiet(0.5)])
+    backend = Listening()
+    with caplog.at_level("INFO"):
+        fake_engine(hub, backend=backend).transcribe(clip(samples))
+    assert backend.heard[0] is samples
+    assert "Cut" not in caplog.text
+
+
 def test_vad_timing_sends_only_the_speech_so_nothing_is_cut(hub, caplog):
     backend = Listening()
     with caplog.at_level("INFO"):
