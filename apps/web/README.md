@@ -30,7 +30,7 @@ minutes". The speech service thread measured version 0 on 11 December 2026:
 a sleeping service usually answers `/health` after 19 to 31 seconds, a
 5 minute clip takes about 6 seconds on a running service, and the service
 goes to sleep after 5 idle minutes. Twice a wake took far longer: about
-2 minutes on the test copy and almost 5 minutes on the live service. Modal
+2 minutes on the test copy and over 4 minutes on the live service. Modal
 cuts a request off after 150 seconds, and the browser then sees a failed
 call, not a slow one. So on a test day one container is kept warm (see
 `docs/people-test-checklist.md`), and the failure messages tell the visitor

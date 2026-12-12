@@ -10,7 +10,7 @@ The address for testers: https://rawi-captions.vercel.app/clip
 ## Ten minutes before each session
 
 The speech model sleeps when nobody uses it. Waking it usually takes about
-30 seconds, but it has taken almost 5 minutes, and the page then shows a
+30 seconds, but it has taken over 4 minutes, and the page then shows a
 failure. So keep it awake for the session:
 
 1. Open https://github.com/parthbtw/rawi/actions/workflows/asr-warm.yml
