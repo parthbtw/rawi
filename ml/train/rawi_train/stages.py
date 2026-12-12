@@ -29,7 +29,7 @@ from rawi_train.config import (
     BaseSpec,
 )
 from rawi_train.data import Clip, ClipGroup, ClipStore
-from rawi_train.evaluate import MAX_NEW_TOKENS, evaluate_dev
+from rawi_train.evaluate import DEV_OUTPUTS, MAX_NEW_TOKENS, by_the_rule, evaluate_dev
 from rawi_train.hub import (
     SERVING_DTYPES,
     check_winner_token,
@@ -55,7 +55,6 @@ RUNS = "runs"
 RUN = "run.json"
 SELECTION = "selection.json"
 WINNER = "winner.json"
-DEV_OUTPUTS = "dev_outputs"
 # What a run leaves in its folder. `--fresh` removes these and nothing else.
 _RUN_FILES = (
     CHECKPOINTS,
@@ -369,21 +368,41 @@ def run_train(
     return summary
 
 
+def _under_the_rule(folder: Path) -> list[dict[str, object]]:
+    """The dev passes of a run, each with the numbers the rule reads today."""
+    path = folder / METRICS
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    passes = []
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            passes.append(by_the_rule(json.loads(line), folder))
+        except FileNotFoundError:
+            # A pass whose transcripts are gone cannot be read under the rule.
+            # Only the kept checkpoint has to be, and that is checked below.
+            continue
+    return passes
+
+
 def read_runs(runs_dir: Path) -> list[dict[str, object]]:
-    """Every full run under `runs_dir` with its best checkpoint and base scores."""
+    """Every full run under `runs_dir` with its best checkpoint and base scores.
+
+    Runs made before the rule read the joined WER kept the checkpoint that
+    was best by the plain WER. `best_by_rule` names the dev pass that is best
+    under the rule as it is now, so a run where the two differ is seen.
+    """
     runs = []
     for folder in sorted(runs_dir.iterdir()) if runs_dir.is_dir() else []:
         record = _read_json(folder / RUN)
         if record is None:
             continue
         best = _read_json(folder / BEST)
-        metrics_path = folder / METRICS
-        lines = (
-            metrics_path.read_text(encoding="utf-8").splitlines()
-            if metrics_path.is_file()
-            else []
-        )
-        metrics = [json.loads(line) for line in lines if line.strip()]
+        if best:
+            best = by_the_rule(best, folder)
+        metrics = _under_the_rule(folder)
+        tuned = [entry for entry in metrics if int(entry["step"]) > 0]
+        by_rule = selection.pick(tuned) if tuned else None
         runs.append(
             {
                 "run": folder.name,
@@ -394,6 +413,11 @@ def read_runs(runs_dir: Path) -> list[dict[str, object]]:
                 "finished": record["finished"],
                 "settings": record["settings"],
                 "best": {**best, "run": folder.name} if best else None,
+                "best_by_rule": (
+                    {name: by_rule[name] for name in ("step", "selection_score")}
+                    if by_rule
+                    else None
+                ),
                 "unchanged_base": next(
                     (entry for entry in metrics if entry["step"] == 0), None
                 ),
@@ -406,8 +430,25 @@ def _dev_cells(scores: Mapping[str, Mapping[str, float]]) -> str:
     cells = []
     for key in (selection.MIXAT, selection.CASABLANCA):
         entry = scores.get(key)
-        cells.append(f"{entry['wer']:6.2f} {entry['cer']:6.2f}" if entry else " " * 13)
+        cells.append(
+            f"{entry[selection.JOINED_WER]:6.2f} {entry['wer']:6.2f} "
+            f"{entry[selection.JOINED_CER]:6.2f}"
+            if entry
+            else " " * 20
+        )
     return "   ".join(cells)
+
+
+def _kept_note(entry: Mapping[str, object]) -> str:
+    """Says so when the kept checkpoint is not the run's best under the rule."""
+    best, by_rule = entry["best"], entry["best_by_rule"]
+    if not by_rule or by_rule["step"] == best["step"]:  # type: ignore[index]
+        return ""
+    return (
+        f"   (step {by_rule['step']} scored "  # type: ignore[index]
+        f"{by_rule['selection_score']:.2f} by the rule, "  # type: ignore[index]
+        "but its weights were not kept)"
+    )
 
 
 def run_select(*, drive_dir: Path) -> dict[str, object]:
@@ -431,14 +472,22 @@ def run_select(*, drive_dir: Path) -> dict[str, object]:
     }
     record = {
         "rule": selection.RULE,
+        "metric": selection.METRIC,
+        "metric_version": selection.METRIC_VERSION,
         "slices": list(selection.rule_slices(bool(chosen["casablanca_on"]))),
         "winner": winner,
         "runs": runs,
     }
     _write_json(drive_dir / SELECTION, record)
 
-    print("Dev scores only, from the held out dev slices.\n")
-    print(f"{'run':44} {'step':>5}   Mixat dev WER CER   Casablanca dev WER CER")
+    print("Dev scores only, from the held out dev slices.")
+    print(
+        'WER is the joined WER the rule reads (a standalone "and" joined to '
+        "the next word). Plain is the WER of the first runs.\n"
+    )
+    columns = f"{'WER':>6} {'plain':>6} {'CER':>6}"
+    print(f"{'':44} {'':>5}   {'Mixat dev':<20}   Casablanca dev")
+    print(f"{'run':44} {'step':>5}   {columns}   {columns}")
     shown: set[str] = set()
     for entry in runs:
         base = entry["unchanged_base"]
@@ -452,6 +501,7 @@ def run_select(*, drive_dir: Path) -> dict[str, object]:
             print(f"{entry['run']:44} no scored checkpoint yet")
             continue
         note = "" if entry["finished"] else "   (run not finished)"
+        note += _kept_note(entry)
         print(
             f"{entry['run']:44} {best['step']:>5}   "
             f"{_dev_cells(best['dev_scores'])}{note}"
@@ -459,7 +509,8 @@ def run_select(*, drive_dir: Path) -> dict[str, object]:
     print(
         f"\nWinner by the rule: {winner['run']} at step {winner['step']}, "
         f"selection score {winner['selection_score']:.2f} "
-        f"(average dev WER over {' and '.join(record['slices'])})."
+        f"(average joined dev WER over {' and '.join(record['slices'])}; "
+        f"plain {winner['plain_score']:.2f})."
     )
     return record
 
@@ -494,7 +545,11 @@ def _model_card(winner: Mapping[str, object], base: BaseSpec) -> str:
         "",
     ]
     for key, entry in scores.items():
-        lines.append(f"- {SOURCES[key].label}: WER {entry['wer']}, CER {entry['cer']}")
+        lines.append(
+            f"- {SOURCES[key].label}: WER {entry[selection.JOINED_WER]} "
+            f"(plain {entry['wer']}), CER {entry[selection.JOINED_CER]}"
+        )
+    lines += ["", selection.METRIC]
     return "\n".join(lines) + "\n"
 
 
@@ -575,7 +630,10 @@ def run_push_winner(
     print(f"kind: {record['kind']}")
     print(f"run: {record['run']} at step {record['step']}")
     for key, entry in exported_scores.items():
-        print(f"dev {key}: WER {entry['wer']} CER {entry['cer']}")
+        print(
+            f"dev {key}: WER {entry[selection.JOINED_WER]} "
+            f"(plain {entry['wer']}) CER {entry[selection.JOINED_CER]}"
+        )
     print(WINNER_END)
     print(
         "\nFor the final scoring, in ml/notebooks/score.ipynb:\n"

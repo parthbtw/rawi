@@ -28,7 +28,9 @@ winner is done in `ml/notebooks/score.ipynb`.
   `rawi_train/config.py` be opened: the Mixat train split and the Casablanca
   Emirati validation split, each by the files of that one split.
   `tests/test_guard.py` fails if any code here names or loads a test split.
-- **Dev scores choose, and nothing else.** The rule is written in
+- **Dev scores choose, and nothing else.** Since 12 December 2026 the rule
+  reads the joined WER (metric version 3, a standalone "and" joined to the
+  next word), with the plain WER shown beside it. The rule is written in
   `SELECTION.md` and applied by `rawi_train/selection.py`. The dev clip ids
   are committed in `data_lists` and are held out of training in every run.
 - **Two Hugging Face repos, two tokens.** Early checks and trial runs go to

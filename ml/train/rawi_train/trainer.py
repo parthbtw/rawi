@@ -37,6 +37,7 @@ from rawi_train.checkpoint import (
     sizes_match,
 )
 from rawi_train.data import Clip
+from rawi_train.evaluate import by_the_rule, step_outputs
 
 CHECKPOINTS = "checkpoints"
 TRAIN_LOG = "train_log.jsonl"
@@ -202,6 +203,11 @@ class Trainer:
                 f"{self.run_dir} holds dev scores of a run with other settings or "
                 "other training clips. Use a new run name, or pass --fresh."
             )
+        # A run that was cut off before the rule read the joined WER carries
+        # on under the rule as it is now.
+        self.metrics = [by_the_rule(entry, self.run_dir) for entry in self.metrics]
+        if self.best:
+            self.best = by_the_rule(self.best, self.run_dir)
 
     def _whole_best(self, path: Path) -> dict[str, object] | None:
         """The best checkpoint a record names, if its files are all there.
@@ -229,7 +235,7 @@ class Trainer:
         ):
             return
         started = self.clock()
-        outputs = self.run_dir / "dev_outputs" / f"step-{self.step:07d}"
+        outputs = step_outputs(self.run_dir, self.step)
         scores = self.evaluator(self.adapter, outputs)
         entry = selection.candidate(
             step=self.step, dev_scores=scores, casablanca_on=self.casablanca_on
@@ -240,7 +246,8 @@ class Trainer:
         with (self.run_dir / METRICS).open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(entry) + "\n")
         shown = ", ".join(
-            f"{name} WER {score['wer']} CER {score['cer']}"
+            f"{name} WER {score[selection.JOINED_WER]} "
+            f"(plain {score['wer']}) CER {score[selection.JOINED_CER]}"
             for name, score in scores.items()
         )
         self.log(f"dev at step {self.step}: {shown}")

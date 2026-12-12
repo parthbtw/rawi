@@ -1,9 +1,13 @@
-"""The selection rule, declared before the first run. See ml/train/SELECTION.md.
+"""The selection rule. See ml/train/SELECTION.md, which also dates its one change.
 
 The winner is the checkpoint with the lowest average of its dev WER on the
 Mixat dev slice and the Casablanca dev slice. If Casablanca is switched off
 for a run, the Mixat dev slice alone decides. Bases and checkpoints are
 chosen by this rule and nothing else.
+
+Since 12 December 2026 the WER the rule compares is the joined WER of metric
+version 3, in which a standalone "and" is joined to the word that follows
+it. The plain WER is kept beside it in every record and table.
 """
 
 from __future__ import annotations
@@ -18,6 +22,38 @@ RULE = (
     "switched off for a run, the Mixat dev slice alone decides. Bases and "
     "checkpoints are chosen by this rule and nothing else."
 )
+# The metric the rule reads: `rawi_eval` metric version 3.
+METRIC_VERSION = 3
+METRIC = (
+    'WER here is the joined WER of metric version 3: a standalone "and" is '
+    "joined to the word that follows it, in references and model output "
+    "alike, before words are compared."
+)
+JOINED_WER = "joined_wer"
+JOINED_CER = "joined_cer"
+PLAIN_WER = "wer"
+
+
+class PlainScoresError(ValueError):
+    """Raised when dev scores hold only the plain WER of before the change."""
+
+
+def _joined(scores: Mapping[str, float], name: str, field: str) -> float:
+    if field not in scores:
+        raise PlainScoresError(
+            f"The dev scores of {name} were made before the rule read the "
+            "joined WER. Score the saved dev transcripts again first."
+        )
+    return float(scores[field])
+
+
+def _average(
+    dev_scores: Mapping[str, Mapping[str, float]], casablanca_on: bool, field: str
+) -> float:
+    slices = rule_slices(casablanca_on)
+    if field == PLAIN_WER:
+        return sum(float(dev_scores[name][field]) for name in slices) / len(slices)
+    return sum(_joined(dev_scores[name], name, field) for name in slices) / len(slices)
 
 
 def rule_slices(casablanca_on: bool) -> tuple[str, ...]:
@@ -28,13 +64,12 @@ def rule_slices(casablanca_on: bool) -> tuple[str, ...]:
 def selection_score(
     dev_scores: Mapping[str, Mapping[str, float]], casablanca_on: bool
 ) -> float:
-    """The number the rule compares: lower is better."""
-    slices = rule_slices(casablanca_on)
-    return sum(float(dev_scores[name]["wer"]) for name in slices) / len(slices)
+    """The number the rule compares, the average joined dev WER: lower is better."""
+    return _average(dev_scores, casablanca_on, JOINED_WER)
 
 
 def _order(candidate: Mapping[str, object]) -> tuple[float, float, int, str]:
-    # An exact tie in the score is settled by the same slices' average CER,
+    # An exact tie in the score is settled by the same slices' average joined CER,
     # then by the earlier step, then by the run name, so the outcome is
     # never left to chance.
     return (
@@ -52,15 +87,19 @@ def candidate(
     casablanca_on: bool,
     run: str = "",
 ) -> dict[str, object]:
-    """One checkpoint with the numbers the rule needs."""
-    slices = rule_slices(casablanca_on)
+    """One checkpoint with the numbers the rule needs.
+
+    `plain_score` is the same average over the plain WER. It is recorded for
+    the table and never compared.
+    """
     return {
         "run": run,
         "step": step,
         "casablanca_on": casablanca_on,
+        "metric_version": METRIC_VERSION,
         "selection_score": selection_score(dev_scores, casablanca_on),
-        "tie_break_cer": sum(float(dev_scores[name]["cer"]) for name in slices)
-        / len(slices),
+        "tie_break_cer": _average(dev_scores, casablanca_on, JOINED_CER),
+        "plain_score": _average(dev_scores, casablanca_on, PLAIN_WER),
         "dev_scores": {name: dict(scores) for name, scores in dev_scores.items()},
     }
 

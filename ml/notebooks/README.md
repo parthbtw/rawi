@@ -289,8 +289,10 @@ Do this after the early check has passed and its report has been read.
    most about 25 minutes.
 7. Run the cell under "My selection". It prints a table of dev scores: each
    base unchanged, then the best checkpoint of every run, and names the
-   winner by the rule in `ml/train/SELECTION.md`. Copy the table into the
-   fine-tuning thread. It holds dev numbers only.
+   winner by the rule in `ml/train/SELECTION.md`. For each dev slice the
+   table shows three numbers: WER (the joined WER the rule reads), plain
+   (the WER of the first runs, for comparison only) and CER. Copy the table
+   into the fine-tuning thread. It holds dev numbers only.
 
 To try another setting, add a line to `RUNS` in the cell under "My training
 runs" and run that cell and "My selection" again. The cell shows four
