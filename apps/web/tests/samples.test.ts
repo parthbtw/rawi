@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   SAMPLE_CLIPS,
   SOURCE_LABELS,
+  SOURCE_LINKS,
   SOURCE_NOTES,
   formatTime,
   sampleUrl,
@@ -18,6 +19,21 @@ describe("sample clips", () => {
     expect(SOURCE_NOTES.mixat).toContain("Maryam Khalifa Al Ali and Hanan Aldarmaki");
     expect(SOURCE_NOTES.mixat).toContain("CC BY-NC-SA 4.0");
     expect(SOURCE_NOTES.mixat).toContain("playback only");
+    expect(SOURCE_NOTES.mixat).toContain(
+      "chosen examples where general speech models go wrong, not a sample of typical accuracy",
+    );
+  });
+
+  it("links to the Mixat dataset and its licence and says what was changed", () => {
+    const hrefs = SOURCE_LINKS.mixat.map((link) => link.href);
+    expect(hrefs).toContain("https://huggingface.co/datasets/sqrk/mixat-tri");
+    expect(hrefs).toContain("https://creativecommons.org/licenses/by-nc-sa/4.0/");
+    for (const link of SOURCE_LINKS.mixat) {
+      expect(link.label.trim().length).toBeGreaterThan(0);
+    }
+    expect(SOURCE_NOTES.mixat).toContain("converted to mono 16 bit WAV");
+    expect(SOURCE_NOTES.mixat).toContain("under the same licence");
+    expect(SOURCE_LINKS.synthetic).toEqual([]);
   });
 
   it("gives every sample a unique id, a WAV file and a known source", () => {
@@ -41,12 +57,17 @@ describe("sample clips", () => {
     }
   });
 
-  it("keeps saved sample translations as Arabic lines with plain English", () => {
+  it("keeps saved sample translations as caption lines with plain English", () => {
     const entries = Object.entries(seed as Record<string, string>);
     expect(entries.length).toBeGreaterThan(0);
+    // Most lines are Arabic. A speaker who switches to English can fill a
+    // whole caption line, and that line is saved too.
+    const arabicLines = entries.filter(([line]) => /[\u0621-\u064A]/.test(line));
+    expect(arabicLines.length).toBeGreaterThan(entries.length / 2);
     for (const [arabic, english] of entries) {
-      expect(arabic).toMatch(/[\u0621-\u064A]/);
       expect(arabic).toBe(arabic.trim());
+      expect(arabic).not.toMatch(/\s{2,}/);
+      expect(arabic.length).toBeGreaterThan(0);
       expect(english.trim().length).toBeGreaterThan(0);
       expect(english).not.toMatch(/[\u0600-\u06FF]/);
     }

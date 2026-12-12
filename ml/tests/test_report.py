@@ -145,6 +145,22 @@ def test_each_metric_version_has_markers_of_its_own():
     assert markers(2) == ("<!-- results-v2:start -->", "<!-- results-v2:end -->")
 
 
+@pytest.mark.parametrize("version", [2, 3])
+def test_the_table_on_the_benchmark_page_opens_as_the_report_writes_it(version):
+    """A block edited by hand must not drift from the one the report writes."""
+    start, end = markers(version)
+    page = DEFAULT_BENCHMARK_MD.read_text(encoding="utf-8")
+    assert page.count(start) == 1 and page.count(end) == 1
+    on_the_page = page.split(start)[1].split(end)[0].strip().splitlines()
+    written = results_block([], version).splitlines()
+    placeholder = next(line for line in written if "No results yet" in line)
+    opening = written[: written.index(placeholder)]
+    assert on_the_page[: len(opening)] == opening
+    # The notes under the table stay when rows replace the placeholder.
+    for note in written[written.index(placeholder) + 1 :]:
+        assert note in on_the_page
+
+
 def test_results_block_explains_what_a_reader_must_know():
     failed = _scores("Model A", "mixat_test", 0.3, clips_failed=4, complete=False)
     partial = _scores("Model B", "mixat_test", 0.2, requested_clips=5, clips=5)

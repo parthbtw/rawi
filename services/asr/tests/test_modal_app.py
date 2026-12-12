@@ -20,6 +20,7 @@ from rawi_asr.config import MAX_STREAM_SECONDS
 MODAL_ENVIRONMENT = (
     "RAWI_MODEL_ID",
     "RAWI_MODEL_REVISION",
+    "RAWI_MODEL_FOLDER",
     "RAWI_ALLOWED_ORIGINS",
     "RAWI_LINE_TIMING",
     "RAWI_ASR_APP_NAME",
@@ -87,6 +88,7 @@ def test_the_stub_is_the_default_and_needs_no_gpu(monkeypatch):
     assert module.SERVICE_ENV == {
         "RAWI_MODEL_ID": "stub",
         "RAWI_MODEL_REVISION": "",
+        "RAWI_MODEL_FOLDER": "",
         "RAWI_ALLOWED_ORIGINS": "",
         "RAWI_LINE_TIMING": "",
         "RAWI_ASR_APP_NAME": "rawi-asr",
@@ -105,6 +107,7 @@ def test_a_real_model_gets_a_gpu_and_its_pinned_revision(monkeypatch):
     assert module.GPU == "L4"
     assert module.SERVICE_ENV == {
         **VERSION_0,
+        "RAWI_MODEL_FOLDER": "",
         "RAWI_ALLOWED_ORIGINS": "https://rawi.example",
         "RAWI_LINE_TIMING": "vad",
         "RAWI_ASR_APP_NAME": "rawi-asr",
@@ -139,5 +142,71 @@ def test_download_model_fetches_exactly_the_pinned_revision(monkeypatch):
     hub.snapshot_download = lambda repo_id, revision: asked.append((repo_id, revision))
     monkeypatch.setitem(sys.modules, "huggingface_hub", hub)
 
-    module.download_model()
+    module.download_model(**module.DOWNLOAD_ARGUMENTS)
     assert asked == [(VERSION_0["RAWI_MODEL_ID"], VERSION_0["RAWI_MODEL_REVISION"])]
+
+
+def test_the_image_is_built_again_when_the_model_changes(monkeypatch):
+    # Modal decides from the arguments of the build step, not from its
+    # environment, whether the layer with the weights must be built again.
+    steps: list[dict] = []
+    real = modal.Image.run_function
+
+    def recording(self, raw_f, **options):
+        steps.append({"function": raw_f.__name__, **options})
+        return real(self, raw_f, **options)
+
+    monkeypatch.setattr(modal.Image, "run_function", recording)
+
+    load_modal_app(monkeypatch, **VERSION_0)
+    other = {
+        "RAWI_MODEL_ID": "someone/another-model",
+        "RAWI_MODEL_REVISION": "1" * 40,
+        "RAWI_MODEL_FOLDER": "runs/my-run",
+    }
+    load_modal_app(monkeypatch, **other)
+    load_modal_app(monkeypatch, **VERSION_0, RAWI_MODEL_FOLDER="runs/my-run")
+
+    assert [step["function"] for step in steps] == ["download_model"] * 3
+    assert [step["kwargs"] for step in steps] == [
+        {
+            "model_id": VERSION_0["RAWI_MODEL_ID"],
+            "revision": VERSION_0["RAWI_MODEL_REVISION"],
+            "folder": "",
+        },
+        {
+            "model_id": "someone/another-model",
+            "revision": "1" * 40,
+            "folder": "runs/my-run",
+        },
+        {
+            "model_id": VERSION_0["RAWI_MODEL_ID"],
+            "revision": VERSION_0["RAWI_MODEL_REVISION"],
+            "folder": "runs/my-run",
+        },
+    ]
+    # The stub has no weights and no such step.
+    steps.clear()
+    load_modal_app(monkeypatch)
+    assert steps == []
+
+
+def test_download_model_fetches_only_the_named_folder(monkeypatch):
+    module = load_modal_app(monkeypatch, **VERSION_0, RAWI_MODEL_FOLDER="/runs/my-run/")
+    assert module.MODEL_FOLDER == "runs/my-run"
+    assert module.SERVICE_ENV["RAWI_MODEL_FOLDER"] == "runs/my-run"
+    asked: list[tuple[str, str, list[str]]] = []
+    hub = types.ModuleType("huggingface_hub")
+    hub.snapshot_download = lambda repo_id, revision, allow_patterns: asked.append(
+        (repo_id, revision, allow_patterns)
+    )
+    monkeypatch.setitem(sys.modules, "huggingface_hub", hub)
+
+    module.download_model(**module.DOWNLOAD_ARGUMENTS)
+    assert asked == [
+        (
+            VERSION_0["RAWI_MODEL_ID"],
+            VERSION_0["RAWI_MODEL_REVISION"],
+            ["runs/my-run/*"],
+        )
+    ]

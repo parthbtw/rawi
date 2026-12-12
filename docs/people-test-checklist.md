@@ -34,6 +34,14 @@ failure. So keep it awake for the session:
 A warm speech model costs about 0.90 US dollars an hour. When the session
 is over, run the same workflow again with **warm** set to `off`.
 
+## About the sample clips
+
+The first clip is synthetic speech and holds the heritage terms. The four
+clips marked **Real speech, from Mixat** are chosen examples where general
+speech models go wrong, not a sample of typical accuracy. If a tester asks
+how accurate the captions are in general, say that these clips do not
+answer that; the benchmark does.
+
 ## What to say
 
 Read each task aloud once. Do not point at the screen or explain the page.
@@ -98,9 +106,16 @@ Common messages and what they mean:
 ## If a tester records their own clip
 
 The tasks above use the sample clips. If a tester also wants to upload a
-recording of their own voice, two habits give better captions with version
-0: start speaking within a few seconds of pressing record, and do not leave
-long silences inside the clip.
+recording of their own voice, three habits give better captions:
+
+1. Start speaking within a few seconds of pressing record.
+2. Do not leave long silences inside the clip.
+3. Keep the voice at an even loudness from sentence to sentence.
+
+The first two are limits of version 0 as it runs today. The third is a
+known limit of the fine-tuned model: in rehearsal it wrote a very faint
+sentence right before a loud one wrongly or left it out, while version 0
+wrote it correctly.
 
 ## Afterwards
 

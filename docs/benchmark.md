@@ -12,7 +12,7 @@ in `ml/scripts` write the results tables below. Do not edit a table by hand.
 
 A few chosen test clips are also played back in the app and in the people
 test. A clip chosen for playback never informs a training or tuning
-decision.
+decision. The clips are listed under "Playback clips" below.
 
 There is a third set, the heritage test set, because the two public test
 sets hold almost no heritage terms:
@@ -130,8 +130,12 @@ Whisper large-v3, after seeing the table above. That choice was therefore
 made with knowledge of test set results, and it is stated here so a reader
 can weigh it. Nothing else is chosen from the test sets. Which of the two
 becomes the final model, and which checkpoint, is decided only on dev
-slices held out from the training data, by a rule written down before the
-first training run.
+slices held out from the training data, by the written rule in
+`ml/train/SELECTION.md`, where any change to the rule is dated. The test
+sets are never used to train, tune or pick between checkpoints. The one
+final test scoring of the frozen winner against version 0 is the go or
+no-go check described under "The rule for keeping the fine-tuned model",
+and nothing else.
 
 The numbers above are also the baseline that the fine-tuned model is
 compared against, on the same test sets and under the same metric version.
@@ -142,9 +146,9 @@ The Casablanca references write the word for "and", the letter waw, as a
 word of its own 414 times in 8,559 words, in 281 of the 813 clips. The
 models attach it to the next word, which is the usual Arabic spelling:
 Cohere Transcribe 2.0 never writes it apart on this test set. Each such
-"and" is then counted as two word errors, although the word was heard
-right. The Mixat references mostly attach it, with 161 standalone in 41,195
-words.
+"and" can then be counted as up to two word errors, although the word was
+heard right: for Cohere Transcribe 2.0, joining the 414 removes 687 errors.
+The Mixat references mostly attach it, with 161 standalone in 41,195 words.
 
 Metric version 3 joins a standalone "and" to the word after it, in the
 reference and in the model output alike. A dropped or added "and" is still
@@ -183,8 +187,13 @@ set, and not changed after the scores are seen:
 The fine-tuned winner replaces version 0 only if its WER under metric
 version 3 is lower than version 0's on both test sets. Version 0 is Cohere
 Transcribe 2.0 unchanged: 16.0 on Mixat test and 30.7 on Casablanca Emirati
-test. The numbers are compared before rounding. The rule uses the joined
-number only.
+test. The numbers are compared before rounding: 16.021 on Mixat test (6,574
+errors in 41,034 words) and 30.731 on Casablanca Emirati test (2,503 errors
+in 8,145 words). The rule uses the joined number only.
+
+This is the one time a fine-tuned model is scored on the two test sets. It
+is a go or no-go check of one frozen model against version 0, and nothing
+else: no checkpoint is picked, tuned or changed because of it.
 
 ## Results under metric version 3
 
@@ -201,15 +210,78 @@ Metric version 3. WER and CER after a standalone "and" (waw) is joined to the wo
 
 | Model | Test set | WER % | WER % plain | CER % | Distinctive heritage terms | Clips |
 | --- | --- | --- | --- | --- | --- | --- |
-| No results yet | | | | | | |
+| Cohere Transcribe 2.0 | Mixat test | 16.0 | 16.5 | 6.2 | 0 of 1 | 1585 |
+| Cohere Transcribe 2.0 Nano | Mixat test | 17.2 | 17.6 | 6.9 | 0 of 1 | 1585 |
+| OpenAI gpt-transcribe (API) | Mixat test | 17.7 | 18.1 | 7.0 | 0 of 1 | 1585 |
+| Cohere Transcribe Arabic 07-2026 | Mixat test | 19.7 | 21.3 | 9.5 | 0 of 1 | 1585 |
+| Whisper large-v3 | Mixat test | 25.2 | 25.8 | 12.6 | 0 of 1 | 1585 |
+| Whisper large-v3-turbo | Mixat test | 26.5 | 26.9 | 13.6 | 0 of 1 | 1585 |
+| Cohere Transcribe 2.0 | Casablanca Emirati test | 30.7 | 37.3 | 9.6 | 2 of 10 | 813 |
+| Cohere Transcribe Arabic 07-2026 | Casablanca Emirati test | 34.3 | 40.4 | 12.4 | 3 of 10 | 813 |
+| OpenAI gpt-transcribe (API) | Casablanca Emirati test | 36.8 | 42.6 | 15.1 | 5 of 10 | 813 |
+| Cohere Transcribe 2.0 Nano | Casablanca Emirati test | 39.7 | 45.3 | 15.8 | 5 of 10 | 813 |
+| Whisper large-v3 | Casablanca Emirati test | 61.6 | 65.4 | 39.4 | 4 of 10 | 813 |
+| Whisper large-v3-turbo | Casablanca Emirati test | 71.1 | 74.6 | 45.0 | 4 of 10 | 813 |
+| Cohere Transcribe 2.0 | Heritage test (synthetic speech, not checked by a native speaker) | 9.9 | 10.4 | 2.1 | 134 of 191 | 156 |
 
 - WER % plain scores the same transcripts under the rules of metric version 1, as first published.
 - Some references write "and" as a word of its own where models attach it to the next word, and the plain number counts that spelling as errors although the word was heard right. WER % treats both spellings alike, so it is the fair comparison between models.
+- Distinctive heritage terms: of the times a distinctive glossary term is said in the references, how many the model also wrote, as matched of total. Everyday words such as the words for dates or majlis are not counted.
+- The heritage test set: Synthetic speech. The sentences were written for this project and voiced by text to speech. They have not been checked by a native speaker.
+
+Mixat writes the English words of mixed speech in Latin letters. A model that writes them in Arabic letters is marked wrong in the table above. The rows below score the same transcripts against Mixat's second reference, where those words are in Arabic letters.
+
+| Model | Test set | Reference | WER % | CER % |
+| --- | --- | --- | --- | --- |
+| Cohere Transcribe 2.0 | Mixat test | transliteration | 18.8 | 8.4 |
+| Cohere Transcribe 2.0 Nano | Mixat test | transliteration | 19.4 | 8.4 |
+| OpenAI gpt-transcribe (API) | Mixat test | transliteration | 19.6 | 8.5 |
+| Cohere Transcribe Arabic 07-2026 | Mixat test | transliteration | 21.0 | 10.4 |
+| Whisper large-v3 | Mixat test | transliteration | 26.1 | 12.5 |
+| Whisper large-v3-turbo | Mixat test | transliteration | 27.1 | 13.1 |
 
 <!-- results-v3:end -->
 
 Rows on the heritage test set are results on synthetic speech that has not
 been checked by a native speaker.
+
+On Mixat test and Casablanca Emirati test the heritage column rests on 1
+and 10 occurrences of a distinctive term, too few to compare models by. The
+heritage test set is the one that measures heritage terms.
+
+### Heritage terms, before and after
+
+Version 0 wrote 134 of the 191 distinctive heritage terms said in the 156
+clips of the heritage test set, scored on 12 December 2026. That is the
+before number.
+
+Stated on 12 December 2026, before any fine-tuned model was scored on the
+heritage test set: the fine-tuned winner is scored on the same 156 clips,
+and its result is shown here next to 134 of 191, whether it is higher or
+lower. The heritage number is not part of the rule for keeping the
+fine-tuned model, and the heritage test set is not used to choose between
+training runs or checkpoints.
+
+If the winner was trained on the heritage training set, this page says so
+next to its number. That set shares no sentence and no voice with the
+heritage test set, but it is synthetic speech from the same text to speech
+service, so a gain would show that the model learned the terms from
+synthetic voices, not that it hears them better from people.
+
+## Known limits
+
+- The heritage test set is synthetic speech and has not been checked by a
+  native speaker. See "Test sets" above for what it can and cannot show.
+- The playback clips are chosen examples, not a sample of typical accuracy.
+- The two base models for fine-tuning were chosen after their test set
+  results were seen. See "What these results were used for".
+- A very faint sentence right before a loud one can be missed by the
+  fine-tuned model. In a rehearsal on 12 December 2026, a trial checkpoint
+  of the fine-tuned model wrote such a sentence wrongly or not at all, where
+  version 0 wrote it correctly. The clips were read sentences over generated
+  noise, not recordings of people, and the checkpoint was not the final
+  model. The rehearsal and its numbers are in the description of pull
+  request 32.
 
 ## Results under metric version 2
 
@@ -226,6 +298,47 @@ Metric version 2. WER and CER as in version 1. Heritage terms are counted only f
 | No results yet | | | | | |
 
 <!-- results-v2:end -->
+
+## Playback clips
+
+These Mixat test clips are played back in the app, in the people test and
+in demonstrations. They are chosen examples where a general speech model
+goes wrong and version 0 is right or close. They are not a sample of
+typical accuracy: the tables above are. They were picked on 12 December
+2026 by reading the saved bake-off transcripts of the 60 clips with the
+widest gap among the 65 clips of 3 to 15 seconds in which one model had a
+WER of 50 % or more and another of 15 % or less. From the day a clip is
+listed here it never informs a training or tuning decision.
+
+The clip name is the bake-off's. The row is the clip's position in the test
+split of `sqrk/mixat-tri`, counted from 0. The two WER columns are for that
+one clip, under metric version 1. Four clips are offered on the clip page of
+the app and in the people test. The other six are kept for demonstrations.
+
+| Clip | Row | Seconds | General model that goes wrong | Its WER % | Version 0 WER % | Where it is played |
+| --- | --- | --- | --- | --- | --- | --- |
+| `mixat_test-00564` | 564 | 11.8 | Cohere Transcribe Arabic 07-2026 | 64 | 0 | App and people test |
+| `mixat_test-00565` | 565 | 11.7 | Cohere Transcribe Arabic 07-2026 | 71 | 5 | App and people test |
+| `mixat_test-01490` | 1490 | 9.6 | Whisper large-v3-turbo | 53 | 11 | App and people test |
+| `mixat_test-00767` | 767 | 10.4 | Whisper large-v3-turbo | 52 | 7 | App and people test |
+| `mixat_test-00598` | 598 | 12.3 | Whisper large-v3 | 65 | 15 | Demonstrations |
+| `mixat_test-00739` | 739 | 13.7 | Whisper large-v3 | 55 | 12 | Demonstrations |
+| `mixat_test-01382` | 1382 | 11.0 | Whisper large-v3 | 100 | 5 | Demonstrations |
+| `mixat_test-00757` | 757 | 12.2 | Whisper large-v3 | 91 | 15 | Demonstrations |
+| `mixat_test-00455` | 455 | 11.7 | Cohere Transcribe Arabic 07-2026 | 50 | 5 | Demonstrations |
+| `mixat_test-00636` | 636 | 9.7 | Whisper large-v3 | 70 | 15 | Demonstrations |
+
+Six more Mixat test clips were chosen at some point and are not played.
+They never inform a training or tuning decision either:
+
+| Clip | Row | Why it is not played |
+| --- | --- | --- |
+| `mixat_test-01558` | 1558 | Chosen on 12 December 2026, then dropped the same day: the recording may be cut off at its start and end. |
+| `mixat_test-00589` | 589 | Chosen on 12 December 2026, then dropped the same day: the recording may be cut off at its end. |
+| `mixat_test-00225` | 225 | A reserve that was not used: the recording may be cut off at its start and end. |
+| `mixat_test-00955` | 955 | One of the first three clips shown on the clip page. |
+| `mixat_test-01314` | 1314 | One of the first three clips shown on the clip page. |
+| `mixat_test-01035` | 1035 | One of the first three clips shown on the clip page. |
 
 ## Raw transcripts
 

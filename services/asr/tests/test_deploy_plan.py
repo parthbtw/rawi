@@ -17,6 +17,7 @@ def test_with_nothing_set_live_runs_the_stub():
         "RAWI_ASR_APP_NAME": "rawi-asr",
         "RAWI_MODEL_ID": "stub",
         "RAWI_MODEL_REVISION": "",
+        "RAWI_MODEL_FOLDER": "",
         "RAWI_ALLOWED_ORIGINS": "http://localhost:3000",
         "RAWI_LINE_TIMING": "",
     }
@@ -36,6 +37,7 @@ def test_live_takes_its_model_from_the_repository_variables():
         "RAWI_ASR_APP_NAME": "rawi-asr",
         "RAWI_MODEL_ID": VERSION_0,
         "RAWI_MODEL_REVISION": COMMIT,
+        "RAWI_MODEL_FOLDER": "",
         "RAWI_ALLOWED_ORIGINS": "https://rawi-captions.vercel.app,http://localhost:3000",
         "RAWI_LINE_TIMING": "vad",
     }
@@ -47,6 +49,8 @@ def test_live_takes_its_model_from_the_repository_variables():
         {"INPUT_MODEL_ID": VERSION_0},
         {"INPUT_MODEL_REVISION": COMMIT},
         {"INPUT_MODEL_ID": "stub"},
+        {"INPUT_MODEL_FOLDER": "runs/my-run"},
+        {"INPUT_LINE_TIMING": "vad"},
     ],
 )
 def test_live_refuses_a_model_typed_in_at_run_time(boxes):
@@ -70,6 +74,60 @@ def test_dev_may_be_given_a_model_at_run_time():
     )
     assert settings["RAWI_MODEL_ID"] == VERSION_0
     assert settings["RAWI_MODEL_REVISION"] == COMMIT
+
+
+def test_dev_may_be_given_a_folder_inside_the_model_repo():
+    settings = plan(
+        {
+            "TARGET": "dev",
+            "INPUT_MODEL_ID": "someone/scratch",
+            "INPUT_MODEL_REVISION": COMMIT,
+            "INPUT_MODEL_FOLDER": "/runs/cohere--epochs-4/",
+        }
+    )
+    assert settings["RAWI_MODEL_FOLDER"] == "runs/cohere--epochs-4"
+    # Without the box the model is read from the top level of the repo.
+    assert plan({"TARGET": "dev"})["RAWI_MODEL_FOLDER"] == ""
+
+
+@pytest.mark.parametrize(
+    "folder",
+    [
+        "../other",
+        "runs/../..",
+        "runs//my-run",
+        "runs/my run",
+        "a/*",
+        "x\nRAWI_MODEL_ID=y/z",
+    ],
+)
+def test_a_folder_must_stay_inside_the_repo(folder):
+    with pytest.raises(PlanProblem, match="not a folder inside a model repo"):
+        plan(
+            {
+                "TARGET": "dev",
+                "INPUT_MODEL_ID": VERSION_0,
+                "INPUT_MODEL_REVISION": COMMIT,
+                "INPUT_MODEL_FOLDER": folder,
+            }
+        )
+
+
+def test_the_stub_drops_a_leftover_folder():
+    settings = plan({"TARGET": "dev", "INPUT_MODEL_FOLDER": "runs/my-run"})
+    assert settings["RAWI_MODEL_ID"] == "stub"
+    assert settings["RAWI_MODEL_FOLDER"] == ""
+
+
+def test_dev_may_try_a_line_timing_without_the_repository_variable():
+    tried = plan(
+        {"TARGET": "dev", "INPUT_LINE_TIMING": "vad", "VAR_LINE_TIMING": "words"}
+    )
+    assert tried["RAWI_LINE_TIMING"] == "vad"
+    kept = plan({"TARGET": "dev", "VAR_LINE_TIMING": "vad"})
+    assert kept["RAWI_LINE_TIMING"] == "vad"
+    with pytest.raises(PlanProblem, match="line_timing box"):
+        plan({"TARGET": "dev", "INPUT_LINE_TIMING": "fast"})
 
 
 def test_dev_falls_back_to_the_repository_variables():
@@ -125,6 +183,7 @@ def test_main_writes_the_settings_and_a_summary(tmp_path, capsys):
             "TARGET": "dev",
             "INPUT_MODEL_ID": VERSION_0,
             "INPUT_MODEL_REVISION": COMMIT,
+            "INPUT_MODEL_FOLDER": "runs/my-run",
             "GITHUB_ENV": str(env_file),
             "GITHUB_STEP_SUMMARY": str(summary_file),
         }
@@ -134,6 +193,7 @@ def test_main_writes_the_settings_and_a_summary(tmp_path, capsys):
         "RAWI_ASR_APP_NAME=rawi-asr-dev",
         f"RAWI_MODEL_ID={VERSION_0}",
         f"RAWI_MODEL_REVISION={COMMIT}",
+        "RAWI_MODEL_FOLDER=runs/my-run",
         "RAWI_ALLOWED_ORIGINS=http://localhost:3000",
         "RAWI_LINE_TIMING=",
     ]
@@ -141,6 +201,7 @@ def test_main_writes_the_settings_and_a_summary(tmp_path, capsys):
     assert "rawi-asr-dev" in summary
     assert VERSION_0 in summary
     assert COMMIT in summary
+    assert "runs/my-run" in summary
     assert summary in capsys.readouterr().out
 
 

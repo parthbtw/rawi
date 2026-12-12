@@ -113,6 +113,64 @@ def test_an_unknown_model_family_is_unavailable(tmp_path):
     assert "whisper" in message
 
 
+def test_a_model_at_the_top_of_its_repo_is_fetched_without_a_filter(hub):
+    fake_engine(hub)
+    assert hub.patterns == [None]
+
+
+def test_a_model_can_be_loaded_from_a_folder_inside_the_repo(hub):
+    hub.add_folder(NEW_REVISION, "runs/my-run")
+    loaded_from = []
+
+    def backend(folder):
+        loaded_from.append(folder)
+        return FakeBackend()
+
+    engine = load_hf_engine(
+        fake_settings(model_folder="runs/my-run"),
+        snapshot_download=hub.snapshot_download,
+        backends={"fake": backend},
+        gpu_available=lambda: False,
+    )
+    assert loaded_from == [hub.root / "snapshots" / NEW_REVISION / "runs" / "my-run"]
+    # Only that folder is asked for, and the revision reported is still the
+    # commit of the repo.
+    assert hub.patterns == [["runs/my-run/*"]]
+    assert engine.model_revision == NEW_REVISION
+    assert engine.model_id == MODEL_ID
+
+
+def test_the_model_family_is_read_from_the_folder_not_the_top_level(tmp_path):
+    hub = FakeHub(tmp_path, model_type="wav2vec2")
+    hub.add_folder(NEW_REVISION, "runs/my-run")
+    engine = fake_engine(hub, model_folder="runs/my-run")
+    assert engine.model_revision == NEW_REVISION
+
+
+def test_a_folder_the_repo_does_not_have_is_unavailable(hub):
+    message = unavailable(
+        fake_settings(model_folder="runs/missing"),
+        snapshot_download=hub.snapshot_download,
+        backends={"fake": lambda _folder: FakeBackend()},
+    )
+    assert "could not be loaded" in message
+
+
+@pytest.mark.parametrize(
+    "folder",
+    ["../other", "runs/../..", "/etc", "runs//my-run", "runs/my run", ".hidden", "a/*"],
+)
+def test_a_folder_that_could_leave_the_repo_is_refused(hub, folder):
+    message = unavailable(
+        fake_settings(model_folder=folder),
+        snapshot_download=hub.snapshot_download,
+        backends={"fake": lambda _folder: FakeBackend()},
+    )
+    assert "RAWI_MODEL_FOLDER" in message
+    # Nothing was fetched.
+    assert hub.requests == []
+
+
 def test_both_model_families_are_supported():
     assert set(BACKENDS) == {"cohere_asr_v2", "whisper"}
 
@@ -281,8 +339,9 @@ def test_sound_timestamps_are_not_reported_as_drifting(hub, caplog):
     assert "share of words inside speech regions 1.00" in caplog.text
 
 
-# Speech from 20 to 24 seconds, after a long quiet lead.
-LATE_SPEECH = np.concatenate([quiet(20.0), tone(4.0), quiet(1.0)])
+# Speech from 4 to 8 seconds, after a quiet lead that is too short to be
+# cut out before the model hears the clip.
+LATE_SPEECH = np.concatenate([quiet(4.0), tone(4.0), quiet(1.0)])
 
 
 class EarlyFirstWords(FakeBackend):
@@ -301,15 +360,16 @@ class EarlyFirstWords(FakeBackend):
         return early + words[len(early) :]
 
 
-def test_first_words_timed_in_a_long_quiet_lead_are_held_to_the_speech(hub, caplog):
-    backend = EarlyFirstWords([(3.5, 3.6), (7.0, 7.7)])
+def test_first_words_timed_in_a_quiet_lead_are_held_to_the_speech(hub, caplog):
+    backend = EarlyFirstWords([(0.3, 0.4), (2.5, 2.9)])
     with caplog.at_level("INFO"):
         lines = fake_engine(hub, backend=backend).transcribe(clip(LATE_SPEECH))
 
     assert [line.text for line in lines] == [SENTENCES[0]]
-    assert lines[0].start == pytest.approx(20.0, abs=0.2)
-    assert lines[0].end == pytest.approx(24.0, abs=0.2)
+    assert lines[0].start == pytest.approx(4.0, abs=0.2)
+    assert lines[0].end == pytest.approx(8.0, abs=0.2)
     assert "Moved 2 words" in caplog.text
+    assert "Cut" not in caplog.text
 
 
 def test_held_words_fill_the_time_up_to_the_first_word_left_alone():
@@ -385,12 +445,12 @@ def test_words_near_the_speech_or_after_it_are_left_alone():
 
 def test_a_lead_that_is_not_steady_background_keeps_the_model_times(hub, caplog):
     # Something faint stands out from the room noise at 1 to 3 seconds. It
-    # is too quiet to count as speech, so the first speech found is at 9
+    # is too quiet to count as speech, so the first speech found is at 7
     # seconds. The words the model timed in the lead may be real.
     samples = np.concatenate(
-        [quiet(1.0), tone(2.0, level=0.03), quiet(6.0), tone(3.0), quiet(0.5)]
-    ) + hiss(12.5, level=0.01)
-    backend = EarlyFirstWords([(1.2, 1.3), (6.0, 6.1)])
+        [quiet(1.0), tone(2.0, level=0.03), quiet(4.0), tone(3.0), quiet(0.5)]
+    ) + hiss(10.5, level=0.01)
+    backend = EarlyFirstWords([(1.2, 1.3), (4.0, 4.1)])
     with caplog.at_level("INFO"):
         lines = fake_engine(hub, backend=backend).transcribe(clip(samples))
 
@@ -399,14 +459,12 @@ def test_a_lead_that_is_not_steady_background_keeps_the_model_times(hub, caplog)
 
 
 def test_a_steady_noisy_lead_still_has_its_early_words_held(hub, caplog):
-    samples = np.concatenate([quiet(20.0), tone(4.0), quiet(1.0)]) + hiss(
-        25.0, level=0.01
-    )
-    backend = EarlyFirstWords([(3.5, 3.6), (7.0, 7.7)])
+    samples = LATE_SPEECH + hiss(9.0, level=0.01)
+    backend = EarlyFirstWords([(0.3, 0.4), (2.5, 2.9)])
     with caplog.at_level("INFO"):
         lines = fake_engine(hub, backend=backend).transcribe(clip(samples))
 
-    assert lines[0].start == pytest.approx(20.0, abs=0.2)
+    assert lines[0].start == pytest.approx(4.0, abs=0.2)
     assert "Moved 2 words" in caplog.text
 
 
@@ -414,6 +472,105 @@ def test_a_clip_that_starts_with_speech_is_left_alone(hub, caplog):
     with caplog.at_level("INFO"):
         fake_engine(hub).transcribe(clip(TWO_UTTERANCES))
     assert "Moved" not in caplog.text
+
+
+class Listening(FakeBackend):
+    """Keeps the audio it was given."""
+
+    def __init__(self, **keywords) -> None:
+        super().__init__(**keywords)
+        self.heard: list[np.ndarray] = []
+
+    def words(self, samples):
+        self.heard.append(samples)
+        return super().words(samples)
+
+    def texts(self, pieces):
+        self.heard.extend(pieces)
+        return super().texts(pieces)
+
+
+# A sentence at 30 seconds, another at 60, and the recording left running.
+LONG_WAITS = np.concatenate(
+    [quiet(30.0), tone(3.0), quiet(27.0), tone(4.0), quiet(40.0)]
+)
+
+
+@pytest.mark.parametrize("room", [0.0, 0.003])
+def test_the_model_does_not_hear_long_stretches_without_speech(hub, caplog, room):
+    backend = Listening()
+    samples = LONG_WAITS + hiss(104.0, level=room)
+    with caplog.at_level("INFO"):
+        lines = fake_engine(hub, backend=backend).transcribe(clip(samples))
+
+    # One second before the first sentence, one on each side of the wait
+    # between the two, one after the second.
+    (heard,) = backend.heard
+    assert len(heard) / 16000 == pytest.approx(1.0 + 3.0 + 2.0 + 4.0 + 1.0, abs=0.5)
+    assert "Cut 9" in caplog.text
+    # The lines carry the times of the clip, not of what the model heard.
+    assert [line.text for line in lines] == list(SENTENCES)
+    first, second = lines
+    assert first.start == pytest.approx(30.0, abs=0.2)
+    assert first.end == pytest.approx(33.0, abs=0.2)
+    assert second.start == pytest.approx(60.0, abs=0.2)
+    assert second.end == pytest.approx(64.0, abs=0.2)
+
+
+def test_something_faint_in_a_long_wait_still_reaches_the_model(hub):
+    # Too quiet to count as speech, but it stands out from the room, so it
+    # may be a faint word. The model hears it with a second around it.
+    samples = np.concatenate(
+        [quiet(20.0), tone(2.0, level=0.03), quiet(20.0), tone(3.0), quiet(0.5)]
+    ) + hiss(45.5, level=0.01)
+
+    class HearsTheFaintSound(Listening):
+        def words(self, samples):
+            return [Word(1.2, 1.9, "faint"), *super().words(samples)]
+
+    backend = HearsTheFaintSound()
+    lines = fake_engine(hub, backend=backend).transcribe(clip(samples))
+
+    (heard,) = backend.heard
+    assert len(heard) / 16000 == pytest.approx(1.0 + 2.0 + 2.0 + 3.0 + 0.5, abs=0.5)
+    faint = heard[16000 : 3 * 16000]
+    assert np.sqrt(np.mean(faint * faint)) > 0.02
+    assert lines[0].text == "faint"
+    assert lines[0].start == pytest.approx(20.2, abs=0.1)
+    assert lines[-1].end == pytest.approx(45.0, abs=0.2)
+
+
+def test_waits_under_five_seconds_are_left_in(hub, caplog):
+    backend = Listening()
+    samples = np.concatenate([quiet(4.5), tone(3.0), quiet(4.5), tone(4.0), quiet(4.5)])
+    with caplog.at_level("INFO"):
+        fake_engine(hub, backend=backend).transcribe(clip(samples))
+    assert backend.heard[0] is samples
+    assert "Cut" not in caplog.text
+
+
+def test_a_long_even_sound_that_counts_as_speech_is_never_cut(hub, caplog):
+    # Loud and as even as background, for most of the clip. Only what lies
+    # outside the speech regions can be a quiet stretch.
+    samples = np.concatenate([quiet(0.5), tone(20.0), quiet(0.5)])
+    backend = Listening()
+    with caplog.at_level("INFO"):
+        fake_engine(hub, backend=backend).transcribe(clip(samples))
+    assert backend.heard[0] is samples
+    assert "Cut" not in caplog.text
+
+
+def test_vad_timing_sends_only_the_speech_so_nothing_is_cut(hub, caplog):
+    backend = Listening()
+    with caplog.at_level("INFO"):
+        lines = fake_engine(hub, backend=backend, line_timing="vad").transcribe(
+            clip(LONG_WAITS)
+        )
+    assert [len(piece) / 16000 for piece in backend.heard] == pytest.approx(
+        [3.0, 4.0], abs=0.3
+    )
+    assert lines[1].start == pytest.approx(60.0, abs=0.2)
+    assert "Cut" not in caplog.text
 
 
 def test_a_model_deployed_with_a_gpu_refuses_to_run_on_the_cpu(hub):
