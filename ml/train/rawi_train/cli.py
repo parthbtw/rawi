@@ -31,6 +31,18 @@ def _source_keys(value: str) -> list[str]:
     return keys
 
 
+def _learning_rate(value: str) -> float:
+    try:
+        rate = float(value)
+    except ValueError:
+        rate = 0.0
+    if not 0 < rate < 1:
+        raise argparse.ArgumentTypeError(
+            f"{value!r} is not a learning rate. Give a number such as 5e-6."
+        )
+    return rate
+
+
 _SWITCH = ("on", "off")
 
 
@@ -86,7 +98,11 @@ def _parser() -> argparse.ArgumentParser:
     train.add_argument("--max-steps", type=int)
     train.add_argument("--epochs", type=float, default=1.0)
     train.add_argument("--batch-size", type=int)
-    train.add_argument("--learning-rate", type=float)
+    train.add_argument(
+        "--learning-rate",
+        type=_learning_rate,
+        help="Peak learning rate. Left out, the base uses its usual one.",
+    )
     train.add_argument("--evals-per-epoch", type=int, default=2)
     train.add_argument("--dev-batch-size", type=int)
     train.add_argument("--dev-max-new-tokens", type=int)
@@ -122,6 +138,11 @@ def _parser() -> argparse.ArgumentParser:
     push.add_argument("--casablanca", choices=_SWITCH, default="on")
     push.add_argument("--noise", choices=_SWITCH, default="off")
     push.add_argument("--epochs", type=float, default=1.0)
+    push.add_argument(
+        "--learning-rate",
+        type=_learning_rate,
+        help="The learning rate the run was started with, which names its folder.",
+    )
     push.add_argument("--work-dir", type=Path, required=True)
     push.add_argument("--name")
     push.add_argument("--best", action="store_true")
@@ -131,9 +152,23 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run_name(base: str, casablanca: str, noise: str, epochs: float) -> str:
-    """The folder name of a full run, which spells out its settings."""
-    return f"{base}--casablanca-{casablanca}--noise-{noise}--epochs-{epochs:g}"
+def run_name(
+    base: str,
+    casablanca: str,
+    noise: str,
+    epochs: float,
+    learning_rate: float | None = None,
+) -> str:
+    """The folder name of a full run, which spells out its settings.
+
+    The learning rate is part of the name only when it is not the usual one
+    of the base, so the runs made with the usual rate keep their folders and
+    a run with another rate can never write into one of them.
+    """
+    name = f"{base}--casablanca-{casablanca}--noise-{noise}--epochs-{epochs:g}"
+    if learning_rate is None or learning_rate == BASES[base].learning_rate:
+        return name
+    return f"{name}--lr-{learning_rate!r}"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -205,7 +240,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise SystemExit("A run on one store needs --run-dir.")
         run_dir = args.run_dir
         if run_dir is None:
-            name = run_name(args.base, args.casablanca, args.noise, args.epochs)
+            name = run_name(
+                args.base,
+                args.casablanca,
+                args.noise,
+                args.epochs,
+                args.learning_rate,
+            )
             run_dir = args.drive_dir / stages.RUNS / name
         model_ref = args.model_ref
         if args.tiny_dir is not None:
@@ -256,7 +297,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     else:
         run_dir, name = args.run_dir, args.name
         if run_dir is None:
-            folder = run_name(args.base, args.casablanca, args.noise, args.epochs)
+            folder = run_name(
+                args.base,
+                args.casablanca,
+                args.noise,
+                args.epochs,
+                args.learning_rate,
+            )
             run_dir = args.drive_dir / stages.RUNS / folder
             name = name or f"{stages.RUNS}/{folder}"
         if not name:

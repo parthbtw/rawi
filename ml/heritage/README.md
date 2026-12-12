@@ -93,26 +93,44 @@ else.
 4. Fill in the form:
    - Subscription: the one offered.
    - Resource group: press "Create new" and name it `rawi`.
-   - Region: `UAE North`.
+   - Region: `UAE North` if the list offers it. Some subscriptions, such as
+     Azure for Students, do not. Then pick any region the list offers, for
+     example `Central India`. The region does not change the voices or the
+     sound. See "Which region" below.
    - Name: any free name, for example `rawi-speech-` followed by a few
      letters of your own.
    - Pricing tier: `Free F0`.
 5. Press "Review + create", then "Create". Wait for "Your deployment is
    complete" and press "Go to resource".
 6. In the left menu open "Keys and Endpoint". Copy "KEY 1". Note the value
-   under "Location/Region". For UAE North it is `uaenorth`.
+   under "Location/Region". For UAE North it is `uaenorth`, for Central
+   India it is `centralindia`.
 7. Open the notebook in Colab (steps below), click the key icon in the left
    sidebar, and add two secrets with "Notebook access" switched on:
 
    | Name | Value |
    | --- | --- |
    | `AZURE_SPEECH_KEY` | KEY 1 from step 6 |
-   | `AZURE_SPEECH_REGION` | The region from step 6, for example `uaenorth` |
+   | `AZURE_SPEECH_REGION` | The region from step 6, for example `uaenorth` or `centralindia` |
 
 The portal's labels change from time to time. If a label differs, look for
 the nearest match. If the free tier is refused because the subscription
 already has one free Speech resource, choose `Standard S0`. The whole set
 then costs well under one US dollar.
+
+### Which region
+
+The region is only where the Speech resource lives. The twelve voices of
+this set are standard neural voices, and the Azure docs list Central India
+(`centralindia`) and UAE North (`uaenorth`) among the regions that serve
+standard neural voices. Only voices in preview are limited to a few
+regions. The key works only with the region of its own resource, so
+`AZURE_SPEECH_REGION` must be the region of the resource the key came from.
+
+The run itself is the last check. It voices the test set first, which uses
+the two UAE voices. If a voice were not offered in the region, the run stops
+after five failed clips in a row and names them. Nothing is lost: saved
+clips stay, and the next run carries on from the first missing clip.
 
 ## Make the audio
 
@@ -144,3 +162,22 @@ python -m rawi_heritage generate --out <folder>
 # Dry run with a fake voice: no key, no network
 python -m rawi_heritage generate --out <folder> --provider fake --limit 3
 ```
+
+## Scoring a model on the test set
+
+Once the test audio is on Drive, `ml/notebooks/score.ipynb` scores a model
+on it: first the unchanged baseline, called version 0, and later the frozen
+fine-tuned checkpoint on the same clips. The steps are in
+`ml/notebooks/README.md`. The number to report is distinctive heritage terms
+as matched out of total, under one metric version for both models, with the
+label that the set is synthetic and not checked by a native speaker.
+
+```bash
+cd ml/scripts
+python -m rawi_bakeoff run --results-dir <results folder> \
+    --models cohere-transcribe-2 --datasets heritage_test \
+    --heritage-audio <the folder that holds test/>
+```
+
+Only the `test` folder is read for scoring. The training audio is never
+scored and the test audio is never trained on.

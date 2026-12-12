@@ -20,14 +20,21 @@ The page then shows:
 When the page opens it calls `GET /health` once. That starts the speech
 model early, so the first clip waits less, and the page shows which model is
 ready. The call is never repeated on a timer, because that would keep the GPU
-running for as long as a tab is open. If a first call fails while the model
-is still starting, the page offers **Try again**, which sends the same clip.
+running for as long as a tab is open. If that call gets no answer, the page
+says so and offers **Check again**, which asks once more. If a first clip
+fails while the model is still starting, the page offers **Try again**,
+which sends the same clip.
 
-The wait messages say "about 30 seconds". The speech service thread measured
-version 0 on the test copy of the service on 11 December 2026: a sleeping
-service answers `/health` after about 19 seconds, a 5 minute clip takes about
-6 seconds on a running service, and the service goes to sleep after 5 idle
-minutes.
+The wait messages say "usually about 30 seconds" and "can take a few
+minutes". The speech service thread measured version 0 on 11 December 2026:
+a sleeping service usually answers `/health` after 19 to 31 seconds, a
+5 minute clip takes about 6 seconds on a running service, and the service
+goes to sleep after 5 idle minutes. Twice a wake took far longer: about
+2 minutes on the test copy and almost 5 minutes on the live service. Modal
+cuts a request off after 150 seconds, and the browser then sees a failed
+call, not a slow one. So on a test day one container is kept warm (see
+`docs/people-test-checklist.md`), and the failure messages tell the visitor
+to wait a minute and try again.
 
 How the data moves:
 

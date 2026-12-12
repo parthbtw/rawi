@@ -80,8 +80,12 @@ winner is done in `ml/notebooks/score.ipynb`.
 - The noise switch (`--noise on` or `off`) mixes crowd babble, coloured
   noise and a short echo into about half of the training clips. The same
   clip gets the same noise after a resume. Dev clips are never changed.
-- A run folder is named after its settings. A finished run is not trained
-  again, and its resume checkpoint is removed to give Drive its space back.
+- A run folder is named after its settings: base, Casablanca switch, noise
+  switch and epochs, plus the learning rate when `--learning-rate` names
+  one that is not the usual rate of the base (`...--epochs-4--lr-5e-06`).
+  `push-scratch` takes the same `--learning-rate` to find that folder. A
+  finished run is not trained again, and its resume checkpoint is removed
+  to give Drive its space back.
 
 ## Data
 

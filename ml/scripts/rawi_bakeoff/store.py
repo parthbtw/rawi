@@ -1,23 +1,59 @@
 """Where results live: one folder per test set and model, usually on Drive.
 
+    <results dir>/<dataset key>/<model key>/run.json
     <results dir>/<dataset key>/<model key>/transcripts.jsonl
-    <results dir>/<dataset key>/<model key>/scores.json
-    <results dir>/benchmark_results.md
+    <results dir>/<dataset key>/<model key>/scores.json        metric version 1
+    <results dir>/<dataset key>/<model key>/scores.v2.json     metric version 2
+    <results dir>/benchmark_results.md                         metric version 1
+    <results dir>/benchmark_results.v2.md                      metric version 2
 
 A transcript line is written, and pushed to disk, as soon as a clip is done.
 If Colab disconnects in the middle of a model, the next run reads the file
 and carries on from the first clip that is missing.
+
+`run.json` says which model, and which revision of it, the transcripts in a
+folder came from. A folder is never shared between two models or revisions:
+`check_identity` refuses, so one model's saved transcripts can never be
+scored under another model's name.
+
+Scores made under metric version 1, the original bake-off metric, keep the
+file names they always had. Every later version has its number in the name,
+so scoring under new rules never replaces an older file.
 """
 
 from __future__ import annotations
 
 import json
 import os
+from collections.abc import Iterable, Mapping
 from pathlib import Path
+
+from rawi_eval import ORIGINAL_METRIC_VERSION
 
 TRANSCRIPTS = "transcripts.jsonl"
 SCORES = "scores.json"
 RESULTS_MD = "benchmark_results.md"
+RUN_IDENTITY = "run.json"
+
+
+class RunMismatchError(RuntimeError):
+    """A results folder holds transcripts of another model or revision."""
+
+
+def scores_name(metric_version: int) -> str:
+    if metric_version == ORIGINAL_METRIC_VERSION:
+        return SCORES
+    return f"scores.v{metric_version}.json"
+
+
+def results_md_name(metric_version: int) -> str:
+    if metric_version == ORIGINAL_METRIC_VERSION:
+        return RESULTS_MD
+    return f"benchmark_results.v{metric_version}.md"
+
+
+def _shown(model_id: object, revision: object) -> str:
+    return f"{model_id} at revision {revision}" if revision else f"{model_id}"
 
 
 def write_text_atomic(path: Path, text: str) -> None:
@@ -85,8 +121,72 @@ class ResultStore:
     def transcripts_path(self, dataset_key: str, model_key: str) -> Path:
         return self.run_dir(dataset_key, model_key) / TRANSCRIPTS
 
-    def scores_path(self, dataset_key: str, model_key: str) -> Path:
-        return self.run_dir(dataset_key, model_key) / SCORES
+    def scores_path(
+        self, dataset_key: str, model_key: str, metric_version: int
+    ) -> Path:
+        return self.run_dir(dataset_key, model_key) / scores_name(metric_version)
+
+    def results_md_path(self, metric_version: int) -> Path:
+        return self.root / results_md_name(metric_version)
+
+    def identity_path(self, dataset_key: str, model_key: str) -> Path:
+        return self.run_dir(dataset_key, model_key) / RUN_IDENTITY
+
+    def load_identity(self, dataset_key: str, model_key: str) -> dict | None:
+        path = self.identity_path(dataset_key, model_key)
+        if not path.exists():
+            return None
+        try:
+            identity = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            return None
+        return identity if isinstance(identity, dict) else None
+
+    def save_identity(
+        self, dataset_key: str, model_key: str, identity: Mapping[str, object]
+    ) -> None:
+        write_text_atomic(
+            self.identity_path(dataset_key, model_key),
+            json.dumps(dict(identity), ensure_ascii=False, indent=2) + "\n",
+        )
+
+    def check_identity(
+        self,
+        dataset_key: str,
+        model_key: str,
+        model_id: str,
+        revision: str | None,
+        records: Iterable[Mapping[str, object]],
+    ) -> None:
+        """Refuse a folder whose transcripts came from another model or revision.
+
+        Both the identity file and every saved transcript are checked, so a
+        folder from before identity files existed is covered too. A
+        transcript saved without a revision came from a model that was run
+        without a pinned one.
+        """
+        folder = self.run_dir(dataset_key, model_key)
+        wanted = _shown(model_id, revision)
+        identity = self.load_identity(dataset_key, model_key)
+        found: tuple[object, object] | None = None
+        if identity is not None and (
+            identity.get("model_id") != model_id
+            or (identity.get("revision") or None) != revision
+        ):
+            found = (identity.get("model_id"), identity.get("revision"))
+        if found is None:
+            for record in records:
+                saved_id = record.get("model_id", model_id)
+                saved_revision = record.get("revision") or None
+                if saved_id != model_id or saved_revision != revision:
+                    found = (saved_id, saved_revision)
+                    break
+        if found is not None:
+            raise RunMismatchError(
+                f"{folder} holds transcripts made by {_shown(*found)}, not by "
+                f"{wanted}. Nothing was run or scored. Give this model its "
+                "own run key, or move that folder away, and run again."
+            )
 
     def load_records(self, dataset_key: str, model_key: str) -> dict[str, dict]:
         """Every saved clip by clip ID. A later line for a clip wins."""
@@ -116,8 +216,10 @@ class ResultStore:
             handle.flush()
             os.fsync(handle.fileno())
 
-    def load_scores(self, dataset_key: str, model_key: str) -> dict | None:
-        path = self.scores_path(dataset_key, model_key)
+    def load_scores(
+        self, dataset_key: str, model_key: str, metric_version: int
+    ) -> dict | None:
+        path = self.scores_path(dataset_key, model_key, metric_version)
         if not path.exists():
             return None
         try:
@@ -125,9 +227,11 @@ class ResultStore:
         except json.JSONDecodeError:
             return None
 
-    def save_scores(self, dataset_key: str, model_key: str, scores: dict) -> None:
+    def save_scores(
+        self, dataset_key: str, model_key: str, scores: dict, metric_version: int
+    ) -> None:
         write_text_atomic(
-            self.scores_path(dataset_key, model_key),
+            self.scores_path(dataset_key, model_key, metric_version),
             json.dumps(scores, ensure_ascii=False, indent=2) + "\n",
         )
 

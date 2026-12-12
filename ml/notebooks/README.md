@@ -58,11 +58,16 @@ trains or tunes a model.
 Results are in Google Drive, in the folder `MyDrive/rawi/bakeoff`:
 
 - `benchmark.md` is `docs/benchmark.md` with the results table filled in.
-- `benchmark_results.md` is the results table alone.
+- `benchmark_results.md` is the results table of the first bake-off alone,
+  made under metric version 1. A run from now on scores under the newest
+  metric version and writes `benchmark_results.v2.md` next to it. The
+  version 1 files are left as they are.
 - `<test set>/<model>/transcripts.jsonl` holds every reference and model
   output.
 - `<test set>/<model>/scores.json` holds the full scores of one model on one
-  test set.
+  test set under metric version 1, and `scores.v2.json` the scores under
+  metric version 2.
+- `<test set>/<model>/run.json` names the model the transcripts came from.
 
 ### If something goes wrong
 
@@ -116,6 +121,84 @@ The same analysis can be run on any results folder from a terminal:
 cd ml/scripts
 python -m rawi_bakeoff analyse --results-dir <results folder>
 ```
+
+## heritage.ipynb
+
+Voices the synthetic heritage set with text to speech and saves the audio to
+Google Drive, in `MyDrive/rawi/heritage`. It needs no GPU. It needs two
+secrets, `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`. The one time Azure
+setup and the steps to run it are in `ml/heritage/README.md`.
+
+## score.ipynb
+
+Scores one model on the heritage test set and shows the results table under
+the newest metric version. The first run scores version 0, which is Cohere
+Transcribe 2.0 unchanged. A later run scores the frozen fine-tuned
+checkpoint on the same clips. Nothing in it trains or tunes a model.
+
+The heritage test set is synthetic speech that has not been checked by a
+native speaker. The table says so.
+
+### Steps for version 0
+
+1. Run `heritage.ipynb` to the end first. This notebook reads the audio it
+   saved in `MyDrive/rawi/heritage`.
+2. Go to https://colab.research.google.com, choose File, then Open notebook,
+   then the GitHub tab. Type `parthbtw/rawi`, pick the branch `main` and
+   click `ml/notebooks/score.ipynb`.
+3. Check the secret. Click the key icon in the left sidebar. `HF_TOKEN`
+   from the bake-off must be there with "Notebook access" switched on.
+4. Choose Runtime, then Change runtime type. Pick a GPU and save.
+5. Choose Runtime, then Run all. Allow Google Drive when Colab asks.
+6. Wait for the last cell. The cell before it shows the results table,
+   and the browser downloads `benchmark_results.v2.md`. Upload that file to
+   the project thread.
+7. The last cell lists the shortest clips in which the model wrote every
+   distinctive heritage term right. Copy that list into the project thread
+   too. A clip from it is safe to use as a sample in the app, because its
+   heritage term can be tapped.
+
+### Steps for a fine-tuned checkpoint
+
+1. Find the commit ID of the weights. Open the checkpoint's repo on
+   https://huggingface.co, click "Files and versions", then the history
+   link on the right, which is labelled with the number of commits. Each
+   line has a short ID with a copy button next to it. The copy button gives
+   the full 40 character ID.
+2. In the notebook cell under "My model", set `CHECKPOINT_REPO` to the repo,
+   written as `owner/name`, and `CHECKPOINT_REVISION` to the full commit ID.
+   Set `CHECKPOINT_KIND` to `cohere_asr_v2` for a checkpoint of Cohere
+   Transcribe 2.0, or `whisper` for a checkpoint of Whisper.
+3. The `HF_TOKEN` secret must be able to read the checkpoint repo. A token
+   of type "Read" on the account that owns the repo is enough.
+4. Leave `DATASETS` as `"heritage_test"`. The notebook refuses a
+   fine-tuned checkpoint on the two public test splits in this cell.
+5. Choose Runtime, then Run all.
+
+The checkpoint gets a results folder of its own, named after its repo and
+commit ID. If a folder holds transcripts of another model or revision, the
+run is refused with a message and nothing is scored.
+
+### The one final test scoring
+
+The last section of the notebook scores the frozen fine-tuned winner on the
+Mixat test split and the Casablanca Emirati test split. It is switched off
+and does nothing in an ordinary run. It runs once in the whole project,
+after Parth has confirmed that the winner is frozen. A checkpoint is never
+chosen or changed by a score from this notebook.
+
+1. Confirm in the project that the winner is frozen, and note its repo and
+   full commit ID.
+2. In the cell under "My model", set `CHECKPOINT_REPO`, `CHECKPOINT_REVISION`
+   and `CHECKPOINT_KIND` for the frozen winner, as in the steps above.
+3. In the last code cell, change `FINAL_TEST_SCORING = False` to
+   `FINAL_TEST_SCORING = True`.
+4. Choose Runtime, then Run all. The last cell prints the results table
+   with the baseline rows and the fine-tuned rows under the same metric
+   version.
+5. If Colab disconnects, run all again. The same checkpoint carries on from
+   its saved clips. A second, different checkpoint is refused, because the
+   final scoring was already done.
 
 ## train.ipynb
 
@@ -193,12 +276,11 @@ Do this after the early check has passed and its report has been read.
    takes about ten minutes. It prints how many clips are trained on, how many
    are dev clips and how many were left out.
 5. Run the cell under "My training runs". It trains the two base models one
-   after the other, 4 epochs each. Expect about 25 to 40 minutes for Cohere
-   Transcribe 2.0 and about 45 to 70 minutes for Whisper large-v3. The
-   training part is measured: the early check on the G4 took 0.3 seconds per
-   update for Cohere and 0.7 for Whisper, and a run is 800 updates. The dev
-   scoring, 9 times per run, has not been timed on a GPU yet and is the
-   larger share of the estimate.
+   after the other, 4 epochs each. On the G4 the first runs took about 9
+   minutes for Cohere Transcribe 2.0 and about 17 minutes for Whisper
+   large-v3, dev scoring and best checkpoints included. Add a few minutes
+   per run for loading the model and for the push to the scratch repo. A
+   run with 8 epochs takes about twice as long.
    Leave the browser tab open. Lines that start with `dev at step` show the
    dev WER and CER as the run goes.
 6. If Colab disconnects, reconnect, run "My secrets", "My setup" and "My
@@ -211,9 +293,15 @@ Do this after the early check has passed and its report has been read.
    fine-tuning thread. It holds dev numbers only.
 
 To try another setting, add a line to `RUNS` in the cell under "My training
-runs" (the cell shows two examples: Casablanca switched off, and festival
-noise switched on) and run that cell and "My selection" again. Runs that are
-finished are not repeated.
+runs" and run that cell and "My selection" again. The cell shows four
+examples as comments: 8 epochs, Casablanca switched off, festival noise
+switched on, and a run with its own learning rate. Remove the `#` in front
+of a line to use it. Runs that are finished are not repeated.
+
+A line may carry `"learning_rate": 5e-6` (or another number). Without it a
+base trains at its usual rate of 1e-5. A run with another rate gets the rate
+at the end of its folder name, for example `...--epochs-4--lr-5e-06`, so it
+never writes into the folder of a run at the usual rate.
 
 ### Push the winner
 
@@ -262,9 +350,10 @@ The final test scoring is not in this notebook. It is done once, in
 - Google Drive stops accepting files in the middle of a day: Google
   documents a limit of 750 GB of uploads per user in 24 hours for Workspace
   accounts, and does not say whether personal accounts have the same limit.
-  One full run writes roughly 150 GB of checkpoints, so more than four runs
-  in one day can reach it. Wait a day, then run the cell again. The run
-  resumes.
+  A full run of 4 epochs wrote about 50 GB (one best checkpoint of 9 GB or
+  6 GB each time the dev score improved), so the limit is far away unless
+  many long runs are made in one day. Wait a day, then run the cell again.
+  The run resumes.
 - To run from a branch that is not merged yet: in step 2 of the setup pick
   that branch in Colab, and in the cell under "My setup" change
   `REPO_REF = "main"` to the branch name before running it.
