@@ -429,9 +429,21 @@ class _Scripted:
         index = self.calls
         self.calls += 1
         self.folders.append(outputs.name)
+        # The scripted numbers are the joined WER the rule reads. The plain
+        # WER runs the other way, so a rule that read it would choose badly.
         return {
-            "mixat_train": {"wer": self.mixat[index], "cer": 5.0},
-            "casablanca_uae_validation": {"wer": self.casablanca[index], "cer": 9.0},
+            "mixat_train": {
+                "wer": 100.0 - self.mixat[index],
+                "cer": 45.0,
+                "joined_wer": self.mixat[index],
+                "joined_cer": 5.0,
+            },
+            "casablanca_uae_validation": {
+                "wer": 100.0 - self.casablanca[index],
+                "cer": 41.0,
+                "joined_wer": self.casablanca[index],
+                "joined_cer": 9.0,
+            },
         }
 
 
@@ -598,7 +610,7 @@ def test_a_run_cut_off_right_after_a_dev_scoring_does_not_score_that_step_again(
     assert later_scores.folders == ["step-0000004", "step-0000006"]
     assert [entry["step"] for entry in summary["metrics"]] == [0, 2, 4, 6]
     assert [
-        entry["dev_scores"]["mixat_train"]["wer"] for entry in summary["metrics"]
+        entry["dev_scores"]["mixat_train"]["joined_wer"] for entry in summary["metrics"]
     ] == [
         30,
         20,
@@ -793,3 +805,74 @@ def test_a_best_checkpoint_that_did_not_reach_drive_falls_back_to_the_one_before
     assert (
         run_dir / summary["best"]["folder"] / "model.safetensors"
     ).stat().st_size > 7
+
+
+def test_a_run_cut_off_before_the_rule_changed_carries_on_under_the_joined_wer(
+    tiny_models, clips, tmp_path
+):
+    """Its records hold the plain WER only. The kept checkpoint looked very
+    good by that number and is poor by the joined one, so a later step that
+    is better under the rule must replace it."""
+    key = "whisper-large-v3"
+    run_dir = tmp_path / "run"
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    first = _trainer(
+        tiny_models,
+        key,
+        clips,
+        run_dir,
+        settings=settings,
+        evaluator=_Scripted([30, 20]),
+    )
+    first.run(max_steps=2)
+
+    # Rewrite the records the way a run of before the change left them, and
+    # save dev transcripts that are wrong in every word.
+    def as_before(record):
+        old = {
+            name: value
+            for name, value in record.items()
+            if name not in ("metric_version", "plain_score")
+        }
+        old["dev_scores"] = {
+            name: {"wer": 10.0, "cer": 5.0} for name in record["dev_scores"]
+        }
+        old["selection_score"], old["tie_break_cer"] = 10.0, 5.0
+        return old
+
+    metrics = run_dir / "metrics.jsonl"
+    lines = [json.loads(line) for line in metrics.read_text().splitlines()]
+    metrics.write_text("".join(json.dumps(as_before(line)) + "\n" for line in lines))
+    best = json.loads((run_dir / "best.json").read_text())
+    (run_dir / "best.json").write_text(json.dumps(as_before(best)))
+    for step in (0, 2):
+        folder = run_dir / "dev_outputs" / f"step-{step:07d}"
+        folder.mkdir(parents=True)
+        for name in _BOTH:
+            row = {"id": "x", "reference": "one two", "output": "three four"}
+            (folder / f"{name}.jsonl").write_text(json.dumps(row) + "\n")
+
+    second = _trainer(
+        tiny_models,
+        key,
+        clips,
+        run_dir,
+        settings=settings,
+        evaluator=_Scripted([25, 60]),
+    )
+    assert second.resume() is True
+    # The kept checkpoint is now known by its joined score.
+    assert second.best["step"] == 2
+    assert second.best["selection_score"] == pytest.approx(100.0)
+    assert second.best["plain_score"] == pytest.approx(10.0)
+    summary = second.run()
+    # Step 4 scored (25 + 40) / 2 by the rule: better than 100, worse than
+    # the 10 the plain WER had claimed for step 2.
+    assert summary["best"]["step"] == 4
+    assert summary["best"]["selection_score"] == pytest.approx(32.5)
+    # Every dev pass of the run, old or new, is reported under the rule.
+    passes = summary["metrics"]
+    assert [entry["step"] for entry in passes] == [0, 2, 4, 6]
+    assert {entry["metric_version"] for entry in passes} == {3}
+    scores = [entry["selection_score"] for entry in passes[:3]]
+    assert scores == pytest.approx([100.0, 100.0, 32.5])

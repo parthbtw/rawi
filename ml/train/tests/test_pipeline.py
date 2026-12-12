@@ -161,7 +161,8 @@ def test_the_winner_is_the_lowest_average_dev_wer_over_all_runs(pipeline):
         best = json.loads((folder / "best.json").read_text())
         scores = best["dev_scores"]
         average = (
-            scores["mixat_train"]["wer"] + scores["casablanca_uae_validation"]["wer"]
+            scores["mixat_train"]["joined_wer"]
+            + scores["casablanca_uae_validation"]["joined_wer"]
         ) / 2
         bests[folder.name] = (average, best["tie_break_cer"], best["step"])
     assert len(bests) == 3
@@ -217,7 +218,8 @@ def test_the_winner_is_pushed_whole_to_the_root_of_the_winner_repo(pipeline):
 
 def test_an_export_that_scores_differently_is_not_pushed(pipeline, monkeypatch):
     def worse(adapter, dev, batch_size, outputs_dir=None, max_new_tokens=0):
-        return {key: {"wer": 999.0, "cer": 999.0} for key in dev}
+        far = {"wer": 999.0, "cer": 999.0, "joined_wer": 999.0, "joined_cer": 999.0}
+        return {key: dict(far) for key in dev}
 
     monkeypatch.setattr(stages, "evaluate_dev", worse)
     log = pipeline.hub / WINNER_REPO / "commits.jsonl"
