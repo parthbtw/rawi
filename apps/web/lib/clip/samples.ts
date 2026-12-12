@@ -13,10 +13,13 @@ export type SampleClip = {
 };
 
 export const SAMPLE_CLIPS: SampleClip[] = [
+  // Three sentences of the heritage test set, voiced by two Emirati Arabic
+  // text to speech voices and joined end to end. Each holds one heritage
+  // term. The older clip `heritage-1.wav` stays in the sample store only.
   {
-    id: "heritage-1",
-    title: "A visit to the Al Dhafra Festival",
-    file: "heritage-1.wav",
+    id: "heritage-2",
+    title: "A wedding, lunch and the fish market",
+    file: "heritage-2.wav",
     source: "synthetic",
   },
   // Mixat clips are named by their row position in the test split of

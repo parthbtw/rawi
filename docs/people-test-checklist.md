@@ -19,9 +19,10 @@ failure. So keep it awake for the session:
    Click the green **Run workflow** button. Wait for the green tick, about
    one minute.
 3. Open the address for testers on your own phone.
-4. Tap the first sample clip, **A visit to the Al Dhafra Festival**, and
+4. Tap the first sample clip, **A wedding, lunch and the fish market**, and
    wait for the captions. If a message in a box appears, wait one minute
-   and tap **Try again**.
+   and tap **Try again**. With version 0 it gives three captions, each with
+   one underlined word.
 5. Scroll to the small text under the captions. **Captions by model** must
    show the version 0 model ID, `CohereLabs/cohere-transcribe-2.0`. If it
    shows `stub`, stop: the captions are placeholders, and the test does not
@@ -58,9 +59,9 @@ help them so the next task can run.
 4. **Task 3, open a heritage term.** "Some words are special to Al Dhafra.
    Find one and tell me what it means."
    Yes means: they opened an explanation and can say what the word means.
-   Only the clip **A visit to the Al Dhafra Festival** has such words. If
-   the tester played another clip, first say: "Now play the clip about the
-   Al Dhafra Festival."
+   Only the clip **A wedding, lunch and the fish market** has such words.
+   If the tester played another clip, first say: "Now play the first clip,
+   about the wedding."
 5. "Was anything confusing or slow?" Write their words down as they say
    them.
 
@@ -106,16 +107,22 @@ Common messages and what they mean:
 ## If a tester records their own clip
 
 The tasks above use the sample clips. If a tester also wants to upload a
-recording of their own voice, three habits give better captions:
+recording of their own voice, four habits give better captions:
 
 1. Start speaking within a few seconds of pressing record.
 2. Do not leave long silences inside the clip.
 3. Keep the voice at an even loudness from sentence to sentence.
+4. Record in a quiet place and hold the phone close, so the voice is
+   clearly louder than the room.
 
 The first two are limits of version 0 as it runs today. The third is a
 known limit of the fine-tuned model: in rehearsal it wrote a very faint
 sentence right before a loud one wrongly or left it out, while version 0
-wrote it correctly.
+wrote it correctly. The fourth is a known limit from the day the
+fine-tuned model goes live, for either model: the speech service then
+shortens quiet stretches of five seconds or more, and speech that is no
+louder than the room noise can lose its last words or be dropped with
+such a stretch.
 
 ## Afterwards
 
