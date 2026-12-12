@@ -164,6 +164,35 @@ class ClipStore(Sequence[Clip]):
         return [record["length"] / SAMPLE_RATE for record in self.records]
 
 
+class ClipGroup(Sequence[Clip]):
+    """Several stores read as one list of clips, in the order given."""
+
+    def __init__(self, stores: Sequence[ClipStore]) -> None:
+        self.stores = list(stores)
+        self._starts = [0]
+        for store in self.stores:
+            self._starts.append(self._starts[-1] + len(store))
+
+    def __len__(self) -> int:
+        return self._starts[-1]
+
+    def __getitem__(self, index: int) -> Clip:  # type: ignore[override]
+        if index < 0 or index >= len(self):
+            raise IndexError(index)
+        for position, store in enumerate(self.stores):
+            if index < self._starts[position + 1]:
+                return store[index - self._starts[position]]
+        raise IndexError(index)
+
+    @property
+    def durations(self) -> list[float]:
+        return [seconds for store in self.stores for seconds in store.durations]
+
+    @property
+    def ids(self) -> list[str]:
+        return [record["id"] for store in self.stores for record in store.records]
+
+
 # Short made up lines for dry runs and tests. They are not from any dataset.
 _SAMPLE_LINES = (
     "\N{ARABIC LETTER MEEM}\N{ARABIC LETTER REH}\N{ARABIC LETTER HAH}"
@@ -196,3 +225,14 @@ def sample_clips(count: int = 8, seed: int = 0) -> list[Clip]:
             Clip(id=f"sample-{index:05d}", source="sample", audio=audio, text=text)
         )
     return clips
+
+
+def sample_source_clips(source_key: str, count: int, seed: int = 0) -> list[Clip]:
+    """Made up clips with the ids of a real source, for dry runs and tests."""
+    from rawi_train.config import SOURCES
+
+    source = SOURCES[source_key]
+    return [
+        Clip(clip_id(source, index), source.key, clip.audio, clip.text)
+        for index, clip in enumerate(sample_clips(count, seed))
+    ]

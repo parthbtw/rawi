@@ -8,6 +8,7 @@ dependencies = [
     "av>=19,<20",
     "fastapi>=0.166,<0.167",
     "modal>=1.7,<2",
+    "numpy>=2.5,<3",
     "python-multipart>=0.0.20",
 ]
 
@@ -17,6 +18,15 @@ dev = [
     "pytest>=9.2,<10",
     "uvicorn>=0.56,<0.57",
     "websockets>=17,<18",
+]
+
+# What a real model needs on top of the service. The stub, the tests and CI
+# do not install this group. The Modal image for a real model does.
+model = [
+    "huggingface-hub>=2.7,<3",
+    "torch>=2.15,<2.16",
+    "torchaudio>=2.11,<2.12",
+    "transformers>=5.27,<5.28",
 ]
 
 [tool.uv]

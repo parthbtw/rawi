@@ -1,6 +1,7 @@
-"""Builds small silent audio clips in memory for the tests.
+"""Builds small audio clips in memory for the tests.
 
-Audio files never go into git, so every clip is made on the fly.
+Audio files never go into git, so every clip is made on the fly. None of
+them holds real speech: a tone stands in for a voice.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ import wave
 from fractions import Fraction
 
 import av
+import numpy as np
 
 
 def wav_clip(seconds: float, sample_rate: int = 8000) -> bytes:
@@ -53,3 +55,31 @@ def encoded_clip(
 def pcm_silence(seconds: float) -> bytes:
     """Raw 16 kHz mono 16 bit PCM, the format /stream takes."""
     return b"\x00\x00" * round(seconds * 16000)
+
+
+def tone(seconds: float, level: float = 0.3, sample_rate: int = 16000) -> np.ndarray:
+    """A steady 220 Hz tone as float samples. It stands in for speech."""
+    times = np.arange(round(seconds * sample_rate)) / sample_rate
+    return (level * np.sin(2 * np.pi * 220.0 * times)).astype(np.float32)
+
+
+def quiet(seconds: float, sample_rate: int = 16000) -> np.ndarray:
+    """Digital silence as float samples."""
+    return np.zeros(round(seconds * sample_rate), dtype=np.float32)
+
+
+def hiss(seconds: float, level: float = 0.01, sample_rate: int = 16000) -> np.ndarray:
+    """Steady low noise, the same every time."""
+    noise = np.random.default_rng(7).standard_normal(round(seconds * sample_rate))
+    return (level * noise).astype(np.float32)
+
+
+def wav_of(samples: np.ndarray, sample_rate: int = 16000) -> bytes:
+    """Float samples as a mono 16 bit WAV file."""
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as writer:
+        writer.setnchannels(1)
+        writer.setsampwidth(2)
+        writer.setframerate(sample_rate)
+        writer.writeframes((samples * 32767).astype("<i2").tobytes())
+    return buffer.getvalue()

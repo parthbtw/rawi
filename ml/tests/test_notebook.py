@@ -1,4 +1,4 @@
-"""Runs the Colab notebook from top to bottom as a dry run.
+"""Runs the Colab notebooks from top to bottom as a dry run.
 
 The dry run swaps the real test sets for the built-in sample clips and the
 real models for the fake one. Everything else is the code Colab runs: the
@@ -13,7 +13,9 @@ import nbformat
 import pytest
 from nbclient import NotebookClient
 
-NOTEBOOK = Path(__file__).resolve().parents[1] / "notebooks" / "bakeoff.ipynb"
+NOTEBOOKS = Path(__file__).resolve().parents[1] / "notebooks"
+NOTEBOOK = NOTEBOOKS / "bakeoff.ipynb"
+ANALYSIS_NOTEBOOK = NOTEBOOKS / "analysis.ipynb"
 SECRETS = ("HF_TOKEN", "OPENAI_API_KEY", "GEMINI_API_KEY", "GITHUB_TOKEN")
 
 
@@ -27,21 +29,26 @@ def _text(notebook) -> str:
     return "\n".join(parts)
 
 
-@pytest.fixture
-def executed(tmp_path, monkeypatch):
+def _execute(path, tmp_path, monkeypatch):
+    """Run one notebook as a dry run. Returns it with the results folder."""
     monkeypatch.setenv("RAWI_BAKEOFF_DRY_RUN", "1")
     monkeypatch.setenv("RAWI_BAKEOFF_RESULTS_DIR", str(tmp_path / "results"))
     for name in SECRETS:
         monkeypatch.setenv(name, f"sentinel-value-of-{name}")
-    notebook = nbformat.read(NOTEBOOK, as_version=4)
+    notebook = nbformat.read(path, as_version=4)
     client = NotebookClient(
         notebook,
         timeout=180,
         kernel_name="python3",
-        resources={"metadata": {"path": str(NOTEBOOK.parent)}},
+        resources={"metadata": {"path": str(path.parent)}},
     )
     client.execute()
     return notebook, tmp_path / "results"
+
+
+@pytest.fixture
+def executed(tmp_path, monkeypatch):
+    return _execute(NOTEBOOK, tmp_path, monkeypatch)
 
 
 def test_notebook_runs_top_to_bottom_on_the_sample(executed):
@@ -68,11 +75,12 @@ def test_notebook_runs_top_to_bottom_on_the_sample(executed):
     # Its values are pinned in test_scoring.py with a glossary of their own.
     row = re.compile(
         r"\| Fake model \(dry run\) \| Built-in sample \(dry run\) "
-        r"\| 16\.7 \| 9\.1 \| (n/a|\d{1,3}\.\d) \| 6 \|"
+        r"\| 16\.7 \| 9\.1 \| (none in the references|\d+ of \d+) \| 6 \|"
     )
     shown = row.search(output)
     assert shown
-    for name in ("benchmark_results.md", "benchmark.md"):
+    assert "Metric version 2." in output
+    for name in ("benchmark_results.v2.md", "benchmark.md"):
         saved = row.search((results / name).read_text(encoding="utf-8"))
         assert saved and saved.group(0) == shown.group(0)
     lines = (results / "sample" / "fake" / "transcripts.jsonl").read_text().splitlines()
@@ -80,12 +88,43 @@ def test_notebook_runs_top_to_bottom_on_the_sample(executed):
     assert json.loads(lines[0])["clip_id"] == "sample-00000"
 
 
-def test_notebook_is_committed_without_outputs():
-    notebook = nbformat.read(NOTEBOOK, as_version=4)
+def test_analysis_notebook_runs_top_to_bottom_on_the_sample(tmp_path, monkeypatch):
+    notebook, results = _execute(ANALYSIS_NOTEBOOK, tmp_path, monkeypatch)
+    output = _text(notebook)
+
+    assert '"And" written as a word of its own: Built-in sample (dry run)' in output
+    assert "Demo clip candidates: Built-in sample (dry run)" in output
+    assert (
+        "sample / fake (metric version 2): WER 16.7, CER 9.1, clips 6, failed 0"
+        in output
+    )
+    assert "sentinel-value-of" not in output
+
+    saved = json.loads(
+        (results / "analysis" / "rawi_analysis.json").read_text(encoding="utf-8")
+    )
+    assert saved["runs"] == [["sample", "fake"]]
+    assert saved["and_check"][0]["dataset"] == "sample"
+    assert saved["demo_candidates"]["dataset"] == "sample"
+    assert "rawi_analysis.json" in output
+
+
+@pytest.mark.parametrize("path", [NOTEBOOK, ANALYSIS_NOTEBOOK], ids=lambda p: p.name)
+def test_notebook_is_committed_without_outputs(path):
+    notebook = nbformat.read(path, as_version=4)
     for cell in notebook.cells:
         if cell.cell_type == "code":
             assert cell.outputs == []
             assert cell.execution_count is None
+
+
+def test_analysis_notebook_reads_no_secret():
+    source = "\n".join(
+        cell.source for cell in nbformat.read(ANALYSIS_NOTEBOOK, as_version=4).cells
+    )
+    for name in SECRETS:
+        assert name not in source
+    assert "userdata" not in source
 
 
 def test_notebook_drops_the_github_token_before_launching_scripts():
