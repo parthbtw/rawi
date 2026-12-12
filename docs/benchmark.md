@@ -137,6 +137,18 @@ final test scoring of the frozen winner against version 0 is the go or
 no-go check described under "The rule for keeping the fine-tuned model",
 and nothing else.
 
+One part of the selection rule is stated here plainly, because it bears on
+the heritage numbers of this page. Decided on 12 December 2026, before the
+runs it applies to were compared: a run that also trained on the synthetic
+heritage clips is preferred when it is within 0.5 points of the best run on
+the selection score, which is the average joined WER on the two dev slices.
+Such a near tie is settled by how many distinctive heritage terms a run
+writes right on the heritage dev slice, 30 sentences held out of the
+heritage training set. That slice shares its ten voices with the heritage
+training clips, so the comparison favours a run that trained on them, by
+design. Outside the 0.5 points the selection score alone decides. The
+heritage test set takes no part in the choice.
+
 The numbers above are also the baseline that the fine-tuned model is
 compared against, on the same test sets and under the same metric version.
 
@@ -288,8 +300,8 @@ synthetic voices, not that it hears them better from people.
   background, and a voice at the level of the room noise or under it is cut
   with them. Tried on 12 December 2026 with real voices against version 0:
   with the speech 3 dB over the noise or louder nothing was lost, and at the
-  level of the noise or under it the last words or the whole sentence were
-  lost. This holds for version 0 and for the fine-tuned model, from the day
+  level of the noise or under it the last words or the whole sentence could
+  be lost. This holds for version 0 and for the fine-tuned model, from the day
   the cut is live. The details are in `services/asr/README.md`.
 - The scores on this page come from runs on Colab. The live service runs
   the same model on other hardware and can write a word differently. On
