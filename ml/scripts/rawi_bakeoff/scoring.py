@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 
 from rawi_bakeoff.config import DatasetSpec, ModelSpec
 from rawi_eval import (
+    ORIGINAL_METRIC_VERSION,
     GlossaryTerm,
     cer,
     evaluate,
@@ -78,6 +79,16 @@ def transcripts_fingerprint(records: Sequence[dict]) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def changes_the_text(version: int) -> bool:
+    """Whether a version compares other text than the original bake-off did.
+
+    Such a version changes WER and CER, so its scores also carry the plain
+    numbers, under the original rules, and every table shows both.
+    """
+    original = metric_version(ORIGINAL_METRIC_VERSION).normaliser
+    return metric_version(version).normaliser is not original
+
+
 def score_run(
     dataset: DatasetSpec,
     model: ModelSpec,
@@ -120,6 +131,18 @@ def score_run(
                 "cer": _error_rate(cer(alternate, hypotheses, metric_version=version)),
             }
 
+    plain: dict[str, dict] = {}
+    if changes_the_text(version):
+        # The same transcripts under the rules the bake-off was published
+        # with, so no table shows the newer number without the older one.
+        plain = {
+            "plain": {
+                "metric_version": ORIGINAL_METRIC_VERSION,
+                "wer": _error_rate(wer(references, hypotheses)),
+                "cer": _error_rate(cer(references, hypotheses)),
+            }
+        }
+
     complete = (
         failed == 0
         and len(records) > 0
@@ -143,6 +166,7 @@ def score_run(
         ),
         "wer": _error_rate(result.wer),
         "cer": _error_rate(result.cer),
+        **plain,
         "heritage": {
             # Which glossary terms were counted: "all", or "distinctive" for
             # the verified terms the glossary marks distinctive.

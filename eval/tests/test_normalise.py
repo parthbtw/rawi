@@ -1,6 +1,6 @@
 import pytest
 
-from rawi_eval import normalise
+from rawi_eval import join_standalone_and, normalise, normalise_and_joined
 
 EM_DASH = "\N{EM DASH}"
 
@@ -71,3 +71,38 @@ def test_normalise_is_idempotent():
 
 def test_spelling_differences_the_rules_cover_compare_equal():
     assert normalise("إلى المدرسةِ") == normalise("الي المدرسه")
+
+
+@pytest.mark.parametrize(
+    ("text", "joined"),
+    [
+        ("راح و اشترى تمر", "راح واشترى تمر"),
+        ("و راح", "وراح"),
+        # Already attached, and a word that merely starts with waw: unchanged.
+        ("وراح وين", "وراح وين"),
+        # Nothing follows the last waw, so it stays a word.
+        ("راح و", "راح و"),
+        ("راح و و اشترى", "راح وواشترى"),
+        ("و", "و"),
+        ("", ""),
+    ],
+)
+def test_join_standalone_and(text, joined):
+    assert join_standalone_and(text) == joined
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        # The waw is found after diacritics and punctuation are gone.
+        ("كلّ سنة وَ انتو طيبين.", "كل سنه وانتو طيبين"),
+        ("العيش، و الملح", "العيش والملح"),
+        # Other one letter words are left alone.
+        ("ف راح ب السياره", "ف راح ب السياره"),
+        ("i love وايد", "i love وايد"),
+    ],
+)
+def test_normalise_and_joined(raw, expected):
+    assert normalise_and_joined(raw) == expected
+    # Joining again changes nothing.
+    assert normalise_and_joined(expected) == expected

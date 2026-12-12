@@ -33,21 +33,26 @@ def test_run_then_report_writes_the_table_into_benchmark_md(tmp_path, capsys):
     output = capsys.readouterr().out
     assert "Fake model (dry run) on Built-in sample (dry run): scored" in output
 
-    assert "Scores are under metric version 2." in output
+    assert "Scores are under metric version 3." in output
 
     benchmark = tmp_path / "benchmark.md"
     shutil.copyfile(DEFAULT_BENCHMARK_MD, benchmark)
     published = benchmark.read_text(encoding="utf-8")
     assert main(["report", *common, "--benchmark-md", str(benchmark)]) == 0
     # The everyday word is in the references too, and is not counted.
-    row = "| Fake model (dry run) | Built-in sample (dry run) | 16.7 | 9.1 | 1 of 1 |"
+    # The sample has no standalone "and", so the joined and the plain WER
+    # are the same number, and both are shown.
+    row = (
+        "| Fake model (dry run) | Built-in sample (dry run) "
+        "| 16.7 | 16.7 | 9.1 | 1 of 1 |"
+    )
     printed = capsys.readouterr().out
     assert row in printed
-    assert "Metric version 2." in printed
+    assert "Metric version 3." in printed
     written = benchmark.read_text(encoding="utf-8")
     assert row in written
-    assert row in (results / "benchmark_results.v2.md").read_text(encoding="utf-8")
-    scores = json.loads((results / "sample" / "fake" / "scores.v2.json").read_text())
+    assert row in (results / "benchmark_results.v3.md").read_text(encoding="utf-8")
+    scores = json.loads((results / "sample" / "fake" / "scores.v3.json").read_text())
     assert scores["glossary_terms"] == 2
     assert scores["heritage"]["terms_counted"] == 1
 
@@ -100,8 +105,8 @@ def test_quick_look_prints_the_pairs_and_leaves_them_out_of_the_table(tmp_path, 
     assert main(["report", *common]) == 0
     assert "| No results yet |" in capsys.readouterr().out
     assert main(["report", *common, "--include-partial", "--quiet"]) == 0
-    assert "Results table for metric version 2 saved to" in capsys.readouterr().out
-    table = (results / "benchmark_results.v2.md").read_text(encoding="utf-8")
+    assert "Results table for metric version 3 saved to" in capsys.readouterr().out
+    table = (results / "benchmark_results.v3.md").read_text(encoding="utf-8")
     assert "only the first 2 clips were run" in table
 
 
@@ -200,9 +205,9 @@ def test_report_publishes_nothing_from_a_refused_folder(tmp_path, capsys):
     common = ["--results-dir", str(results), "--glossary", str(_glossary(tmp_path))]
     assert main(["run", *common, "--models", "fake", "--datasets", "sample"]) == 0
     # The run left a score file. It must not survive the folder being refused.
-    assert (results / "sample" / "fake" / "scores.v2.json").is_file()
+    assert (results / "sample" / "fake" / "scores.v3.json").is_file()
     benchmark = tmp_path / "benchmark.md"
-    markers = ("<!-- results-v2:start -->", "<!-- results-v2:end -->")
+    markers = ("<!-- results-v3:start -->", "<!-- results-v3:end -->")
     before = f"# Benchmark\n\n{markers[0]}\n\nold table\n\n{markers[1]}\n"
     benchmark.write_text(before, encoding="utf-8")
     identity = results / "sample" / "fake" / "run.json"
@@ -218,7 +223,7 @@ def test_report_publishes_nothing_from_a_refused_folder(tmp_path, capsys):
     assert f"Nothing was written into {benchmark}" in output
     # No row in the table that was printed or saved, and the doc is untouched.
     assert "No results yet" in output
-    saved = (results / "benchmark_results.v2.md").read_text(encoding="utf-8")
+    saved = (results / "benchmark_results.v3.md").read_text(encoding="utf-8")
     assert "No results yet" in saved
     assert benchmark.read_text(encoding="utf-8") == before
 

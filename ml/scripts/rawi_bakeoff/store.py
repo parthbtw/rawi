@@ -3,9 +3,11 @@
     <results dir>/<dataset key>/<model key>/run.json
     <results dir>/<dataset key>/<model key>/transcripts.jsonl
     <results dir>/<dataset key>/<model key>/scores.json        metric version 1
-    <results dir>/<dataset key>/<model key>/scores.v2.json     metric version 2
+    <results dir>/<dataset key>/<model key>/scores.v3.json     metric version 3
     <results dir>/benchmark_results.md                         metric version 1
-    <results dir>/benchmark_results.v2.md                      metric version 2
+    <results dir>/benchmark_results.v3.md                      metric version 3
+
+Every later metric version N has files of its own, named the same way.
 
 A transcript line is written, and pushed to disk, as soon as a clip is done.
 If Colab disconnects in the middle of a model, the next run reads the file
