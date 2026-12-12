@@ -131,6 +131,15 @@ silence in the middle of a clip are not moved, because the loudness check
 cannot tell such a silence from quiet speech. A single short word timed
 early is not moved either, because it may be a real faint word.
 
+The model can also leave words out, or time one word far too early, next to
+a long silence in the middle of a clip. A faint phrase at 5 seconds, 52
+seconds of room noise and then a sentence at 60 seconds was tried with three
+noise draws. Once the sentence came back whole and on time, once without its
+first three words, and once with its first word stretched back over 16
+seconds of the silence. The faint phrase was never written. The service
+cannot put back words the model did not write. Clips where people speak
+without long pauses avoid both limits.
+
 The voice detection is a plain loudness check, not a trained detector. It
 works when speech is clearly louder than the room. Whisper models can
 invent words for noise between utterances. The Cohere Transcribe 2.0 Nano
@@ -406,7 +415,7 @@ as a caller sees them, upload included.
 
 | What | Time |
 | --- | --- |
-| Cold start: `GET /health` when no container is running | 19 seconds (two runs: 19.3 and 18.7) |
+| Cold start: `GET /health` when no container is running | Usually 19 to 31 seconds (five runs). About 2 minutes once and over 4 minutes 50 seconds once, see below |
 | 30 second clip sent to a sleeping service (cold start included) | 22 seconds |
 | 30 second clip, first one after a cold start | 4 seconds |
 | 30 second clip, warm | 1.7 seconds |
@@ -416,16 +425,21 @@ as a caller sees them, upload included.
 Three things to know:
 
 - **Cold start.** The service sleeps when nobody has used it for 5 minutes.
-  The next request waits about 20 seconds while Modal starts a container
-  and the model loads into the GPU. Keep a container warm on test days
-  (below) to avoid it.
+  The next request then waits while Modal starts a container and the model
+  loads into the GPU. That usually takes 20 to 30 seconds, but not always:
+  in one night of testing, one start took about 2 minutes and one took over
+  4 minutes 50 seconds, with nothing deployed in between and no incident on
+  Modal's status page. The first start after a deploy took about 3 minutes.
+  The cause is on Modal's side and was not found. On a test day, keep a
+  container warm (below). Do not count on a fast wake.
 - **Modal's 150 second limit.** An HTTP request must answer within 150
   seconds. After that Modal answers with a redirect, which does not work
   for browser calls that need CORS. The longest clip the contract allows
-  (300 seconds) takes under 6 seconds warm. Sent to a sleeping service it
-  should take about 30 seconds (a 20 second cold start plus the clip; this
-  one case was worked out, not measured). The limit is not reached, so
-  the contract's clip limit stays as it is.
+  (300 seconds) takes under 6 seconds warm, so a warm service never
+  reaches the limit and the contract's clip limit stays as it is. A clip
+  sent to a sleeping service waits for the cold start as well. On a usual
+  start that is about 30 seconds in all. On a slow start it passes 150
+  seconds, and the clip then fails in the browser instead of arriving late.
 - **Many clips at once.** One container transcribes one clip at a time and
   takes up to 16 requests (`MAX_CONCURRENT_INPUTS` in `modal_app.py`); the
   others wait their turn. A 300 second clip holds the GPU for about 5
@@ -455,7 +469,9 @@ Starter plan includes $30 of credits a month.
 1. Open https://github.com/parthbtw/rawi/actions/workflows/asr-warm.yml
 2. Click **Run workflow**, leave **warm** on `on` and **target** on `live`,
    and click the green button.
-3. When the testing is over, run it again with **warm** set to `off`.
+3. Do this about 10 minutes before the first person speaks, then send one
+   clip and check that captions come back.
+4. When the testing is over, run it again with **warm** set to `off`.
 
 While it is on, one container runs all the time: about $0.90 per hour, or
 about $22 per day if left on. This changes nothing else about the service
