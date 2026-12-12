@@ -462,7 +462,10 @@ def test_every_run_reports_the_heritage_dev_slice_and_none_trains_on_it_unasked(
     assert pipeline.results["winner"]["trained_on_heritage"] is False
     card = (pipeline.hub / WINNER_REPO / "README.md").read_text()
     assert "It was not trained on the synthetic heritage clips" in card
-    assert "Heritage dev slice (synthetic, reported only)" in card
+    assert "Heritage dev slice (synthetic)" in card
+    found = chosen["winner"][selection.NEAR_TIE]
+    assert found["reason"] in card
+    assert pipeline.results["winner"][selection.NEAR_TIE] == found
 
 
 def test_a_run_with_heritage_on_trains_on_the_clips_that_are_not_held_out(

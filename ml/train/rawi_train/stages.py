@@ -598,8 +598,10 @@ def run_select(
 
     Only the best checkpoint of a run that passes the pause gate is a
     candidate. Among the candidates the selection rule alone picks the
-    winner. With no candidate the table is still shown and no winner is
-    named.
+    winner, near tie rule included. With no candidate the table is still
+    shown and no winner is named. The same holds when near candidates were
+    not scored on the same heritage dev slice: the table is shown with the
+    reason, and no winner is named.
     """
     runs = read_runs(drive_dir / RUNS, pause_word_limit)
     if not runs:
@@ -608,9 +610,15 @@ def run_select(
         run for run in runs if run["best"] and pause_check.passed(run["best"])
     ]
     winner = None
+    stopped = None
     slices: list[str] = []
-    if candidates:
-        chosen = selection.across_runs([run["best"] for run in candidates])
+    chosen = None
+    try:
+        if candidates:
+            chosen = selection.across_runs([run["best"] for run in candidates])
+    except selection.HeritageSliceError as error:
+        stopped = str(error)
+    if chosen is not None:
         run = next(run for run in candidates if run["run"] == chosen["run"])
         winner = {
             **chosen,
@@ -628,12 +636,15 @@ def run_select(
         slices = list(selection.rule_slices(bool(chosen["casablanca_on"])))
     record = {
         "rule": selection.RULE,
+        "near_tie_rule": selection.NEAR_TIE_RULE,
+        "near_tie_margin": selection.NEAR_TIE_MARGIN,
         "metric": selection.METRIC,
         "metric_version": selection.METRIC_VERSION,
         "pause_gate": pause_check.RULE,
         "pause_word_limit": pause_word_limit,
         "slices": slices,
         "winner": winner,
+        "stopped": stopped,
         "runs": runs,
     }
     _write_json(drive_dir / SELECTION, record)
@@ -650,9 +661,10 @@ def run_select(
     )
     print(
         "Heritage dev: WER and distinctive heritage terms written correctly "
-        "on held out synthetic sentences. It is shown only. The rule and the "
-        "gate never read it. A run trained on heritage clips has heritage-on "
-        "in its name.\n"
+        "on held out synthetic sentences. The rule reads the terms for a "
+        f"near tie only: candidates within {selection.NEAR_TIE_MARGIN} points "
+        "of the best selection score. The gate never reads it. A run trained "
+        "on heritage clips has heritage-on in its name.\n"
     )
     if pause_word_limit != pause_check.WORD_LIMIT:
         print(
@@ -703,6 +715,9 @@ def run_select(
             f"{_dev_cells(best['dev_scores'])}   {_heritage_cells(best)}   "
             f"{_pause_cells(best)}   {_gate_cell(best)}{note}"
         )
+    if stopped:
+        print(f"\nNo winner: {stopped}")
+        return record
     if winner is None:
         print(f"\n{NO_WINNER}")
         return record
@@ -712,6 +727,20 @@ def run_select(
         f"(average joined dev WER over {' and '.join(slices)}; "
         f"plain {winner['plain_score']:.2f})."
     )
+    found = winner[selection.NEAR_TIE]
+    print(f"Near tie rule: {found['reason']}")  # type: ignore[index]
+    if len(found["group"]) > 1:  # type: ignore[index]
+        for near in found["group"]:  # type: ignore[index]
+            terms = (
+                "no heritage dev numbers, counted as none right"
+                if near[selection.TERMS_MATCHED] is None
+                else f"{near[selection.TERMS_MATCHED]} of "
+                f"{near[selection.TERMS_TOTAL]} distinctive heritage terms"
+            )
+            print(
+                f"  {near['run']} at step {near['step']}: selection score "
+                f"{near['selection_score']:.2f}, {terms}"
+            )
     return record
 
 
@@ -744,8 +773,12 @@ def _model_card(winner: Mapping[str, object], base: BaseSpec) -> str:
             if winner.get("trained_on_heritage")
             else "It was not trained on the synthetic heritage clips of this project."
         ),
-        "Nothing else was trained on. The checkpoint was chosen on the held "
-        "out dev slices of Mixat and Casablanca alone.",
+        "Nothing else was trained on. The checkpoint was chosen by the "
+        "selection rule of this project on the held out dev slices of Mixat "
+        "and Casablanca. Between candidates within "
+        f"{selection.NEAR_TIE_MARGIN} points of the best score, the rule "
+        "reads the distinctive heritage terms on the heritage dev slice.",
+        str(winner[selection.NEAR_TIE]["reason"]),  # type: ignore[index]
         "",
         f"Run: {winner['run']}, step {winner['step']}.",
         "",
@@ -760,7 +793,7 @@ def _model_card(winner: Mapping[str, object], base: BaseSpec) -> str:
     report = winner.get(heritage.REPORT)
     if report:
         lines.append(
-            f"- Heritage dev slice (synthetic, reported only): WER "
+            f"- Heritage dev slice (synthetic): WER "
             f"{report[selection.JOINED_WER]}, "  # type: ignore[index]
             f"{report[heritage.TERMS_MATCHED]} of "  # type: ignore[index]
             f"{report[heritage.TERMS_TOTAL]} distinctive terms"  # type: ignore[index]
@@ -844,6 +877,7 @@ def run_push_winner(
         "step": winner["step"],
         "selection_score": winner["selection_score"],
         "trained_on_heritage": bool(winner.get("trained_on_heritage")),
+        selection.NEAR_TIE: winner[selection.NEAR_TIE],
         "dev_scores": winner["dev_scores"],
         "exported_dev_scores": exported_scores,
         "files": pushed["files"],

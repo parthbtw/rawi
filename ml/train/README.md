@@ -41,9 +41,12 @@ winner is done in `ml/notebooks/score.ipynb`.
   audio is read anywhere in this package.
 - **Dev scores choose, and nothing else.** Since 12 December 2026 the rule
   reads the joined WER (metric version 3, a standalone "and" joined to the
-  next word), with the plain WER shown beside it. The rule is written in
-  `SELECTION.md` and applied by `rawi_train/selection.py`. The dev clip ids
-  are committed in `data_lists` and are held out of training in every run.
+  next word), with the plain WER shown beside it. Since the same day a near
+  tie between runs, 0.5 points or less on that score, goes to the run that
+  wrote more distinctive heritage terms right on the heritage dev slice. The
+  rule is written in `SELECTION.md` and applied by
+  `rawi_train/selection.py`. The dev clip ids are committed in `data_lists`
+  and are held out of training in every run.
 - **A checkpoint must stay quiet when nobody speaks.** Since 12 December
   2026 every dev pass also runs the pause check (`rawi_train/pause_check.py`):
   quiet speech after a 20 second wait, loud speech after a 20 second wait
@@ -109,11 +112,14 @@ winner is done in `ml/notebooks/score.ipynb`.
   every run. When the heritage stores were prepared, every run reports that
   slice at every dev pass, with the switch on or off: WER, plain WER, CER
   and how many distinctive heritage terms were written correctly. So a run
-  with heritage on can be read against the same run with heritage off. The
-  report decides nothing: the selection rule and the pause gate never read
-  it. The clips are synthetic, read in a fairly standard accent and not
-  checked by a native speaker, so they can teach the spelling of a term and
-  cannot teach Emirati pronunciation. `SELECTION.md` has the details.
+  with heritage on can be read against the same run with heritage off.
+  Inside a run the report decides nothing. Between runs the count of terms
+  decides a near tie and nothing else, and the pause gate never reads it.
+  The voices of the slice are the voices of the heritage training clips, so
+  a run with heritage on nearly always wins a near tie. The clips are
+  synthetic, read in a fairly standard accent and not checked by a native
+  speaker, so they can teach the spelling of a term and cannot teach
+  Emirati pronunciation. `SELECTION.md` has the details.
 - The pauses switch (`--pauses on` or `off`) teaches the model to write
   nothing when nobody speaks. Every training clip is speech from start to
   end, so with the switch on, in every epoch, about 45 in 100 clips get a

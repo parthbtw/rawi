@@ -19,8 +19,9 @@ Drive. Nothing in that folder is trusted. A clip is accepted only when
   and never read as audio here.
 
 A fixed part of the training sentences, with all three voices of each, is
-held out as the heritage dev slice. Every run reports it. The selection rule
-and the pause gate never read it.
+held out as the heritage dev slice. Every run reports it. Inside a run
+nothing reads it. Between runs the selection rule reads it for a near tie
+only (`rawi_train/selection.py`). The pause gate never reads it.
 """
 
 from __future__ import annotations
@@ -44,7 +45,13 @@ from rawi_train.adapters import Adapter
 from rawi_train.audio import decode_audio
 from rawi_train.config import REPO_ROOT, SAMPLE_RATE
 from rawi_train.data import Clip, sample_clips, save_store, usable
-from rawi_train.selection import METRIC_VERSION
+from rawi_train.selection import (
+    HERITAGE_CLIPS,
+    HERITAGE_DEV,
+    METRIC_VERSION,
+    TERMS_MATCHED,
+    TERMS_TOTAL,
+)
 
 SOURCE = "heritage_train"
 LABEL = "Heritage training set (synthetic)"
@@ -67,9 +74,7 @@ DEV_SEED = 20261212
 DEV_SENTENCES = 30
 
 # Where a dev pass records the heritage dev numbers, beside the dev scores.
-REPORT = "heritage_dev"
-TERMS_MATCHED = "terms_matched"
-TERMS_TOTAL = "terms_total"
+REPORT = HERITAGE_DEV
 _PREPARE_REPORT = "prepare.json"
 # Dry runs and tests: how many sentences get made up clips, and how many of
 # those are dev sentences.
@@ -393,7 +398,7 @@ def score(
         "joined_cer": _percent(cer(references, outputs, metric_version=version).rate),
         TERMS_MATCHED: found.matched,
         TERMS_TOTAL: found.total,
-        "clips": len(references),
+        HERITAGE_CLIPS: len(references),
     }
 
 

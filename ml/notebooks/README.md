@@ -295,8 +295,8 @@ Do this after the early check has passed and its report has been read.
    dev WER and CER as the run goes. Lines that start with `pause check at
    step` show the three numbers of the pause check. Lines that start with
    `heritage dev at step` show the heritage dev slice: its WER and how many
-   of its 108 distinctive heritage terms were written correctly. That line
-   is a report and decides nothing. A line that says a step
+   of its 108 distinctive heritage terms were written correctly. Inside a
+   run that line is a report and decides nothing. A line that says a step
    failed the pause gate means that step is not a candidate, and training
    carries on.
 6. If Colab disconnects, reconnect, run "My secrets", "My setup" and "My
@@ -309,8 +309,12 @@ Do this after the early check has passed and its report has been read.
    table shows three numbers: WER (the joined WER the rule reads), plain
    (the WER of the first runs, for comparison only) and CER. Then come the
    two heritage dev columns: the WER on the 90 held out heritage clips and
-   the distinctive terms written correctly, for example `95/108`. They are
-   shown only and neither the rule nor the gate reads them. Compare the
+   the distinctive terms written correctly, for example `95/108`. The
+   terms decide a near tie: when the best checkpoints of two or more runs
+   are within 0.5 points of the best selection score, the one with the most
+   terms right wins. Outside that margin the selection score alone decides.
+   Under the table a line that starts with `Near tie rule:` says which of
+   the two happened and lists the runs that were that close. Compare the
    run that has `heritage-on` in its name with the same run without it. A
    run made before the heritage switch shows a dash there. The last
    columns are the pause check: the WER of quiet speech after a wait, the
