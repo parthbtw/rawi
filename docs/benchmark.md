@@ -282,6 +282,20 @@ synthetic voices, not that it hears them better from people.
   noise, not recordings of people, and the checkpoint was not the final
   model. The rehearsal and its numbers are in the description of pull
   request 32.
+- Speech that is not louder than the background can lose its end or be
+  dropped when it follows a pause of five seconds or more. Before the model
+  hears a clip, the speech service shortens long stretches of steady
+  background, and a voice at the level of the room noise or under it is cut
+  with them. Tried on 12 December 2026 with real voices against version 0:
+  with the speech 3 dB over the noise or louder nothing was lost, and at the
+  level of the noise or under it the last words or the whole sentence were
+  lost. This holds for version 0 and for the fine-tuned model, from the day
+  the cut is live. The details are in `services/asr/README.md`.
+- The scores on this page come from runs on Colab. The live service runs
+  the same model on other hardware and can write a word differently. On
+  12 December 2026 live version 0 wrote one of six heritage test clips with
+  one letter different from the Colab run, three times out of three, in the
+  heritage term of that clip.
 
 ## Results under metric version 2
 
@@ -336,9 +350,25 @@ They never inform a training or tuning decision either:
 | `mixat_test-01558` | 1558 | Chosen on 12 December 2026, then dropped the same day: the recording may be cut off at its start and end. |
 | `mixat_test-00589` | 589 | Chosen on 12 December 2026, then dropped the same day: the recording may be cut off at its end. |
 | `mixat_test-00225` | 225 | A reserve that was not used: the recording may be cut off at its start and end. |
-| `mixat_test-00955` | 955 | One of the first three clips shown on the clip page. |
-| `mixat_test-01314` | 1314 | One of the first three clips shown on the clip page. |
-| `mixat_test-01035` | 1035 | One of the first three clips shown on the clip page. |
+| `mixat_test-00955` | 955 | Shown on the clip page until 12 December 2026. |
+| `mixat_test-01314` | 1314 | Shown on the clip page until 12 December 2026. |
+| `mixat_test-01035` | 1035 | Shown on the clip page until 12 December 2026. |
+
+One clip of synthetic speech is offered on the clip page as well. It joins
+three clips of the heritage test set end to end, with nothing else changed:
+
+| Clip | Voice | Heritage term |
+| --- | --- | --- |
+| `ht-111__ar-AE-FatimaNeural` | Fatima | bisht |
+| `ht-152__ar-AE-HamdanNeural` | Hamdan | saloona |
+| `ht-135__ar-AE-FatimaNeural` | Fatima | kanaad |
+
+They were chosen on 12 December 2026 because version 0 wrote the whole
+sentence right in each, so the heritage terms can be shown and tapped. They
+are chosen examples too, not a sample of typical accuracy: over the whole
+heritage test set version 0 wrote 134 of 191 distinctive terms. They are
+synthetic speech that has not been checked by a native speaker, and they
+stay out of the training data like every clip of the heritage test set.
 
 ## Raw transcripts
 
