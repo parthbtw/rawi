@@ -124,11 +124,22 @@ def test_old_scores_get_their_joined_numbers_from_the_saved_transcripts(tmp_path
         with_joined(old, step_outputs(tmp_path, 200))
 
 
-def _old_run(drive, name, passes, kept):
-    """A finished run as the first runs left it: plain WER only in its records.
+# A pause check that passes the gate against itself, so the runs below are
+# candidates and only the WER decides between them.
+QUIET_ENOUGH = {
+    "quiet_after_wait": {"joined_wer": 30.0, "clips": 40},
+    "loud_after_wait": {"joined_wer": 20.0, "clips": 40},
+    "no_speech": {"words": 0, "clips": 12},
+}
+
+
+def _old_run(drive, name, passes, kept, pause_check=QUIET_ENOUGH):
+    """A finished run with the plain WER only in its records, as the first
+    runs left it.
 
     `passes` maps a step to the text the model wrote for the Casablanca dev
-    clip at that step. `kept` is the step whose weights the run kept.
+    clip at that step. `kept` is the step whose weights the run kept. With
+    `pause_check` None the run has no pause check either, as on that day.
     """
     run_dir = drive / stages.RUNS / name
     records = {}
@@ -154,6 +165,8 @@ def _old_run(drive, name, passes, kept):
             },
             "fingerprint": "old",
         }
+        if pause_check is not None:
+            records[step]["pause_check"] = pause_check
     lines = [json.dumps(record) for record in records.values()]
     (run_dir / stages.METRICS).write_text("\n".join(lines) + "\n", encoding="utf-8")
     best = {**records[kept], "folder": "best-a", "files": {}}
@@ -201,6 +214,23 @@ def test_runs_made_before_the_change_are_ranked_by_the_joined_wer(tmp_path, caps
     assert table.count("were not kept") == 1
     assert "joined" in table and "plain" in table
     assert "Winner by the rule: attached at step 100" in table
+
+
+def test_the_first_runs_are_ranked_in_the_table_and_are_not_candidates(
+    tmp_path, capsys
+):
+    """They have no pause check, so the gate keeps them out."""
+    spaced = {0: ATTACHED, 100: SPACED_WRONG, 200: ATTACHED}
+    _old_run(tmp_path, "spaced", spaced, kept=100, pause_check=None)
+    chosen = stages.run_select(drive_dir=tmp_path)
+    assert chosen["winner"] is None
+    best = chosen["runs"][0]["best"]
+    assert best["selection_score"] == pytest.approx(16.67, abs=0.01)
+    assert chosen["runs"][0]["best_by_rule"] == {"step": 200, "selection_score": 0.0}
+    table = capsys.readouterr().out
+    assert "no pause check" in table
+    assert "step 200 scored 0.00 by the rule, but its weights were not kept" in table
+    assert stages.NO_WINNER in table
 
 
 def test_a_kept_checkpoint_whose_transcripts_are_gone_stops_the_selection(tmp_path):

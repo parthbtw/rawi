@@ -1,8 +1,11 @@
 # How the fine-tuned model is chosen
 
 This file was written before the first training run. It is the only rule
-that chooses between base models, runs and checkpoints. It has changed once
-since then. The change is dated and explained under "Changes to the rule".
+that chooses between base models, runs and checkpoints. Two things were
+added since then, both on 12 December 2026 and both before any later run was
+compared: the rule reads the joined WER, and a checkpoint must pass the
+pause gate to be a candidate. Both are dated and explained under "Changes to
+the rule".
 
 ## The rule
 
@@ -17,6 +20,20 @@ before words are compared.
 
 The code that applies it is `rawi_train/selection.py`. A test checks that the
 rule and the metric quoted in the code are the ones written here.
+
+## The pause gate
+
+A checkpoint is a candidate only if it passes all three limits of the pause
+gate. On the 12 clips with no speech it writes at most 3 words in total, or
+as many as the unchanged model if that is more. Its joined WER on the 40
+quiet clips after a wait is not higher than the unchanged model's on the
+same clips. Its joined WER on the 40 loud clips after a wait is not higher
+than the unchanged model's. Among the candidates the selection rule alone
+picks the winner.
+
+The code that applies it is `rawi_train/pause_check.py`. A test checks that
+the gate quoted in the code is the one written here. How the clips are made
+is under "12 December 2026: the pause gate" below.
 
 ## Changes to the rule
 
@@ -65,6 +82,79 @@ By the rule the first Cohere run scores 23.40 (it was 23.87 under the plain
 WER) and the first Whisper run 25.57 (it was 26.21). The order of the two
 runs did not change.
 
+### 12 December 2026: the pause gate
+
+Parth adopted the gate on 12 December 2026, as written here, before any run
+after the first two was compared. A checkpoint that fails any of the three
+limits is not a candidate. Among those that pass, the selection rule alone
+picks the winner. Nobody weighs quiet behaviour by judgment.
+
+The reason. The best checkpoint of the first Cohere run was tried in a test
+copy of the speech service. It wrote invented phrases during silence and
+noise, and it missed quiet speech that came after a wait of 30 or 60
+seconds, where the unchanged model did not. Every training clip is speech
+from its first sample to its last, so the model had never heard audio with
+no words in it. Dev WER on such clips cannot show this. A model that
+invents words in silence looks worse to a person than the unchanged model,
+whatever its score.
+
+The pause check runs at every dev pass, on audio made only from the held
+out Mixat dev slice and from computer made silence and noise. No test split
+is involved. It has three groups of clips, built the same way every time
+(seed 20261212, in `rawi_train/pause_check.py`):
+
+1. The speech clips are the first 40 clips of the Mixat dev slice, in the
+   order of their ids, that are 3 to 9 seconds long and have at least 5
+   words.
+2. `quiet_after_wait`, 40 clips. Each speech clip is scaled so that its
+   loudest sample is 0.1 (full scale is 1.0) and placed after a wait of 20
+   seconds. White noise with a standard deviation of 0.002 runs under the
+   wait and the speech.
+3. `loud_after_wait`, 40 clips. The same speech clips, scaled so that the
+   loudest sample is 0.7, after a wait of 20 seconds, with white noise of
+   standard deviation 0.01 under the wait and the speech.
+4. `no_speech`, 12 clips of 25 seconds each with no speech: 4 of digital
+   silence, 4 of white noise with standard deviation 0.002 and 4 of white
+   noise with standard deviation 0.01. Their transcript is empty.
+
+The noise of a clip is drawn from NumPy's default generator seeded with the
+seed, the number of the group (0, 1, 2 in the order above) and the position
+of the clip in its group, so every run hears the same samples.
+
+What is measured:
+
+- For the two groups with speech, the joined WER (metric version 3) against
+  the transcripts of the dev clips.
+- For the clips with no speech, the number of words written on all 12
+  together. A transcript is normalised with the benchmark's normaliser
+  first, so punctuation alone is not a word.
+- The unchanged model is measured at step 0 of the same run, on the same
+  clips, and its three numbers are the limits. The word limit is 3, or the
+  unchanged model's own count if that is more. A WER that equals the
+  unchanged model's passes.
+
+What follows from it:
+
+- A run keeps the best checkpoint by the rule among the steps that pass the
+  gate. A run in which no step passes keeps no checkpoint.
+- The selection applies the gate again from the numbers each dev pass
+  recorded. It does not rely on what a run wrote about itself.
+- The two runs made on 11 December 2026 have no pause check, so their
+  checkpoints are not candidates. The Cohere one is the checkpoint that
+  showed the fault.
+- The numbers of the pause check and the verdict are shown in the selection
+  table beside the dev scores, and the transcripts of every pause check are
+  saved with the dev transcripts of that step.
+- The limits cannot be moved for a real run. The scripts take a
+  `--pause-word-limit` for dry runs only, because the tiny random models of
+  a dry run write noise where nobody speaks. A training run without the tiny
+  model refuses it. A push of the winner to the real repo refuses it before
+  it selects anything. A selection made with it prints `DRY RUN` and the
+  limit it used.
+- The pauses switch for training (`--pauses on`, see the README) is what is
+  meant to make a model pass. The gate itself applies to every run, with the
+  switch on or off.
+
 ## What is scored
 
 - The two dev slices are held out of training in every run. Their clip ids
@@ -83,7 +173,8 @@ runs did not change.
 - A run scores its model before the first step (the unchanged base, for
   comparison), twice per epoch and at the last step. The unchanged base is
   never a candidate: the winner is always a fine-tuned checkpoint.
-- Each run keeps one checkpoint: its best so far by the rule.
+- Each run keeps one checkpoint: its best so far by the rule, among the
+  steps that pass the pause gate.
 
 The Mixat test split and the Casablanca Emirati test split are not loaded by
 any code in `ml/train`. No test number is produced here. The one final test

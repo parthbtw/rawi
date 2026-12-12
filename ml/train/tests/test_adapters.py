@@ -90,3 +90,27 @@ def test_whisper_checkpoints_default_to_arabic_transcription(tiny_models):
         "<|transcribe|>",
         "<|notimestamps|>",
     ]
+
+
+def test_a_clip_with_no_speech_is_labelled_with_the_end_token_alone(adapter, clips):
+    tokenizer = adapter.processor.tokenizer
+    silent = dataclasses.replace(clips[0], text="")
+    batch = adapter.train_batch([clips[2], silent])
+    spoken, quiet = batch["labels"]
+    # The spoken clip is labelled as it would be without the silent one.
+    alone = adapter.train_batch([clips[2]])["labels"][0]
+    assert spoken[spoken != -100].tolist() == alone[alone != -100].tolist()
+    kept = quiet[quiet != -100]
+    assert tokenizer.decode(kept, skip_special_tokens=True).strip() == ""
+    assert kept[-1].item() == tokenizer.eos_token_id
+    if adapter.kind == "cohere_asr_v2":
+        # Nothing but the end token, at the place of the first word.
+        assert kept.tolist() == [tokenizer.eos_token_id]
+        first = int((spoken != -100).nonzero()[0])
+        assert int((quiet != -100).nonzero()[0]) == first
+        after_prompt = batch["decoder_input_ids"][1, first + 1 :]
+        assert set(after_prompt.tolist()) <= {tokenizer.pad_token_id}
+    loss = adapter.loss(batch)
+    assert torch.isfinite(loss)
+    # A batch of silent clips alone trains too.
+    assert torch.isfinite(adapter.loss(adapter.train_batch([silent, silent])))

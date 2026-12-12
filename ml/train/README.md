@@ -33,6 +33,12 @@ winner is done in `ml/notebooks/score.ipynb`.
   next word), with the plain WER shown beside it. The rule is written in
   `SELECTION.md` and applied by `rawi_train/selection.py`. The dev clip ids
   are committed in `data_lists` and are held out of training in every run.
+- **A checkpoint must stay quiet when nobody speaks.** Since 12 December
+  2026 every dev pass also runs the pause check (`rawi_train/pause_check.py`):
+  quiet speech after a 20 second wait, loud speech after a 20 second wait
+  and 12 clips with no speech, all made from the Mixat dev slice and from
+  computer made silence and noise. A checkpoint that fails the pause gate in
+  `SELECTION.md` is not a candidate and its weights are not kept.
 - **Two Hugging Face repos, two tokens.** Early checks and trial runs go to
   `parthbtw/rawi-emirati-asr-scratch` with the secret `HF_TOKEN_SCRATCH`. A
   scratch token that could also write to the winner repo is refused. The repo
@@ -74,18 +80,31 @@ winner is done in `ml/notebooks/score.ipynb`.
   Cohere processor refuses longer training audio and Whisper cuts at 30
   seconds.
 - A full run scores both dev slices before the first step, twice per epoch
-  and at the last step, and keeps its best checkpoint by the selection rule.
-  Dev transcripts of every scoring pass are saved next to the run.
+  and at the last step, runs the pause check each time, and keeps its best
+  checkpoint by the selection rule among the steps that pass the pause gate.
+  The transcripts of every scoring pass and pause check are saved next to
+  the run. A run in which no step passes keeps no checkpoint and says so.
 - The Casablanca switch (`--casablanca on` or `off`) sets whether the
   Casablanca train clips are trained on. Both dev slices are scored either
   way, so the effect of Casablanca can be read from two runs.
 - The noise switch (`--noise on` or `off`) mixes crowd babble, coloured
   noise and a short echo into about half of the training clips. The same
   clip gets the same noise after a resume. Dev clips are never changed.
+- The pauses switch (`--pauses on` or `off`) teaches the model to write
+  nothing when nobody speaks. Every training clip is speech from start to
+  end, so with the switch on, in every epoch, about 45 in 100 clips get a
+  stretch of silence or faint noise before the speech, after it or both, up
+  to 29.5 seconds in all, and about half of those are also made quieter.
+  About 6 in 100 clips are swapped for a clip with no speech at all, whose
+  transcript is empty. The same clip gets the same treatment after a
+  resume, and batches are built from the lengths the clips have with their
+  pauses. A run with the switch off is the run it was before the switch
+  existed, with the same fingerprint.
 - A run folder is named after its settings: base, Casablanca switch, noise
-  switch and epochs, plus the learning rate when `--learning-rate` names
-  one that is not the usual rate of the base (`...--epochs-4--lr-5e-06`).
-  `push-scratch` takes the same `--learning-rate` to find that folder. A
+  switch and epochs, then `--pauses-on` when the pauses switch is on, then
+  the learning rate when `--learning-rate` names one that is not the usual
+  rate of the base (`...--epochs-4--pauses-on--lr-5e-06`). `push-scratch`
+  takes the same `--pauses` and `--learning-rate` to find that folder. A
   finished run is not trained again, and its resume checkpoint is removed
   to give Drive its space back.
 
@@ -120,6 +139,8 @@ screen tables in `data_lists` hold numbers only, never transcript text.
 | `rawi_train/evaluate.py` | Dev WER and CER with `rawi_eval`. |
 | `rawi_train/selection.py`, `SELECTION.md` | The selection rule, in code and in words. |
 | `rawi_train/augment.py` | The festival noise switch. |
+| `rawi_train/pauses.py` | The pauses switch: waits, quieter speech and clips with no speech in training. |
+| `rawi_train/pause_check.py` | The pause check at every dev pass and the pause gate. |
 | `rawi_train/early_check.py`, `stages.py`, `cli.py` | The early check and the commands the notebook launches. |
 | `rawi_train/tiny.py` | Tiny random models with the real architectures, for tests and dry runs. |
 | `tests` | Tests, including the early check and the notebook as dry runs. |
