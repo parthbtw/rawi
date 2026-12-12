@@ -37,9 +37,9 @@ const FRIENDLY: Record<TranscribeFailure, string> = {
   // The service answers this only when the model failed to load for good.
   model_unavailable: "The speech model is not available right now. Try again later.",
   network:
-    "The speech service could not be reached. It may still be starting. Check your connection and try again.",
+    "The speech service could not be reached. It may still be waking up. Wait a minute, check your connection and try again.",
   timeout:
-    "The speech service took too long. It may still be starting. Try again, or use a shorter clip.",
+    "The speech service took too long. It may still be waking up. Wait a minute and try again, or use a shorter clip.",
   bad_response: "The speech service sent an answer this page does not understand.",
 };
 
