@@ -21,7 +21,7 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-from rawi_train import selection
+from rawi_train import pause_check, selection
 from rawi_train.adapters import Adapter, Batch
 from rawi_train.augment import NoisyClips
 from rawi_train.checkpoint import (
@@ -38,6 +38,8 @@ from rawi_train.checkpoint import (
 )
 from rawi_train.data import Clip
 from rawi_train.evaluate import by_the_rule, step_outputs
+from rawi_train.pause_check import PauseScores
+from rawi_train.pauses import PausedClips, epoch_seconds
 
 CHECKPOINTS = "checkpoints"
 TRAIN_LOG = "train_log.jsonl"
@@ -79,11 +81,18 @@ class Settings:
     noise: bool = False
     # How often an epoch stops to score the dev slices.
     evals_per_epoch: int = 2
+    # Waits, quieter speech and speech free clips in training, on or off.
+    pauses: bool = False
 
     def fingerprint(self, clip_ids: Sequence[str]) -> str:
         """A short hash of the settings and of the exact training clips."""
         clips = hashlib.sha256("\n".join(clip_ids).encode()).hexdigest()
-        text = json.dumps({**asdict(self), "clips": clips}, sort_keys=True)
+        fields = asdict(self)
+        if not self.pauses:
+            # A run without pauses keeps the fingerprint it had before the
+            # switch existed, so the runs made then are still recognised.
+            del fields["pauses"]
+        text = json.dumps({**fields, "clips": clips}, sort_keys=True)
         return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
@@ -153,10 +162,16 @@ class Trainer:
         *,
         workers: int = 0,
         evaluator: Callable[[Adapter, Path], DevScores] | None = None,
+        pause_checker: Callable[[Adapter, Path], PauseScores] | None = None,
+        pause_word_limit: int = pause_check.WORD_LIMIT,
         log: Callable[[str], None] = print,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.evaluator = evaluator
+        # With a pause checker, only a checkpoint that passes the pause gate
+        # is kept. Without one (the early check, some tests) there is no gate.
+        self.pause_checker = pause_checker
+        self.pause_word_limit = pause_word_limit
         self.adapter = adapter
         self.clips = clips
         self.durations = list(durations)
@@ -229,6 +244,9 @@ class Trainer:
 
         Step 0 is the unchanged base model. It is scored for comparison and is
         never a candidate, because the winner must be a fine-tuned checkpoint.
+
+        With a pause checker the pause check runs here too, and a step that
+        fails the pause gate is recorded and is not kept.
         """
         if self.evaluator is None or any(
             record["step"] == self.step for record in self.metrics
@@ -240,6 +258,14 @@ class Trainer:
         entry = selection.candidate(
             step=self.step, dev_scores=scores, casablanca_on=self.casablanca_on
         )
+        if self.pause_checker is not None:
+            entry[pause_check.CHECK] = self.pause_checker(self.adapter, outputs)
+            if self.step > 0:
+                entry[pause_check.GATE] = pause_check.gate(
+                    entry[pause_check.CHECK],
+                    self._unchanged_pause_check(),
+                    self.pause_word_limit,
+                )
         entry["seconds"] = round(self.clock() - started, 1)
         entry["fingerprint"] = self.fingerprint
         self.metrics.append(entry)
@@ -251,10 +277,31 @@ class Trainer:
             for name, score in scores.items()
         )
         self.log(f"dev at step {self.step}: {shown}")
+        if self.pause_checker is not None:
+            paused = pause_check.shown(entry[pause_check.CHECK])
+            self.log(f"pause check at step {self.step}: {paused}")
         if self.step == 0:
             return
-        if self.best is None or selection.pick([self.best, entry]) is entry:
+        rival = self.best
+        if self.pause_checker is not None:
+            if not pause_check.passed(entry):
+                failed = ", ".join(entry[pause_check.GATE]["failed"])
+                self.log(
+                    f"Step {self.step} failed the pause gate ({failed}), "
+                    "so it is not a candidate and its weights are not kept."
+                )
+                return
+            # A best checkpoint kept before the gate existed is no rival.
+            rival = self.best if pause_check.passed(self.best) else None
+        if rival is None or selection.pick([rival, entry]) is entry:
             self._keep_best(entry)
+
+    def _unchanged_pause_check(self) -> PauseScores | None:
+        """The pause check of the base model, taken at step 0 of this run."""
+        for record in self.metrics:
+            if record["step"] == 0:
+                return record.get(pause_check.CHECK)
+        return None
 
     def _keep_best(self, entry: dict[str, object]) -> None:
         # Two slots: the best checkpoint and the best before it. The new best
@@ -337,12 +384,17 @@ class Trainer:
         return folder
 
     def _loader(self, epoch: int, first_batch: int) -> DataLoader:
-        batches = epoch_batches(
-            self.durations, self.settings.batch_size, self.settings.seed, epoch
-        )
+        seed = self.settings.seed
+        durations: Sequence[float] = self.durations
+        if self.settings.pauses:
+            # Batches are built from the lengths the clips have with pauses.
+            durations = epoch_seconds(self.durations, seed, epoch)
+        batches = epoch_batches(durations, self.settings.batch_size, seed, epoch)
         clips = self.clips
         if self.settings.noise:
-            clips = NoisyClips(self.clips, self.settings.seed, epoch)
+            clips = NoisyClips(clips, seed, epoch)
+        if self.settings.pauses:
+            clips = PausedClips(clips, self.durations, seed, epoch)
         dataset = _BatchDataset(clips, batches[first_batch:], self.adapter.collator)
         return DataLoader(
             dataset, batch_size=None, shuffle=False, num_workers=self.workers
@@ -454,12 +506,14 @@ class Trainer:
                         last_save = self.clock()
                         self.save()
                         prune_at = self.clock() + GRACE_MINUTES * 60
-        # A finished run that kept a best checkpoint needs no resume point.
+        # A finished run that kept a best checkpoint needs no resume point,
+        # and neither does one in which no step passed the pause gate.
         finished = self.step >= self.total_steps
         saved_here = bool(
             self.last_checkpoint and self.last_checkpoint["step"] == self.step
         )
-        if not (finished and self.best) and (
+        settled = bool(self.best) or self.pause_checker is not None
+        if not (finished and settled) and (
             (self.losses and not saved_here) or self.last_checkpoint is None
         ):
             self.save()

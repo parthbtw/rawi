@@ -126,8 +126,26 @@ class CohereCollator:
             return_dict=True,
             processor_kwargs={"output_labels": True},
         )
+        self._end_at_once(inputs, [not clip.text.strip() for clip in clips])
         names = ("input_features", "attention_mask", "decoder_input_ids", "labels")
         return {name: inputs[name] for name in names}
+
+    def _end_at_once(self, inputs: Batch, empty: Sequence[bool]) -> None:
+        """Make the label of a clip with no speech the end token alone.
+
+        The chat template writes an empty transcript as "[]", which would
+        teach the model to write brackets for silence. For such a clip the
+        only label is the end token, right after the prompt.
+        """
+        tokenizer = self.processor.tokenizer
+        labels, decoder = inputs["labels"], inputs["decoder_input_ids"]
+        for row, no_text in enumerate(empty):
+            if not no_text:
+                continue
+            first = int((labels[row] != -100).nonzero()[0])
+            labels[row] = -100
+            labels[row, first] = tokenizer.eos_token_id
+            decoder[row, first + 1 :] = tokenizer.pad_token_id
 
 
 class CohereAdapter(Adapter):

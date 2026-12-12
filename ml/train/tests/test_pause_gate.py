@@ -1,0 +1,330 @@
+"""The pause gate in the selection: who may be a candidate, and who wins."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from rawi_train import pause_check, selection, stages
+from rawi_train.pause_check import LOUD, NO_SPEECH, QUIET
+
+MIXAT, CASABLANCA = selection.MIXAT, selection.CASABLANCA
+# The unchanged model of every run below: quiet 30, loud 20, no words.
+BASE = (30.0, 20.0, 0)
+PASSES = (30.0, 20.0, 3)
+
+
+def _check(quiet: float, loud: float, words: int) -> dict:
+    return {
+        QUIET: {"joined_wer": quiet, "clips": 40},
+        LOUD: {"joined_wer": loud, "clips": 40},
+        NO_SPEECH: {"words": words, "clips": 12},
+    }
+
+
+def _run(drive, name, passes, kept, finished=True):
+    """A run folder as a run of today leaves it.
+
+    `passes` maps a step to its dev WER and its pause check (or None for a
+    run made before the gate). `kept` is the step whose weights were kept,
+    or None when the run kept none.
+    """
+    run_dir = drive / stages.RUNS / name
+    run_dir.mkdir(parents=True)
+    records = {}
+    for step, (score, check) in passes.items():
+        slice_scores = {"wer": 90.0, "cer": 50.0, "joined_wer": score}
+        slice_scores["joined_cer"] = 5.0
+        record = selection.candidate(
+            step=step,
+            dev_scores={MIXAT: dict(slice_scores), CASABLANCA: dict(slice_scores)},
+            casablanca_on=True,
+        )
+        record["fingerprint"] = "today"
+        if check is not None:
+            record[pause_check.CHECK] = _check(*check)
+        records[step] = record
+    lines = [json.dumps(record) for record in records.values()]
+    (run_dir / stages.METRICS).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if kept is not None:
+        best = {**records[kept], "folder": "best-a", "files": {}}
+        (run_dir / stages.BEST).write_text(json.dumps(best), encoding="utf-8")
+    run = {
+        "run": name,
+        "base": "cohere-transcribe-2",
+        "kind": "cohere_asr_v2",
+        "casablanca_on": True,
+        "noise": False,
+        "finished": finished,
+        "settings": {},
+    }
+    (run_dir / stages.RUN).write_text(json.dumps(run), encoding="utf-8")
+    return run_dir
+
+
+def test_only_a_checkpoint_that_passes_the_gate_can_win(tmp_path, capsys):
+    # "quiet" scores worse on the dev slices and passes the gate. "loose"
+    # scores far better and writes words where nobody speaks.
+    _run(tmp_path, "quiet", {0: (40.0, BASE), 100: (25.0, PASSES)}, kept=100)
+    _run(tmp_path, "loose", {0: (40.0, BASE), 100: (10.0, (30.0, 20.0, 4))}, kept=100)
+
+    chosen = stages.run_select(drive_dir=tmp_path)
+
+    assert chosen["winner"]["run"] == "quiet"
+    assert chosen["winner"]["selection_score"] == 25.0
+    assert chosen["winner"][pause_check.GATE] == {
+        "passed": True,
+        "limits": {NO_SPEECH: 3, QUIET: 30.0, LOUD: 20.0},
+        "failed": [],
+    }
+    by_name = {run["run"]: run for run in chosen["runs"]}
+    assert by_name["loose"]["best"][pause_check.GATE]["failed"] == [NO_SPEECH]
+    assert chosen["pause_gate"] == pause_check.RULE
+    assert chosen["pause_word_limit"] == 3
+    table = capsys.readouterr().out
+    assert "Winner by the rule: quiet at step 100" in table
+    assert f"failed: {NO_SPEECH}" in table
+    assert table.count("passed") == 1
+    # The three numbers of the pause check are in the table, the unchanged
+    # model's too.
+    assert " 30.00  20.00     3   passed" in table
+    assert " 30.00  20.00     4   failed" in table
+    assert " 30.00  20.00     0\n" in table
+    assert "DRY RUN" not in table
+    # Per dev slice: the joined WER, the plain WER, then the joined CER.
+    assert "100    25.00  90.00   5.00    25.00  90.00   5.00    30.00" in table
+    saved = json.loads((tmp_path / stages.SELECTION).read_text(encoding="utf-8"))
+    assert saved["winner"]["run"] == "quiet"
+
+
+@pytest.mark.parametrize(
+    ("check", "failed"),
+    [
+        ((30.01, 20.0, 0), [QUIET]),
+        ((30.0, 20.01, 0), [LOUD]),
+        ((0.0, 0.0, 4), [NO_SPEECH]),
+    ],
+)
+def test_each_limit_alone_keeps_a_checkpoint_out(tmp_path, capsys, check, failed):
+    _run(tmp_path, "only", {0: (40.0, BASE), 100: (10.0, check)}, kept=100)
+    chosen = stages.run_select(drive_dir=tmp_path)
+    assert chosen["winner"] is None and chosen["slices"] == []
+    assert chosen["runs"][0]["best"][pause_check.GATE]["failed"] == failed
+    table = capsys.readouterr().out
+    assert stages.NO_WINNER in table
+    assert "Winner by the rule" not in table
+    saved = json.loads((tmp_path / stages.SELECTION).read_text(encoding="utf-8"))
+    assert saved["winner"] is None
+
+
+def test_the_gate_is_worked_out_from_the_numbers_not_from_the_verdict(tmp_path):
+    """A record that says it passed, with numbers that do not, is no candidate."""
+    run_dir = _run(
+        tmp_path, "claims", {0: (40.0, BASE), 100: (10.0, (99.0, 20.0, 0))}, 100
+    )
+    for name in (stages.BEST, stages.METRICS):
+        path = run_dir / name
+        lines = [json.loads(line) for line in path.read_text().splitlines() if line]
+        for record in lines:
+            record[pause_check.GATE] = {"passed": True, "limits": None, "failed": []}
+        path.write_text("\n".join(json.dumps(record) for record in lines) + "\n")
+    chosen = stages.run_select(drive_dir=tmp_path)
+    assert chosen["winner"] is None
+    assert chosen["runs"][0]["best"][pause_check.GATE]["failed"] == [QUIET]
+
+
+def test_a_run_made_before_the_gate_is_listed_and_is_no_candidate(tmp_path, capsys):
+    _run(tmp_path, "before", {0: (40.0, None), 100: (10.0, None)}, kept=100)
+    chosen = stages.run_select(drive_dir=tmp_path)
+    assert chosen["winner"] is None
+    best = chosen["runs"][0]["best"]
+    assert best["selection_score"] == 10.0
+    assert best[pause_check.GATE]["failed"] == [pause_check.NOT_MEASURED]
+    table = capsys.readouterr().out
+    assert "no pause check" in table and stages.NO_WINNER in table
+
+    # A later run that passes wins, however much better the old one scored.
+    _run(tmp_path, "after", {0: (40.0, BASE), 100: (35.0, PASSES)}, kept=100)
+    chosen = stages.run_select(drive_dir=tmp_path)
+    assert chosen["winner"]["run"] == "after"
+    table = capsys.readouterr().out
+    # The unchanged model is shown with a pause check when a run has one.
+    assert "cohere-transcribe-2 (unchanged)" in table
+    assert table.count("(unchanged)") == 1
+    assert " 30.00  20.00     0\n" in table
+
+
+def test_a_checkpoint_without_a_check_of_the_unchanged_model_is_no_candidate(
+    tmp_path,
+):
+    _run(tmp_path, "resumed", {0: (40.0, None), 100: (10.0, (0.0, 0.0, 0))}, kept=100)
+    chosen = stages.run_select(drive_dir=tmp_path)
+    assert chosen["winner"] is None
+    failed = chosen["runs"][0]["best"][pause_check.GATE]["failed"]
+    assert failed == [pause_check.NOT_MEASURED]
+
+
+def test_a_run_that_kept_no_checkpoint_says_why(tmp_path, capsys):
+    _run(tmp_path, "kept", {0: (40.0, BASE), 100: (30.0, PASSES)}, kept=100)
+    failing = {0: (40.0, BASE), 100: (10.0, (50.0, 20.0, 0))}
+    _run(tmp_path, "none", failing, kept=None)
+    _run(tmp_path, "going", failing, kept=None, finished=False)
+    chosen = stages.run_select(drive_dir=tmp_path)
+    assert chosen["winner"]["run"] == "kept"
+    lines = capsys.readouterr().out.splitlines()
+    assert any(
+        line.startswith("none") and "no checkpoint passed the pause gate" in line
+        for line in lines
+    )
+    assert any(
+        line.startswith("going") and "no scored checkpoint yet" in line
+        for line in lines
+    )
+
+
+def test_the_best_step_named_for_a_run_is_one_that_passes(tmp_path, capsys):
+    """Step 200 scored best and failed the gate, so it is not what was lost."""
+    passes = {
+        0: (40.0, BASE),
+        100: (30.0, PASSES),
+        200: (10.0, (30.0, 20.0, 9)),
+    }
+    _run(tmp_path, "run", passes, kept=100)
+    chosen = stages.run_select(drive_dir=tmp_path)
+    assert chosen["runs"][0]["best_by_rule"] == {"step": 100, "selection_score": 30.0}
+    assert "were not kept" not in capsys.readouterr().out
+
+
+def test_a_dry_run_may_open_the_word_limit_and_says_so(tmp_path, capsys):
+    noisy = {0: (40.0, (0.0, 0.0, 90)), 100: (30.0, (0.0, 0.0, 400))}
+    _run(tmp_path, "tiny", noisy, kept=100)
+    assert stages.run_select(drive_dir=tmp_path)["winner"] is None
+    capsys.readouterr()
+    chosen = stages.run_select(drive_dir=tmp_path, pause_word_limit=1000)
+    assert chosen["winner"]["run"] == "tiny"
+    assert chosen["pause_word_limit"] == 1000
+    assert (
+        "DRY RUN: the word limit of the pause gate is 1000" in capsys.readouterr().out
+    )
+    # The WER limits are not opened by it.
+    worse = {0: (40.0, (0.0, 0.0, 0)), 100: (30.0, (0.5, 0.0, 0))}
+    _run(tmp_path / "other", "tiny", worse, kept=100)
+    chosen = stages.run_select(drive_dir=tmp_path / "other", pause_word_limit=1000)
+    assert chosen["winner"] is None
+
+
+def test_nothing_is_pushed_as_the_winner_when_no_checkpoint_passes(tmp_path):
+    _run(tmp_path, "before", {0: (40.0, None), 100: (10.0, None)}, kept=100)
+    with pytest.raises(SystemExit, match="there is no winner to push"):
+        stages.run_push_winner(
+            drive_dir=tmp_path,
+            stores_dir=tmp_path / "stores",
+            work_dir=tmp_path / "work",
+            hub_dir=tmp_path / "hub",
+        )
+    assert not (tmp_path / "hub").exists()
+    assert not (tmp_path / "work").exists()
+
+
+def test_a_push_to_the_real_repo_cannot_move_the_word_limit(tmp_path, monkeypatch):
+    # Nine words where nobody speaks: no candidate at 3, the winner at 1000.
+    _run(tmp_path, "loose", {0: (40.0, BASE), 100: (10.0, (30.0, 20.0, 9))}, kept=100)
+
+    def reached(*arguments, **options):
+        raise AssertionError("the push went past the check of its word limit")
+
+    monkeypatch.setattr(stages, "winner_hub", reached)
+    monkeypatch.setattr(stages, "run_select", reached)
+    folders = {"stores_dir": tmp_path / "stores", "work_dir": tmp_path / "work"}
+    with pytest.raises(SystemExit, match="always uses the word limit") as stopped:
+        stages.run_push_winner(drive_dir=tmp_path, pause_word_limit=1000, **folders)
+    assert str(stopped.value) == stages.REAL_PUSH_LIMIT
+    assert "limit of the pause gate, 3." in stages.REAL_PUSH_LIMIT
+    # Nothing was selected and nothing was written.
+    assert not (tmp_path / stages.SELECTION).exists()
+    assert not (tmp_path / "work").exists()
+    # A limit below the rule's is refused the same way: the rule is not moved.
+    with pytest.raises(SystemExit, match="always uses the word limit"):
+        stages.run_push_winner(drive_dir=tmp_path, pause_word_limit=0, **folders)
+
+    # At the limit of the rule the real push goes on to the selection, where
+    # the loose checkpoint is no candidate.
+    monkeypatch.undo()
+    monkeypatch.setattr(stages, "winner_hub", reached)
+    with pytest.raises(SystemExit, match="there is no winner to push"):
+        stages.run_push_winner(drive_dir=tmp_path, **folders)
+    chosen = json.loads((tmp_path / stages.SELECTION).read_text(encoding="utf-8"))
+    assert chosen["winner"] is None and chosen["pause_word_limit"] == 3
+
+    # A dry run, which pushes to a local folder, may open the limit.
+    monkeypatch.setattr(stages, "check_winner_token", reached)
+    with pytest.raises(AssertionError, match="went past the check"):
+        stages.run_push_winner(
+            drive_dir=tmp_path,
+            pause_word_limit=1000,
+            hub_dir=tmp_path / "hub",
+            **folders,
+        )
+    chosen = json.loads((tmp_path / stages.SELECTION).read_text(encoding="utf-8"))
+    assert chosen["winner"]["run"] == "loose"
+
+
+def test_a_finished_run_with_no_kept_checkpoint_has_nothing_to_push(tmp_path, capsys):
+    failing = {0: (40.0, BASE), 100: (10.0, (50.0, 20.0, 0))}
+    run_dir = _run(tmp_path, "none", failing, kept=None)
+    pushed = stages.run_push_scratch(
+        base_key="cohere-transcribe-2",
+        run_dir=run_dir,
+        work_dir=tmp_path / "work",
+        name="runs/none",
+        best=True,
+        hub_dir=tmp_path / "hub",
+    )
+    assert pushed["pushed"] is False
+    assert stages.NOTHING_KEPT in capsys.readouterr().out
+    assert not (tmp_path / "hub").exists()
+    # A run that is still going has no best checkpoint yet: that is an error.
+    going = _run(tmp_path, "going", failing, kept=None, finished=False)
+    with pytest.raises(FileNotFoundError, match="has no best checkpoint"):
+        stages.run_push_scratch(
+            base_key="cohere-transcribe-2",
+            run_dir=going,
+            work_dir=tmp_path / "work",
+            name="runs/going",
+            best=True,
+            hub_dir=tmp_path / "hub",
+        )
+
+
+def test_a_long_run_name_does_not_push_its_numbers_out_of_their_columns(
+    tmp_path, capsys
+):
+    long = (
+        "cohere-transcribe-2--casablanca-on--noise-off--epochs-4--pauses-on--lr-5e-06"
+    )
+    _run(tmp_path, long, {0: (40.0, BASE), 100: (25.0, PASSES)}, kept=100)
+    _run(tmp_path, "short", {0: (40.0, BASE), 100: (26.0, PASSES)}, kept=100)
+    stages.run_select(drive_dir=tmp_path)
+    lines = capsys.readouterr().out.splitlines()
+    heading = next(line for line in lines if line.startswith("run "))
+    rows = [line for line in lines if line.startswith((long, "short"))]
+    assert len(rows) == 2
+    for row in rows:
+        assert row.index(" 100 ") + len(" 100") == heading.index("step") + len("step")
+        assert row.index("passed") == heading.index("gate")
+
+
+def test_a_drive_with_no_run_at_all_is_an_error(tmp_path):
+    with pytest.raises(FileNotFoundError, match="There is no run under"):
+        stages.run_select(drive_dir=tmp_path)
+
+
+def test_runs_that_all_kept_nothing_give_a_table_and_no_winner(tmp_path, capsys):
+    failing = {0: (40.0, BASE), 100: (10.0, (50.0, 20.0, 0))}
+    _run(tmp_path, "none", failing, kept=None)
+    chosen = stages.run_select(drive_dir=tmp_path)
+    assert chosen["winner"] is None
+    table = capsys.readouterr().out
+    assert "no checkpoint passed the pause gate" in table
+    assert stages.NO_WINNER in table

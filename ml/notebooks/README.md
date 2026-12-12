@@ -275,14 +275,20 @@ Do this after the early check has passed and its report has been read.
 4. Run the cell under "My data". The first time it downloads about 2 GB and
    takes about ten minutes. It prints how many clips are trained on, how many
    are dev clips and how many were left out.
-5. Run the cell under "My training runs". It trains the two base models one
-   after the other, 4 epochs each. On the G4 the first runs took about 9
+5. Run the cell under "My training runs". It trains the runs listed in
+   `RUNS` one after the other: four runs of Cohere Transcribe 2.0 with the
+   pauses switch on. On the G4 the first runs, without pauses, took about 9
    minutes for Cohere Transcribe 2.0 and about 17 minutes for Whisper
-   large-v3, dev scoring and best checkpoints included. Add a few minutes
-   per run for loading the model and for the push to the scratch repo. A
-   run with 8 epochs takes about twice as long.
+   large-v3 at 4 epochs, dev scoring and best checkpoints included. With
+   pauses on a run hears more audio and is expected to take up to twice as
+   long. That figure is an estimate until the first such run is timed. Add a
+   few minutes per run for loading the model and for the push to the scratch
+   repo. A run with 8 epochs takes about twice as long as one with 4.
    Leave the browser tab open. Lines that start with `dev at step` show the
-   dev WER and CER as the run goes.
+   dev WER and CER as the run goes. Lines that start with `pause check at
+   step` show the three numbers of the pause check. A line that says a step
+   failed the pause gate means that step is not a candidate, and training
+   carries on.
 6. If Colab disconnects, reconnect, run "My secrets", "My setup" and "My
    data" again, then "My training runs" again. A finished run is skipped. A
    run that was cut off carries on from its last checkpoint and loses at
@@ -291,14 +297,26 @@ Do this after the early check has passed and its report has been read.
    base unchanged, then the best checkpoint of every run, and names the
    winner by the rule in `ml/train/SELECTION.md`. For each dev slice the
    table shows three numbers: WER (the joined WER the rule reads), plain
-   (the WER of the first runs, for comparison only) and CER. Copy the table
-   into the fine-tuning thread. It holds dev numbers only.
+   (the WER of the first runs, for comparison only) and CER. The last
+   columns are the pause check: the WER of quiet speech after a wait, the
+   WER of loud speech after a wait, the words written on 12 clips with no
+   speech, and whether the checkpoint passed the pause gate. Only a
+   checkpoint that passed is a candidate. The two runs of 11 December have
+   no pause check, so the table shows "no pause check" for them. If no
+   checkpoint passes, the cell says "No winner yet" and that is a result,
+   not an error. Copy the table into the fine-tuning thread. It holds dev
+   numbers only.
 
 To try another setting, add a line to `RUNS` in the cell under "My training
-runs" and run that cell and "My selection" again. The cell shows four
-examples as comments: 8 epochs, Casablanca switched off, festival noise
-switched on, and a run with its own learning rate. Remove the `#` in front
-of a line to use it. Runs that are finished are not repeated.
+runs" and run that cell and "My selection" again. The cell lists four runs
+with the pauses switch on: 4 epochs, 8 epochs, a learning rate of 5e-6 and
+festival noise switched on. Two more are there as comments: Casablanca
+switched off, and Whisper large-v3 with pauses. Remove the `#` in front of
+a line to use it. Runs that are finished are not repeated.
+
+A line with `"pauses": "on"` trains with waits, quieter speech and clips
+with no speech, so the model learns to write nothing when nobody speaks. Its
+folder name has `--pauses-on` after the epochs.
 
 A line may carry `"learning_rate": 5e-6` (or another number). Without it a
 base trains at its usual rate of 1e-5. A run with another rate gets the rate
