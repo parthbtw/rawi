@@ -41,12 +41,17 @@ describe("sample clips", () => {
     }
   });
 
-  it("keeps saved sample translations as Arabic lines with plain English", () => {
+  it("keeps saved sample translations as caption lines with plain English", () => {
     const entries = Object.entries(seed as Record<string, string>);
     expect(entries.length).toBeGreaterThan(0);
+    // Most lines are Arabic. A speaker who switches to English can fill a
+    // whole caption line, and that line is saved too.
+    const arabicLines = entries.filter(([line]) => /[\u0621-\u064A]/.test(line));
+    expect(arabicLines.length).toBeGreaterThan(entries.length / 2);
     for (const [arabic, english] of entries) {
-      expect(arabic).toMatch(/[\u0621-\u064A]/);
       expect(arabic).toBe(arabic.trim());
+      expect(arabic).not.toMatch(/\s{2,}/);
+      expect(arabic.length).toBeGreaterThan(0);
       expect(english.trim().length).toBeGreaterThan(0);
       expect(english).not.toMatch(/[\u0600-\u06FF]/);
     }

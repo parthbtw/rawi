@@ -112,7 +112,7 @@ test file from one.
 | Sample | Source | Why it is there |
 | --- | --- | --- |
 | `heritage-1` | Synthetic speech from an open text to speech model | Three sentences about the Al Dhafra Festival, so a visitor can tap a heritage term. Version 0 mishears some of its words (the word for fresh dates, `رطب`, comes out as `رطن`, and the English line repeats the mistake), so the clip stays in the list as a before and after example for the fine-tuned model, also once better heritage clips are added. |
-| `mixat-test-00955`, `mixat-test-01314`, `mixat-test-01035` | Mixat test split | Real Emirati speech. The number is the row position in the test split of `sqrk/mixat-tri` at revision `ea2f4bb`. |
+| `mixat-test-00598`, `-00565`, `-00739`, `-01490`, `-01558`, `-00564`, `-00589`, `-01382`, `-00767`, `-00757` | Mixat test split | Real Emirati speech: the ten demo clips chosen by the scoring work. The number is the row position in the test split of `sqrk/mixat-tri` at revision `ea2f4bb`. The first six are Arabic only and the last four hold a few English words. They replace the three interim clips (rows 955, 1314 and 1035), which stay playback only as well. |
 
 Each sample button shows which kind it is, and the page credits Mixat. The
 Mixat test split has no clip in which a heritage term is really spoken, so
