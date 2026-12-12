@@ -39,7 +39,13 @@ from rawi_asr.config import (
 from rawi_asr.errors import ErrorCode, ServiceError
 from rawi_asr.lines import MAX_LINE_SECONDS, Line, Word, fit_lines, words_to_lines
 from rawi_asr.stub import StubStream
-from rawi_asr.vad import Region, share_inside, speech_regions, split_long_regions
+from rawi_asr.vad import (
+    Region,
+    share_inside,
+    speech_regions,
+    split_long_regions,
+    steady_until,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +60,16 @@ VAD_LINE_PAUSE_SECONDS = 0.45
 # In `words` timing, fewer words than this share inside the loud parts of
 # the clip is logged as a warning. It is the sign of drifting timestamps.
 LOW_TIMING_AGREEMENT = 0.8
+# A word the model times more than this long before the first speech in the
+# clip is moved to where the speech starts. Cohere Transcribe 2.0 sometimes
+# puts the first words of a clip inside a long quiet lead.
+EARLY_WORD_MARGIN_SECONDS = 1.0
+# The least time each moved word should get.
+HELD_WORD_SECONDS = 0.2
+# Words that follow each other at least this fast, in words per second, are
+# real speech, however faint. The words the model misplaces in a lead are
+# a few words scattered over many seconds.
+SPOKEN_WORDS_PER_SECOND = 1.0
 
 
 class TimestampsUnavailable(Exception):
@@ -141,6 +157,22 @@ class HfEngine:
                         "The word timestamps of this model may be drifting.",
                         agreement * 100,
                     )
+                moved = 0
+                speech_start = regions[0][0]
+                # Only a lead that holds nothing but steady background is
+                # proof that no word was spoken there. Faint speech the
+                # loudness check missed keeps the times the model gave it.
+                if steady_until(
+                    audio.samples, speech_start - EARLY_WORD_MARGIN_SECONDS
+                ):
+                    words, moved = hold_words_to_the_speech(words, speech_start)
+                if moved:
+                    logger.info(
+                        "Moved %d words that the model timed before the speech "
+                        "starts at %.1f s.",
+                        moved,
+                        speech_start,
+                    )
                 return (
                     words_to_lines(words, audio.duration),
                     LINE_TIMING_WORDS,
@@ -170,6 +202,51 @@ class HfEngine:
                 for (begin, end), text in zip(batch, texts, strict=True)
             )
         return fit_lines(lines, audio.duration)
+
+
+def hold_words_to_the_speech(
+    words: Sequence[Word], speech_start: float
+) -> tuple[list[Word], int]:
+    """Move words timed in the quiet lead of a clip to where its speech starts.
+
+    Returns the words, in their order, and how many were moved. The words
+    up to the last one that starts in the lead were spoken between the
+    start of the speech and the first word after them, so they are spread
+    evenly over that stretch.
+
+    Words in the lead that follow each other at the pace of speech are left
+    alone: they are faint speech that the loudness check did not hear, and
+    the model timed them right.
+
+    Only the lead is looked at. Between two stretches of speech the
+    loudness check can miss quiet words, so a word there is left where the
+    model put it.
+    """
+    earliest = speech_start - EARLY_WORD_MARGIN_SECONDS
+    in_lead = [index for index, word in enumerate(words) if word.start < earliest]
+    if not in_lead:
+        return list(words), 0
+    count = in_lead[-1] + 1
+    span = max(word.end for word in words[:count]) - words[0].start
+    if count >= span * SPOKEN_WORDS_PER_SECOND:
+        return list(words), 0
+    if count < len(words):
+        finish = words[count].start
+    else:
+        finish = max(
+            speech_start + count * HELD_WORD_SECONDS,
+            max(word.end for word in words[:count]),
+        )
+    begin = speech_start
+    if finish - begin < count * HELD_WORD_SECONDS:
+        # Too little room after the speech starts. Use the margin before it.
+        begin = max(earliest, finish - count * HELD_WORD_SECONDS)
+    step = (finish - begin) / count
+    held = [
+        Word(begin + index * step, begin + (index + 1) * step, word.text)
+        for index, word in enumerate(words[:count])
+    ]
+    return [*held, *words[count:]], count
 
 
 def load_hf_engine(

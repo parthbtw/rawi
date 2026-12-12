@@ -8,7 +8,12 @@ import numpy as np
 import pytest
 from samples import hiss, quiet, tone
 
-from rawi_asr.vad import share_inside, speech_regions, split_long_regions
+from rawi_asr.vad import (
+    share_inside,
+    speech_regions,
+    split_long_regions,
+    steady_until,
+)
 
 
 def test_silence_has_no_speech():
@@ -145,3 +150,23 @@ def test_one_second_of_speech_in_five_minutes_is_found():
 def test_a_clip_shorter_than_any_speech_has_no_speech(seconds):
     assert speech_regions(tone(seconds)) == []
     assert speech_regions(quiet(seconds)) == []
+
+
+def test_silence_and_even_hiss_are_steady_background():
+    assert steady_until(quiet(30.0), 30.0)
+    assert steady_until(hiss(30.0), 30.0)
+    assert steady_until(hiss(30.0, level=0.001), 12.5)
+
+
+def test_something_faint_that_stands_out_is_not_steady_background():
+    faint = np.concatenate([quiet(5.0), tone(2.0, level=0.03), quiet(13.0)])
+    assert not steady_until(faint + hiss(20.0), 20.0)
+    assert not steady_until(np.concatenate([quiet(5.0), tone(2.0)]), 7.0)
+
+
+def test_only_the_stretch_before_the_given_time_is_judged():
+    samples = np.concatenate([quiet(10.0), tone(5.0)]) + hiss(15.0)
+    assert steady_until(samples, 9.0)
+    assert not steady_until(samples, 15.0)
+    assert not steady_until(samples, 0.0)
+    assert not steady_until(samples, -3.0)
