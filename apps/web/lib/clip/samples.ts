@@ -20,12 +20,13 @@ export const SAMPLE_CLIPS: SampleClip[] = [
     source: "synthetic",
   },
   // Mixat clips are named by their row position in the test split of
-  // `sqrk/mixat-tri` at revision ea2f4bb. They are the ten demo clips chosen
-  // by the scoring work, and they are for playback only.
+  // `sqrk/mixat-tri` at revision ea2f4bb. These four are shown as buttons.
+  // Six more demo clips are kept in the sample store only, so the list
+  // stays short on a phone. The README names all ten. Playback only.
   {
-    id: "mixat-test-00598",
-    title: "Studying at home, too shy to see people",
-    file: "mixat-test-00598.wav",
+    id: "mixat-test-00564",
+    title: "They got a full scholarship",
+    file: "mixat-test-00564.wav",
     source: "mixat",
   },
   {
@@ -35,51 +36,15 @@ export const SAMPLE_CLIPS: SampleClip[] = [
     source: "mixat",
   },
   {
-    id: "mixat-test-00739",
-    title: "A place that felt like school again",
-    file: "mixat-test-00739.wav",
-    source: "mixat",
-  },
-  {
     id: "mixat-test-01490",
     title: "Healing near the people who hurt you",
     file: "mixat-test-01490.wav",
     source: "mixat",
   },
   {
-    id: "mixat-test-01558",
-    title: "A friend who was always shy",
-    file: "mixat-test-01558.wav",
-    source: "mixat",
-  },
-  {
-    id: "mixat-test-00564",
-    title: "They got a full scholarship",
-    file: "mixat-test-00564.wav",
-    source: "mixat",
-  },
-  {
-    id: "mixat-test-00589",
-    title: "My father always knew my timetable",
-    file: "mixat-test-00589.wav",
-    source: "mixat",
-  },
-  {
-    id: "mixat-test-01382",
-    title: "An hour a day for yourself",
-    file: "mixat-test-01382.wav",
-    source: "mixat",
-  },
-  {
     id: "mixat-test-00767",
     title: "The day we signed up for university",
     file: "mixat-test-00767.wav",
-    source: "mixat",
-  },
-  {
-    id: "mixat-test-00757",
-    title: "Everything there looked beautiful",
-    file: "mixat-test-00757.wav",
     source: "mixat",
   },
 ];

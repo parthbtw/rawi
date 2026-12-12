@@ -36,10 +36,10 @@ is over, run the same workflow again with **warm** set to `off`.
 
 ## About the sample clips
 
-The first clip is synthetic speech and holds the heritage terms. The ten
+The first clip is synthetic speech and holds the heritage terms. The four
 clips marked **Real speech, from Mixat** are chosen examples where general
 speech models go wrong, not a sample of typical accuracy. If a tester asks
-how accurate the captions are in general, say that these ten clips do not
+how accurate the captions are in general, say that these clips do not
 answer that; the benchmark does.
 
 ## What to say

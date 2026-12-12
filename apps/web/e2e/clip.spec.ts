@@ -43,7 +43,7 @@ test("a sample clip gives timed Arabic captions, English lines and the model ID"
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Real speech, from Mixat" }),
-  ).toHaveCount(10);
+  ).toHaveCount(4);
 
   // The stub speaks 7 sentences in a 20 second clip.
   const lines = page.getByTestId("caption-line");
