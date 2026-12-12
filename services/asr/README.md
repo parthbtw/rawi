@@ -40,6 +40,10 @@ HTTP 403.
   into one line.
 - A clip with no speech (silence, or only the steady hiss of a room) comes
   back with an empty `segments` list. The model is not even asked.
+- A long stretch without speech inside a clip, five seconds or more of
+  steady background, is not given to the model either. It hears a short
+  pause in its place, and the caption times still count from the start of
+  the clip. See "Long stretches without speech" below.
 - `GET /health` reports `model_id`, `model_revision` (the commit that was
   really loaded) and `"streaming": false`.
 - `/stream` has no live captions with a real model yet. It answers the
@@ -127,19 +131,81 @@ It logs a line when it moves words:
 INFO rawi_asr.hf_engine: Moved 4 words that the model timed before the speech starts at 200.6 s.
 ```
 
-Only the lead of a clip is guarded. First words timed early after a long
-silence in the middle of a clip are not moved, because the loudness check
-cannot tell such a silence from quiet speech. A single short word timed
-early is not moved either, because it may be a real faint word.
+Only the lead of a clip is guarded. A single short word timed early is not
+moved, because it may be a real faint word. A steady lead of five seconds
+or more is cut down to one second before the model hears the clip (next
+section), so this guard is left with the leads shorter than that.
 
-The model can also leave words out, or time one word far too early, next to
-a long silence in the middle of a clip. A faint phrase at 5 seconds, 52
-seconds of room noise and then a sentence at 60 seconds was tried with three
-noise draws. Once the sentence came back whole and on time, once without its
-first three words, and once with its first word stretched back over 16
-seconds of the silence. The faint phrase was never written. The service
-cannot put back words the model did not write. Clips where people speak
-without long pauses avoid both limits.
+### Long stretches without speech
+
+A model does not hear the long quiet parts of a clip. `rawi_asr/vad.py`
+finds every stretch of steady background that lasts five seconds or more:
+before the first speech, between two stretches of speech and after the
+last. `rawi_asr/quiet.py` shortens each one before the model is asked. One
+second of the background is kept next to whatever the stretch borders on,
+the rest is cut out, and the two sides are blended over 10 milliseconds.
+The times of the words that come back are then moved to where they belong
+in the clip. A word that the model timed across a cut stays on the side of
+its middle.
+
+A stretch is steady background while no frame in it stands more than 4 dB
+above the quiet level around it. Faint speech that the loudness check did
+not count, a cough or a door stands out by more. It ends the stretch and
+reaches the model with a second of background on each side. Nothing inside
+a stretch of speech is ever cut, and a pause shorter than five seconds is
+left alone. With `vad` line timing the model only ever gets the speech, so
+nothing is cut there.
+
+It logs a line when it cuts:
+
+```
+INFO rawi_asr.hf_engine: Cut 59.3 s without speech out of 71.0 s of audio before asking the model.
+```
+
+Why it exists: models answer worse for a long stretch of nothing than for
+a short one. A checkpoint fine-tuned only on clips that contain speech has
+never learned to write nothing. Given half a minute of room noise it kept
+writing until it reached its length limit, which took about 10 seconds, it
+sometimes invented a short phrase, and it lost a quiet sentence that
+followed. Version 0 has a milder form: first words timed inside a long
+lead, and words dropped or stretched next to a long silence in the middle
+of a clip.
+
+Measured on the test copy on 12 December 2026, with the same generated
+clips for both models: read sentences of standard Arabic over generated
+noise. "Right" means a text match of at least 0.85 with the sentence that
+was read. The checkpoint is step 800 of the first fine-tuning run of Cohere
+Transcribe 2.0, a trial and not the final model.
+
+| Check | Version 0 before | Version 0 with the cut | Checkpoint before | Checkpoint with the cut |
+| --- | --- | --- | --- | --- |
+| Lines outside their sentence, 101 clips | 2 | 0 | 1 | 0 |
+| Quiet sentence after a wait of 30 or 60 seconds, 8 clips right | 6 | 8 | 0 | 7 |
+| Sentence in strong noise after such a wait, 8 clips right | 8 | 8 | 4 | 8 |
+| The same sentences after a wait of 2 to 10 seconds, 24 clips right | 24 | 24 | 23 | 23 |
+| One sentence followed by 60 seconds of silence | 2.0 s | 1.9 s | 11.5 s | 2.0 s |
+| Eight 300 second clips at once, each ending in 19 seconds of silence | all in 51 s | all in 48 to 64 s | the eighth cut off at 150 s | all in 51 s |
+
+"Version 0 before" is the live service, which did not have the early word
+guard yet, except for the eight clips at once, which were timed on the test
+copy on 11 December. The sentence placed at 200 seconds of a 295 second clip, which
+version 0 used to time 11 seconds early, comes back at 200.5 seconds from
+both models with the cut. The clip with a faint phrase at 5 seconds, 52
+seconds of room noise and a sentence at 60 seconds, which version 0
+returned without its first three words once in three noise draws and with
+its first word stretched back over 16 seconds once, comes back whole and on
+time in all three, faint phrase included.
+
+What the cut does not do:
+
+- A long stretch that is not steady, such as traffic, music or people
+  talking far away, is left in, and the limits above still hold there.
+- Speech fainter than 4 dB above the background for five seconds or more
+  is cut out with the background. Neither model wrote such speech in the
+  test clips.
+- It does not make a model hear better. A faint sentence shortly before a
+  loud one was written correctly by version 0 and wrongly or not at all by
+  the checkpoint, with and without the cut.
 
 The voice detection is a plain loudness check, not a trained detector. It
 works when speech is clearly louder than the room. Whisper models can
@@ -304,7 +370,12 @@ Modal does not give GPUs to a workspace without a payment method.
 **3. The Hugging Face token (a Modal secret, real model only)**
 
 The weights are downloaded while the Modal image is built, with a read
-token. A private model repo cannot be read without it.
+token. A private model repo cannot be read without it. Modal builds that
+part of the image again when the model id, the revision or the folder
+changes, because they are arguments of the build step
+(`DOWNLOAD_ARGUMENTS` in `modal_app.py`). Modal does not look at the
+environment variables of a build step for this, so a model named only
+there would be deployed onto the weights of the model before it.
 
 1. Open https://huggingface.co/settings/tokens and create a token of type
    **Read**. Copy it.
@@ -509,7 +580,8 @@ Checked against the Modal docs on 10 and 11 December 2026.
 | `rawi_asr/engines.py` | What an engine is, and which one a model id gets. |
 | `rawi_asr/hf_engine.py` | The real engine: loads a pinned Hugging Face model of either family. |
 | `rawi_asr/lines.py` | Groups timed words into caption lines. |
-| `rawi_asr/vad.py` | Finds the stretches of a clip loud enough to be speech. |
+| `rawi_asr/vad.py` | Finds the stretches of a clip loud enough to be speech, and the long stretches of steady background. |
+| `rawi_asr/quiet.py` | Cuts those long stretches out before the model hears the clip and puts the word times back. |
 | `rawi_asr/stub.py` | The fake captions and their timing. |
 | `rawi_asr/streaming.py` | The `/stream` conversation. |
 | `rawi_asr/config.py` | Environment variables and the limits from the contract. |
