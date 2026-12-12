@@ -7,7 +7,9 @@ name: Deploy speech service
 #         the main branch only: on a push to main that touches the service,
 #         or by hand from the Actions tab.
 #   dev   the Modal app rawi-asr-dev, a test copy. It deploys by hand only,
-#         from any branch, and never touches live.
+#         from any branch, and never touches live. Only this copy can be
+#         given a model, a folder inside the model repo and a line timing
+#         in the boxes of a run.
 #
 # What the live copy runs is decided by repository variables, never by a
 # box typed into at run time, so a later automatic deploy cannot quietly
@@ -41,6 +43,14 @@ on:
         required: false
       model_revision:
         description: "dev only: full commit id of that model. Empty means the repository variable RAWI_MODEL_REVISION."
+        type: string
+        required: false
+      model_folder:
+        description: "dev only: folder inside the model repo that holds the model, such as runs/my-run. Empty means the top level of the repo."
+        type: string
+        required: false
+      line_timing:
+        description: "dev only: words or vad. Empty means the repository variable RAWI_LINE_TIMING."
         type: string
         required: false
 
@@ -118,6 +128,8 @@ jobs:
           TARGET: ${{ inputs.target || 'live' }}
           INPUT_MODEL_ID: ${{ inputs.model_id }}
           INPUT_MODEL_REVISION: ${{ inputs.model_revision }}
+          INPUT_MODEL_FOLDER: ${{ inputs.model_folder }}
+          INPUT_LINE_TIMING: ${{ inputs.line_timing }}
           VAR_MODEL_ID: ${{ vars.RAWI_MODEL_ID }}
           VAR_MODEL_REVISION: ${{ vars.RAWI_MODEL_REVISION }}
           VAR_ALLOWED_ORIGINS: ${{ vars.RAWI_ALLOWED_ORIGINS }}

@@ -20,6 +20,10 @@ ALLOWED_ORIGINS_ENV = "RAWI_ALLOWED_ORIGINS"
 # Name of the environment variable that pins a real model to one exact
 # commit of its Hugging Face repo. Required for every model except the stub.
 MODEL_REVISION_ENV = "RAWI_MODEL_REVISION"
+# Name of the environment variable that names a folder inside the model
+# repo to load the model from. Empty means the top level of the repo. It is
+# for trying a training checkpoint that sits in a folder of a shared repo.
+MODEL_FOLDER_ENV = "RAWI_MODEL_FOLDER"
 # Name of the environment variable that picks where caption line times come
 # from. See LINE_TIMINGS below.
 LINE_TIMING_ENV = "RAWI_LINE_TIMING"
@@ -70,6 +74,8 @@ class Settings:
     model_id: str = STUB_MODEL_ID
     allowed_origins: tuple[str, ...] = ()
     model_revision: str | None = None
+    # A folder inside the model repo, or None for the top level.
+    model_folder: str | None = None
     line_timing: str = LINE_TIMING_WORDS
     # True when the deploy asked for a GPU. A real model then fails to load
     # if no GPU can be used, in place of running slowly on the CPU.
@@ -88,6 +94,7 @@ class Settings:
             model_id=model_id,
             allowed_origins=origins,
             model_revision=env.get(MODEL_REVISION_ENV, "").strip() or None,
+            model_folder=env.get(MODEL_FOLDER_ENV, "").strip().strip("/") or None,
             line_timing=env.get(LINE_TIMING_ENV, "").strip() or LINE_TIMING_WORDS,
             require_gpu=bool(env.get(GPU_ENV, "").strip()),
         )

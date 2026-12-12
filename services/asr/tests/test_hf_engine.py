@@ -113,6 +113,64 @@ def test_an_unknown_model_family_is_unavailable(tmp_path):
     assert "whisper" in message
 
 
+def test_a_model_at_the_top_of_its_repo_is_fetched_without_a_filter(hub):
+    fake_engine(hub)
+    assert hub.patterns == [None]
+
+
+def test_a_model_can_be_loaded_from_a_folder_inside_the_repo(hub):
+    hub.add_folder(NEW_REVISION, "runs/my-run")
+    loaded_from = []
+
+    def backend(folder):
+        loaded_from.append(folder)
+        return FakeBackend()
+
+    engine = load_hf_engine(
+        fake_settings(model_folder="runs/my-run"),
+        snapshot_download=hub.snapshot_download,
+        backends={"fake": backend},
+        gpu_available=lambda: False,
+    )
+    assert loaded_from == [hub.root / "snapshots" / NEW_REVISION / "runs" / "my-run"]
+    # Only that folder is asked for, and the revision reported is still the
+    # commit of the repo.
+    assert hub.patterns == [["runs/my-run/*"]]
+    assert engine.model_revision == NEW_REVISION
+    assert engine.model_id == MODEL_ID
+
+
+def test_the_model_family_is_read_from_the_folder_not_the_top_level(tmp_path):
+    hub = FakeHub(tmp_path, model_type="wav2vec2")
+    hub.add_folder(NEW_REVISION, "runs/my-run")
+    engine = fake_engine(hub, model_folder="runs/my-run")
+    assert engine.model_revision == NEW_REVISION
+
+
+def test_a_folder_the_repo_does_not_have_is_unavailable(hub):
+    message = unavailable(
+        fake_settings(model_folder="runs/missing"),
+        snapshot_download=hub.snapshot_download,
+        backends={"fake": lambda _folder: FakeBackend()},
+    )
+    assert "could not be loaded" in message
+
+
+@pytest.mark.parametrize(
+    "folder",
+    ["../other", "runs/../..", "/etc", "runs//my-run", "runs/my run", ".hidden", "a/*"],
+)
+def test_a_folder_that_could_leave_the_repo_is_refused(hub, folder):
+    message = unavailable(
+        fake_settings(model_folder=folder),
+        snapshot_download=hub.snapshot_download,
+        backends={"fake": lambda _folder: FakeBackend()},
+    )
+    assert "RAWI_MODEL_FOLDER" in message
+    # Nothing was fetched.
+    assert hub.requests == []
+
+
 def test_both_model_families_are_supported():
     assert set(BACKENDS) == {"cohere_asr_v2", "whisper"}
 
