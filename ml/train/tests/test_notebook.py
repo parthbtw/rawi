@@ -7,6 +7,7 @@ Colab runs: the same cells launch the same scripts.
 
 from __future__ import annotations
 
+import ast
 import json
 from pathlib import Path
 
@@ -123,6 +124,56 @@ def test_the_committed_notebook_does_not_push_a_winner_until_told_to():
     assert len(cells) == 1
     assert "PUSH_WINNER = False" in cells[0]
     assert "if PUSH_WINNER or DRY_RUN:" in cells[0]
+
+
+def _launches_of_the_runs_cell(runs):
+    """Run the cell under "My training runs" with `runs` and a recording launch."""
+    cells = [
+        cell.source
+        for cell in nbformat.read(NOTEBOOK, as_version=4).cells
+        if cell.cell_type == "code" and "RUNS = [" in cell.source
+    ]
+    assert len(cells) == 1
+    tree = ast.parse(cells[0])
+    assigned = [
+        node
+        for node in tree.body
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "RUNS"
+    ]
+    assert len(assigned) == 1
+    assigned[0].value = ast.parse(repr(runs), mode="eval").body
+    launches = []
+    names = ("STORES_DIR", "SAVE_DIR", "WORK_DIR", "TRAIN_ARGUMENTS", "HUB_ARGUMENTS")
+    scope = {name: () if name.endswith("ARGUMENTS") else name for name in names}
+    scope["launch"] = lambda *arguments: launches.append(arguments)
+    exec(compile(ast.fix_missing_locations(tree), "runs cell", "exec"), scope)
+    return launches
+
+
+def _run_folder(arguments):
+    switches = dict(zip(arguments[1::2], arguments[2::2], strict=False))
+    return run_name(
+        switches["--base"],
+        switches["--casablanca"],
+        switches["--noise"],
+        switches["--epochs"],
+        switches.get("--learning-rate"),
+    )
+
+
+def test_the_runs_cell_gives_a_learning_rate_to_the_training_and_to_its_push():
+    usual = {"base": "cohere-transcribe-2", "casablanca": "on", "noise": "off"}
+    usual["epochs"] = 4
+    launches = _launches_of_the_runs_cell([usual, {**usual, "learning_rate": 5e-6}])
+    assert [arguments[0] for arguments in launches] == ["train", "push-scratch"] * 2
+    plain, plain_push, slow, slow_push = launches
+    assert "--learning-rate" not in plain and "--learning-rate" not in plain_push
+    for arguments in (slow, slow_push):
+        assert arguments[arguments.index("--learning-rate") + 1] == 5e-6
+    # The training and its push name the same folder, and each run has its own.
+    name = "cohere-transcribe-2--casablanca-on--noise-off--epochs-4"
+    assert _run_folder(plain) == _run_folder(plain_push[1:]) == name
+    assert _run_folder(slow) == _run_folder(slow_push[1:]) == f"{name}--lr-5e-06"
 
 
 def test_notebook_is_committed_without_outputs():
