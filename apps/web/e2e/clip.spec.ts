@@ -128,6 +128,47 @@ test("a heritage term opens its explanation from the glossary", async ({ page })
   await expect(page.getByTestId("term-explanation")).toHaveText(mazayna.explanation_en);
 });
 
+test("two heritage terms in one caption are listed with a comma between them", async ({
+  page,
+}) => {
+  const majlis = glossary.terms.find((term) => term.id === "majlis");
+  const gahwa = glossary.terms.find((term) => term.id === "gahwa");
+  if (!majlis || !gahwa) throw new Error("the glossary has no majlis or gahwa entry");
+
+  await page.route(`${ASR_URL}/transcribe`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "http://localhost:3000" },
+      body: JSON.stringify({
+        model_id: "stub",
+        language: "ar",
+        duration: 8,
+        segments: [
+          { id: 0, start: 0, end: 4, text: `جلسنا في ال${majlis.term} وشربنا ال${gahwa.term}` },
+          { id: 1, start: 4, end: 8, text: `رجعنا إلى ال${majlis.term}` },
+        ],
+      }),
+    }),
+  );
+  await page.goto("/clip");
+  await page.getByLabel(/upload your own audio file/).setInputFiles({
+    name: "ok.wav",
+    mimeType: "audio/wav",
+    buffer: toneWav(8),
+  });
+  const lines = page.getByTestId("caption-line");
+  await expect(lines).toHaveCount(2);
+  await expect(lines.nth(0).getByTestId("term-chip")).toHaveCount(2);
+  await expect(lines.nth(0).getByTestId("term-chips")).toHaveText(
+    `Heritage terms: ${majlis.transliteration}, ${gahwa.transliteration}`,
+  );
+  // One term alone gets no comma.
+  await expect(lines.nth(1).getByTestId("term-chips")).toHaveText(
+    `Heritage terms: ${majlis.transliteration}`,
+  );
+});
+
 test("replaying a sample costs no new translation", async ({ page }) => {
   await playSample(page);
   await expect(page.getByTestId("caption-en").last()).toContainText("Stand-in English");
