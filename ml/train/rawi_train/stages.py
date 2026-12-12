@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from rawi_train import pause_check, selection
+from rawi_train import heritage, pause_check, selection
 from rawi_train.adapters import Adapter, load_adapter
 from rawi_train.checkpoint import free_folder, latest_checkpoint, load_checkpoint
 from rawi_train.config import (
@@ -28,7 +28,7 @@ from rawi_train.config import (
     SOURCES,
     BaseSpec,
 )
-from rawi_train.data import Clip, ClipGroup, ClipStore
+from rawi_train.data import MANIFEST, Clip, ClipGroup, ClipStore
 from rawi_train.evaluate import DEV_OUTPUTS, MAX_NEW_TOKENS, by_the_rule, evaluate_dev
 from rawi_train.hub import (
     SERVING_DTYPES,
@@ -176,8 +176,14 @@ def run_prepare(
     stores_dir: Path,
     source_keys: Sequence[str] = tuple(SOURCES),
     sample: bool = False,
+    heritage_dir: Path | None = None,
 ) -> dict[str, object]:
-    """Build the train and dev stores of each source."""
+    """Build the train and dev stores of each source.
+
+    With `heritage_dir`, the folder the heritage notebook saved its training
+    clips in, the heritage stores are built too. A dry run builds them from
+    made up audio.
+    """
     token = os.environ.get(READ_TOKEN_ENV) or None
     too_long = whisper_label_check(token)
     report: dict[str, object] = {}
@@ -195,6 +201,28 @@ def run_prepare(
             f"more speech than their transcript, {entry['unusable']} unusable, "
             f"{entry['too_long']} with a transcript too long for Whisper, "
             f"{entry['not_screened']} not screened.{note}",
+            flush=True,
+        )
+    if sample or heritage_dir is not None:
+        print(f"Preparing {heritage.LABEL}", flush=True)
+        entry = heritage.prepare(
+            stores_dir, heritage_dir, sample_run=sample, too_long=too_long
+        )
+        report[heritage.SOURCE] = entry
+        note = " (already built)" if entry["reused"] else ""
+        print(
+            f"  {entry['clips']} clips: {entry['train']} train clips "
+            f"({entry['train_hours']} h), {entry['dev']} dev clips of "
+            f"{entry['dev_sentences']} held out sentences "
+            f"({entry['dev_hours']} h). Left out: {entry['too_long']} with a "
+            f"transcript too long for Whisper.{note}",
+            flush=True,
+        )
+    else:
+        print(
+            f"{heritage.LABEL}: not prepared, because no --heritage-dir was "
+            "given. Runs cannot use --heritage on and report no heritage dev "
+            "slice.",
             flush=True,
         )
     return report
@@ -238,6 +266,10 @@ def _check_labels(adapter: Adapter, clips: ClipGroup | ClipStore) -> None:
         )
 
 
+def _has_store(stores_dir: Path, source_key: str, part: str) -> bool:
+    return (store_path(stores_dir, source_key, part) / MANIFEST).is_file()
+
+
 def _stores(clips: ClipGroup | ClipStore) -> list[ClipStore]:
     return clips.stores if isinstance(clips, ClipGroup) else [clips]
 
@@ -251,6 +283,7 @@ def run_train(
     casablanca: bool = True,
     noise: bool = False,
     pauses: bool = False,
+    heritage_on: bool = False,
     pause_word_limit: int = pause_check.WORD_LIMIT,
     model_ref: str | None = None,
     max_steps: int | None = None,
@@ -269,9 +302,13 @@ def run_train(
 
     With `store_dir` it trains on that one store and scores nothing, which is
     what the early check needs. With `stores_dir` it is a full run: it trains
-    on the train stores of Mixat (and of Casablanca when the switch is on),
-    scores both dev slices as it goes, runs the pause check beside them and
-    keeps the best checkpoint among those that pass the pause gate.
+    on the train stores of Mixat (and of Casablanca when the switch is on,
+    and of the synthetic heritage set when that switch is on), scores both
+    dev slices as it goes, runs the pause check beside them and keeps the
+    best checkpoint among those that pass the pause gate. When the heritage
+    stores were prepared, every dev pass also reports the heritage dev slice,
+    whether or not the run trains on heritage clips. That report decides
+    nothing.
     """
     if (store_dir is None) == (stores_dir is None):
         raise ValueError("Give either one store or the folder of prepared stores.")
@@ -280,6 +317,13 @@ def run_train(
     sources: tuple[str, ...] = ()
     if stores_dir is not None:
         sources = selection.rule_slices(casablanca)
+        if heritage_on:
+            if not _has_store(stores_dir, heritage.SOURCE, "train"):
+                raise SystemExit(
+                    "--heritage on needs the heritage stores. Run the prepare "
+                    "step with --heritage-dir first."
+                )
+            sources = (*sources, heritage.SOURCE)
         clips: ClipGroup | ClipStore = ClipGroup(
             [ClipStore(store_path(stores_dir, key, "train")) for key in sources]
         )
@@ -308,7 +352,7 @@ def run_train(
         return {**record, "already_finished": True}
 
     adapter = _load(base, model_ref).to(device)
-    evaluator = pause_checker = None
+    evaluator = pause_checker = heritage_dev = None
     if stores_dir is not None:
         _check_labels(adapter, clips)
         dev = {
@@ -330,6 +374,15 @@ def run_train(
                 model, pause_clips, settings.batch_size, outputs, dev_max_new_tokens
             )
 
+        if _has_store(stores_dir, heritage.SOURCE, "dev"):
+            heritage_clips = ClipStore(store_path(stores_dir, heritage.SOURCE, "dev"))
+            terms = heritage.scored_terms()
+
+            def heritage_dev(model: Adapter, outputs: Path) -> heritage.HeritageScores:
+                return heritage.run(
+                    model, heritage_clips, terms, dev_batch, outputs, dev_max_new_tokens
+                )
+
     trainer = Trainer(
         adapter,
         clips,
@@ -341,6 +394,7 @@ def run_train(
         evaluator=evaluator,
         pause_checker=pause_checker,
         pause_word_limit=pause_word_limit,
+        heritage_dev=heritage_dev,
     )
     trainer.resume()
     run_record = {
@@ -352,6 +406,7 @@ def run_train(
         "casablanca_on": trainer.casablanca_on,
         "noise": noise,
         "pauses": pauses,
+        "heritage_on": heritage_on,
         "pause_word_limit": pause_word_limit,
         "train_clips": len(clips),
         "train_hours": round(sum(clips.durations) / 3600, 2),
@@ -467,6 +522,7 @@ def read_runs(
                 "kind": record["kind"],
                 "casablanca_on": record["casablanca_on"],
                 "noise": record["noise"],
+                "heritage_on": bool(record.get("heritage_on")),
                 "finished": record["finished"],
                 "settings": record["settings"],
                 "best": {**best, "run": folder.name} if best else None,
@@ -506,6 +562,15 @@ def _kept_note(entry: Mapping[str, object]) -> str:
     )
 
 
+def _heritage_cells(entry: Mapping[str, object] | None) -> str:
+    """The heritage dev report of a dev pass: joined WER and terms matched."""
+    report = (entry or {}).get(heritage.REPORT)
+    if not report:
+        return f"{'-':>6} {'-':>7}"
+    terms = f"{report[heritage.TERMS_MATCHED]}/{report[heritage.TERMS_TOTAL]}"  # type: ignore[index]
+    return f"{report[selection.JOINED_WER]:6.2f} {terms:>7}"  # type: ignore[index]
+
+
 def _pause_cells(entry: Mapping[str, object] | None) -> str:
     check = (entry or {}).get(pause_check.CHECK)
     if not check:
@@ -533,8 +598,10 @@ def run_select(
 
     Only the best checkpoint of a run that passes the pause gate is a
     candidate. Among the candidates the selection rule alone picks the
-    winner. With no candidate the table is still shown and no winner is
-    named.
+    winner, near tie rule included. With no candidate the table is still
+    shown and no winner is named. The same holds when near candidates were
+    not scored on the same heritage dev slice: the table is shown with the
+    reason, and no winner is named.
     """
     runs = read_runs(drive_dir / RUNS, pause_word_limit)
     if not runs:
@@ -543,9 +610,15 @@ def run_select(
         run for run in runs if run["best"] and pause_check.passed(run["best"])
     ]
     winner = None
+    stopped = None
     slices: list[str] = []
-    if candidates:
-        chosen = selection.across_runs([run["best"] for run in candidates])
+    chosen = None
+    try:
+        if candidates:
+            chosen = selection.across_runs([run["best"] for run in candidates])
+    except selection.HeritageSliceError as error:
+        stopped = str(error)
+    if chosen is not None:
         run = next(run for run in candidates if run["run"] == chosen["run"])
         winner = {
             **chosen,
@@ -553,6 +626,8 @@ def run_select(
             "kind": run["kind"],
             "noise": run["noise"],
             "trained_on_casablanca": run["casablanca_on"],
+            "trained_on_heritage": run["heritage_on"],
+            heritage.REPORT: run["best"].get(heritage.REPORT),
             "folder": run["best"]["folder"],
             "settings": run["settings"],
             pause_check.CHECK: run["best"][pause_check.CHECK],
@@ -561,12 +636,15 @@ def run_select(
         slices = list(selection.rule_slices(bool(chosen["casablanca_on"])))
     record = {
         "rule": selection.RULE,
+        "near_tie_rule": selection.NEAR_TIE_RULE,
+        "near_tie_margin": selection.NEAR_TIE_MARGIN,
         "metric": selection.METRIC,
         "metric_version": selection.METRIC_VERSION,
         "pause_gate": pause_check.RULE,
         "pause_word_limit": pause_word_limit,
         "slices": slices,
         "winner": winner,
+        "stopped": stopped,
         "runs": runs,
     }
     _write_json(drive_dir / SELECTION, record)
@@ -579,7 +657,14 @@ def run_select(
     print(
         "Pause check: WER of quiet and of loud speech after a 20 second wait, "
         "and the words written on 12 clips with no speech. Only a checkpoint "
-        "that passes the pause gate is a candidate.\n"
+        "that passes the pause gate is a candidate."
+    )
+    print(
+        "Heritage dev: WER and distinctive heritage terms written correctly "
+        "on held out synthetic sentences. The rule reads the terms for a "
+        f"near tie only: candidates within {selection.NEAR_TIE_MARGIN} points "
+        "of the best selection score. The gate never reads it. A run trained "
+        "on heritage clips has heritage-on in its name.\n"
     )
     if pause_word_limit != pause_check.WORD_LIMIT:
         print(
@@ -588,13 +673,17 @@ def run_select(
         )
     columns = f"{'WER':>6} {'plain':>6} {'CER':>6}"
     pause_columns = f"{'quiet':>6} {'loud':>6} {'words':>5}"
+    heritage_columns = f"{'WER':>6} {'terms':>7}"
     # The first column is as wide as the longest run name, so the numbers of
     # a run with a long name still stand under their headings.
     wide = max([44, *(len(str(entry["run"])) for entry in runs)])
     slices_heading = f"{'Mixat dev':<20}   {'Casablanca dev':<20}"
-    print(f"{'':{wide}} {'':>5}   {slices_heading}   Pause check")
     print(
-        f"{'run':{wide}} {'step':>5}   {columns}   {columns}   {pause_columns}   gate"
+        f"{'':{wide}} {'':>5}   {slices_heading}   {'Heritage dev':<14}   Pause check"
+    )
+    print(
+        f"{'run':{wide}} {'step':>5}   {columns}   {columns}   "
+        f"{heritage_columns}   {pause_columns}   gate"
     )
     # Each base unchanged, from a run that measured its pauses if there is one.
     unchanged: dict[str, Mapping[str, object]] = {}
@@ -607,7 +696,7 @@ def run_select(
         name = f"{key} (unchanged)"
         print(
             f"{name:{wide}} {0:>5}   {_dev_cells(base['dev_scores'])}   "
-            f"{_pause_cells(base)}"
+            f"{_heritage_cells(base)}   {_pause_cells(base)}"
         )
     for entry in runs:
         best = entry["best"]
@@ -623,9 +712,12 @@ def run_select(
         note += _kept_note(entry)
         print(
             f"{entry['run']:{wide}} {best['step']:>5}   "
-            f"{_dev_cells(best['dev_scores'])}   {_pause_cells(best)}   "
-            f"{_gate_cell(best)}{note}"
+            f"{_dev_cells(best['dev_scores'])}   {_heritage_cells(best)}   "
+            f"{_pause_cells(best)}   {_gate_cell(best)}{note}"
         )
+    if stopped:
+        print(f"\nNo winner: {stopped}")
+        return record
     if winner is None:
         print(f"\n{NO_WINNER}")
         return record
@@ -635,6 +727,20 @@ def run_select(
         f"(average joined dev WER over {' and '.join(slices)}; "
         f"plain {winner['plain_score']:.2f})."
     )
+    found = winner[selection.NEAR_TIE]
+    print(f"Near tie rule: {found['reason']}")  # type: ignore[index]
+    if len(found["group"]) > 1:  # type: ignore[index]
+        for near in found["group"]:  # type: ignore[index]
+            terms = (
+                "no heritage dev numbers, counted as none right"
+                if near[selection.TERMS_MATCHED] is None
+                else f"{near[selection.TERMS_MATCHED]} of "
+                f"{near[selection.TERMS_TOTAL]} distinctive heritage terms"
+            )
+            print(
+                f"  {near['run']} at step {near['step']}: selection score "
+                f"{near['selection_score']:.2f}, {terms}"
+            )
     return record
 
 
@@ -660,7 +766,19 @@ def _model_card(winner: Mapping[str, object], base: BaseSpec) -> str:
             if winner["trained_on_casablanca"]
             else "."
         ),
-        "Nothing else was loaded during training or selection.",
+        (
+            "It was also trained on the synthetic heritage training clips of "
+            "this project: sentences written for it and voiced by text to "
+            "speech, not checked by a native speaker."
+            if winner.get("trained_on_heritage")
+            else "It was not trained on the synthetic heritage clips of this project."
+        ),
+        "Nothing else was trained on. The checkpoint was chosen by the "
+        "selection rule of this project on the held out dev slices of Mixat "
+        "and Casablanca. Between candidates within "
+        f"{selection.NEAR_TIE_MARGIN} points of the best score, the rule "
+        "reads the distinctive heritage terms on the heritage dev slice.",
+        str(winner[selection.NEAR_TIE]["reason"]),  # type: ignore[index]
         "",
         f"Run: {winner['run']}, step {winner['step']}.",
         "",
@@ -671,6 +789,14 @@ def _model_card(winner: Mapping[str, object], base: BaseSpec) -> str:
         lines.append(
             f"- {SOURCES[key].label}: WER {entry[selection.JOINED_WER]} "
             f"(plain {entry['wer']}), CER {entry[selection.JOINED_CER]}"
+        )
+    report = winner.get(heritage.REPORT)
+    if report:
+        lines.append(
+            f"- Heritage dev slice (synthetic): WER "
+            f"{report[selection.JOINED_WER]}, "  # type: ignore[index]
+            f"{report[heritage.TERMS_MATCHED]} of "  # type: ignore[index]
+            f"{report[heritage.TERMS_TOTAL]} distinctive terms"  # type: ignore[index]
         )
     lines += ["", selection.METRIC]
     return "\n".join(lines) + "\n"
@@ -750,6 +876,8 @@ def run_push_winner(
         "run": winner["run"],
         "step": winner["step"],
         "selection_score": winner["selection_score"],
+        "trained_on_heritage": bool(winner.get("trained_on_heritage")),
+        selection.NEAR_TIE: winner[selection.NEAR_TIE],
         "dev_scores": winner["dev_scores"],
         "exported_dev_scores": exported_scores,
         "files": pushed["files"],
@@ -761,6 +889,8 @@ def run_push_winner(
     print(f"revision: {record['revision']}")
     print(f"kind: {record['kind']}")
     print(f"run: {record['run']} at step {record['step']}")
+    trained = "yes" if record["trained_on_heritage"] else "no"
+    print(f"trained on synthetic heritage clips: {trained}")
     for key, entry in exported_scores.items():
         print(
             f"dev {key}: WER {entry[selection.JOINED_WER]} "

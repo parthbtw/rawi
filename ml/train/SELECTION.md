@@ -1,11 +1,11 @@
 # How the fine-tuned model is chosen
 
 This file was written before the first training run. It is the only rule
-that chooses between base models, runs and checkpoints. Two things were
-added since then, both on 12 December 2026 and both before any later run was
-compared: the rule reads the joined WER, and a checkpoint must pass the
-pause gate to be a candidate. Both are dated and explained under "Changes to
-the rule".
+that chooses between base models, runs and checkpoints. Three things were
+added since then, all on 12 December 2026 and all before any later run was
+compared: the rule reads the joined WER, a checkpoint must pass the pause
+gate to be a candidate, and a near tie between runs is settled by heritage
+terms. All three are dated and explained under "Changes to the rule".
 
 ## The rule
 
@@ -18,8 +18,27 @@ WER here is the joined WER of metric version 3: a standalone "and" is
 joined to the word that follows it, in references and model output alike,
 before words are compared.
 
-The code that applies it is `rawi_train/selection.py`. A test checks that the
-rule and the metric quoted in the code are the ones written here.
+Near ties, since 12 December 2026. If two candidates that pass the pause
+gate are within 0.5 points of each other on the selection score, the one
+with more distinctive heritage terms right on the heritage dev slice wins.
+Outside that margin the selection score alone decides. The heritage test set
+is never used to choose.
+
+What this means in plain words. The heritage run is preferred when it is
+within 0.5 points on the selection score. The heritage dev slice shares
+voices with its training clips, so that comparison favours it by design.
+So a run that trained on the heritage clips is expected to win a near tie
+almost every time, and to lose only when it costs more than 0.5 points of
+selection score. No such run had been made when this was written. Parth
+chose this on purpose and confirmed it on 12 December 2026.
+
+The selection score is the number of the first paragraph: the average joined
+dev WER, in percent. The near tie rule is part of the rule. Exactly how it
+is applied is point 5 of "Details the rule leaves open, settled here".
+
+The code that applies it is `rawi_train/selection.py`. Tests check that the
+rule, the metric and the near tie rule quoted in the code are the ones
+written here.
 
 ## The pause gate
 
@@ -155,6 +174,55 @@ What follows from it:
   meant to make a model pass. The gate itself applies to every run, with the
   switch on or off.
 
+### 12 December 2026: near ties and the heritage dev slice
+
+Parth decided on 12 December 2026, before any run after the first two was
+compared, in these words: "if two candidates that pass the quiet gate are
+within 0.5 points of each other on the selection score, the one with more
+distinctive heritage terms right on the heritage dev slice wins. Outside
+that margin the selection score alone decides, as now. The heritage test set
+is still never used to choose." The quiet gate is the pause gate of this
+file.
+
+Until this date heritage terms did not enter the choice at all.
+
+Why 0.5 points. The two dev slices hold 6,955 reference words: 5,028 in the
+Mixat dev slice and 1,927 in the Casablanca dev slice. Half a point of
+selection score is 19 words if all of it falls on Casablanca, 50 words if
+all of it falls on Mixat, and about 35 if it is spread evenly. In the first
+Cohere run the selection score (the plain WER of that day) moved by 0.5 to
+1.5 points from one dev pass to the next over its last six passes. So a gap
+of half a point or less between two runs is no larger than what the score
+does from one pass to the next inside a single run. How much it moves
+between two runs with the same settings is not measured, because no run has
+been repeated with another seed. Inside the margin the dev score is taken
+not to tell two runs apart, and writing heritage terms correctly is what
+Rawi is for.
+
+What the change does and does not touch:
+
+- The dev slices, the pause gate and what is trained on are unchanged.
+  Outside the margin nothing changes.
+- The count comes from the heritage dev slice only: 30 held out sentences
+  of the heritage training set, 90 clips, described under "The heritage
+  switch and the heritage dev slice". The heritage test set is not read.
+- Inside one run nothing changes. A run still keeps its one best checkpoint
+  by the selection score among the steps that pass the pause gate.
+- The first two runs are not candidates (they have no pause check), so no
+  comparison made so far is affected.
+
+What the rule does in practice, and it is meant to. The heritage run is
+preferred when it is within 0.5 points on the selection score. The heritage
+dev slice shares voices with its training clips, so that comparison favours
+it by design: a run with the heritage switch on has heard those ten voices
+say those terms, and it will nearly always write more of them right. So a
+run with heritage on wins against a run without it unless it costs more
+than 0.5 points of selection score. Parth confirmed on 12 December 2026,
+before any run it applies to was compared, that this is what he wants. The
+count on the heritage dev slice is therefore not evidence that the winner
+is better at heritage terms on other voices. The one scoring of the frozen
+winner on the 156 heritage test clips shows that.
+
 ## What is scored
 
 - The two dev slices are held out of training in every run. Their clip ids
@@ -180,6 +248,66 @@ The Mixat test split and the Casablanca Emirati test split are not loaded by
 any code in `ml/train`. No test number is produced here. The one final test
 scoring of the frozen winner happens in `ml/notebooks/score.ipynb`.
 
+## The heritage switch and the heritage dev slice
+
+Added on 12 December 2026, at Parth's request. The switch itself changes
+neither the rule nor the gate. On the same day Parth made the heritage dev
+slice the judge of near ties between runs (see "12 December 2026: near ties
+and the heritage dev slice" above). It enters the choice in that one place.
+
+- What it is. The heritage training set is 174 sentences rich in Al Dhafra
+  heritage terms, each voiced by three text to speech voices from Oman,
+  Qatar, Kuwait, Bahrain and Saudi Arabia: 522 clips (see
+  `ml/heritage/README.md`). With `--heritage on` a run also trains on the
+  432 of them that are not held out. It is off by default, and a run with it
+  on has `--heritage-on` in its name.
+- The heritage dev slice. 30 of the 174 sentences are held out of training
+  in every run, with all three voices each: 90 clips. Their ids are
+  committed in `data_lists/heritage_train.dev.txt`. They were drawn once,
+  with seed 20261212: the sentences are ranked by a hash of the seed and
+  their id, and going down that ranking a sentence is held out only if
+  every distinctive term in it is also in a sentence that stays in training.
+  So all 87 distinctive terms of the set are still trained on. The dev
+  slice holds 34 of them, 108 times in its 90 clips.
+- What is reported. When the heritage stores were prepared, every run
+  transcribes the heritage dev slice at every dev pass, whether it trains on
+  heritage clips or not: the joined WER, the plain WER, the CER and how many
+  distinctive terms were written correctly out of 108, counted the way
+  `rawi_eval` counts them under metric version 3. The selection table shows
+  the WER and the terms for the kept checkpoint of every run and for each
+  base unchanged.
+- What it decides: near ties between runs, and nothing else. The selection
+  score is made of the Mixat dev slice and the Casablanca dev slice alone.
+  The pause gate reads the pause check alone. Between the kept checkpoints
+  of runs that are within 0.5 points of the best selection score, the count
+  of distinctive terms on the heritage dev slice decides. Its WER and CER
+  are shown and decide nothing. A run with heritage on is judged by the
+  same rule as every other run.
+- The heritage test set (156 sentences, the two UAE voices) is never trained
+  on, never used to choose and never read as audio by any code in
+  `ml/train`. The loader refuses every sentence, text and voice of
+  `ml/heritage/test_manifest.jsonl`, a folder that was not voiced by Azure
+  Speech, a clip whose text differs from the committed manifest and a file
+  that is not the one the index recorded.
+
+How far the heritage dev slice can be trusted:
+
+- It is synthetic speech that was not checked by a native speaker.
+- Its ten voices are the same voices the heritage training clips use. Only
+  the sentences are new. A run with heritage on has heard those voices say
+  those terms, so the slice flatters it. It shows whether training on the
+  clips moves the terms at all, not how large the gain is on other voices.
+- The voices read the text in a fairly standard accent. A large share of
+  such clips could pull a model toward standard pronunciation. The two dev
+  slices the selection score reads would show that, which is why the
+  heritage slice decides only inside the margin of 0.5 points.
+- The number that is published is not this one. The frozen winner is scored
+  once on the 156 heritage test clips and shown next to the unchanged
+  model's 134 of 191 distinctive terms, whether it goes up or down
+  (`docs/benchmark.md`). If the winner trained on heritage clips, the page
+  says so. `selection.json`, the winner's model card and the block the
+  winner step prints all record whether it did.
+
 ## Details the rule leaves open, settled here
 
 1. Inside one run. With Casablanca switched on, checkpoints are ranked by
@@ -197,9 +325,42 @@ scoring of the frozen winner happens in `ml/notebooks/score.ipynb`.
    first run.
 3. An exact tie in the score is settled by the lower average joined dev CER
    of the same slices, then by the earlier step, then by the run name.
-4. Heritage term accuracy, training loss, speed and the size of the model do
-   not enter the choice. Experiments added later (festival noise, SADA,
-   synthetic heritage speech) are separate runs judged by the same rule.
+4. Training loss, speed and the size of the model do not enter the choice.
+   Heritage terms enter it only through the near tie rule, as point 5
+   settles. Experiments added later (festival noise, SADA, synthetic
+   heritage speech) are separate runs judged by the same rule.
+5. Near ties, settled on 12 December 2026 with the near tie rule and before
+   any run it could apply to was compared. Nothing in it is left to
+   judgment.
+   - Who is compared. The candidates are the kept checkpoints of the runs
+     that pass the pause gate, one per run, scored between runs as point 2
+     says. A checkpoint that fails the gate is out before any margin is
+     measured. Inside one run point 1 stands and the near tie rule does not
+     apply. Parth confirmed this reading on 12 December 2026: the
+     candidates are the best checkpoint of each run.
+   - The leader and the group. The leader is the candidate with the lowest
+     selection score (an exact tie as in point 3). The group is the leader
+     and every candidate whose selection score is at most 0.5 points above
+     the leader's. Only the distance to the leader counts. A candidate that
+     is within 0.5 points of a member of the group and more than 0.5 points
+     from the leader is outside, so near ties never form a chain.
+   - The margin. Scores are compared as they are recorded, not as the
+     table prints them. A slice WER is recorded in percent to two decimals,
+     so a selection score moves in steps of 0.005 points. A difference of
+     exactly 0.5 points is inside the margin. 0.505 points is outside.
+   - Who wins. In the group, the candidate that wrote the most distinctive
+     heritage terms right on the heritage dev slice. That is the count
+     `terms_matched` of its heritage dev record, out of the same 108 for
+     everyone. Candidates that share the highest count are told apart by the
+     lower selection score, then as in point 3.
+   - A candidate without heritage dev numbers (a run made where the
+     heritage stores were not prepared) counts as having no term right.
+   - If two candidates of one group have heritage dev numbers taken on a
+     different number of terms or clips, the counts cannot be compared. The
+     selection stops, names them and names no winner.
+   - What is recorded. `selection.json` holds the leader, the group with
+     each score and count, and what decided. The selection prints the same
+     under the table, and the winner's model card repeats it.
 
 ## The clips that are left out
 

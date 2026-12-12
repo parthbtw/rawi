@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from rawi_train import pause_check, selection, stages
+from rawi_train import heritage, pause_check, selection, stages
 from rawi_train.pause_check import LOUD, NO_SPEECH, QUIET
 
 MIXAT, CASABLANCA = selection.MIXAT, selection.CASABLANCA
@@ -23,12 +23,14 @@ def _check(quiet: float, loud: float, words: int) -> dict:
     }
 
 
-def _run(drive, name, passes, kept, finished=True):
+def _run(drive, name, passes, kept, finished=True, heritage_dev=None, **switches):
     """A run folder as a run of today leaves it.
 
     `passes` maps a step to its dev WER and its pause check (or None for a
     run made before the gate). `kept` is the step whose weights were kept,
-    or None when the run kept none.
+    or None when the run kept none. `heritage_dev` maps a step to the WER
+    and the terms matched of its heritage dev report, and if the slice was
+    another one, to its number of terms and of clips as well.
     """
     run_dir = drive / stages.RUNS / name
     run_dir.mkdir(parents=True)
@@ -44,6 +46,18 @@ def _run(drive, name, passes, kept, finished=True):
         record["fingerprint"] = "today"
         if check is not None:
             record[pause_check.CHECK] = _check(*check)
+        if heritage_dev and step in heritage_dev:
+            wer, matched, *other = heritage_dev[step]
+            total, clips = other or (108, 90)
+            record[heritage.REPORT] = {
+                "wer": wer + 1,
+                "cer": 3.0,
+                "joined_wer": wer,
+                "joined_cer": 3.0,
+                "terms_matched": matched,
+                "terms_total": total,
+                "clips": clips,
+            }
         records[step] = record
     lines = [json.dumps(record) for record in records.values()]
     (run_dir / stages.METRICS).write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -58,6 +72,7 @@ def _run(drive, name, passes, kept, finished=True):
         "noise": False,
         "finished": finished,
         "settings": {},
+        **switches,
     }
     (run_dir / stages.RUN).write_text(json.dumps(run), encoding="utf-8")
     return run_dir
@@ -93,7 +108,11 @@ def test_only_a_checkpoint_that_passes_the_gate_can_win(tmp_path, capsys):
     assert " 30.00  20.00     0\n" in table
     assert "DRY RUN" not in table
     # Per dev slice: the joined WER, the plain WER, then the joined CER.
-    assert "100    25.00  90.00   5.00    25.00  90.00   5.00    30.00" in table
+    # A run without a heritage dev report shows dashes in those columns.
+    assert (
+        "100    25.00  90.00   5.00    25.00  90.00   5.00        -       -    30.00"
+        in table
+    )
     saved = json.loads((tmp_path / stages.SELECTION).read_text(encoding="utf-8"))
     assert saved["winner"]["run"] == "quiet"
 
@@ -328,3 +347,202 @@ def test_runs_that_all_kept_nothing_give_a_table_and_no_winner(tmp_path, capsys)
     table = capsys.readouterr().out
     assert "no checkpoint passed the pause gate" in table
     assert stages.NO_WINNER in table
+
+
+def _two_runs(drive, without, with_heritage, terms=(60, 100), other=()):
+    """A run without heritage clips and one with, each with one kept step."""
+    base = {0: (40.0, BASE)}
+    _run(
+        drive,
+        "without",
+        {**base, 100: (without, PASSES)},
+        kept=100,
+        heritage_dev={0: (45.0, 70), 100: (40.0, terms[0])},
+    )
+    _run(
+        drive,
+        "with--heritage-on",
+        {**base, 100: (with_heritage, PASSES)},
+        kept=100,
+        heritage_dev={0: (45.0, 70), 100: (10.0, terms[1], *other)},
+        heritage_on=True,
+    )
+
+
+def test_outside_the_margin_the_heritage_dev_report_is_shown_and_decides_nothing(
+    tmp_path, capsys
+):
+    # "with" trained on heritage clips and writes far more heritage terms.
+    # "without" is more than half a point better on the two dev slices.
+    _two_runs(tmp_path, 25.0, 25.51)
+
+    chosen = stages.run_select(drive_dir=tmp_path)
+
+    assert chosen["winner"]["run"] == "without"
+    assert chosen["winner"]["trained_on_heritage"] is False
+    assert chosen["winner"][heritage.REPORT]["terms_matched"] == 60
+    assert chosen["winner"][selection.NEAR_TIE]["decided_by"] == selection.BY_SCORE
+    assert chosen["stopped"] is None
+    by_name = {run["run"]: run for run in chosen["runs"]}
+    assert by_name["without"]["heritage_on"] is False
+    assert by_name["with--heritage-on"]["heritage_on"] is True
+    table = capsys.readouterr().out
+    assert "The rule reads the terms for a near tie only" in table
+    assert "within 0.5 points of the best selection score" in table
+    assert "Heritage dev" in table
+    # After the Casablanca cells: the heritage WER and terms, then the pauses.
+    assert "5.00    40.00  60/108    30.00  20.00     3   passed" in table
+    assert "5.00    10.00 100/108    30.00  20.00     3   passed" in table
+    assert "5.00    45.00  70/108    30.00  20.00     0\n" in table
+    assert "Winner by the rule: without at step 100" in table
+    assert (
+        "Near tie rule: No other candidate is within 0.5 points of the best "
+        "selection score, so the selection score alone decided."
+    ) in table
+    assert "distinctive heritage terms\n" not in table
+
+
+def test_in_a_near_tie_the_run_with_more_heritage_terms_right_wins(tmp_path, capsys):
+    # The same two runs, now exactly half a point apart.
+    _two_runs(tmp_path, 25.0, 25.5)
+
+    chosen = stages.run_select(drive_dir=tmp_path)
+
+    winner = chosen["winner"]
+    assert winner["run"] == "with--heritage-on"
+    assert winner["trained_on_heritage"] is True
+    assert winner["selection_score"] == pytest.approx(25.5)
+    assert winner[heritage.REPORT]["terms_matched"] == 100
+    found = winner[selection.NEAR_TIE]
+    assert found["decided_by"] == selection.BY_TERMS
+    assert found["leader"]["run"] == "without"
+    assert [entry["run"] for entry in found["group"]] == [
+        "without",
+        "with--heritage-on",
+    ]
+    assert chosen["near_tie_rule"] == selection.NEAR_TIE_RULE
+    assert chosen["near_tie_margin"] == 0.5
+    saved = json.loads((tmp_path / stages.SELECTION).read_text(encoding="utf-8"))
+    assert saved["winner"][selection.NEAR_TIE] == found
+    assert saved["near_tie_rule"] == selection.NEAR_TIE_RULE
+    table = capsys.readouterr().out
+    assert "Winner by the rule: with--heritage-on at step 100" in table
+    assert "selection score 25.50" in table
+    assert (
+        "Near tie rule: 2 candidates are within 0.5 points of the best "
+        "selection score. with--heritage-on wrote the most distinctive "
+        "heritage terms right on the heritage dev slice (100 of 108), so it wins."
+    ) in table
+    assert (
+        "  without at step 100: selection score 25.00, "
+        "60 of 108 distinctive heritage terms\n"
+    ) in table
+    assert (
+        "  with--heritage-on at step 100: selection score 25.50, "
+        "100 of 108 distinctive heritage terms\n"
+    ) in table
+    card = stages._model_card(winner, stages.BASES["cohere-transcribe-2"])
+    assert "with--heritage-on wrote the most distinctive heritage terms" in card
+    assert "Between candidates within 0.5 points of the best score" in card
+
+
+def test_a_checkpoint_that_fails_the_gate_is_out_before_the_margin_is_measured(
+    tmp_path,
+):
+    # "loose" has the best dev score and the most heritage terms, and it
+    # invents words in silence. It neither leads nor joins the group, so the
+    # group is measured from "without".
+    _two_runs(tmp_path, 25.0, 25.4)
+    _run(
+        tmp_path,
+        "loose",
+        {0: (40.0, BASE), 100: (24.6, (30.0, 20.0, 9))},
+        kept=100,
+        heritage_dev={100: (10.0, 108)},
+    )
+    # "far" passes the gate and is within the margin of "loose" only.
+    _run(
+        tmp_path,
+        "far",
+        {0: (40.0, BASE), 100: (25.1, PASSES)},
+        kept=100,
+        heritage_dev={100: (10.0, 70)},
+    )
+    winner = stages.run_select(drive_dir=tmp_path)["winner"]
+    assert winner["run"] == "with--heritage-on"
+    found = winner[selection.NEAR_TIE]
+    assert found["leader"]["run"] == "without"
+    assert [entry["run"] for entry in found["group"]] == [
+        "without",
+        "far",
+        "with--heritage-on",
+    ]
+
+
+def test_a_near_candidate_without_heritage_dev_numbers_is_listed_as_such(
+    tmp_path, capsys
+):
+    _two_runs(tmp_path, 25.0, 25.4)
+    _run(tmp_path, "bare", {0: (40.0, BASE), 100: (24.9, PASSES)}, kept=100)
+    winner = stages.run_select(drive_dir=tmp_path)["winner"]
+    assert winner["run"] == "with--heritage-on"
+    assert winner[selection.NEAR_TIE]["leader"]["run"] == "bare"
+    table = capsys.readouterr().out
+    assert (
+        "  bare at step 100: selection score 24.90, "
+        "no heritage dev numbers, counted as none right\n"
+    ) in table
+
+
+def test_near_runs_scored_on_different_heritage_clips_name_no_winner(tmp_path, capsys):
+    _two_runs(tmp_path, 25.0, 25.4, other=(107, 87))
+
+    chosen = stages.run_select(drive_dir=tmp_path)
+
+    assert chosen["winner"] is None
+    assert "with--heritage-on" in chosen["stopped"]
+    assert "were not taken on the same clips" in chosen["stopped"]
+    saved = json.loads((tmp_path / stages.SELECTION).read_text(encoding="utf-8"))
+    assert saved["winner"] is None and saved["stopped"] == chosen["stopped"]
+    table = capsys.readouterr().out
+    # The table is still shown, so the two runs can be read.
+    assert "5.00    10.00 100/107    30.00  20.00     3   passed" in table
+    assert "No winner: These candidates are within 0.5 points" in table
+    assert "Winner by the rule" not in table
+    assert stages.NO_WINNER not in table
+    with pytest.raises(SystemExit, match="there is no winner to push"):
+        stages.run_push_winner(
+            drive_dir=tmp_path,
+            stores_dir=tmp_path / "stores",
+            work_dir=tmp_path / "work",
+            hub_dir=tmp_path / "hub",
+        )
+    assert not (tmp_path / "hub").exists()
+
+
+def test_a_winner_trained_on_heritage_clips_says_so(tmp_path):
+    base = {0: (40.0, BASE)}
+    _run(tmp_path, "without", {**base, 100: (25.0, PASSES)}, kept=100)
+    _run(
+        tmp_path,
+        "with--heritage-on",
+        {**base, 100: (24.0, PASSES)},
+        kept=100,
+        heritage_dev={100: (10.0, 100)},
+        heritage_on=True,
+    )
+    winner = stages.run_select(drive_dir=tmp_path)["winner"]
+    assert winner["run"] == "with--heritage-on"
+    assert winner["trained_on_heritage"] is True
+    assert winner[heritage.REPORT]["joined_wer"] == 10.0
+    card = stages._model_card(winner, stages.BASES["cohere-transcribe-2"])
+    assert "It was also trained on the synthetic heritage training clips" in card
+    assert "not checked by a native speaker" in card
+    assert "Heritage dev slice (synthetic): WER 10.0, 100 of 108" in card
+    assert "chosen by the selection rule of this project" in card
+    assert "No other candidate is within 0.5 points" in card
+
+    other = {**winner, "trained_on_heritage": False, heritage.REPORT: None}
+    card = stages._model_card(other, stages.BASES["cohere-transcribe-2"])
+    assert "It was not trained on the synthetic heritage clips" in card
+    assert "Heritage dev slice" not in card

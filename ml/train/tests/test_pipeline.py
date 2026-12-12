@@ -8,10 +8,11 @@ local folder. Nothing here reads a dataset.
 from __future__ import annotations
 
 import json
+import shutil
 
 import pytest
 
-from rawi_train import hub, pause_check, selection, stages
+from rawi_train import heritage, hub, pause_check, selection, stages
 from rawi_train.adapters import load_adapter
 from rawi_train.checkpoint import latest_checkpoint
 from rawi_train.cli import run_name
@@ -127,7 +128,7 @@ def test_the_casablanca_switch_sets_what_is_trained_on_and_what_decides(pipeline
 
 def test_dev_clips_never_reach_a_training_batch(pipeline):
     dev_ids = set()
-    for key in ("mixat_train", "casablanca_uae_validation"):
+    for key in ("mixat_train", "casablanca_uae_validation", "heritage_train"):
         dev = ClipStore(store_path(pipeline.stores, key, "dev"))
         train = ClipStore(store_path(pipeline.stores, key, "train"))
         dev_ids |= {record["id"] for record in dev.records}
@@ -434,3 +435,127 @@ def test_a_run_in_which_no_step_passes_keeps_nothing_and_is_still_finished(
     assert not (pipeline.work / "other-hub").exists()
     chosen = stages.run_select(drive_dir=run_dir.parents[1])
     assert chosen["winner"] is None
+
+
+def test_every_run_reports_the_heritage_dev_slice_and_none_trains_on_it_unasked(
+    pipeline,
+):
+    report = pipeline.results["prepare"]["heritage_train"]
+    assert report["train"] == 12 and report["dev"] == 6 and report["sample"] is True
+    dev = ClipStore(store_path(pipeline.stores, heritage.SOURCE, "dev"))
+    dev_ids = [record["id"] for record in dev.records]
+    for name in ("cohere", "whisper", "whisper_off"):
+        result = pipeline.results[name]
+        assert result["heritage_on"] is False
+        assert heritage.SOURCE not in result["settings"]["sources"]
+        for entry in result["metrics"]:
+            scores = entry[heritage.REPORT]
+            assert scores["clips"] == 6
+            assert scores["terms_total"] >= 6
+            assert 0 <= scores["terms_matched"] <= scores["terms_total"]
+    outputs = pipeline.run_dir(COHERE) / stages.DEV_OUTPUTS / "step-0000006"
+    lines = (outputs / "heritage_dev.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(line)["id"] for line in lines] == dev_ids
+    chosen = pipeline.results["select"]
+    assert chosen["winner"]["trained_on_heritage"] is False
+    assert chosen["winner"][heritage.REPORT]["clips"] == 6
+    assert pipeline.results["winner"]["trained_on_heritage"] is False
+    card = (pipeline.hub / WINNER_REPO / "README.md").read_text()
+    assert "It was not trained on the synthetic heritage clips" in card
+    assert "Heritage dev slice (synthetic)" in card
+    found = chosen["winner"][selection.NEAR_TIE]
+    assert found["reason"] in card
+    assert pipeline.results["winner"][selection.NEAR_TIE] == found
+
+
+def test_a_run_with_heritage_on_trains_on_the_clips_that_are_not_held_out(
+    pipeline, monkeypatch, capsys
+):
+    seen = {}
+    real = stages.Trainer
+
+    def spy(adapter, clips, durations, clip_ids, *arguments, **options):
+        seen["ids"] = list(clip_ids)
+        return real(adapter, clips, durations, clip_ids, *arguments, **options)
+
+    monkeypatch.setattr(stages, "Trainer", spy)
+    name = run_name(COHERE, "on", "off", 1, None, "off", "on")
+    run_dir = _other_drive(pipeline, "heritage-drive", name)
+    assert run_dir.name.endswith("--epochs-1--heritage-on")
+    summary = stages.run_train(
+        base_key=COHERE,
+        stores_dir=pipeline.stores,
+        run_dir=run_dir,
+        heritage_on=True,
+        model_ref=str(pipeline.tiny[COHERE]),
+        epochs=1,
+        batch_size=4,
+        learning_rate=1e-3,
+        dev_max_new_tokens=8,
+        pause_word_limit=OPEN,
+    )
+    assert summary["finished"] is True and summary["heritage_on"] is True
+    assert summary["train_clips"] == 24 + 12
+    assert summary["settings"]["sources"] == (
+        "mixat_train",
+        "casablanca_uae_validation",
+        "heritage_train",
+    )
+    record = json.loads((run_dir / stages.RUN).read_text(encoding="utf-8"))
+    assert record["heritage_on"] is True
+    # The rule still reads the two dev slices and nothing else.
+    assert summary["casablanca_on"] is True
+    for entry in summary["metrics"]:
+        assert set(entry["dev_scores"]) == {"mixat_train", "casablanca_uae_validation"}
+        assert entry["selection_score"] == pytest.approx(
+            selection.selection_score(entry["dev_scores"], True)
+        )
+        assert entry[heritage.REPORT]["clips"] == 6
+    # What was trained on: the heritage train store, and no dev sentence.
+    trained = [name for name in seen["ids"] if name.startswith("hr-")]
+    train = ClipStore(store_path(pipeline.stores, heritage.SOURCE, "train"))
+    dev = ClipStore(store_path(pipeline.stores, heritage.SOURCE, "dev"))
+    assert trained == [record["id"] for record in train.records]
+    held_out = {heritage.sentence_of(record["id"]) for record in dev.records}
+    assert len(held_out) == 2
+    assert not held_out & {heritage.sentence_of(name) for name in trained}
+    # It is another run than the same settings with heritage off.
+    assert summary["fingerprint"] != pipeline.results["cohere"]["fingerprint"]
+
+    # As the winner it carries that fact to the record, the block and the card.
+    drive = run_dir.parents[1]
+    pushed = stages.run_push_winner(
+        drive_dir=drive,
+        stores_dir=pipeline.stores,
+        work_dir=pipeline.work / "heritage-winner",
+        hub_dir=pipeline.work / "heritage-hub",
+        dev_max_new_tokens=8,
+        export_tolerance=1000.0,
+        pause_word_limit=OPEN,
+    )
+    assert pushed["run"] == name and pushed["trained_on_heritage"] is True
+    assert "trained on synthetic heritage clips: yes" in capsys.readouterr().out
+    card = (pipeline.work / "heritage-hub" / WINNER_REPO / "README.md").read_text()
+    assert "It was also trained on the synthetic heritage training clips" in card
+
+
+def test_without_heritage_stores_a_run_reports_no_heritage_slice_and_on_is_refused(
+    pipeline, tmp_path
+):
+    stores = tmp_path / "stores"
+    shutil.copytree(pipeline.stores, stores)
+    shutil.rmtree(stores / heritage.SOURCE)
+    options = {
+        "base_key": WHISPER,
+        "stores_dir": stores,
+        "model_ref": str(pipeline.tiny[WHISPER]),
+        "batch_size": 4,
+        "dev_max_new_tokens": 8,
+        "pause_word_limit": OPEN,
+    }
+    with pytest.raises(SystemExit, match="--heritage on needs the heritage stores"):
+        stages.run_train(run_dir=tmp_path / "on", heritage_on=True, **options)
+    assert not (tmp_path / "on").exists()
+    summary = stages.run_train(run_dir=tmp_path / "off", max_steps=1, **options)
+    assert [entry["step"] for entry in summary["metrics"]] == [0]
+    assert heritage.REPORT not in summary["metrics"][0]

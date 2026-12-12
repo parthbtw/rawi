@@ -274,10 +274,17 @@ Do this after the early check has passed and its report has been read.
    early check does not have to be run again.
 4. Run the cell under "My data". The first time it downloads about 2 GB and
    takes about ten minutes. It prints how many clips are trained on, how many
-   are dev clips and how many were left out.
+   are dev clips and how many were left out. It also reads the heritage
+   training clips that `heritage.ipynb` saved in
+   `MyDrive/rawi/heritage/train` and should print
+   `522 clips: 432 train clips` and `90 dev clips of 30 held out sentences`.
+   If it stops with a message about that folder, the message says what is
+   wrong. Run `heritage.ipynb` again, which only voices what is missing,
+   then this cell again.
 5. Run the cell under "My training runs". It trains the runs listed in
-   `RUNS` one after the other: four runs of Cohere Transcribe 2.0 with the
-   pauses switch on. On the G4 the first runs, without pauses, took about 9
+   `RUNS` one after the other: five runs of Cohere Transcribe 2.0 with the
+   pauses switch on. The second run is the first one with the heritage
+   clips added. On the G4 the first runs, without pauses, took about 9
    minutes for Cohere Transcribe 2.0 and about 17 minutes for Whisper
    large-v3 at 4 epochs, dev scoring and best checkpoints included. With
    pauses on a run hears more audio and is expected to take up to twice as
@@ -286,7 +293,10 @@ Do this after the early check has passed and its report has been read.
    repo. A run with 8 epochs takes about twice as long as one with 4.
    Leave the browser tab open. Lines that start with `dev at step` show the
    dev WER and CER as the run goes. Lines that start with `pause check at
-   step` show the three numbers of the pause check. A line that says a step
+   step` show the three numbers of the pause check. Lines that start with
+   `heritage dev at step` show the heritage dev slice: its WER and how many
+   of its 108 distinctive heritage terms were written correctly. Inside a
+   run that line is a report and decides nothing. A line that says a step
    failed the pause gate means that step is not a candidate, and training
    carries on.
 6. If Colab disconnects, reconnect, run "My secrets", "My setup" and "My
@@ -297,7 +307,16 @@ Do this after the early check has passed and its report has been read.
    base unchanged, then the best checkpoint of every run, and names the
    winner by the rule in `ml/train/SELECTION.md`. For each dev slice the
    table shows three numbers: WER (the joined WER the rule reads), plain
-   (the WER of the first runs, for comparison only) and CER. The last
+   (the WER of the first runs, for comparison only) and CER. Then come the
+   two heritage dev columns: the WER on the 90 held out heritage clips and
+   the distinctive terms written correctly, for example `95/108`. The
+   terms decide a near tie: when the best checkpoints of two or more runs
+   are within 0.5 points of the best selection score, the one with the most
+   terms right wins. Outside that margin the selection score alone decides.
+   Under the table a line that starts with `Near tie rule:` says which of
+   the two happened and lists the runs that were that close. Compare the
+   run that has `heritage-on` in its name with the same run without it. A
+   run made before the heritage switch shows a dash there. The last
    columns are the pause check: the WER of quiet speech after a wait, the
    WER of loud speech after a wait, the words written on 12 clips with no
    speech, and whether the checkpoint passed the pause gate. Only a
@@ -308,15 +327,21 @@ Do this after the early check has passed and its report has been read.
    numbers only.
 
 To try another setting, add a line to `RUNS` in the cell under "My training
-runs" and run that cell and "My selection" again. The cell lists four runs
-with the pauses switch on: 4 epochs, 8 epochs, a learning rate of 5e-6 and
-festival noise switched on. Two more are there as comments: Casablanca
+runs" and run that cell and "My selection" again. The cell lists five runs
+with the pauses switch on: 4 epochs, the same with heritage on, 8 epochs, a
+learning rate of 5e-6 and festival noise switched on. Two more are there as comments: Casablanca
 switched off, and Whisper large-v3 with pauses. Remove the `#` in front of
 a line to use it. Runs that are finished are not repeated.
 
 A line with `"pauses": "on"` trains with waits, quieter speech and clips
 with no speech, so the model learns to write nothing when nobody speaks. Its
 folder name has `--pauses-on` after the epochs.
+
+A line with `"heritage": "on"` also trains on the 432 synthetic heritage
+training clips. Its folder name has `--heritage-on` after `--pauses-on`.
+The clips are text to speech in a fairly standard accent and were not
+checked by a native speaker, so the fair reading is always against the same
+run without them.
 
 A line may carry `"learning_rate": 5e-6` (or another number). Without it a
 base trains at its usual rate of 1e-5. A run with another rate gets the rate

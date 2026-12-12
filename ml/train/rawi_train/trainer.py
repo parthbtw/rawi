@@ -21,7 +21,7 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-from rawi_train import pause_check, selection
+from rawi_train import heritage, pause_check, selection
 from rawi_train.adapters import Adapter, Batch
 from rawi_train.augment import NoisyClips
 from rawi_train.checkpoint import (
@@ -38,6 +38,7 @@ from rawi_train.checkpoint import (
 )
 from rawi_train.data import Clip
 from rawi_train.evaluate import by_the_rule, step_outputs
+from rawi_train.heritage import HeritageScores
 from rawi_train.pause_check import PauseScores
 from rawi_train.pauses import PausedClips, epoch_seconds
 
@@ -164,6 +165,7 @@ class Trainer:
         evaluator: Callable[[Adapter, Path], DevScores] | None = None,
         pause_checker: Callable[[Adapter, Path], PauseScores] | None = None,
         pause_word_limit: int = pause_check.WORD_LIMIT,
+        heritage_dev: Callable[[Adapter, Path], HeritageScores] | None = None,
         log: Callable[[str], None] = print,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -172,6 +174,9 @@ class Trainer:
         # is kept. Without one (the early check, some tests) there is no gate.
         self.pause_checker = pause_checker
         self.pause_word_limit = pause_word_limit
+        # The heritage dev slice is a report. Its numbers are recorded and
+        # shown, and neither the rule nor the gate reads them.
+        self.heritage_dev = heritage_dev
         self.adapter = adapter
         self.clips = clips
         self.durations = list(durations)
@@ -266,6 +271,8 @@ class Trainer:
                     self._unchanged_pause_check(),
                     self.pause_word_limit,
                 )
+        if self.heritage_dev is not None:
+            entry[heritage.REPORT] = self.heritage_dev(self.adapter, outputs)
         entry["seconds"] = round(self.clock() - started, 1)
         entry["fingerprint"] = self.fingerprint
         self.metrics.append(entry)
@@ -280,6 +287,9 @@ class Trainer:
         if self.pause_checker is not None:
             paused = pause_check.shown(entry[pause_check.CHECK])
             self.log(f"pause check at step {self.step}: {paused}")
+        if self.heritage_dev is not None:
+            reported = heritage.shown(entry[heritage.REPORT])
+            self.log(f"heritage dev at step {self.step}: {reported}")
         if self.step == 0:
             return
         rival = self.best
