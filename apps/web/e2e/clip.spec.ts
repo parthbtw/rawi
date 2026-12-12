@@ -285,6 +285,62 @@ test("a speech model that gave no answer can be checked again with one tap", asy
   expect(healthCalls).toBe(2);
 });
 
+test("a clip that works keeps the model shown as ready when the first check fails late", async ({
+  page,
+}) => {
+  // The health call stays open while a clip is captioned, then fails.
+  let failed = false;
+  await page.route(`${ASR_URL}/health`, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    await route.abort("failed");
+    failed = true;
+  });
+  await page.goto("/clip");
+  const status = page.getByTestId("service-status");
+  await page.getByLabel(/upload your own audio file/).setInputFiles({
+    name: "ok.wav",
+    mimeType: "audio/wav",
+    buffer: toneWav(8),
+  });
+  await expect(page.getByTestId("caption-line")).toHaveCount(3);
+  await expect(status).toContainText("Speech model ready: stub");
+  await expect.poll(() => failed, { timeout: 10_000 }).toBe(true);
+  await page.waitForTimeout(500);
+  await expect(status).toContainText("Speech model ready: stub");
+  await expect(page.getByRole("button", { name: "Check again" })).toHaveCount(0);
+});
+
+test("a late answer to the first check adds the model revision", async ({ page }) => {
+  // The health call answers after a clip has already been captioned.
+  let answered = false;
+  await page.route(`${ASR_URL}/health`, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "http://localhost:3000" },
+      body: JSON.stringify({
+        status: "ok",
+        model_id: "stub",
+        model_revision: "0123456789abcdef0123456789abcdef01234567",
+        streaming: false,
+      }),
+    });
+    answered = true;
+  });
+  await page.goto("/clip");
+  const status = page.getByTestId("service-status");
+  await page.getByLabel(/upload your own audio file/).setInputFiles({
+    name: "ok.wav",
+    mimeType: "audio/wav",
+    buffer: toneWav(8),
+  });
+  await expect(page.getByTestId("caption-line")).toHaveCount(3);
+  await expect(status).toContainText("Speech model ready: stub");
+  await expect.poll(() => answered, { timeout: 10_000 }).toBe(true);
+  await expect(status).toContainText("Speech model ready: stub (revision 0123456789ab)");
+});
+
 test("a failed first call can be tried again with one tap", async ({ page }) => {
   // The first upload fails as it does when the model is still starting.
   let attempts = 0;

@@ -79,10 +79,12 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
     void fetchHealth(asrUrl, { signal: controller.signal }).then((health) => {
       if (controller.signal.aborted) return;
       setService((current) => {
-        // A clip that came back while this call was open already proved
-        // the service is up.
-        if (current.status === "ready") return current;
-        return health ? { status: "ready", health } : { status: "no_answer" };
+        // The answer names the model and its revision, so it replaces
+        // whatever is shown.
+        if (health) return { status: "ready", health };
+        // No answer. A clip that came back while this call was open
+        // already proved the service is up, so that stays.
+        return current.status === "ready" ? current : { status: "no_answer" };
       });
     });
   }, [asrUrl]);
