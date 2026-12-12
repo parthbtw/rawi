@@ -210,15 +210,78 @@ Metric version 3. WER and CER after a standalone "and" (waw) is joined to the wo
 
 | Model | Test set | WER % | WER % plain | CER % | Distinctive heritage terms | Clips |
 | --- | --- | --- | --- | --- | --- | --- |
-| No results yet | | | | | | |
+| Cohere Transcribe 2.0 | Mixat test | 16.0 | 16.5 | 6.2 | 0 of 1 | 1585 |
+| Cohere Transcribe 2.0 Nano | Mixat test | 17.2 | 17.6 | 6.9 | 0 of 1 | 1585 |
+| OpenAI gpt-transcribe (API) | Mixat test | 17.7 | 18.1 | 7.0 | 0 of 1 | 1585 |
+| Cohere Transcribe Arabic 07-2026 | Mixat test | 19.7 | 21.3 | 9.5 | 0 of 1 | 1585 |
+| Whisper large-v3 | Mixat test | 25.2 | 25.8 | 12.6 | 0 of 1 | 1585 |
+| Whisper large-v3-turbo | Mixat test | 26.5 | 26.9 | 13.6 | 0 of 1 | 1585 |
+| Cohere Transcribe 2.0 | Casablanca Emirati test | 30.7 | 37.3 | 9.6 | 2 of 10 | 813 |
+| Cohere Transcribe Arabic 07-2026 | Casablanca Emirati test | 34.3 | 40.4 | 12.4 | 3 of 10 | 813 |
+| OpenAI gpt-transcribe (API) | Casablanca Emirati test | 36.8 | 42.6 | 15.1 | 5 of 10 | 813 |
+| Cohere Transcribe 2.0 Nano | Casablanca Emirati test | 39.7 | 45.3 | 15.8 | 5 of 10 | 813 |
+| Whisper large-v3 | Casablanca Emirati test | 61.6 | 65.4 | 39.4 | 4 of 10 | 813 |
+| Whisper large-v3-turbo | Casablanca Emirati test | 71.1 | 74.6 | 45.0 | 4 of 10 | 813 |
+| Cohere Transcribe 2.0 | Heritage test (synthetic speech, not checked by a native speaker) | 9.9 | 10.4 | 2.1 | 134 of 191 | 156 |
 
 - WER % plain scores the same transcripts under the rules of metric version 1, as first published.
 - Some references write "and" as a word of its own where models attach it to the next word, and the plain number counts that spelling as errors although the word was heard right. WER % treats both spellings alike, so it is the fair comparison between models.
+- Distinctive heritage terms: of the times a distinctive glossary term is said in the references, how many the model also wrote, as matched of total. Everyday words such as the words for dates or majlis are not counted.
+- The heritage test set: Synthetic speech. The sentences were written for this project and voiced by text to speech. They have not been checked by a native speaker.
+
+Mixat writes the English words of mixed speech in Latin letters. A model that writes them in Arabic letters is marked wrong in the table above. The rows below score the same transcripts against Mixat's second reference, where those words are in Arabic letters.
+
+| Model | Test set | Reference | WER % | CER % |
+| --- | --- | --- | --- | --- |
+| Cohere Transcribe 2.0 | Mixat test | transliteration | 18.8 | 8.4 |
+| Cohere Transcribe 2.0 Nano | Mixat test | transliteration | 19.4 | 8.4 |
+| OpenAI gpt-transcribe (API) | Mixat test | transliteration | 19.6 | 8.5 |
+| Cohere Transcribe Arabic 07-2026 | Mixat test | transliteration | 21.0 | 10.4 |
+| Whisper large-v3 | Mixat test | transliteration | 26.1 | 12.5 |
+| Whisper large-v3-turbo | Mixat test | transliteration | 27.1 | 13.1 |
 
 <!-- results-v3:end -->
 
 Rows on the heritage test set are results on synthetic speech that has not
 been checked by a native speaker.
+
+On Mixat test and Casablanca Emirati test the heritage column rests on 1
+and 10 occurrences of a distinctive term, too few to compare models by. The
+heritage test set is the one that measures heritage terms.
+
+### Heritage terms, before and after
+
+Version 0 wrote 134 of the 191 distinctive heritage terms said in the 156
+clips of the heritage test set, scored on 12 December 2026. That is the
+before number.
+
+Stated on 12 December 2026, before any fine-tuned model was scored on the
+heritage test set: the fine-tuned winner is scored on the same 156 clips,
+and its result is shown here next to 134 of 191, whether it is higher or
+lower. The heritage number is not part of the rule for keeping the
+fine-tuned model, and the heritage test set is not used to choose between
+training runs or checkpoints.
+
+If the winner was trained on the heritage training set, this page says so
+next to its number. That set shares no sentence and no voice with the
+heritage test set, but it is synthetic speech from the same text to speech
+service, so a gain would show that the model learned the terms from
+synthetic voices, not that it hears them better from people.
+
+## Known limits
+
+- The heritage test set is synthetic speech and has not been checked by a
+  native speaker. See "Test sets" above for what it can and cannot show.
+- The playback clips are chosen examples, not a sample of typical accuracy.
+- The two base models for fine-tuning were chosen after their test set
+  results were seen. See "What these results were used for".
+- A very faint sentence right before a loud one can be missed by the
+  fine-tuned model. In a rehearsal on 12 December 2026, a trial checkpoint
+  of the fine-tuned model wrote such a sentence wrongly or not at all, where
+  version 0 wrote it correctly. The clips were read sentences over generated
+  noise, not recordings of people, and the checkpoint was not the final
+  model. The rehearsal and its numbers are in the description of pull
+  request 32.
 
 ## Results under metric version 2
 
