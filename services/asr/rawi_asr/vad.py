@@ -33,6 +33,10 @@ MIN_DYNAMIC_RANGE_DB = 6.0
 # nothing but steady background. Faint speech under the speech threshold
 # still stands out by more than this.
 STEADY_RANGE_DB = 4.0
+# A stretch of steady background at least this long is cut out of the audio
+# before a model hears it. Models tuned on clips that always hold speech
+# write words for a long stretch of nothing, and take seconds to do it.
+LONG_QUIET_SECONDS = 5.0
 # A dip shorter than this inside speech does not end the region.
 MIN_SILENCE_SECONDS = 0.3
 # A burst shorter than this is a click, not speech.
@@ -169,6 +173,65 @@ def steady_until(
         return False
     spread = float(np.percentile(levels, 95) - np.percentile(levels, 10))
     return spread < STEADY_RANGE_DB
+
+
+def quiet_stretches(
+    samples: np.ndarray,
+    regions: Sequence[Region],
+    sample_rate: int = ENGINE_SAMPLE_RATE,
+    *,
+    min_seconds: float = LONG_QUIET_SECONDS,
+) -> list[Region]:
+    """Return the long stretches outside `regions` that hold only background.
+
+    A stretch is a run of at least `min_seconds` in which no frame stands
+    out from the quiet level around it: before the first region, between
+    two regions or after the last. Anything that stands out, such as faint
+    speech that `speech_regions` did not count, a cough or a door, ends the
+    run, so it is never inside a stretch.
+    """
+    total = len(samples) / sample_rate
+    edges = [0.0, *(edge for region in regions for edge in region), total]
+    stretches: list[Region] = []
+    for begin, end in zip(edges[::2], edges[1::2], strict=True):
+        stretches.extend(_steady_runs(samples, begin, end, sample_rate, min_seconds))
+    return stretches
+
+
+def _steady_runs(
+    samples: np.ndarray,
+    begin: float,
+    end: float,
+    sample_rate: int,
+    min_seconds: float,
+) -> list[Region]:
+    """The runs of background frames between `begin` and `end`."""
+    first = int(begin * sample_rate)
+    levels = _frame_levels(samples[first : int(end * sample_rate)], sample_rate)
+    if levels.size == 0:
+        return []
+    floor = float(np.percentile(levels, 10))
+    background = levels <= floor + STEADY_RANGE_DB
+    offset = first / sample_rate
+    runs: list[Region] = []
+    start: int | None = None
+    for position, is_background in enumerate([*background.tolist(), False]):
+        if is_background and start is None:
+            start = position
+        elif not is_background and start is not None:
+            if (position - start) * FRAME_SECONDS >= min_seconds:
+                # A run that reaches the edge of the gap ends there, not at
+                # the last whole frame.
+                runs.append(
+                    (
+                        begin if start == 0 else offset + start * FRAME_SECONDS,
+                        end
+                        if position == levels.size
+                        else offset + position * FRAME_SECONDS,
+                    )
+                )
+            start = None
+    return runs
 
 
 def share_inside(spans: Sequence[Region], regions: Sequence[Region]) -> float:

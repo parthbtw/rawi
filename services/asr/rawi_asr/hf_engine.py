@@ -39,9 +39,11 @@ from rawi_asr.config import (
 )
 from rawi_asr.errors import ErrorCode, ServiceError
 from rawi_asr.lines import MAX_LINE_SECONDS, Line, Word, fit_lines, words_to_lines
+from rawi_asr.quiet import cut_quiet
 from rawi_asr.stub import StubStream
 from rawi_asr.vad import (
     Region,
+    quiet_stretches,
     share_inside,
     speech_regions,
     split_long_regions,
@@ -146,8 +148,22 @@ class HfEngine:
         self, audio: DecodedAudio, regions: list[Region]
     ) -> tuple[list[Line], str, float | None]:
         if self.line_timing == LINE_TIMING_WORDS:
+            # The model does not hear the long stretches without speech.
+            short = cut_quiet(audio.samples, quiet_stretches(audio.samples, regions))
             try:
-                words = self._backend.words(audio.samples)
+                if short is None:
+                    words = self._backend.words(audio.samples)
+                else:
+                    logger.info(
+                        "Cut %.1f s without speech out of %.1f s of audio "
+                        "before asking the model.",
+                        short.removed_seconds,
+                        audio.duration,
+                    )
+                    words = [
+                        short.in_clip(word)
+                        for word in self._backend.words(short.samples)
+                    ]
             except TimestampsUnavailable as problem:
                 logger.warning(
                     "No word timestamps for this clip (%s). "
