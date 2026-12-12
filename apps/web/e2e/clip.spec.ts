@@ -16,7 +16,7 @@ async function translationCalls(page: Page): Promise<number> {
 
 async function playSample(page: Page) {
   await page.goto("/clip");
-  await page.getByRole("button", { name: "A visit to the Al Dhafra Festival" }).click();
+  await page.getByRole("button", { name: "A wedding, lunch and the fish market" }).click();
   await expect(page.getByTestId("caption-line").first()).toBeVisible();
 }
 
