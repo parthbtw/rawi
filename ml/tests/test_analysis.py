@@ -12,6 +12,8 @@ from rawi_bakeoff.analysis import (
     summary_text,
 )
 from rawi_bakeoff.cli import main
+from rawi_bakeoff.config import DATASETS, MODELS
+from rawi_bakeoff.scoring import score_run
 
 AND = WAW
 WENT = "راح"
@@ -90,6 +92,39 @@ def test_and_check_scores_each_model_as_published_and_joined(store):
     assert same_row["wer"] == same_row["wer_joined"] == 0.0
     assert same_row["standalone_and_in_output"] == 1
     assert check["examples"][0]["clip_id"] == "casablanca_uae_test-00000"
+
+
+def test_metric_version_three_gives_the_joined_numbers_of_the_and_check(store):
+    """The no-go rule names version 3 numbers that this check first measured."""
+    apart = f"{WENT} {AND} {BOUGHT} {DATES} {AND} {SOUQ}"
+    pairs = [
+        (apart, f"{WENT} {AND}{BOUGHT} {DATES} {AND}{SOUQ}", 4.0),
+        (f"{AND} {WENT} {SOUQ}", f"{WENT} {DATES}", 3.0),
+        (f"{BOUGHT} {DATES}", f"{BOUGHT} {AND} {DATES} {AND}", 3.0),
+    ]
+    _save(store, "casablanca_uae_test", "cohere-transcribe-2", pairs)
+    row = and_check(store, "casablanca_uae_test")["models"][0]
+    assert row["wer"] != row["wer_joined"]
+
+    records = list(
+        store.load_records("casablanca_uae_test", "cohere-transcribe-2").values()
+    )
+    scores = score_run(
+        DATASETS["casablanca_uae_test"],
+        MODELS["cohere-transcribe-2"],
+        records,
+        [],
+        requested_clips=None,
+        expected_clips=len(records),
+        version=3,
+    )
+    assert scores["wer"]["rate"] == row["wer_joined"]
+    assert scores["wer"]["errors"] == row["wer_errors_joined"]
+    assert scores["wer"]["reference_length"] == row["reference_words_joined"]
+    assert scores["cer"]["rate"] == row["cer_joined"]
+    assert scores["plain"]["wer"]["rate"] == row["wer"]
+    assert scores["plain"]["wer"]["errors"] == row["wer_errors"]
+    assert scores["plain"]["cer"]["rate"] == row["cer"]
 
 
 def test_and_check_counts_a_failed_clip_as_an_empty_output(store):
@@ -194,7 +229,7 @@ def test_analyse_command_saves_one_file_and_prints_a_summary(tmp_path, capsys):
     assert '"And" written as a word of its own: Built-in sample (dry run)' in output
     assert "Demo clip candidates: Built-in sample (dry run)" in output
     assert (
-        "sample / fake (metric version 2): WER 16.7, CER 9.1, clips 6, failed 0"
+        "sample / fake (metric version 3): WER 16.7, CER 9.1, clips 6, failed 0"
         in output
     )
     saved = json.loads(
@@ -202,10 +237,10 @@ def test_analyse_command_saves_one_file_and_prints_a_summary(tmp_path, capsys):
     )
     assert saved["runs"] == [["sample", "fake"]]
     assert saved["scores"][0]["model"] == "fake"
-    assert saved["scores"][0]["metric_version"] == 2
+    assert saved["scores"][0]["metric_version"] == 3
     # Nothing was scored under the original metric here, so its table is absent.
     assert saved["results_md"] is None
-    assert "| Fake model (dry run) |" in saved["results_md_by_version"]["2"]
+    assert "| Fake model (dry run) |" in saved["results_md_by_version"]["3"]
     assert saved["and_check"][0]["models"][0]["clips"] == 6
 
 

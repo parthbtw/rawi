@@ -14,7 +14,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from rawi_eval.heritage import GlossaryTerm, distinctive_terms
-from rawi_eval.normalise import normalise
+from rawi_eval.normalise import normalise, normalise_and_joined
 
 ALL_TERMS = "all"
 DISTINCTIVE_TERMS = "distinctive"
@@ -55,6 +55,16 @@ METRIC_VERSIONS: dict[int, MetricVersion] = {
                 "words cannot flatter the score."
             ),
             heritage_scope=DISTINCTIVE_TERMS,
+        ),
+        MetricVersion(
+            number=3,
+            summary=(
+                'WER and CER after a standalone "and" (waw) is joined to the '
+                "word that follows it, in references and model output alike. "
+                "Heritage terms as in version 2."
+            ),
+            heritage_scope=DISTINCTIVE_TERMS,
+            normaliser=normalise_and_joined,
         ),
     )
 }

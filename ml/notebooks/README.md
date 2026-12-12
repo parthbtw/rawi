@@ -60,13 +60,13 @@ Results are in Google Drive, in the folder `MyDrive/rawi/bakeoff`:
 - `benchmark.md` is `docs/benchmark.md` with the results table filled in.
 - `benchmark_results.md` is the results table of the first bake-off alone,
   made under metric version 1. A run from now on scores under the newest
-  metric version and writes `benchmark_results.v2.md` next to it. The
+  metric version and writes `benchmark_results.v3.md` next to it. The
   version 1 files are left as they are.
 - `<test set>/<model>/transcripts.jsonl` holds every reference and model
   output.
 - `<test set>/<model>/scores.json` holds the full scores of one model on one
-  test set under metric version 1, and `scores.v2.json` the scores under
-  metric version 2.
+  test set under metric version 1, and `scores.v3.json` the scores under
+  metric version 3.
 - `<test set>/<model>/run.json` names the model the transcripts came from.
 
 ### If something goes wrong
@@ -151,7 +151,7 @@ native speaker. The table says so.
 4. Choose Runtime, then Change runtime type. Pick a GPU and save.
 5. Choose Runtime, then Run all. Allow Google Drive when Colab asks.
 6. Wait for the last cell. The cell before it shows the results table,
-   and the browser downloads `benchmark_results.v2.md`. Upload that file to
+   and the browser downloads `benchmark_results.v3.md`. Upload that file to
    the project thread.
 7. The last cell lists the shortest clips in which the model wrote every
    distinctive heritage term right. Copy that list into the project thread

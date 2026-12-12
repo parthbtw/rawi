@@ -57,15 +57,15 @@ def test_a_full_run_saves_transcripts_scores_and_the_table(store: ResultStore, t
     identity = store.load_identity("sample", "fake")
     assert (identity["model_id"], identity["revision"]) == ("fake", None)
 
-    scores = store.load_scores("sample", "fake", 2)
+    scores = store.load_scores("sample", "fake", 3)
     assert scores["complete"] is True
     assert scores["requested_clips"] is None
     assert scores["wer"]["rate"] == pytest.approx(5 / 30)
-    assert scores["metric_version"] == 2
+    assert scores["metric_version"] == 3
     # Nothing was written under the original metric version.
     assert store.load_scores("sample", "fake", 1) is None
     assert not store.results_md_path(1).exists()
-    table = store.results_md_path(2).read_text(encoding="utf-8")
+    table = store.results_md_path(3).read_text(encoding="utf-8")
     assert "| Fake model (dry run) | Built-in sample (dry run) | 16.7 |" in table
 
 
@@ -83,7 +83,7 @@ def test_a_run_cut_short_carries_on_from_the_missing_clips(store: ResultStore, t
     run_bakeoff(
         store, ["sample"], ["fake"], terms, limit=2, build=Builder(), log=_quiet
     )
-    partial = store.load_scores("sample", "fake", 2)
+    partial = store.load_scores("sample", "fake", 3)
     assert (partial["clips"], partial["requested_clips"]) == (2, 2)
     assert partial["complete"] is False
     lines_before = store.transcripts_path("sample", "fake").read_text().splitlines()
@@ -96,7 +96,7 @@ def test_a_run_cut_short_carries_on_from_the_missing_clips(store: ResultStore, t
     lines_after = store.transcripts_path("sample", "fake").read_text().splitlines()
     assert lines_after[:2] == lines_before
     assert len(lines_after) == 6
-    assert store.load_scores("sample", "fake", 2)["complete"] is True
+    assert store.load_scores("sample", "fake", 3)["complete"] is True
 
 
 def test_the_first_look_clips_are_not_paid_for_twice(store: ResultStore, terms):
@@ -123,14 +123,14 @@ def test_a_failed_clip_is_saved_as_failed_and_retried_next_time(
     assert "the model choked" in records["sample-00002"]["error"]
     # The rest of its batch was saved by retrying the clips one at a time.
     assert sum(1 for record in records.values() if "error" not in record) == 5
-    scores = store.load_scores("sample", "fake", 2)
+    scores = store.load_scores("sample", "fake", 3)
     assert (scores["clips_failed"], scores["complete"]) == (1, False)
 
     retry = Builder()
     outcomes = run_bakeoff(store, ["sample"], ["fake"], terms, build=retry, log=_quiet)
     assert [o.status for o in outcomes] == [SCORED]
     assert retry.built[0].clips_seen == 1
-    assert store.load_scores("sample", "fake", 2)["complete"] is True
+    assert store.load_scores("sample", "fake", 3)["complete"] is True
 
 
 def test_a_clip_with_unreadable_audio_fails_alone(store: ResultStore, terms):
@@ -206,7 +206,7 @@ def test_a_crash_in_the_middle_keeps_what_was_already_saved(store: ResultStore, 
     assert "the download dropped" in outcomes[0].detail
     # The first full batch of four was written before the crash.
     assert len(store.load_records("sample", "fake")) == 4
-    assert store.load_scores("sample", "fake", 2)["clips"] == 4
+    assert store.load_scores("sample", "fake", 3)["clips"] == 4
 
 
 class Broken(Transcriber):
@@ -268,10 +268,10 @@ def test_a_model_whose_first_clips_all_fail_is_stopped_early(store: ResultStore,
     assert [o.status for o in outcomes if o.model == "fake"] == [SCORED, SCORED]
     in_table = {
         scores["model"]
-        for scores in collect_scores(store, version=2, include_partial=True)
+        for scores in collect_scores(store, version=3, include_partial=True)
     }
     assert in_table == {"fake"}
-    table = store.results_md_path(2).read_text(encoding="utf-8")
+    table = store.results_md_path(3).read_text(encoding="utf-8")
     assert "OpenAI" not in table
 
 
@@ -361,12 +361,12 @@ def test_a_model_that_stops_working_part_way_is_stopped(store: ResultStore, term
 
 def test_scores_pick_up_a_glossary_that_arrives_later(store: ResultStore, terms):
     run_bakeoff(store, ["sample"], ["fake"], [], build=Builder(), log=_quiet)
-    assert store.load_scores("sample", "fake", 2)["heritage"]["accuracy"] is None
+    assert store.load_scores("sample", "fake", 3)["heritage"]["accuracy"] is None
     # No model runs this time, yet the heritage score fills in.
     build = Builder()
     run_bakeoff(store, ["sample"], ["fake"], terms, build=build, log=_quiet)
     assert build.built == []
-    assert store.load_scores("sample", "fake", 2)["heritage"]["total"] == 3
+    assert store.load_scores("sample", "fake", 3)["heritage"]["total"] == 3
 
 
 def test_every_real_test_set_and_model_has_what_the_runner_needs():
@@ -420,7 +420,7 @@ def test_a_filled_baseline_cache_does_not_stand_in_for_the_fine_tuned_model(
         "parthbtw/rawi-asr",
         REVISION,
     )
-    scores = store.load_scores("sample", TUNED.key, 2)
+    scores = store.load_scores("sample", TUNED.key, 3)
     assert scores["model_revision"] == REVISION
     assert scores["model_label"] == "Rawi (revision 0123456789ab)"
 
@@ -428,8 +428,8 @@ def test_a_filled_baseline_cache_does_not_stand_in_for_the_fine_tuned_model(
     assert _files(store, "sample", BASELINE) == baseline_before
 
     # Both rows are in the same table, under the same metric version.
-    table = store.results_md_path(2).read_text(encoding="utf-8")
-    assert table.count("Metric version 2.") == 1
+    table = store.results_md_path(3).read_text(encoding="utf-8")
+    assert table.count("Metric version 3.") == 1
     assert "| Cohere Transcribe 2.0 | Built-in sample (dry run) |" in table
     assert "| Rawi (revision 0123456789ab) | Built-in sample (dry run) |" in table
 
@@ -486,7 +486,7 @@ def test_a_model_is_refused_when_its_folder_holds_another_models_transcripts(
     assert "refused" in summarise(outcomes)
     # The table still lists the baseline under its own name, and nothing
     # under the name of the model that was refused.
-    table = store.results_md_path(2).read_text(encoding="utf-8")
+    table = store.results_md_path(3).read_text(encoding="utf-8")
     assert "| Cohere Transcribe 2.0 | Built-in sample (dry run) |" in table
     assert "Rawi" not in table
 

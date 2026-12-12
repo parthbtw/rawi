@@ -2,7 +2,12 @@ import pytest
 
 from rawi_bakeoff.config import DATASETS, MODELS
 from rawi_bakeoff.data import sample_clips, sample_fake_outputs
-from rawi_bakeoff.scoring import is_done, score_run, transcripts_fingerprint
+from rawi_bakeoff.scoring import (
+    changes_the_text,
+    is_done,
+    score_run,
+    transcripts_fingerprint,
+)
 from rawi_eval import GlossaryTerm
 
 SAMPLE = DATASETS["sample"]
@@ -175,3 +180,54 @@ def test_the_fingerprint_follows_what_a_score_is_made_from():
     assert transcripts_fingerprint([{**first, "reference": "x"}, second]) != base
     other = {**first, "extra_references": {"transliteration": "x y"}}
     assert transcripts_fingerprint([other, second]) != base
+
+
+def _and_records():
+    """Two clips whose references write "and" apart, as Casablanca does."""
+    pairs = [
+        # The model heard every word and attached each "and".
+        ("كل سنه و انتو طيبين", "كل سنه وانتو طيبين"),
+        # One word misheard, next to an "and" the model attached.
+        ("العيش و الملح و السدو", "العيش والملح والسد"),
+    ]
+    return [
+        {
+            "clip_id": f"and-{index:05d}",
+            "index": index,
+            "reference": reference,
+            "extra_references": {},
+            "hypothesis": hypothesis,
+            "duration_s": 2.0,
+        }
+        for index, (reference, hypothesis) in enumerate(pairs)
+    ]
+
+
+def test_version_three_scores_and_joined_and_keeps_the_plain_numbers(terms):
+    third = _score(_and_records(), terms, expected=2, version=3)
+    assert third["metric_version"] == 3
+    # Joined: seven reference words and the one misheard word.
+    assert (third["wer"]["errors"], third["wer"]["reference_length"]) == (1, 7)
+    # Plain, as the bake-off was published: each "and" written apart costs a
+    # deletion and a substitution on top of that.
+    plain = third["plain"]
+    assert plain["metric_version"] == 1
+    assert (plain["wer"]["errors"], plain["wer"]["reference_length"]) == (6, 10)
+    first = _score(_and_records(), terms, expected=2, version=1)
+    assert plain["wer"] == first["wer"]
+    assert plain["cer"] == first["cer"]
+    # The heritage score does not depend on how "and" is written.
+    second = _score(_and_records(), terms, expected=2, version=2)
+    for key in ("matched", "total", "scope", "per_term"):
+        assert third["heritage"][key] == second["heritage"][key]
+    assert (third["heritage"]["matched"], third["heritage"]["total"]) == (0, 1)
+
+
+def test_only_a_version_that_changes_the_text_carries_plain_numbers(terms):
+    assert [changes_the_text(number) for number in (1, 2, 3)] == [False, False, True]
+    for number in (1, 2):
+        assert "plain" not in _score(_records(), terms, version=number)
+    third = _score(_records(), terms, version=3)
+    # The sample has no standalone "and": both numbers agree.
+    assert third["plain"]["wer"] == third["wer"]
+    assert third["wer"] == _score(_records(), terms, version=2)["wer"]

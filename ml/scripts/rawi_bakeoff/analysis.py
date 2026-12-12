@@ -28,31 +28,20 @@ from datetime import UTC, datetime
 
 from rawi_bakeoff.config import DATASETS, MODELS
 from rawi_bakeoff.store import ResultStore
-from rawi_eval import METRIC_VERSIONS, ORIGINAL_METRIC_VERSION, cer, normalise, wer
+from rawi_eval import (
+    METRIC_VERSIONS,
+    ORIGINAL_METRIC_VERSION,
+    cer,
+    join_standalone_and,
+    normalise,
+    wer,
+)
 
 WAW = "\N{ARABIC LETTER WAW}"
 ANALYSIS_DIR = "analysis"
 ANALYSIS_JSON = "rawi_analysis.json"
 
 _LATIN = re.compile(r"[a-z]")
-
-
-def join_standalone_and(text: str) -> str:
-    """Attach each waw that stands alone to the word that follows it.
-
-    `text` must already be normalised. A waw at the very end has no word to
-    join and is left as it is.
-    """
-    words = text.split()
-    joined: list[str] = []
-    carried = ""
-    for position, word in enumerate(words):
-        if word == WAW and position + 1 < len(words):
-            carried += WAW
-            continue
-        joined.append(carried + word)
-        carried = ""
-    return " ".join(joined)
 
 
 def _standalone_and(text: str) -> int:

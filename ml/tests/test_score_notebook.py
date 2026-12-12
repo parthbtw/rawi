@@ -62,8 +62,8 @@ def test_score_notebook_scores_a_model_on_the_heritage_test_set(tmp_path, monkey
     first = json.loads(lines[0])
     assert first["clip_id"] == "ht-001__ar-AE-FatimaNeural"
     assert first["source_id"] == "ht-001"
-    scores = json.loads((folder / "scores.v2.json").read_text(encoding="utf-8"))
-    assert scores["metric_version"] == 2
+    scores = json.loads((folder / "scores.v3.json").read_text(encoding="utf-8"))
+    assert scores["metric_version"] == 3
     assert scores["dataset_label"] == TEST_SET
     assert scores["heritage"]["scope"] == "distinctive"
     # Every heritage sentence holds a distinctive term, and the fake model
@@ -73,11 +73,11 @@ def test_score_notebook_scores_a_model_on_the_heritage_test_set(tmp_path, monkey
 
     # The table names its metric version, reports matched of total, and
     # carries the label of the synthetic set.
-    assert "Metric version 2." in output
-    row = f"| Fake model (dry run) | {TEST_SET} | 100.0 | 100.0 | 0 of "
+    assert "Metric version 3." in output
+    row = f"| Fake model (dry run) | {TEST_SET} | 100.0 | 100.0 | 100.0 | 0 of "
     assert row in output
     assert LABEL in output
-    table = (results / "benchmark_results.v2.md").read_text(encoding="utf-8")
+    table = (results / "benchmark_results.v3.md").read_text(encoding="utf-8")
     assert row in table
     assert not (results / "benchmark_results.md").exists()
 
