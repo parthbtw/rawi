@@ -89,6 +89,18 @@ def test_a_stretch_in_the_middle_only():
     assert (word.start, word.end) == pytest.approx((12.21, 12.61), abs=0.001)
 
 
+def test_a_wait_just_over_the_limit_keeps_a_second_at_each_side():
+    clip = np.concatenate([tone(3.0), quiet(6.5), tone(3.0)])
+    short = cut_quiet(clip, [(3.0, 9.5)])
+    assert short is not None
+    assert short.removed_seconds == pytest.approx(4.5 + BLEND_SECONDS, abs=0.001)
+    np.testing.assert_array_equal(short.samples[: 4 * RATE], clip[: 4 * RATE])
+    second = round((5.0 - BLEND_SECONDS) * RATE)
+    np.testing.assert_array_equal(short.samples[second:], clip[round(9.5 * RATE) :])
+    word = short.in_clip(Word(5.2, 5.6, "a"))
+    assert (word.start, word.end) == pytest.approx((9.71, 10.11), abs=0.001)
+
+
 def test_the_join_makes_no_click():
     # A low hum whose two sides do not line up where they are joined.
     times = np.arange(20 * RATE) / RATE

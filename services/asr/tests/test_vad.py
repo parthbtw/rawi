@@ -207,6 +207,37 @@ def test_a_stretch_stops_at_anything_that_stands_out():
     assert after[1] == pytest.approx(42.0, abs=0.15)
 
 
+def test_a_faint_sound_in_a_wait_after_speech_is_kept_at_its_own_time():
+    # Speech at 0.5 to 3.5 seconds and at 25.5 to 28.5, and between them a
+    # faint sound at 13.5 to 15.5 that is too quiet to count as speech.
+    clip = np.concatenate(
+        [
+            quiet(0.5),
+            tone(3.0),
+            quiet(10.0),
+            tone(2.0, level=0.03),
+            quiet(10.0),
+            tone(3.0),
+            quiet(0.5),
+        ]
+    ) + hiss(29.0, level=0.01)
+    regions = speech_regions(clip)
+    assert len(regions) == 2
+    before, after = quiet_stretches(clip, regions)
+    assert before[0] == pytest.approx(3.5, abs=0.15)
+    assert before[1] == pytest.approx(13.5, abs=0.05)
+    assert after[0] == pytest.approx(15.5, abs=0.05)
+    assert after[1] == pytest.approx(25.5, abs=0.15)
+
+
+def test_a_wait_just_over_the_limit_is_a_quiet_stretch():
+    clip = np.concatenate([tone(3.0), quiet(6.5), tone(3.0)])
+    for samples in (clip, clip + hiss(12.5, level=0.003)):
+        (wait,) = quiet_stretches(samples, speech_regions(samples))
+        assert wait[0] == pytest.approx(3.0, abs=0.15)
+        assert wait[1] == pytest.approx(9.5, abs=0.15)
+
+
 def test_a_click_splits_a_quiet_stretch_and_is_kept_out_of_it():
     clip = np.concatenate([quiet(10.0), tone(0.04), quiet(10.0), tone(3.0)])
     first, second = quiet_stretches(clip + hiss(23.04, level=0.003), [(20.04, 23.04)])

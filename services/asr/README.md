@@ -179,7 +179,7 @@ Transcribe 2.0, a trial and not the final model.
 
 | Check | Version 0 before | Version 0 with the cut | Checkpoint before | Checkpoint with the cut |
 | --- | --- | --- | --- | --- |
-| Lines outside their sentence, 101 clips | 2 | 0 | 1 | 0 |
+| Lines outside their sentence, 101 clips (95 for version 0 before) | 2 | 0 | 1 | 0 |
 | Quiet sentence after a wait of 30 or 60 seconds, 8 clips right | 6 | 8 | 0 | 7 |
 | Sentence in strong noise after such a wait, 8 clips right | 8 | 8 | 4 | 8 |
 | The same sentences after a wait of 2 to 10 seconds, 24 clips right | 24 | 24 | 23 | 23 |
@@ -188,7 +188,9 @@ Transcribe 2.0, a trial and not the final model.
 
 "Version 0 before" is the live service, which did not have the early word
 guard yet, except for the eight clips at once, which were timed on the test
-copy on 11 December. The sentence placed at 200 seconds of a 295 second clip, which
+copy on 11 December. Six clips of the set (two sentences in a row, five seconds of
+silence and four recordings that hold one sentence) were not sent to the
+live service that day, so its first row counts 95 clips. The sentence placed at 200 seconds of a 295 second clip, which
 version 0 used to time 11 seconds early, comes back at 200.5 seconds from
 both models with the cut. The clip with a faint phrase at 5 seconds, 52
 seconds of room noise and a sentence at 60 seconds, which version 0
@@ -200,9 +202,22 @@ What the cut does not do:
 
 - A long stretch that is not steady, such as traffic, music or people
   talking far away, is left in, and the limits above still hold there.
-- Speech fainter than 4 dB above the background for five seconds or more
-  is cut out with the background. Neither model wrote such speech in the
-  test clips.
+- Speech that is not louder than the background is cut out with it when
+  it lasts five seconds or more. The cut keeps what rises more than 4 dB
+  over the background, and a voice at the level of the room noise or under
+  it does not. Version 0 can write such speech after a long wait, so
+  something is lost there. Tried with real voices against version 0: a
+  Mixat clip, 20 seconds of generated noise, then a second Mixat clip with
+  its speech set to a chosen level against the noise, sent whole and with
+  the cut already made. With the speech 3 dB over the noise or louder (4
+  clips) the second sentence came back the same. At the level of the noise
+  one of two clips lost the last words of its sentence. At 3 dB under the
+  noise one clip lost its last words and the other lost the whole sentence
+  in 2 of 3 noise draws, and at 6 dB under it lost the whole sentence.
+  Without the cut version 0 wrote every one of these sentences, with some
+  wrong words at the two lowest levels. The checkpoint was not tried on
+  these clips. They are Mixat test clips used for playback, so the 4 dB
+  limit was not adjusted to them.
 - It does not make a model hear better. A faint sentence shortly before a
   loud one was written correctly by version 0 and wrongly or not at all by
   the checkpoint, with and without the cut.
