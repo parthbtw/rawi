@@ -145,6 +145,12 @@ What follows from it:
 - The numbers of the pause check and the verdict are shown in the selection
   table beside the dev scores, and the transcripts of every pause check are
   saved with the dev transcripts of that step.
+- The limits cannot be moved for a real run. The scripts take a
+  `--pause-word-limit` for dry runs only, because the tiny random models of
+  a dry run write noise where nobody speaks. A training run without the tiny
+  model refuses it. A push of the winner to the real repo refuses it before
+  it selects anything. A selection made with it prints `DRY RUN` and the
+  limit it used.
 - The pauses switch for training (`--pauses on`, see the README) is what is
   meant to make a model pass. The gate itself applies to every run, with the
   switch on or off.

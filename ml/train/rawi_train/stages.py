@@ -75,6 +75,11 @@ NO_WINNER = (
     "No winner yet: no kept checkpoint passes the pause gate. A run made "
     "before the gate has no pause check and cannot be a candidate."
 )
+REAL_PUSH_LIMIT = (
+    "Nothing was pushed: a push to the real winner repo always uses the word "
+    f"limit of the pause gate, {pause_check.WORD_LIMIT}. Another limit is for "
+    "dry runs only, which push to a local folder (--hub-dir)."
+)
 WINNER_START = "===== RAWI WINNER: COPY FROM HERE ====="
 WINNER_END = "===== END OF WINNER ====="
 # Worst case clips are a little under the limit the Cohere processor accepts.
@@ -687,7 +692,13 @@ def run_push_winner(
     The rule is applied again here, from the dev scores on Drive, so what is
     pushed is always its current outcome. The exported half precision files
     are scored on the dev slices once more before they are uploaded.
+
+    The word limit of the pause gate can be opened for a dry run only, which
+    pushes to a local folder. A push to the real repo always uses the limit
+    of the rule.
     """
+    if pause_word_limit != pause_check.WORD_LIMIT and hub_dir is None:
+        raise SystemExit(REAL_PUSH_LIMIT)
     chosen = run_select(drive_dir=drive_dir, pause_word_limit=pause_word_limit)
     winner = chosen["winner"]
     if winner is None:

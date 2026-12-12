@@ -256,6 +256,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise SystemExit("Checkpoints must be at most 30 minutes apart.")
         if args.store is not None and args.run_dir is None:
             raise SystemExit("A run on one store needs --run-dir.")
+        limit = stages.pause_check.WORD_LIMIT
+        if args.pause_word_limit not in (None, limit) and args.tiny_dir is None:
+            raise SystemExit(
+                "--pause-word-limit is for dry runs with tiny models only "
+                "(--tiny-dir). A real run uses the limit of the pause gate, "
+                f"{limit}."
+            )
         run_dir = args.run_dir
         if run_dir is None:
             name = run_name(

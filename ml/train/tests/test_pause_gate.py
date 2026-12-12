@@ -227,6 +227,49 @@ def test_nothing_is_pushed_as_the_winner_when_no_checkpoint_passes(tmp_path):
     assert not (tmp_path / "work").exists()
 
 
+def test_a_push_to_the_real_repo_cannot_move_the_word_limit(tmp_path, monkeypatch):
+    # Nine words where nobody speaks: no candidate at 3, the winner at 1000.
+    _run(tmp_path, "loose", {0: (40.0, BASE), 100: (10.0, (30.0, 20.0, 9))}, kept=100)
+
+    def reached(*arguments, **options):
+        raise AssertionError("the push went past the check of its word limit")
+
+    monkeypatch.setattr(stages, "winner_hub", reached)
+    monkeypatch.setattr(stages, "run_select", reached)
+    folders = {"stores_dir": tmp_path / "stores", "work_dir": tmp_path / "work"}
+    with pytest.raises(SystemExit, match="always uses the word limit") as stopped:
+        stages.run_push_winner(drive_dir=tmp_path, pause_word_limit=1000, **folders)
+    assert str(stopped.value) == stages.REAL_PUSH_LIMIT
+    assert "limit of the pause gate, 3." in stages.REAL_PUSH_LIMIT
+    # Nothing was selected and nothing was written.
+    assert not (tmp_path / stages.SELECTION).exists()
+    assert not (tmp_path / "work").exists()
+    # A limit below the rule's is refused the same way: the rule is not moved.
+    with pytest.raises(SystemExit, match="always uses the word limit"):
+        stages.run_push_winner(drive_dir=tmp_path, pause_word_limit=0, **folders)
+
+    # At the limit of the rule the real push goes on to the selection, where
+    # the loose checkpoint is no candidate.
+    monkeypatch.undo()
+    monkeypatch.setattr(stages, "winner_hub", reached)
+    with pytest.raises(SystemExit, match="there is no winner to push"):
+        stages.run_push_winner(drive_dir=tmp_path, **folders)
+    chosen = json.loads((tmp_path / stages.SELECTION).read_text(encoding="utf-8"))
+    assert chosen["winner"] is None and chosen["pause_word_limit"] == 3
+
+    # A dry run, which pushes to a local folder, may open the limit.
+    monkeypatch.setattr(stages, "check_winner_token", reached)
+    with pytest.raises(AssertionError, match="went past the check"):
+        stages.run_push_winner(
+            drive_dir=tmp_path,
+            pause_word_limit=1000,
+            hub_dir=tmp_path / "hub",
+            **folders,
+        )
+    chosen = json.loads((tmp_path / stages.SELECTION).read_text(encoding="utf-8"))
+    assert chosen["winner"]["run"] == "loose"
+
+
 def test_a_finished_run_with_no_kept_checkpoint_has_nothing_to_push(tmp_path, capsys):
     failing = {0: (40.0, BASE), 100: (10.0, (50.0, 20.0, 0))}
     run_dir = _run(tmp_path, "none", failing, kept=None)

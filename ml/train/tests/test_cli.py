@@ -43,6 +43,34 @@ def test_the_pauses_switch_is_spelled_out_in_the_run_name_only_when_on():
     )
 
 
+def test_the_word_limit_of_the_pause_gate_opens_for_dry_runs_only(
+    tmp_path, monkeypatch
+):
+    def reached(**options):
+        raise AssertionError("the step started")
+
+    monkeypatch.setattr(stages, "run_train", reached)
+    monkeypatch.setattr(stages, "run_select", reached)
+    run = ("--base", COHERE, "--stores", tmp_path, "--drive-dir", tmp_path)
+    # A real training run, which has no --tiny-dir, cannot open the limit.
+    with pytest.raises(SystemExit, match="for dry runs with tiny models only"):
+        main(["train", *map(str, run), "--pause-word-limit", "1000000"])
+    # Naming the limit of the rule itself is not opening it.
+    with pytest.raises(AssertionError, match="the step started"):
+        main(["train", *map(str, run), "--pause-word-limit", "3"])
+    assert not (tmp_path / stages.RUNS).exists()
+
+    # A real push of the winner, which has no --hub-dir, cannot either.
+    push = ("--drive-dir", tmp_path, "--stores", tmp_path, "--work-dir", tmp_path)
+    with pytest.raises(SystemExit, match="always uses the word limit"):
+        main(["push-winner", *map(str, push), "--pause-word-limit", "1000000"])
+    with pytest.raises(AssertionError, match="the step started"):
+        main(["push-winner", *map(str, push)])
+    with pytest.raises(AssertionError, match="the step started"):
+        dry = (*push, "--pause-word-limit", 1000000, "--hub-dir", tmp_path / "hub")
+        main(["push-winner", *map(str, dry)])
+
+
 @pytest.mark.parametrize("rate", ["0", "-1e-5", "1", "nan", "inf", "fast"])
 def test_a_learning_rate_that_cannot_train_is_refused(rate, tmp_path, capsys):
     arguments = ("--base", COHERE, "--stores", tmp_path, "--drive-dir", tmp_path)
