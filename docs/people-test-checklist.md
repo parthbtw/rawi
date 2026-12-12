@@ -107,16 +107,22 @@ Common messages and what they mean:
 ## If a tester records their own clip
 
 The tasks above use the sample clips. If a tester also wants to upload a
-recording of their own voice, three habits give better captions:
+recording of their own voice, four habits give better captions:
 
 1. Start speaking within a few seconds of pressing record.
 2. Do not leave long silences inside the clip.
 3. Keep the voice at an even loudness from sentence to sentence.
+4. Record in a quiet place and hold the phone close, so the voice is
+   clearly louder than the room.
 
 The first two are limits of version 0 as it runs today. The third is a
 known limit of the fine-tuned model: in rehearsal it wrote a very faint
 sentence right before a loud one wrongly or left it out, while version 0
-wrote it correctly.
+wrote it correctly. The fourth is a known limit from the day the
+fine-tuned model goes live, for either model: the speech service then
+shortens quiet stretches of five seconds or more, and speech that is no
+louder than the room noise can lose its last words or be dropped with
+such a stretch.
 
 ## Afterwards
 
