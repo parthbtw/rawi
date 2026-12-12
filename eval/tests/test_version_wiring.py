@@ -19,7 +19,7 @@ from rawi_eval import (
     evaluate,
     wer,
 )
-from rawi_eval.normalise import normalise
+from rawi_eval.normalise import normalise, normalise_and_joined
 
 FILLER = "يعني"
 REFERENCES = ["رحنا السوق اليوم"]
@@ -31,12 +31,12 @@ def _without_filler(text: str) -> str:
     return " ".join(word for word in normalise(text).split() if word != FILLER)
 
 
-@pytest.fixture(params=[2, 99], ids=["newest version", "a new version"])
+@pytest.fixture(params=[2, 99], ids=["a known version", "a new version"])
 def changed(request, monkeypatch) -> int:
     """A version whose normaliser differs from version 1's, for one test.
 
-    Once it is the newest known version with new rules, and once a version
-    number that does not exist yet, as the next rule change will be.
+    Once it is a known version given new rules, and once a version number
+    that does not exist yet, as the next rule change will be.
     """
     number = request.param
     if number in METRIC_VERSIONS:
@@ -97,5 +97,7 @@ def test_evaluate_scores_wer_and_cer_under_the_version_it_is_given(changed):
 
 
 def test_the_real_versions_are_untouched_after_these_tests():
-    assert sorted(METRIC_VERSIONS) == [1, 2]
-    assert all(version.normaliser is normalise for version in METRIC_VERSIONS.values())
+    assert sorted(METRIC_VERSIONS) == [1, 2, 3]
+    assert METRIC_VERSIONS[1].normaliser is normalise
+    assert METRIC_VERSIONS[2].normaliser is normalise
+    assert METRIC_VERSIONS[3].normaliser is normalise_and_joined

@@ -12,6 +12,7 @@ from collections.abc import Collection, Sequence
 from pathlib import Path
 
 from rawi_bakeoff.config import DATASETS, HERITAGE, MODELS
+from rawi_bakeoff.scoring import changes_the_text
 from rawi_bakeoff.store import ResultStore, RunMismatchError, write_text_atomic
 from rawi_eval import ORIGINAL_METRIC_VERSION, metric_version, wer
 from rawi_heritage import LABEL as HERITAGE_NOTE
@@ -30,6 +31,27 @@ _HEADER = (
     "| --- | --- | --- | --- | --- | --- |",
 )
 _EMPTY_ROW = "| No results yet | | | | | |"
+# A version that changes the text it compares shows the plain WER next to its
+# own, so the number first published is never out of sight.
+_PLAIN_HEADER = (
+    "| Model | Test set | WER % | WER % plain | CER % "
+    "| Distinctive heritage terms | Clips |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
+)
+_PLAIN_EMPTY_ROW = "| No results yet | | | | | | |"
+_PLAIN_NOTE = (
+    "- WER % plain scores the same transcripts under the rules of metric "
+    "version 1, as first published."
+)
+# Why the newer number of a version is the one to compare models by.
+_WHY = {
+    3: (
+        '- Some references write "and" as a word of its own where models '
+        "attach it to the next word, and the plain number counts that "
+        "spelling as errors although the word was heard right. WER % treats "
+        "both spellings alike, so it is the fair comparison between models."
+    ),
+}
 
 
 def markers(version: int) -> tuple[str, str]:
@@ -139,8 +161,11 @@ def _row(scores: dict, version: int) -> str:
         scores["model_label"],
         scores["dataset_label"],
         percent(scores["wer"]["rate"]),
-        percent(scores["cer"]["rate"]),
     ]
+    if changes_the_text(version):
+        plain = (scores.get("plain") or {}).get("wer") or {}
+        cells.append(percent(plain.get("rate")))
+    cells.append(percent(scores["cer"]["rate"]))
     if version == ORIGINAL_METRIC_VERSION:
         cells += [
             percent(scores["heritage"]["accuracy"]),
@@ -155,9 +180,17 @@ def _row(scores: dict, version: int) -> str:
 def results_block(all_scores: Sequence[dict], version: int) -> str:
     """The markdown that goes between the results markers of docs/benchmark.md."""
     original = version == ORIGINAL_METRIC_VERSION
+    plain = changes_the_text(version)
     lines = [version_line(version), ""]
-    lines += _ORIGINAL_HEADER if original else _HEADER
+    if original:
+        lines += _ORIGINAL_HEADER
+    else:
+        lines += _PLAIN_HEADER if plain else _HEADER
     notes: list[str] = []
+    if plain:
+        notes.append(_PLAIN_NOTE)
+        if version in _WHY:
+            notes.append(_WHY[version])
     for scores in all_scores:
         lines.append(_row(scores, version))
         name = f"{scores['model_label']} on {scores['dataset_label']}"
@@ -171,7 +204,10 @@ def results_block(all_scores: Sequence[dict], version: int) -> str:
                 "empty transcripts. Run the notebook again to retry them."
             )
     if not all_scores:
-        lines.append(_ORIGINAL_EMPTY_ROW if original else _EMPTY_ROW)
+        if original:
+            lines.append(_ORIGINAL_EMPTY_ROW)
+        else:
+            lines.append(_PLAIN_EMPTY_ROW if plain else _EMPTY_ROW)
     if original:
         if all_scores and all(
             scores["heritage"]["total"] == 0 for scores in all_scores
