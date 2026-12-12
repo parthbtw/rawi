@@ -27,6 +27,7 @@ def _scores(
     heritage=(None, 0),
     clips=10,
     version=1,
+    plain_wer=None,
     **extra,
 ):
     accuracy, total = heritage
@@ -46,6 +47,7 @@ def _scores(
         "cer": {"rate": None if wer_rate is None else wer_rate / 2},
         "heritage": {"accuracy": accuracy, "matched": matched, "total": total},
         "alternate_references": {},
+        **({} if plain_wer is None else {"plain": {"wer": {"rate": plain_wer}}}),
         **extra,
     }
 
@@ -92,6 +94,32 @@ def test_a_later_results_block_reports_distinctive_terms_as_matched_of_total():
     assert "Synthetic speech." in block
     assert "They have not been checked by a native speaker." in block
     assert "Everyday words such as the words for dates or majlis" in block
+
+
+def test_a_version_three_block_shows_the_joined_and_the_plain_wer():
+    rows = [
+        _scores("Baseline", "casablanca_uae_test", 0.3, version=3, plain_wer=0.375),
+        _scores("Tuned", "casablanca_uae_test", 0.25, version=3, plain_wer=0.26),
+    ]
+    block = results_block(rows, 3)
+    lines = block.splitlines()
+    assert lines[0].startswith('Metric version 3. WER and CER after a standalone "and"')
+    assert lines[2] == (
+        "| Model | Test set | WER % | WER % plain | CER % "
+        "| Distinctive heritage terms | Clips |"
+    )
+    test_set = "Casablanca Emirati test"
+    none = "none in the references"
+    assert lines[4] == f"| Baseline | {test_set} | 30.0 | 37.5 | 15.0 | {none} | 10 |"
+    assert lines[5] == f"| Tuned | {test_set} | 25.0 | 26.0 | 12.5 | {none} | 10 |"
+    # The reader is told what the plain column is and why the other is fair.
+    assert "WER % plain scores the same transcripts under the rules of metric" in block
+    assert "so it is the fair comparison between models" in block
+    # An older block has neither the column nor the notes.
+    older = results_block([_scores("Model A", "mixat_test", 0.25, version=2)], 2)
+    assert "WER % plain" not in older
+    assert "fair comparison" not in older
+    assert "| No results yet | | | | | | |" in results_block([], 3)
 
 
 def test_the_synthetic_note_only_appears_with_the_heritage_test_set():
@@ -157,7 +185,11 @@ def test_update_benchmark_md_replaces_only_the_table_of_its_version(tmp_path):
     update_benchmark_md(path, results_block([row], 2), 2)
     again = path.read_text(encoding="utf-8")
     assert "Model A" not in again
-    assert again.count("| Distinctive heritage terms |") == 1
+    # One table per later version, and this one was not stacked.
+    assert again.split(start)[1].split(end)[0].count("| Model |") == 1
+    assert again.count("| Distinctive heritage terms |") == before.count(
+        "| Distinctive heritage terms |"
+    )
 
 
 def test_update_benchmark_md_refuses_a_file_without_markers(tmp_path):

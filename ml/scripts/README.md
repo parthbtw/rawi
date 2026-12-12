@@ -104,6 +104,11 @@ Scores carry a metric version:
 - The versions are defined in `eval/src/rawi_eval/versions.py`. Version 1
   is the original bake-off metric. Version 2 counts heritage terms only for
   verified distinctive glossary terms and reports them as matched of total.
+  Version 3 also joins a standalone "and" to the word after it before WER
+  and CER are computed, in references and model output alike.
+- A version that changes the text it compares, as version 3 does, also
+  saves the plain WER and CER of version 1 in its score file, under
+  `plain`, and its table shows the plain WER next to its own.
 - `run` and `report` use the newest version unless `--metric-version` says
   otherwise. Every score file and every results table names its version.
 - Version 1 keeps the file names of the first bake-off, `scores.json` and

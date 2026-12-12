@@ -67,6 +67,7 @@ as they are.
 | --- | --- |
 | 1 | The original bake-off metric. WER and CER as described above. Heritage term accuracy counts every glossary term. |
 | 2 | WER and CER exactly as in version 1. Heritage terms are counted only for verified glossary terms that the glossary marks distinctive, so everyday words such as the words for dates or majlis cannot flatter the score. The result is reported as matched out of total, not as a bare percentage. |
+| 3 | Heritage terms as in version 2. WER and CER are computed after a standalone "and" (the letter waw written as a word of its own) is joined to the word that follows it, in the reference and in the model output alike. Every version 3 table also shows the plain WER of version 1. |
 
 ## Results of the bake-off (metric version 1)
 
@@ -110,8 +111,17 @@ Notes on this table:
 - Mixat writes the English words of mixed speech in Latin letters. A model
   that writes them in Arabic letters is marked wrong above. The run also
   scored every model against Mixat's second reference, where those words
-  are in Arabic letters. Those rows are in the saved score files and are
-  added here when the score files are exported.
+  are in Arabic letters. Those rows, from the saved score files, under
+  metric version 1:
+
+| Model | Test set | Reference | WER % | CER % |
+| --- | --- | --- | --- | --- |
+| Cohere Transcribe 2.0 | Mixat test | transliteration | 19.3 | 8.4 |
+| Cohere Transcribe 2.0 Nano | Mixat test | transliteration | 19.9 | 8.5 |
+| OpenAI gpt-transcribe (API) | Mixat test | transliteration | 20.1 | 8.5 |
+| Cohere Transcribe Arabic 07-2026 | Mixat test | transliteration | 22.7 | 10.6 |
+| Whisper large-v3 | Mixat test | transliteration | 26.7 | 12.6 |
+| Whisper large-v3-turbo | Mixat test | transliteration | 27.5 | 13.2 |
 
 ## What these results were used for
 
@@ -126,13 +136,86 @@ first training run.
 The numbers above are also the baseline that the fine-tuned model is
 compared against, on the same test sets and under the same metric version.
 
-## Results under metric version 2
+## Plain WER and WER with "and" joined
+
+The Casablanca references write the word for "and", the letter waw, as a
+word of its own 414 times in 8,559 words, in 281 of the 813 clips. The
+models attach it to the next word, which is the usual Arabic spelling:
+Cohere Transcribe 2.0 never writes it apart on this test set. Each such
+"and" is then counted as two word errors, although the word was heard
+right. The Mixat references mostly attach it, with 161 standalone in 41,195
+words.
+
+Metric version 3 joins a standalone "and" to the word after it, in the
+reference and in the model output alike. A dropped or added "and" is still
+an error. The joined number is the fair comparison between models, because
+it counts what a model heard and not which of two spellings it uses. That
+matters most for a model fine-tuned on Casablanca text, which learns the
+Casablanca spelling: under plain WER it could gain on Casablanca and lose on
+Mixat without hearing anything differently.
+
+Both numbers for every model of the bake-off, scored from the saved
+transcripts on 12 December 2026. The plain column is the published table
+above and is not replaced.
+
+| Model | Test set | WER % plain, as published | WER % with "and" joined |
+| --- | --- | --- | --- |
+| Cohere Transcribe 2.0 | Mixat test | 16.5 | 16.0 |
+| Cohere Transcribe 2.0 Nano | Mixat test | 17.6 | 17.2 |
+| OpenAI gpt-transcribe (API) | Mixat test | 18.1 | 17.7 |
+| Cohere Transcribe Arabic 07-2026 | Mixat test | 21.3 | 19.7 |
+| Whisper large-v3 | Mixat test | 25.8 | 25.2 |
+| Whisper large-v3-turbo | Mixat test | 26.9 | 26.5 |
+| Cohere Transcribe 2.0 | Casablanca Emirati test | 37.3 | 30.7 |
+| Cohere Transcribe Arabic 07-2026 | Casablanca Emirati test | 40.4 | 34.3 |
+| OpenAI gpt-transcribe (API) | Casablanca Emirati test | 42.6 | 36.8 |
+| Cohere Transcribe 2.0 Nano | Casablanca Emirati test | 45.3 | 39.7 |
+| Whisper large-v3 | Casablanca Emirati test | 65.4 | 61.6 |
+| Whisper large-v3-turbo | Casablanca Emirati test | 74.6 | 71.1 |
+
+The order of the models is the same under both numbers.
+
+### The rule for keeping the fine-tuned model
+
+Fixed on 12 December 2026, before any fine-tuned model was scored on a test
+set, and not changed after the scores are seen:
+
+The fine-tuned winner replaces version 0 only if its WER under metric
+version 3 is lower than version 0's on both test sets. Version 0 is Cohere
+Transcribe 2.0 unchanged: 16.0 on Mixat test and 30.7 on Casablanca Emirati
+test. The numbers are compared before rounding. The rule uses the joined
+number only.
+
+## Results under metric version 3
 
 This table is where the unchanged baseline, called version 0 in the app, and
 the fine-tuned model are compared. Every row is scored from saved
-transcripts under metric version 2. Distinctive heritage terms is shown as
-matched of total: of the times a distinctive glossary term is said in the
+transcripts under metric version 3. WER % plain is the same transcripts
+under the rules of version 1. Distinctive heritage terms is shown as matched
+of total: of the times a distinctive glossary term is said in the
 references, how many the model also wrote.
+
+<!-- results-v3:start -->
+
+Metric version 3. WER and CER after a standalone "and" (waw) is joined to the word that follows it, in references and model output alike. Heritage terms as in version 2.
+
+| Model | Test set | WER % | WER % plain | CER % | Distinctive heritage terms | Clips |
+| --- | --- | --- | --- | --- | --- | --- |
+| No results yet | | | | | | |
+
+- WER % plain scores the same transcripts under the rules of metric version 1, as first published.
+- Some references write "and" as a word of its own where models attach it to the next word, and the plain number counts that spelling as errors although the word was heard right. WER % treats both spellings alike, so it is the fair comparison between models.
+
+<!-- results-v3:end -->
+
+Rows on the heritage test set are results on synthetic speech that has not
+been checked by a native speaker.
+
+## Results under metric version 2
+
+Version 2 changed only how heritage terms are counted. No table was
+published under it, and its markers stay so that its table can still be
+rebuilt.
 
 <!-- results-v2:start -->
 
@@ -144,9 +227,6 @@ Metric version 2. WER and CER as in version 1. Heritage terms are counted only f
 
 <!-- results-v2:end -->
 
-Rows on the heritage test set are results on synthetic speech that has not
-been checked by a native speaker.
-
 ## Raw transcripts
 
 The bake-off keeps every reference and model output for later analysis.
@@ -157,9 +237,9 @@ revision of a fine-tuned checkpoint, that its transcripts came from. A model
 is refused if the folder it would use holds another model's transcripts.
 
 The table of a metric version can be rebuilt from the transcripts at any
-time, without running a model again. This writes the version 2 table:
+time, without running a model again. This writes the version 3 table:
 
 ```bash
 cd ml/scripts
-python -m rawi_bakeoff report --results-dir <results folder> --metric-version 2 --benchmark-md ../../docs/benchmark.md
+python -m rawi_bakeoff report --results-dir <results folder> --metric-version 3 --benchmark-md ../../docs/benchmark.md
 ```

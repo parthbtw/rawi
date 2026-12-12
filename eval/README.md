@@ -7,7 +7,7 @@ character error rate (CER) and heritage term accuracy.
 from rawi_eval import evaluate, load_glossary
 
 terms = load_glossary("packages/glossary/glossary.json")
-result = evaluate(references, hypotheses, terms, metric_version=2)
+result = evaluate(references, hypotheses, terms, metric_version=3)
 print(result.wer.rate, result.cer.rate)
 print(result.heritage.matched, "of", result.heritage.total)
 ```
@@ -27,6 +27,7 @@ its result carries the number. The versions are defined in
 | --- | --- |
 | 1 | The original bake-off metric. WER and CER over normalised text. Heritage term accuracy counts every glossary term. |
 | 2 | WER and CER as in version 1. Heritage terms are counted only for verified glossary terms marked distinctive, so everyday words such as the words for dates or majlis cannot flatter the score. |
+| 3 | Heritage terms as in version 2. WER and CER are computed after a standalone "and" (the letter waw as a word of its own) is joined to the word that follows it, in references and model output alike. Some references write it apart and most models attach it, and both spellings say the same thing. A dropped or added "and" is still an error. |
 
 A change to the scoring rules is always a new version. An old version is
 never edited, so a published number can be reproduced.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { Fragment, useEffect, useMemo, useRef } from "react";
 import type { Segment } from "@/lib/asr/contract";
 import { findTermSpans, splitCaption } from "@/lib/glossary/match";
 import { termById } from "@/lib/glossary/terms";
@@ -88,19 +88,23 @@ export function CaptionLine({
         {translation?.status === "unavailable" && "(No English line.)"}
       </p>
       {termIds.length > 0 && (
-        <p dir="ltr" className="text-sm font-normal">
+        <p dir="ltr" className="text-sm font-normal" data-testid="term-chips">
           Heritage terms:{" "}
-          {termIds.map((termId) => (
-            <button
-              key={termId}
-              type="button"
-              className="me-2 min-h-11 underline"
-              aria-expanded={openTermId === termId}
-              data-testid="term-chip"
-              onClick={() => onToggleTerm(termId)}
-            >
-              {termById(termId)?.transliteration ?? termId}
-            </button>
+          {termIds.map((termId, index) => (
+            // The comma is real text, so two names never read as one word
+            // when the line is copied or read aloud.
+            <Fragment key={termId}>
+              {index > 0 && ", "}
+              <button
+                type="button"
+                className="min-h-11 underline"
+                aria-expanded={openTermId === termId}
+                data-testid="term-chip"
+                onClick={() => onToggleTerm(termId)}
+              >
+                {termById(termId)?.transliteration ?? termId}
+              </button>
+            </Fragment>
           ))}
         </p>
       )}

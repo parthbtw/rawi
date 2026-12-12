@@ -9,16 +9,30 @@ The address for testers: https://rawi-captions.vercel.app/clip
 
 ## Ten minutes before each session
 
-1. Open the address above on your own phone.
-2. Tap the first sample clip and wait for the captions. This also wakes the
-   speech model, so the tester does not wait for it.
-3. Scroll to the small text under the captions. **Captions by model** must
-   show the version 0 model ID. If it shows `stub`, stop: the captions are
-   placeholders, and the test does not count.
-4. Check that each caption has an English line under it and that at least
+The speech model sleeps when nobody uses it. Waking it usually takes about
+30 seconds, but it has taken over 4 minutes, and the page then shows a
+failure. So keep it awake for the session:
+
+1. Open https://github.com/parthbtw/rawi/actions/workflows/asr-warm.yml
+   and sign in to GitHub.
+2. Click **Run workflow**. Leave **warm** on `on` and **target** on `live`.
+   Click the green **Run workflow** button. Wait for the green tick, about
+   one minute.
+3. Open the address for testers on your own phone.
+4. Tap the first sample clip, **A visit to the Al Dhafra Festival**, and
+   wait for the captions. If a message in a box appears, wait one minute
+   and tap **Try again**.
+5. Scroll to the small text under the captions. **Captions by model** must
+   show the version 0 model ID, `CohereLabs/cohere-transcribe-2.0`. If it
+   shows `stub`, stop: the captions are placeholders, and the test does not
+   count.
+6. Check that each caption has an English line under it and that at least
    one word is underlined.
-5. Have the tester use their own phone if they can. Any recent iPhone or
+7. Have the tester use their own phone if they can. Any recent iPhone or
    Android phone works. Sound on, or headphones.
+
+A warm speech model costs about 0.90 US dollars an hour. When the session
+is over, run the same workflow again with **warm** set to `off`.
 
 ## What to say
 
@@ -36,6 +50,9 @@ help them so the next task can run.
 4. **Task 3, open a heritage term.** "Some words are special to Al Dhafra.
    Find one and tell me what it means."
    Yes means: they opened an explanation and can say what the word means.
+   Only the clip **A visit to the Al Dhafra Festival** has such words. If
+   the tester played another clip, first say: "Now play the clip about the
+   Al Dhafra Festival."
 5. "Was anything confusing or slow?" Write their words down as they say
    them.
 
@@ -69,11 +86,21 @@ your answers for my project?" If they say no, do not record anything.
 Common messages and what they mean:
 
 - "The speech service took too long" or "could not be reached. It may
-  still be starting": wait one minute and tap **Try again**.
+  still be waking up": wait one minute and tap **Try again**. If it
+  happens twice, check that the warm workflow above shows a green tick.
+- "Speech model: no answer yet" under the page title: wait one minute and
+  tap **Check again**.
 - "English lines are missing": the captions are still valid. Note it and
   carry on with Task 1 and Task 3.
 - The same message a second time: check the phone's connection, then tell
   the web app thread.
+
+## If a tester records their own clip
+
+The tasks above use the sample clips. If a tester also wants to upload a
+recording of their own voice, two habits give better captions with version
+0: start speaking within a few seconds of pressing record, and do not leave
+long silences inside the clip.
 
 ## Afterwards
 

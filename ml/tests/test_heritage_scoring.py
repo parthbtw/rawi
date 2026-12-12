@@ -158,8 +158,8 @@ def test_baseline_and_fine_tuned_are_scored_as_matched_of_total(
     assert [o.status for o in outcomes] == [SCORED, SCORED]
     assert [model.clips_seen for model in built] == [half * 2, half * 2]
 
-    baseline = store.load_scores("heritage_test", "cohere-transcribe-2", 2)
-    perfect = store.load_scores("heritage_test", "whisper-large-v3", 2)
+    baseline = store.load_scores("heritage_test", "cohere-transcribe-2", 3)
+    perfect = store.load_scores("heritage_test", "whisper-large-v3", 3)
     assert baseline["complete"] and perfect["complete"]
     assert perfect["wer"]["rate"] == 0
     assert (perfect["heritage"]["matched"], perfect["heritage"]["total"]) == (
@@ -173,10 +173,10 @@ def test_baseline_and_fine_tuned_are_scored_as_matched_of_total(
         baseline["heritage"]["scope"] == perfect["heritage"]["scope"] == ("distinctive")
     )
 
-    block = results_block([perfect, baseline], 2)
+    block = results_block([perfect, baseline], 3)
     assert (
-        f"| Whisper large-v3 | {HERITAGE_LABEL} | 0.0 | 0.0 | {total} of {total} |"
-        in block
+        f"| Whisper large-v3 | {HERITAGE_LABEL} | 0.0 | 0.0 | 0.0 "
+        f"| {total} of {total} |" in block
     )
     assert f"| {baseline['heritage']['matched']} of {total} |" in block
     assert LABEL in block
@@ -208,7 +208,7 @@ def test_the_command_scores_the_heritage_test_set(audio, tmp_path, capsys, monke
     output = capsys.readouterr().out
     assert f"Fake model (dry run) on {HERITAGE_LABEL}: scored" in output
     scores = json.loads(
-        (results / "heritage_test" / "fake" / "scores.v2.json").read_text()
+        (results / "heritage_test" / "fake" / "scores.v3.json").read_text()
     )
     assert scores["clips"] == HERITAGE_TEST.expected_clips
     assert scores["complete"] is True

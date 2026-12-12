@@ -375,6 +375,10 @@ def health_answer(model_id: str, revision: str | None, streaming: bool):
 
 
 OLD_SHAPE = httpx2.Response(200, json={"status": "ok", "model_id": "stub"})
+NO_REVISION = httpx2.Response(
+    200, json={"status": "ok", "model_id": MODEL_ID, "streaming": False}
+)
+NOT_JSON = httpx2.Response(200, text="<html>starting</html>")
 OLD_STUB = health_answer("stub", None, True)
 OLD_MODEL = health_answer(MODEL_ID, OLD_REVISION, False)
 NEW_MODEL = health_answer(MODEL_ID, NEW_REVISION, False)
@@ -403,7 +407,9 @@ def clock(monkeypatch):
     return clock
 
 
-@pytest.mark.parametrize("before", [OLD_SHAPE, OLD_STUB, OLD_MODEL])
+@pytest.mark.parametrize(
+    "before", [OLD_SHAPE, OLD_STUB, OLD_MODEL, NO_REVISION, NOT_JSON]
+)
 def test_the_check_waits_while_the_copy_from_before_the_deploy_answers(
     before, clock, capsys
 ):

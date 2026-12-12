@@ -16,6 +16,11 @@ The steps, in order:
 11. Runs of whitespace collapse to one space and the ends are trimmed.
 
 Hamza on waw or ya and the standalone hamza are left alone on purpose.
+
+`normalise_and_joined` adds one step for metric version 3: a waw that stands
+alone, the word for "and", is attached to the word after it. Some references
+write it apart and most models attach it. Both spellings say the same thing,
+so the step is applied to references and model output alike.
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ from __future__ import annotations
 import unicodedata
 
 ALEF = "\N{ARABIC LETTER ALEF}"
+WAW = "\N{ARABIC LETTER WAW}"
 HEH = "\N{ARABIC LETTER HEH}"
 YEH = "\N{ARABIC LETTER YEH}"
 
@@ -57,3 +63,26 @@ def normalise(text: str) -> str:
     text = "".join(_map_character(char) for char in text)
     text = text.lower()
     return " ".join(text.split())
+
+
+def join_standalone_and(text: str) -> str:
+    """Attach each waw that stands alone to the word that follows it.
+
+    `text` must already be normalised. A waw at the very end has no word to
+    join and is left as it is.
+    """
+    words = text.split()
+    joined: list[str] = []
+    carried = ""
+    for position, word in enumerate(words):
+        if word == WAW and position + 1 < len(words):
+            carried += WAW
+            continue
+        joined.append(carried + word)
+        carried = ""
+    return " ".join(joined)
+
+
+def normalise_and_joined(text: str) -> str:
+    """`normalise`, then every standalone "and" joined to the next word."""
+    return join_standalone_and(normalise(text))

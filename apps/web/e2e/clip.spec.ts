@@ -128,6 +128,47 @@ test("a heritage term opens its explanation from the glossary", async ({ page })
   await expect(page.getByTestId("term-explanation")).toHaveText(mazayna.explanation_en);
 });
 
+test("two heritage terms in one caption are listed with a comma between them", async ({
+  page,
+}) => {
+  const majlis = glossary.terms.find((term) => term.id === "majlis");
+  const gahwa = glossary.terms.find((term) => term.id === "gahwa");
+  if (!majlis || !gahwa) throw new Error("the glossary has no majlis or gahwa entry");
+
+  await page.route(`${ASR_URL}/transcribe`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "http://localhost:3000" },
+      body: JSON.stringify({
+        model_id: "stub",
+        language: "ar",
+        duration: 8,
+        segments: [
+          { id: 0, start: 0, end: 4, text: `جلسنا في ال${majlis.term} وشربنا ال${gahwa.term}` },
+          { id: 1, start: 4, end: 8, text: `رجعنا إلى ال${majlis.term}` },
+        ],
+      }),
+    }),
+  );
+  await page.goto("/clip");
+  await page.getByLabel(/upload your own audio file/).setInputFiles({
+    name: "ok.wav",
+    mimeType: "audio/wav",
+    buffer: toneWav(8),
+  });
+  const lines = page.getByTestId("caption-line");
+  await expect(lines).toHaveCount(2);
+  await expect(lines.nth(0).getByTestId("term-chip")).toHaveCount(2);
+  await expect(lines.nth(0).getByTestId("term-chips")).toHaveText(
+    `Heritage terms: ${majlis.transliteration}, ${gahwa.transliteration}`,
+  );
+  // One term alone gets no comma.
+  await expect(lines.nth(1).getByTestId("term-chips")).toHaveText(
+    `Heritage terms: ${majlis.transliteration}`,
+  );
+});
+
 test("replaying a sample costs no new translation", async ({ page }) => {
   await playSample(page);
   await expect(page.getByTestId("caption-en").last()).toContainText("Stand-in English");
@@ -259,8 +300,86 @@ test("the page says how long a sleeping speech model takes to start", async ({ p
   });
   await page.goto("/clip");
   const status = page.getByTestId("service-status");
-  await expect(status).toContainText("This can take about 30 seconds");
+  await expect(status).toContainText("usually takes about 30 seconds and can take a few minutes");
   await expect(status).toContainText("Speech model ready: stub");
+});
+
+test("a speech model that gave no answer can be checked again with one tap", async ({
+  page,
+}) => {
+  // The first check fails, as it does when the service takes too long to wake.
+  let healthCalls = 0;
+  await page.route(`${ASR_URL}/health`, async (route) => {
+    healthCalls += 1;
+    if (healthCalls === 1) await route.abort("failed");
+    else await route.continue();
+  });
+  await page.goto("/clip");
+  const status = page.getByTestId("service-status");
+  await expect(status).toContainText("no answer yet. It may still be waking up");
+  // No second call until the visitor asks for one.
+  await page.waitForTimeout(1500);
+  expect(healthCalls).toBe(1);
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(status).toContainText("Speech model ready: stub");
+  await expect(page.getByRole("button", { name: "Check again" })).toHaveCount(0);
+  expect(healthCalls).toBe(2);
+});
+
+test("a clip that works keeps the model shown as ready when the first check fails late", async ({
+  page,
+}) => {
+  // The health call stays open while a clip is captioned, then fails.
+  let failed = false;
+  await page.route(`${ASR_URL}/health`, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    await route.abort("failed");
+    failed = true;
+  });
+  await page.goto("/clip");
+  const status = page.getByTestId("service-status");
+  await page.getByLabel(/upload your own audio file/).setInputFiles({
+    name: "ok.wav",
+    mimeType: "audio/wav",
+    buffer: toneWav(8),
+  });
+  await expect(page.getByTestId("caption-line")).toHaveCount(3);
+  await expect(status).toContainText("Speech model ready: stub");
+  await expect.poll(() => failed, { timeout: 10_000 }).toBe(true);
+  await page.waitForTimeout(500);
+  await expect(status).toContainText("Speech model ready: stub");
+  await expect(page.getByRole("button", { name: "Check again" })).toHaveCount(0);
+});
+
+test("a late answer to the first check adds the model revision", async ({ page }) => {
+  // The health call answers after a clip has already been captioned.
+  let answered = false;
+  await page.route(`${ASR_URL}/health`, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "http://localhost:3000" },
+      body: JSON.stringify({
+        status: "ok",
+        model_id: "stub",
+        model_revision: "0123456789abcdef0123456789abcdef01234567",
+        streaming: false,
+      }),
+    });
+    answered = true;
+  });
+  await page.goto("/clip");
+  const status = page.getByTestId("service-status");
+  await page.getByLabel(/upload your own audio file/).setInputFiles({
+    name: "ok.wav",
+    mimeType: "audio/wav",
+    buffer: toneWav(8),
+  });
+  await expect(page.getByTestId("caption-line")).toHaveCount(3);
+  await expect(status).toContainText("Speech model ready: stub");
+  await expect.poll(() => answered, { timeout: 10_000 }).toBe(true);
+  await expect(status).toContainText("Speech model ready: stub (revision 0123456789ab)");
 });
 
 test("a failed first call can be tried again with one tap", async ({ page }) => {
@@ -277,7 +396,9 @@ test("a failed first call can be tried again with one tap", async ({ page }) => 
     mimeType: "audio/wav",
     buffer: toneWav(8),
   });
-  await expect(page.getByTestId("clip-error")).toContainText("could not be reached");
+  await expect(page.getByTestId("clip-error")).toContainText(
+    "could not be reached. It may still be waking up",
+  );
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("caption-line")).toHaveCount(3);
   await expect(page.getByTestId("clip-error")).toHaveCount(0);
