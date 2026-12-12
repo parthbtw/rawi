@@ -112,9 +112,16 @@ test file from one.
 | Sample | Source | Why it is there |
 | --- | --- | --- |
 | `heritage-1` | Synthetic speech from an open text to speech model | Three sentences about the Al Dhafra Festival, so a visitor can tap a heritage term. Version 0 mishears some of its words (the word for fresh dates, `رطب`, comes out as `رطن`, and the English line repeats the mistake), so the clip stays in the list as a before and after example for the fine-tuned model, also once better heritage clips are added. |
-| `mixat-test-00955`, `mixat-test-01314`, `mixat-test-01035` | Mixat test split | Real Emirati speech. The number is the row position in the test split of `sqrk/mixat-tri` at revision `ea2f4bb`. |
+| `mixat-test-00564`, `-00565`, `-01490`, `-00767` | Mixat test split | Real Emirati speech, shown as sample buttons. The number is the row position in the test split of `sqrk/mixat-tri` at revision `ea2f4bb`. Three are Arabic only and row 767 holds a few English words. |
+| `mixat-test-00598`, `-00739`, `-01382`, `-00757`, `-00455`, `-00636` | Mixat test split | The other six of the ten demo clips chosen by the scoring work. They are in the sample store but are not buttons, so the list stays short on a phone and the upload control is near the top. To demo one, download it from the samples folder and upload it on the page. |
 
 Each sample button shows which kind it is, and the page credits Mixat. The
+ten Mixat demo clips are chosen examples where general speech models go
+wrong, not a sample of typical accuracy, and the page says so under the
+list. All ten are playback only, and so are the clips that were considered
+and dropped (rows 1558, 589 and 225, whose audio is probably cut mid word
+at an edge) and the three interim clips shown before them (rows 955, 1314
+and 1035): none of these may inform a training or tuning decision. The
 Mixat test split has no clip in which a heritage term is really spoken, so
 the tappable terms come from the synthetic clip. A clip that is played back
 here must never inform a training or tuning decision.

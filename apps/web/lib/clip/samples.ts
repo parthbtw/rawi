@@ -20,23 +20,31 @@ export const SAMPLE_CLIPS: SampleClip[] = [
     source: "synthetic",
   },
   // Mixat clips are named by their row position in the test split of
-  // `sqrk/mixat-tri` at revision ea2f4bb. They are for playback only.
+  // `sqrk/mixat-tri` at revision ea2f4bb. These four are shown as buttons.
+  // Six more demo clips are kept in the sample store only, so the list
+  // stays short on a phone. The README names all ten. Playback only.
   {
-    id: "mixat-test-00955",
-    title: "Balance in life, work and study",
-    file: "mixat-test-00955.wav",
+    id: "mixat-test-00564",
+    title: "They got a full scholarship",
+    file: "mixat-test-00564.wav",
     source: "mixat",
   },
   {
-    id: "mixat-test-01314",
-    title: "Money and starting a business",
-    file: "mixat-test-01314.wav",
+    id: "mixat-test-00565",
+    title: "No scholarship, every dirham paid",
+    file: "mixat-test-00565.wav",
     source: "mixat",
   },
   {
-    id: "mixat-test-01035",
-    title: "Why beginnings feel hopeful",
-    file: "mixat-test-01035.wav",
+    id: "mixat-test-01490",
+    title: "Healing near the people who hurt you",
+    file: "mixat-test-01490.wav",
+    source: "mixat",
+  },
+  {
+    id: "mixat-test-00767",
+    title: "The day we signed up for university",
+    file: "mixat-test-00767.wav",
     source: "mixat",
   },
 ];
@@ -51,7 +59,7 @@ export const SOURCE_NOTES: Record<SampleSource, string> = {
   synthetic:
     "Synthetic speech: sentences written for this project and voiced by text to speech. Not a real speaker, and not checked by a native speaker.",
   mixat:
-    "From Mixat, a dataset of Emirati speech by Maryam Khalifa Al Ali and Hanan Aldarmaki (2024), licence CC BY-NC-SA 4.0. Test split, used for playback only.",
+    "From Mixat, a dataset of Emirati speech by Maryam Khalifa Al Ali and Hanan Aldarmaki (2024), licence CC BY-NC-SA 4.0. Test split, used for playback only. These clips are chosen examples where general speech models go wrong, not a sample of typical accuracy.",
 };
 
 export function sampleUrl(baseUrl: string, sample: SampleClip): string {
