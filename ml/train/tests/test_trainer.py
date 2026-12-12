@@ -1151,3 +1151,50 @@ def test_a_run_with_pauses_trains_on_clips_with_no_speech(
     summary = trainer.run()
     assert summary["finished"] is True and len(summary["losses"]) == 6
     assert all(loss == loss and loss < 1e4 for loss in summary["losses"])
+
+
+def test_the_heritage_dev_report_is_recorded_and_changes_nothing_that_is_kept(
+    tiny_models, clips, tmp_path
+):
+    """Step 4 is best by the rule. Step 6 is far better on the heritage slice."""
+    checks = [(30.0, 20.0, 0)] * 4
+    scores = [50, 30, 10, 20]
+    reports = iter([(60.0, 10), (50.0, 20), (40.0, 30), (5.0, 108)])
+    seen = []
+
+    def heritage_dev(adapter, outputs):
+        wer, matched = next(reports)
+        seen.append(outputs.name)
+        return {"joined_wer": wer, "wer": wer, "joined_cer": 1.0, "cer": 1.0} | {
+            "terms_matched": matched,
+            "terms_total": 108,
+            "clips": 90,
+        }
+
+    with_report, lines = _gated(
+        tiny_models, clips, tmp_path / "with", scores, checks, heritage_dev=heritage_dev
+    )
+    summary = with_report.run()
+    without, _ = _gated(tiny_models, clips, tmp_path / "without", scores, checks)
+    plain = without.run()
+
+    assert summary["best"]["step"] == plain["best"]["step"] == 4
+    assert seen == ["step-0000000", "step-0000002", "step-0000004", "step-0000006"]
+    assert [entry["heritage_dev"]["terms_matched"] for entry in summary["metrics"]] == [
+        10,
+        20,
+        30,
+        108,
+    ]
+    assert all("heritage_dev" not in entry for entry in plain["metrics"])
+    assert summary["best"]["heritage_dev"]["joined_wer"] == 40.0
+    # The report is not part of what a resume must match.
+    assert with_report.fingerprint == without.fingerprint
+    assert (
+        "heritage dev at step 6: WER 5.0 (plain 5.0) CER 1.0, "
+        "108 of 108 distinctive terms"
+    ) in lines
+    for name in ("selection_score", "tie_break_cer", "plain_score", "dev_scores"):
+        assert [entry[name] for entry in summary["metrics"]] == [
+            entry[name] for entry in plain["metrics"]
+        ]

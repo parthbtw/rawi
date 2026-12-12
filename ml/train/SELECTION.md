@@ -180,6 +180,62 @@ The Mixat test split and the Casablanca Emirati test split are not loaded by
 any code in `ml/train`. No test number is produced here. The one final test
 scoring of the frozen winner happens in `ml/notebooks/score.ipynb`.
 
+## The heritage switch and the heritage dev slice
+
+Added on 12 December 2026, at Parth's request. It is not a change to the
+rule or to the gate. Heritage term accuracy does not enter the choice (see
+point 4 below), and that stays so.
+
+- What it is. The heritage training set is 174 sentences rich in Al Dhafra
+  heritage terms, each voiced by three text to speech voices from Oman,
+  Qatar, Kuwait, Bahrain and Saudi Arabia: 522 clips (see
+  `ml/heritage/README.md`). With `--heritage on` a run also trains on the
+  432 of them that are not held out. It is off by default, and a run with it
+  on has `--heritage-on` in its name.
+- The heritage dev slice. 30 of the 174 sentences are held out of training
+  in every run, with all three voices each: 90 clips. Their ids are
+  committed in `data_lists/heritage_train.dev.txt`. They were drawn once,
+  with seed 20261212: the sentences are ranked by a hash of the seed and
+  their id, and going down that ranking a sentence is held out only if
+  every distinctive term in it is also in a sentence that stays in training.
+  So all 87 distinctive terms of the set are still trained on. The dev
+  slice holds 34 of them, 108 times in its 90 clips.
+- What is reported. When the heritage stores were prepared, every run
+  transcribes the heritage dev slice at every dev pass, whether it trains on
+  heritage clips or not: the joined WER, the plain WER, the CER and how many
+  distinctive terms were written correctly out of 108, counted the way
+  `rawi_eval` counts them under metric version 3. The selection table shows
+  the WER and the terms for the kept checkpoint of every run and for each
+  base unchanged.
+- What it decides: nothing. The selection rule reads the Mixat dev slice and
+  the Casablanca dev slice. The pause gate reads the pause check. Neither
+  reads the heritage dev slice, and a run with heritage on is judged by the
+  same rule as every other run.
+- The heritage test set (156 sentences, the two UAE voices) is never trained
+  on, never used to choose and never read as audio by any code in
+  `ml/train`. The loader refuses every sentence, text and voice of
+  `ml/heritage/test_manifest.jsonl`, a folder that was not voiced by Azure
+  Speech, a clip whose text differs from the committed manifest and a file
+  that is not the one the index recorded.
+
+How far the heritage dev slice can be trusted:
+
+- It is synthetic speech that was not checked by a native speaker.
+- Its ten voices are the same voices the heritage training clips use. Only
+  the sentences are new. A run with heritage on has heard those voices say
+  those terms, so the slice flatters it. It shows whether training on the
+  clips moves the terms at all, not how large the gain is on other voices.
+- The voices read the text in a fairly standard accent. A large share of
+  such clips could pull a model toward standard pronunciation. The two dev
+  slices the rule reads would show that, which is one reason the rule does
+  not read the heritage slice.
+- The number that is published is not this one. The frozen winner is scored
+  once on the 156 heritage test clips and shown next to the unchanged
+  model's 134 of 191 distinctive terms, whether it goes up or down
+  (`docs/benchmark.md`). If the winner trained on heritage clips, the page
+  says so. `selection.json`, the winner's model card and the block the
+  winner step prints all record whether it did.
+
 ## Details the rule leaves open, settled here
 
 1. Inside one run. With Casablanca switched on, checkpoints are ranked by

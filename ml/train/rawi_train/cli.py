@@ -81,6 +81,11 @@ def _parser() -> argparse.ArgumentParser:
     prepare.add_argument("--stores", type=Path, required=True)
     prepare.add_argument("--sources", type=_source_keys, default=list(SOURCES))
     prepare.add_argument("--sample", action="store_true")
+    prepare.add_argument(
+        "--heritage-dir",
+        type=Path,
+        help="The folder with the heritage training clips, to build its stores.",
+    )
     prepare.add_argument("--result", type=Path)
 
     train = commands.add_parser("train", help="Train one base model.")
@@ -98,6 +103,12 @@ def _parser() -> argparse.ArgumentParser:
         choices=_SWITCH,
         default="off",
         help="Train with waits, quieter speech and clips that have no speech.",
+    )
+    train.add_argument(
+        "--heritage",
+        choices=_SWITCH,
+        default="off",
+        help="Also train on the synthetic heritage training clips.",
     )
     train.add_argument(
         "--pause-word-limit",
@@ -151,6 +162,7 @@ def _parser() -> argparse.ArgumentParser:
     push.add_argument("--casablanca", choices=_SWITCH, default="on")
     push.add_argument("--noise", choices=_SWITCH, default="off")
     push.add_argument("--pauses", choices=_SWITCH, default="off")
+    push.add_argument("--heritage", choices=_SWITCH, default="off")
     push.add_argument("--epochs", type=float, default=1.0)
     push.add_argument(
         "--learning-rate",
@@ -173,17 +185,21 @@ def run_name(
     epochs: float,
     learning_rate: float | None = None,
     pauses: str = "off",
+    heritage: str = "off",
 ) -> str:
     """The folder name of a full run, which spells out its settings.
 
-    The pauses switch and the learning rate are part of the name only when
-    they are not the usual ones (pauses off, the rate of the base), so the
-    runs made before they could be chosen keep their folders and a run with
-    another setting can never write into one of them.
+    The pauses switch, the heritage switch and the learning rate are part of
+    the name only when they are not the usual ones (both switches off, the
+    rate of the base), so the runs made before they could be chosen keep
+    their folders and a run with another setting can never write into one of
+    them.
     """
     name = f"{base}--casablanca-{casablanca}--noise-{noise}--epochs-{epochs:g}"
     if pauses == "on":
         name = f"{name}--pauses-on"
+    if heritage == "on":
+        name = f"{name}--heritage-on"
     if learning_rate is None or learning_rate == BASES[base].learning_rate:
         return name
     return f"{name}--lr-{learning_rate!r}"
@@ -249,7 +265,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "prepare":
         result = stages.run_prepare(
-            stores_dir=args.stores, source_keys=args.sources, sample=args.sample
+            stores_dir=args.stores,
+            source_keys=args.sources,
+            sample=args.sample,
+            heritage_dir=args.heritage_dir,
         )
     elif args.command == "train":
         if args.checkpoint_minutes > 30:
@@ -263,6 +282,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "(--tiny-dir). A real run uses the limit of the pause gate, "
                 f"{limit}."
             )
+        if args.store is not None and args.heritage == "on":
+            raise SystemExit("--heritage on needs the prepared stores (--stores).")
         run_dir = args.run_dir
         if run_dir is None:
             name = run_name(
@@ -272,6 +293,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.epochs,
                 args.learning_rate,
                 args.pauses,
+                args.heritage,
             )
             run_dir = args.drive_dir / stages.RUNS / name
         model_ref = args.model_ref
@@ -295,6 +317,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             casablanca=args.casablanca == "on",
             noise=args.noise == "on",
             pauses=args.pauses == "on",
+            heritage_on=args.heritage == "on",
             model_ref=model_ref,
             max_steps=args.max_steps,
             epochs=args.epochs,
@@ -338,6 +361,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.epochs,
                 args.learning_rate,
                 args.pauses,
+                args.heritage,
             )
             run_dir = args.drive_dir / stages.RUNS / folder
             name = name or f"{stages.RUNS}/{folder}"

@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from rawi_train import pause_check, selection, stages
+from rawi_train import heritage, pause_check, selection, stages
 from rawi_train.pause_check import LOUD, NO_SPEECH, QUIET
 
 MIXAT, CASABLANCA = selection.MIXAT, selection.CASABLANCA
@@ -23,12 +23,13 @@ def _check(quiet: float, loud: float, words: int) -> dict:
     }
 
 
-def _run(drive, name, passes, kept, finished=True):
+def _run(drive, name, passes, kept, finished=True, heritage_dev=None, **switches):
     """A run folder as a run of today leaves it.
 
     `passes` maps a step to its dev WER and its pause check (or None for a
     run made before the gate). `kept` is the step whose weights were kept,
-    or None when the run kept none.
+    or None when the run kept none. `heritage_dev` maps a step to the WER
+    and the terms matched of its heritage dev report.
     """
     run_dir = drive / stages.RUNS / name
     run_dir.mkdir(parents=True)
@@ -44,6 +45,17 @@ def _run(drive, name, passes, kept, finished=True):
         record["fingerprint"] = "today"
         if check is not None:
             record[pause_check.CHECK] = _check(*check)
+        if heritage_dev and step in heritage_dev:
+            wer, matched = heritage_dev[step]
+            record[heritage.REPORT] = {
+                "wer": wer + 1,
+                "cer": 3.0,
+                "joined_wer": wer,
+                "joined_cer": 3.0,
+                "terms_matched": matched,
+                "terms_total": 108,
+                "clips": 90,
+            }
         records[step] = record
     lines = [json.dumps(record) for record in records.values()]
     (run_dir / stages.METRICS).write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -58,6 +70,7 @@ def _run(drive, name, passes, kept, finished=True):
         "noise": False,
         "finished": finished,
         "settings": {},
+        **switches,
     }
     (run_dir / stages.RUN).write_text(json.dumps(run), encoding="utf-8")
     return run_dir
@@ -93,7 +106,11 @@ def test_only_a_checkpoint_that_passes_the_gate_can_win(tmp_path, capsys):
     assert " 30.00  20.00     0\n" in table
     assert "DRY RUN" not in table
     # Per dev slice: the joined WER, the plain WER, then the joined CER.
-    assert "100    25.00  90.00   5.00    25.00  90.00   5.00    30.00" in table
+    # A run without a heritage dev report shows dashes in those columns.
+    assert (
+        "100    25.00  90.00   5.00    25.00  90.00   5.00        -       -    30.00"
+        in table
+    )
     saved = json.loads((tmp_path / stages.SELECTION).read_text(encoding="utf-8"))
     assert saved["winner"]["run"] == "quiet"
 
@@ -328,3 +345,67 @@ def test_runs_that_all_kept_nothing_give_a_table_and_no_winner(tmp_path, capsys)
     table = capsys.readouterr().out
     assert "no checkpoint passed the pause gate" in table
     assert stages.NO_WINNER in table
+
+
+def test_the_heritage_dev_report_is_shown_and_decides_nothing(tmp_path, capsys):
+    # "with" trained on heritage clips and writes far more heritage terms.
+    # "without" is a little better on the two dev slices the rule reads.
+    base = {0: (40.0, BASE)}
+    _run(
+        tmp_path,
+        "without",
+        {**base, 100: (25.0, PASSES)},
+        kept=100,
+        heritage_dev={0: (45.0, 70), 100: (40.0, 60)},
+    )
+    _run(
+        tmp_path,
+        "with--heritage-on",
+        {**base, 100: (25.5, PASSES)},
+        kept=100,
+        heritage_dev={0: (45.0, 70), 100: (10.0, 100)},
+        heritage_on=True,
+    )
+
+    chosen = stages.run_select(drive_dir=tmp_path)
+
+    assert chosen["winner"]["run"] == "without"
+    assert chosen["winner"]["trained_on_heritage"] is False
+    assert chosen["winner"][heritage.REPORT]["terms_matched"] == 60
+    by_name = {run["run"]: run for run in chosen["runs"]}
+    assert by_name["without"]["heritage_on"] is False
+    assert by_name["with--heritage-on"]["heritage_on"] is True
+    table = capsys.readouterr().out
+    assert "The rule and the gate never read it." in table
+    assert "Heritage dev" in table
+    # After the Casablanca cells: the heritage WER and terms, then the pauses.
+    assert "5.00    40.00  60/108    30.00  20.00     3   passed" in table
+    assert "5.00    10.00 100/108    30.00  20.00     3   passed" in table
+    assert "5.00    45.00  70/108    30.00  20.00     0\n" in table
+
+
+def test_a_winner_trained_on_heritage_clips_says_so(tmp_path):
+    base = {0: (40.0, BASE)}
+    _run(tmp_path, "without", {**base, 100: (25.0, PASSES)}, kept=100)
+    _run(
+        tmp_path,
+        "with--heritage-on",
+        {**base, 100: (24.0, PASSES)},
+        kept=100,
+        heritage_dev={100: (10.0, 100)},
+        heritage_on=True,
+    )
+    winner = stages.run_select(drive_dir=tmp_path)["winner"]
+    assert winner["run"] == "with--heritage-on"
+    assert winner["trained_on_heritage"] is True
+    assert winner[heritage.REPORT]["joined_wer"] == 10.0
+    card = stages._model_card(winner, stages.BASES["cohere-transcribe-2"])
+    assert "It was also trained on the synthetic heritage training clips" in card
+    assert "not checked by a native speaker" in card
+    assert "Heritage dev slice (synthetic, reported only): WER 10.0, 100 of 108" in card
+    assert "chosen on the held out dev slices of Mixat and Casablanca alone" in card
+
+    other = {**winner, "trained_on_heritage": False, heritage.REPORT: None}
+    card = stages._model_card(other, stages.BASES["cohere-transcribe-2"])
+    assert "It was not trained on the synthetic heritage clips" in card
+    assert "Heritage dev slice" not in card

@@ -71,6 +71,26 @@ def test_the_word_limit_of_the_pause_gate_opens_for_dry_runs_only(
         main(["push-winner", *map(str, dry)])
 
 
+def test_the_heritage_switch_is_spelled_out_in_the_run_name_only_when_on():
+    name = f"{COHERE}--casablanca-on--noise-off--epochs-4"
+    assert run_name(COHERE, "on", "off", 4, None, "off", "off") == name
+    assert run_name(COHERE, "on", "off", 4, None, "off", "on") == (
+        f"{name}--heritage-on"
+    )
+    assert run_name(COHERE, "on", "off", 4, None, "on", "on") == (
+        f"{name}--pauses-on--heritage-on"
+    )
+    assert run_name(COHERE, "on", "off", 4, 5e-6, "on", "on") == (
+        f"{name}--pauses-on--heritage-on--lr-5e-06"
+    )
+
+
+def test_heritage_on_needs_the_prepared_stores(tmp_path):
+    arguments = ("--base", COHERE, "--store", tmp_path, "--run-dir", tmp_path / "run")
+    with pytest.raises(SystemExit, match="--heritage on needs the prepared stores"):
+        main(["train", *map(str, arguments), "--heritage", "on"])
+
+
 @pytest.mark.parametrize("rate", ["0", "-1e-5", "1", "nan", "inf", "fast"])
 def test_a_learning_rate_that_cannot_train_is_refused(rate, tmp_path, capsys):
     arguments = ("--base", COHERE, "--stores", tmp_path, "--drive-dir", tmp_path)
@@ -131,6 +151,19 @@ def test_a_run_with_its_own_learning_rate_gets_its_own_folder_and_push(
     assert main(["push-scratch", "--best", *map(str, push), "--pauses", "on"]) == 0
     assert (pushed / paused.name / "config.json").is_file()
     assert not (pushed / usual.name).exists()
+
+    # A run with heritage on gets its own folder too, and its push finds it.
+    assert main(["train", *map(str, train), "--heritage", "on"]) == 0
+    with_heritage = drive / stages.RUNS / f"{usual.name}--heritage-on"
+    record = json.loads((with_heritage / stages.RUN).read_text(encoding="utf-8"))
+    assert record["finished"] is True and record["heritage_on"] is True
+    assert record["settings"]["sources"][-1] == "heritage_train"
+    assert record["train_clips"] == json.loads(before[stages.RUN])["train_clips"] + 12
+    assert json.loads(before[stages.RUN])["heritage_on"] is False
+    after = {path.name: path.read_bytes() for path in usual.iterdir() if path.is_file()}
+    assert after == before
+    assert main(["push-scratch", "--best", *map(str, push), "--heritage", "on"]) == 0
+    assert (pushed / with_heritage.name / "config.json").is_file()
 
     # The selection of a dry run takes the same open limit, and says so.
     select = ["select", "--drive-dir", str(drive)]
