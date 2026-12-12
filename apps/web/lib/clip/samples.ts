@@ -59,7 +59,22 @@ export const SOURCE_NOTES: Record<SampleSource, string> = {
   synthetic:
     "Synthetic speech: sentences written for this project and voiced by text to speech. Not a real speaker, and not checked by a native speaker.",
   mixat:
-    "From Mixat, a dataset of Emirati speech by Maryam Khalifa Al Ali and Hanan Aldarmaki (2024), licence CC BY-NC-SA 4.0. Test split, used for playback only. These clips are chosen examples where general speech models go wrong, not a sample of typical accuracy.",
+    "From Mixat, a dataset of Emirati speech by Maryam Khalifa Al Ali and Hanan Aldarmaki (2024), licence CC BY-NC-SA 4.0. Test split, used for playback only. Each clip is one whole row of the dataset, converted to mono 16 bit WAV and otherwise unchanged, under the same licence. These clips are chosen examples where general speech models go wrong, not a sample of typical accuracy.",
+};
+
+// Where a source's material and its licence can be read. The licence of the
+// Mixat clips asks for both links next to the credit.
+export type SourceLink = { label: string; href: string };
+
+export const SOURCE_LINKS: Record<SampleSource, SourceLink[]> = {
+  synthetic: [],
+  mixat: [
+    { label: "Mixat on Hugging Face", href: "https://huggingface.co/datasets/sqrk/mixat-tri" },
+    {
+      label: "Licence text",
+      href: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    },
+  ],
 };
 
 export function sampleUrl(baseUrl: string, sample: SampleClip): string {

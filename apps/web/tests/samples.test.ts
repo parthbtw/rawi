@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   SAMPLE_CLIPS,
   SOURCE_LABELS,
+  SOURCE_LINKS,
   SOURCE_NOTES,
   formatTime,
   sampleUrl,
@@ -21,6 +22,18 @@ describe("sample clips", () => {
     expect(SOURCE_NOTES.mixat).toContain(
       "chosen examples where general speech models go wrong, not a sample of typical accuracy",
     );
+  });
+
+  it("links to the Mixat dataset and its licence and says what was changed", () => {
+    const hrefs = SOURCE_LINKS.mixat.map((link) => link.href);
+    expect(hrefs).toContain("https://huggingface.co/datasets/sqrk/mixat-tri");
+    expect(hrefs).toContain("https://creativecommons.org/licenses/by-nc-sa/4.0/");
+    for (const link of SOURCE_LINKS.mixat) {
+      expect(link.label.trim().length).toBeGreaterThan(0);
+    }
+    expect(SOURCE_NOTES.mixat).toContain("converted to mono 16 bit WAV");
+    expect(SOURCE_NOTES.mixat).toContain("under the same licence");
+    expect(SOURCE_LINKS.synthetic).toEqual([]);
   });
 
   it("gives every sample a unique id, a WAV file and a known source", () => {

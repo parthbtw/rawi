@@ -115,7 +115,12 @@ test file from one.
 | `mixat-test-00564`, `-00565`, `-01490`, `-00767` | Mixat test split | Real Emirati speech, shown as sample buttons. The number is the row position in the test split of `sqrk/mixat-tri` at revision `ea2f4bb`. Three are Arabic only and row 767 holds a few English words. |
 | `mixat-test-00598`, `-00739`, `-01382`, `-00757`, `-00455`, `-00636` | Mixat test split | The other six of the ten demo clips chosen by the scoring work. They are in the sample store but are not buttons, so the list stays short on a phone and the upload control is near the top. To demo one, download it from the samples folder and upload it on the page. |
 
-Each sample button shows which kind it is, and the page credits Mixat. The
+Each sample button shows which kind it is, and the page credits Mixat:
+its makers, the licence (CC BY-NC-SA 4.0) with a link to its text, a link
+to the dataset, and what was changed (one whole row a clip, converted to
+mono 16 bit WAV). The licence asks for these four things wherever the clips
+are shared, so the samples folder also holds a `CREDITS.txt` with the same
+credit for anyone who opens a clip by its address. The
 ten Mixat demo clips are chosen examples where general speech models go
 wrong, not a sample of typical accuracy, and the page says so under the
 list. All ten are playback only, and so are the clips that were considered
