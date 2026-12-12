@@ -19,9 +19,10 @@ failure. So keep it awake for the session:
    Click the green **Run workflow** button. Wait for the green tick, about
    one minute.
 3. Open the address for testers on your own phone.
-4. Tap the first sample clip, **A visit to the Al Dhafra Festival**, and
+4. Tap the first sample clip, **A wedding, lunch and the fish market**, and
    wait for the captions. If a message in a box appears, wait one minute
-   and tap **Try again**.
+   and tap **Try again**. With version 0 it gives three captions, each with
+   one underlined word.
 5. Scroll to the small text under the captions. **Captions by model** must
    show the version 0 model ID, `CohereLabs/cohere-transcribe-2.0`. If it
    shows `stub`, stop: the captions are placeholders, and the test does not
@@ -58,9 +59,9 @@ help them so the next task can run.
 4. **Task 3, open a heritage term.** "Some words are special to Al Dhafra.
    Find one and tell me what it means."
    Yes means: they opened an explanation and can say what the word means.
-   Only the clip **A visit to the Al Dhafra Festival** has such words. If
-   the tester played another clip, first say: "Now play the clip about the
-   Al Dhafra Festival."
+   Only the clip **A wedding, lunch and the fish market** has such words.
+   If the tester played another clip, first say: "Now play the first clip,
+   about the wedding."
 5. "Was anything confusing or slow?" Write their words down as they say
    them.
 
