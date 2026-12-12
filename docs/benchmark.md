@@ -238,43 +238,44 @@ Metric version 2. WER and CER as in version 1. Heritage terms are counted only f
 
 ## Playback clips
 
-These Mixat test clips are played back in the app and in the people test.
-They are chosen examples where a general speech model goes wrong and
-version 0 is right or close. They are not a sample of typical accuracy:
-the tables above are. They were picked on 12 December 2026 by reading the
-saved bake-off transcripts of the 60 clips with the widest gap among the 65
-clips of 3 to 15 seconds in which one model had a WER of 50 % or more and
-another of 15 % or less. From the day a clip is listed here it never
-informs a training or tuning decision.
+These Mixat test clips are played back in the app, in the people test and
+in demonstrations. They are chosen examples where a general speech model
+goes wrong and version 0 is right or close. They are not a sample of
+typical accuracy: the tables above are. They were picked on 12 December
+2026 by reading the saved bake-off transcripts of the 60 clips with the
+widest gap among the 65 clips of 3 to 15 seconds in which one model had a
+WER of 50 % or more and another of 15 % or less. From the day a clip is
+listed here it never informs a training or tuning decision.
 
 The clip name is the bake-off's. The row is the clip's position in the test
 split of `sqrk/mixat-tri`, counted from 0. The two WER columns are for that
-one clip, under metric version 1.
+one clip, under metric version 1. Four clips are offered on the clip page of
+the app and in the people test. The other six are kept for demonstrations.
 
-| Clip | Row | Seconds | General model that goes wrong | Its WER % | Version 0 WER % |
-| --- | --- | --- | --- | --- | --- |
-| `mixat_test-00598` | 598 | 12.3 | Whisper large-v3 | 65 | 15 |
-| `mixat_test-00565` | 565 | 11.7 | Cohere Transcribe Arabic 07-2026 | 71 | 5 |
-| `mixat_test-00739` | 739 | 13.7 | Whisper large-v3 | 55 | 12 |
-| `mixat_test-01490` | 1490 | 9.6 | Whisper large-v3-turbo | 53 | 11 |
-| `mixat_test-01558` | 1558 | 11.9 | Cohere Transcribe Arabic 07-2026 | 81 | 6 |
-| `mixat_test-00564` | 564 | 11.8 | Cohere Transcribe Arabic 07-2026 | 64 | 0 |
-| `mixat_test-00589` | 589 | 14.7 | Whisper large-v3 | 97 | 15 |
-| `mixat_test-01382` | 1382 | 11.0 | Whisper large-v3 | 100 | 5 |
-| `mixat_test-00767` | 767 | 10.4 | Whisper large-v3-turbo | 52 | 7 |
-| `mixat_test-00757` | 757 | 12.2 | Whisper large-v3 | 91 | 15 |
+| Clip | Row | Seconds | General model that goes wrong | Its WER % | Version 0 WER % | Where it is played |
+| --- | --- | --- | --- | --- | --- | --- |
+| `mixat_test-00564` | 564 | 11.8 | Cohere Transcribe Arabic 07-2026 | 64 | 0 | App and people test |
+| `mixat_test-00565` | 565 | 11.7 | Cohere Transcribe Arabic 07-2026 | 71 | 5 | App and people test |
+| `mixat_test-01490` | 1490 | 9.6 | Whisper large-v3-turbo | 53 | 11 | App and people test |
+| `mixat_test-00767` | 767 | 10.4 | Whisper large-v3-turbo | 52 | 7 | App and people test |
+| `mixat_test-00598` | 598 | 12.3 | Whisper large-v3 | 65 | 15 | Demonstrations |
+| `mixat_test-00739` | 739 | 13.7 | Whisper large-v3 | 55 | 12 | Demonstrations |
+| `mixat_test-01382` | 1382 | 11.0 | Whisper large-v3 | 100 | 5 | Demonstrations |
+| `mixat_test-00757` | 757 | 12.2 | Whisper large-v3 | 91 | 15 | Demonstrations |
+| `mixat_test-00455` | 455 | 11.7 | Cohere Transcribe Arabic 07-2026 | 50 | 5 | Demonstrations |
+| `mixat_test-00636` | 636 | 9.7 | Whisper large-v3 | 70 | 15 | Demonstrations |
 
-Three reserves, used only if one of the ten has to be swapped, and playback
-only all the same:
+Six more Mixat test clips were chosen at some point and are not played.
+They never inform a training or tuning decision either:
 
-| Clip | Row | Seconds | General model that goes wrong | Its WER % | Version 0 WER % |
-| --- | --- | --- | --- | --- | --- |
-| `mixat_test-00455` | 455 | 11.7 | Cohere Transcribe Arabic 07-2026 | 50 | 5 |
-| `mixat_test-00225` | 225 | 13.1 | Cohere Transcribe Arabic 07-2026 | 64 | 8 |
-| `mixat_test-00636` | 636 | 9.7 | Whisper large-v3 | 70 | 15 |
-
-Three more Mixat test clips have been on the page since it first went
-live, rows 955, 1314 and 1035. They are playback only as well.
+| Clip | Row | Why it is not played |
+| --- | --- | --- |
+| `mixat_test-01558` | 1558 | Chosen on 12 December 2026, then dropped the same day: the recording may be cut off at its start and end. |
+| `mixat_test-00589` | 589 | Chosen on 12 December 2026, then dropped the same day: the recording may be cut off at its end. |
+| `mixat_test-00225` | 225 | A reserve that was not used: the recording may be cut off at its start and end. |
+| `mixat_test-00955` | 955 | One of the first three clips shown on the clip page. |
+| `mixat_test-01314` | 1314 | One of the first three clips shown on the clip page. |
+| `mixat_test-01035` | 1035 | One of the first three clips shown on the clip page. |
 
 ## Raw transcripts
 
