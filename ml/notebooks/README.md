@@ -276,12 +276,11 @@ Do this after the early check has passed and its report has been read.
    takes about ten minutes. It prints how many clips are trained on, how many
    are dev clips and how many were left out.
 5. Run the cell under "My training runs". It trains the two base models one
-   after the other, 4 epochs each. Expect about 25 to 40 minutes for Cohere
-   Transcribe 2.0 and about 45 to 70 minutes for Whisper large-v3. The
-   training part is measured: the early check on the G4 took 0.3 seconds per
-   update for Cohere and 0.7 for Whisper, and a run is 800 updates. The dev
-   scoring, 9 times per run, has not been timed on a GPU yet and is the
-   larger share of the estimate.
+   after the other, 4 epochs each. On the G4 the first runs took about 9
+   minutes for Cohere Transcribe 2.0 and about 17 minutes for Whisper
+   large-v3, dev scoring and best checkpoints included. Add a few minutes
+   per run for loading the model and for the push to the scratch repo. A
+   run with 8 epochs takes about twice as long.
    Leave the browser tab open. Lines that start with `dev at step` show the
    dev WER and CER as the run goes.
 6. If Colab disconnects, reconnect, run "My secrets", "My setup" and "My
@@ -294,9 +293,15 @@ Do this after the early check has passed and its report has been read.
    fine-tuning thread. It holds dev numbers only.
 
 To try another setting, add a line to `RUNS` in the cell under "My training
-runs" (the cell shows two examples: Casablanca switched off, and festival
-noise switched on) and run that cell and "My selection" again. Runs that are
-finished are not repeated.
+runs" and run that cell and "My selection" again. The cell shows four
+examples as comments: 8 epochs, Casablanca switched off, festival noise
+switched on, and a run with its own learning rate. Remove the `#` in front
+of a line to use it. Runs that are finished are not repeated.
+
+A line may carry `"learning_rate": 5e-6` (or another number). Without it a
+base trains at its usual rate of 1e-5. A run with another rate gets the rate
+at the end of its folder name, for example `...--epochs-4--lr-5e-06`, so it
+never writes into the folder of a run at the usual rate.
 
 ### Push the winner
 
@@ -345,9 +350,10 @@ The final test scoring is not in this notebook. It is done once, in
 - Google Drive stops accepting files in the middle of a day: Google
   documents a limit of 750 GB of uploads per user in 24 hours for Workspace
   accounts, and does not say whether personal accounts have the same limit.
-  One full run writes roughly 150 GB of checkpoints, so more than four runs
-  in one day can reach it. Wait a day, then run the cell again. The run
-  resumes.
+  A full run of 4 epochs wrote about 50 GB (one best checkpoint of 9 GB or
+  6 GB each time the dev score improved), so the limit is far away unless
+  many long runs are made in one day. Wait a day, then run the cell again.
+  The run resumes.
 - To run from a branch that is not merged yet: in step 2 of the setup pick
   that branch in Colab, and in the cell under "My setup" change
   `REPO_REF = "main"` to the branch name before running it.
