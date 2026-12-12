@@ -415,7 +415,7 @@ as a caller sees them, upload included.
 
 | What | Time |
 | --- | --- |
-| Cold start: `GET /health` when no container is running | Usually 19 to 31 seconds (five runs). About 2 minutes once and over 4 minutes 50 seconds once, see below |
+| Cold start: `GET /health` when no container is running | Usually 19 to 31 seconds (five runs). About 2 minutes once and over 4 minutes once, see below |
 | 30 second clip sent to a sleeping service (cold start included) | 22 seconds |
 | 30 second clip, first one after a cold start | 4 seconds |
 | 30 second clip, warm | 1.7 seconds |
@@ -428,7 +428,7 @@ Three things to know:
   The next request then waits while Modal starts a container and the model
   loads into the GPU. That usually takes 20 to 30 seconds, but not always:
   in one night of testing, one start took about 2 minutes and one took over
-  4 minutes 50 seconds, with nothing deployed in between and no incident on
+  4 minutes, with nothing deployed in between and no incident on
   Modal's status page. The first start after a deploy took about 3 minutes.
   The cause is on Modal's side and was not found. On a test day, keep a
   container warm (below). Do not count on a fast wake.
