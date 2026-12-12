@@ -31,6 +31,18 @@ def test_another_learning_rate_is_spelled_out_in_the_run_name():
     )
 
 
+def test_the_pauses_switch_is_spelled_out_in_the_run_name_only_when_on():
+    name = f"{COHERE}--casablanca-on--noise-off--epochs-4"
+    assert run_name(COHERE, "on", "off", 4, None, "off") == name
+    assert run_name(COHERE, "on", "off", 4, None, "on") == f"{name}--pauses-on"
+    assert run_name(COHERE, "on", "off", 4, 5e-6, "on") == (
+        f"{name}--pauses-on--lr-5e-06"
+    )
+    assert run_name(COHERE, "on", "on", 8, None, "on") == (
+        f"{COHERE}--casablanca-on--noise-on--epochs-8--pauses-on"
+    )
+
+
 @pytest.mark.parametrize("rate", ["0", "-1e-5", "1", "nan", "inf", "fast"])
 def test_a_learning_rate_that_cannot_train_is_refused(rate, tmp_path, capsys):
     arguments = ("--base", COHERE, "--stores", tmp_path, "--drive-dir", tmp_path)
@@ -49,6 +61,8 @@ def test_a_run_with_its_own_learning_rate_gets_its_own_folder_and_push(
     run = ("--base", COHERE, "--stores", stores, "--drive-dir", drive, "--epochs", 1)
     train = (*run, "--tiny-dir", tiny_models[COHERE].parent, "--batch-size", 4)
     train += ("--evals-per-epoch", 1, "--dev-max-new-tokens", 8)
+    # Tiny random models write noise, so the pause gate is left wide open.
+    train += ("--pause-word-limit", 1000000)
     push = (*run, "--work-dir", tmp_path / "work", "--hub-dir", hub_dir)
 
     assert main(["train", *map(str, train)]) == 0
@@ -75,3 +89,25 @@ def test_a_run_with_its_own_learning_rate_gets_its_own_folder_and_push(
     pushed = hub_dir / SCRATCH_REPO / stages.RUNS
     assert (pushed / other.name / "config.json").is_file()
     assert not (pushed / usual.name).exists()
+
+    # A run with pauses on gets its own folder too, and its push finds it.
+    assert main(["train", *map(str, train), "--pauses", "on"]) == 0
+    paused = drive / stages.RUNS / f"{usual.name}--pauses-on"
+    record = json.loads((paused / stages.RUN).read_text(encoding="utf-8"))
+    assert record["finished"] is True and record["pauses"] is True
+    assert record["settings"]["pauses"] is True
+    assert record["pause_word_limit"] == 1000000
+    after = {path.name: path.read_bytes() for path in usual.iterdir() if path.is_file()}
+    assert after == before
+    assert json.loads(before[stages.RUN])["pauses"] is False
+    assert main(["push-scratch", "--best", *map(str, push), "--pauses", "on"]) == 0
+    assert (pushed / paused.name / "config.json").is_file()
+    assert not (pushed / usual.name).exists()
+
+    # The selection of a dry run takes the same open limit, and says so.
+    select = ["select", "--drive-dir", str(drive)]
+    assert main(select) == 0
+    assert json.loads((drive / stages.SELECTION).read_text())["pause_word_limit"] == 3
+    assert main([*select, "--pause-word-limit", "1000000"]) == 0
+    chosen = json.loads((drive / stages.SELECTION).read_text())
+    assert chosen["pause_word_limit"] == 1000000 and chosen["winner"] is not None

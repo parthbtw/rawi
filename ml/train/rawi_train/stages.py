@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from rawi_train import selection
+from rawi_train import pause_check, selection
 from rawi_train.adapters import Adapter, load_adapter
 from rawi_train.checkpoint import free_folder, latest_checkpoint, load_checkpoint
 from rawi_train.config import (
@@ -70,6 +70,11 @@ _RUN_FILES = (
 # was chosen with. A larger gap means the half precision export is broken.
 EXPORT_TOLERANCE = 1.0
 
+NOTHING_KEPT = "No checkpoint passed the pause gate, so none was kept."
+NO_WINNER = (
+    "No winner yet: no kept checkpoint passes the pause gate. A run made "
+    "before the gate has no pause check and cannot be a candidate."
+)
 WINNER_START = "===== RAWI WINNER: COPY FROM HERE ====="
 WINNER_END = "===== END OF WINNER ====="
 # Worst case clips are a little under the limit the Cohere processor accepts.
@@ -240,6 +245,8 @@ def run_train(
     stores_dir: Path | None = None,
     casablanca: bool = True,
     noise: bool = False,
+    pauses: bool = False,
+    pause_word_limit: int = pause_check.WORD_LIMIT,
     model_ref: str | None = None,
     max_steps: int | None = None,
     epochs: float = 1.0,
@@ -258,7 +265,8 @@ def run_train(
     With `store_dir` it trains on that one store and scores nothing, which is
     what the early check needs. With `stores_dir` it is a full run: it trains
     on the train stores of Mixat (and of Casablanca when the switch is on),
-    scores both dev slices as it goes and keeps the best checkpoint.
+    scores both dev slices as it goes, runs the pause check beside them and
+    keeps the best checkpoint among those that pass the pause gate.
     """
     if (store_dir is None) == (stores_dir is None):
         raise ValueError("Give either one store or the folder of prepared stores.")
@@ -284,6 +292,7 @@ def run_train(
         sources=sources,
         noise=noise,
         evals_per_epoch=evals_per_epoch,
+        pauses=pauses,
     )
     fingerprint = settings.fingerprint(clip_ids)
     if fresh:
@@ -294,7 +303,7 @@ def run_train(
         return {**record, "already_finished": True}
 
     adapter = _load(base, model_ref).to(device)
-    evaluator = None
+    evaluator = pause_checker = None
     if stores_dir is not None:
         _check_labels(adapter, clips)
         dev = {
@@ -306,6 +315,16 @@ def run_train(
         def evaluator(model: Adapter, outputs: Path) -> dict[str, dict[str, float]]:
             return evaluate_dev(model, dev, dev_batch, outputs, dev_max_new_tokens)
 
+        # The pause check is made from the held out Mixat dev slice and from
+        # computer made silence and noise. Its clips are close to 30 seconds
+        # long, so they are transcribed in batches of the training size.
+        pause_clips = pause_check.build(dev[selection.MIXAT])
+
+        def pause_checker(model: Adapter, outputs: Path) -> pause_check.PauseScores:
+            return pause_check.run(
+                model, pause_clips, settings.batch_size, outputs, dev_max_new_tokens
+            )
+
     trainer = Trainer(
         adapter,
         clips,
@@ -315,6 +334,8 @@ def run_train(
         run_dir,
         workers=workers,
         evaluator=evaluator,
+        pause_checker=pause_checker,
+        pause_word_limit=pause_word_limit,
     )
     trainer.resume()
     run_record = {
@@ -325,6 +346,8 @@ def run_train(
         "settings": asdict(settings),
         "casablanca_on": trainer.casablanca_on,
         "noise": noise,
+        "pauses": pauses,
+        "pause_word_limit": pause_word_limit,
         "train_clips": len(clips),
         "train_hours": round(sum(clips.durations) / 3600, 2),
         "finished": False,
@@ -365,6 +388,11 @@ def run_train(
                 f"{best['step']}, selection score {best['selection_score']:.2f}.",
                 flush=True,
             )
+        elif summary["finished"]:
+            # Nothing passed the pause gate, so there is nothing to resume.
+            if (run_dir / CHECKPOINTS).exists():
+                free_folder(run_dir / CHECKPOINTS)
+            print(f"Run {run_dir.name} finished. {NOTHING_KEPT}", flush=True)
     return summary
 
 
@@ -385,23 +413,47 @@ def _under_the_rule(folder: Path) -> list[dict[str, object]]:
     return passes
 
 
-def read_runs(runs_dir: Path) -> list[dict[str, object]]:
+def _gated(
+    entry: Mapping[str, object],
+    unchanged: Mapping[str, object] | None,
+    pause_word_limit: int,
+) -> dict[str, object]:
+    """A dev pass with the verdict of the pause gate, worked out here."""
+    verdict = pause_check.gate(
+        entry.get(pause_check.CHECK),  # type: ignore[arg-type]
+        (unchanged or {}).get(pause_check.CHECK),  # type: ignore[arg-type]
+        pause_word_limit,
+    )
+    return {**entry, pause_check.GATE: verdict}
+
+
+def read_runs(
+    runs_dir: Path, pause_word_limit: int = pause_check.WORD_LIMIT
+) -> list[dict[str, object]]:
     """Every full run under `runs_dir` with its best checkpoint and base scores.
 
     Runs made before the rule read the joined WER kept the checkpoint that
     was best by the plain WER. `best_by_rule` names the dev pass that is best
     under the rule as it is now, so a run where the two differ is seen.
+
+    The pause gate is applied here again, from the numbers each dev pass
+    recorded, so the verdict never depends on what a run wrote about itself.
+    A run made before the gate has no pause check and so no candidate.
     """
     runs = []
     for folder in sorted(runs_dir.iterdir()) if runs_dir.is_dir() else []:
         record = _read_json(folder / RUN)
         if record is None:
             continue
+        metrics = _under_the_rule(folder)
+        unchanged = next((entry for entry in metrics if entry["step"] == 0), None)
+        limit = (unchanged, pause_word_limit)
         best = _read_json(folder / BEST)
         if best:
-            best = by_the_rule(best, folder)
-        metrics = _under_the_rule(folder)
-        tuned = [entry for entry in metrics if int(entry["step"]) > 0]
+            best = _gated(by_the_rule(best, folder), *limit)
+        tuned = [_gated(entry, *limit) for entry in metrics if int(entry["step"]) > 0]
+        if any(pause_check.CHECK in entry for entry in tuned):
+            tuned = [entry for entry in tuned if pause_check.passed(entry)]
         by_rule = selection.pick(tuned) if tuned else None
         runs.append(
             {
@@ -418,9 +470,7 @@ def read_runs(runs_dir: Path) -> list[dict[str, object]]:
                     if by_rule
                     else None
                 ),
-                "unchanged_base": next(
-                    (entry for entry in metrics if entry["step"] == 0), None
-                ),
+                "unchanged_base": unchanged,
             }
         )
     return runs
@@ -451,30 +501,66 @@ def _kept_note(entry: Mapping[str, object]) -> str:
     )
 
 
-def run_select(*, drive_dir: Path) -> dict[str, object]:
-    """Apply the selection rule to every run and record the outcome."""
-    runs = read_runs(drive_dir / RUNS)
-    scored = [run for run in runs if run["best"]]
-    if not scored:
-        raise FileNotFoundError(
-            f"No run under {drive_dir / RUNS} has a scored checkpoint yet."
-        )
-    chosen = selection.across_runs([run["best"] for run in scored])
-    run = next(run for run in scored if run["run"] == chosen["run"])
-    winner = {
-        **chosen,
-        "base": run["base"],
-        "kind": run["kind"],
-        "noise": run["noise"],
-        "trained_on_casablanca": run["casablanca_on"],
-        "folder": run["best"]["folder"],
-        "settings": run["settings"],
-    }
+def _pause_cells(entry: Mapping[str, object] | None) -> str:
+    check = (entry or {}).get(pause_check.CHECK)
+    if not check:
+        return f"{'-':>6} {'-':>6} {'-':>5}"
+    return (
+        f"{check[pause_check.QUIET][selection.JOINED_WER]:6.2f} "  # type: ignore[index]
+        f"{check[pause_check.LOUD][selection.JOINED_WER]:6.2f} "  # type: ignore[index]
+        f"{check[pause_check.NO_SPEECH][pause_check.WORDS]:5d}"  # type: ignore[index]
+    )
+
+
+def _gate_cell(best: Mapping[str, object]) -> str:
+    if pause_check.passed(best):
+        return "passed"
+    if pause_check.CHECK not in best:
+        return "no pause check"
+    failed = best[pause_check.GATE]["failed"]  # type: ignore[index]
+    return "failed: " + ", ".join(failed)
+
+
+def run_select(
+    *, drive_dir: Path, pause_word_limit: int = pause_check.WORD_LIMIT
+) -> dict[str, object]:
+    """Apply the pause gate and the selection rule to every run.
+
+    Only the best checkpoint of a run that passes the pause gate is a
+    candidate. Among the candidates the selection rule alone picks the
+    winner. With no candidate the table is still shown and no winner is
+    named.
+    """
+    runs = read_runs(drive_dir / RUNS, pause_word_limit)
+    if not runs:
+        raise FileNotFoundError(f"There is no run under {drive_dir / RUNS} yet.")
+    candidates = [
+        run for run in runs if run["best"] and pause_check.passed(run["best"])
+    ]
+    winner = None
+    slices: list[str] = []
+    if candidates:
+        chosen = selection.across_runs([run["best"] for run in candidates])
+        run = next(run for run in candidates if run["run"] == chosen["run"])
+        winner = {
+            **chosen,
+            "base": run["base"],
+            "kind": run["kind"],
+            "noise": run["noise"],
+            "trained_on_casablanca": run["casablanca_on"],
+            "folder": run["best"]["folder"],
+            "settings": run["settings"],
+            pause_check.CHECK: run["best"][pause_check.CHECK],
+            pause_check.GATE: run["best"][pause_check.GATE],
+        }
+        slices = list(selection.rule_slices(bool(chosen["casablanca_on"])))
     record = {
         "rule": selection.RULE,
         "metric": selection.METRIC,
         "metric_version": selection.METRIC_VERSION,
-        "slices": list(selection.rule_slices(bool(chosen["casablanca_on"]))),
+        "pause_gate": pause_check.RULE,
+        "pause_word_limit": pause_word_limit,
+        "slices": slices,
         "winner": winner,
         "runs": runs,
     }
@@ -483,33 +569,65 @@ def run_select(*, drive_dir: Path) -> dict[str, object]:
     print("Dev scores only, from the held out dev slices.")
     print(
         'WER is the joined WER the rule reads (a standalone "and" joined to '
-        "the next word). Plain is the WER of the first runs.\n"
+        "the next word). Plain is the WER of the first runs."
     )
+    print(
+        "Pause check: WER of quiet and of loud speech after a 20 second wait, "
+        "and the words written on 12 clips with no speech. Only a checkpoint "
+        "that passes the pause gate is a candidate.\n"
+    )
+    if pause_word_limit != pause_check.WORD_LIMIT:
+        print(
+            f"DRY RUN: the word limit of the pause gate is {pause_word_limit}, "
+            f"not the {pause_check.WORD_LIMIT} of the rule.\n"
+        )
     columns = f"{'WER':>6} {'plain':>6} {'CER':>6}"
-    print(f"{'':44} {'':>5}   {'Mixat dev':<20}   Casablanca dev")
-    print(f"{'run':44} {'step':>5}   {columns}   {columns}")
-    shown: set[str] = set()
+    pause_columns = f"{'quiet':>6} {'loud':>6} {'words':>5}"
+    # The first column is as wide as the longest run name, so the numbers of
+    # a run with a long name still stand under their headings.
+    wide = max([44, *(len(str(entry["run"])) for entry in runs)])
+    slices_heading = f"{'Mixat dev':<20}   {'Casablanca dev':<20}"
+    print(f"{'':{wide}} {'':>5}   {slices_heading}   Pause check")
+    print(
+        f"{'run':{wide}} {'step':>5}   {columns}   {columns}   {pause_columns}   gate"
+    )
+    # Each base unchanged, from a run that measured its pauses if there is one.
+    unchanged: dict[str, Mapping[str, object]] = {}
     for entry in runs:
         base = entry["unchanged_base"]
-        if base and entry["base"] not in shown:
-            shown.add(str(entry["base"]))
-            name = f"{entry['base']} (unchanged)"
-            print(f"{name:44} {0:>5}   {_dev_cells(base['dev_scores'])}")
+        key = str(entry["base"])
+        if base and (key not in unchanged or pause_check.CHECK not in unchanged[key]):
+            unchanged[key] = base
+    for key, base in unchanged.items():
+        name = f"{key} (unchanged)"
+        print(
+            f"{name:{wide}} {0:>5}   {_dev_cells(base['dev_scores'])}   "
+            f"{_pause_cells(base)}"
+        )
     for entry in runs:
         best = entry["best"]
         if best is None:
-            print(f"{entry['run']:44} no scored checkpoint yet")
+            reason = (
+                "no checkpoint passed the pause gate"
+                if entry["finished"]
+                else "no scored checkpoint yet"
+            )
+            print(f"{entry['run']:{wide}} {reason}")
             continue
         note = "" if entry["finished"] else "   (run not finished)"
         note += _kept_note(entry)
         print(
-            f"{entry['run']:44} {best['step']:>5}   "
-            f"{_dev_cells(best['dev_scores'])}{note}"
+            f"{entry['run']:{wide}} {best['step']:>5}   "
+            f"{_dev_cells(best['dev_scores'])}   {_pause_cells(best)}   "
+            f"{_gate_cell(best)}{note}"
         )
+    if winner is None:
+        print(f"\n{NO_WINNER}")
+        return record
     print(
         f"\nWinner by the rule: {winner['run']} at step {winner['step']}, "
         f"selection score {winner['selection_score']:.2f} "
-        f"(average joined dev WER over {' and '.join(record['slices'])}; "
+        f"(average joined dev WER over {' and '.join(slices)}; "
         f"plain {winner['plain_score']:.2f})."
     )
     return record
@@ -562,6 +680,7 @@ def run_push_winner(
     dev_batch_size: int = 16,
     dev_max_new_tokens: int = MAX_NEW_TOKENS,
     export_tolerance: float = EXPORT_TOLERANCE,
+    pause_word_limit: int = pause_check.WORD_LIMIT,
 ) -> dict[str, object]:
     """Push the checkpoint the selection rule chose to the winner repo.
 
@@ -569,8 +688,10 @@ def run_push_winner(
     pushed is always its current outcome. The exported half precision files
     are scored on the dev slices once more before they are uploaded.
     """
-    chosen = run_select(drive_dir=drive_dir)
+    chosen = run_select(drive_dir=drive_dir, pause_word_limit=pause_word_limit)
     winner = chosen["winner"]
+    if winner is None:
+        raise SystemExit("Nothing was pushed: there is no winner to push.")
     base = BASES[str(winner["base"])]
     hub = winner_hub(hub_dir)
     check_winner_token(hub)
@@ -664,6 +785,12 @@ def run_push_scratch(
     base = BASES[base_key]
     if best:
         record = _read_json(run_dir / BEST)
+        finished = (_read_json(run_dir / RUN) or {}).get("finished")
+        if record is None and finished:
+            # Every step of the run failed the pause gate. That is a result
+            # of the run, not an error, and the next run must still start.
+            print(f"Nothing to push for {run_dir.name}. {NOTHING_KEPT}", flush=True)
+            return {"pushed": False, "base": base.key, "reason": NOTHING_KEPT}
         if record is None:
             raise FileNotFoundError(f"The run in {run_dir} has no best checkpoint.")
         adapter = load_adapter(base.kind, run_dir / str(record["folder"]))
