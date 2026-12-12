@@ -9,6 +9,7 @@ import pytest
 from samples import hiss, quiet, tone
 
 from rawi_asr.vad import (
+    quiet_stretches,
     share_inside,
     speech_regions,
     split_long_regions,
@@ -170,3 +171,89 @@ def test_only_the_stretch_before_the_given_time_is_judged():
     assert not steady_until(samples, 15.0)
     assert not steady_until(samples, 0.0)
     assert not steady_until(samples, -3.0)
+
+
+def test_long_silence_around_speech_is_found_as_quiet_stretches():
+    # The clip does not end on a whole frame of the loudness check.
+    clip = np.concatenate(
+        [quiet(30.0), tone(3.0), quiet(27.0), tone(4.0), quiet(40.013)]
+    )
+    for samples in (clip, clip + hiss(104.013, level=0.003)):
+        lead, wait, tail = quiet_stretches(samples, speech_regions(samples))
+        assert lead[0] == 0.0
+        assert lead[1] == pytest.approx(30.0, abs=0.15)
+        assert wait[0] == pytest.approx(33.0, abs=0.15)
+        assert wait[1] == pytest.approx(60.0, abs=0.15)
+        assert tail[0] == pytest.approx(64.0, abs=0.15)
+        assert tail[1] == pytest.approx(104.013)
+
+
+def test_a_pause_shorter_than_the_limit_is_not_a_quiet_stretch():
+    clip = np.concatenate([quiet(4.5), tone(3.0), quiet(4.5), tone(4.0), quiet(4.5)])
+    assert quiet_stretches(clip, speech_regions(clip)) == []
+    assert quiet_stretches(clip, speech_regions(clip), min_seconds=4.0) != []
+
+
+def test_a_stretch_stops_at_anything_that_stands_out():
+    # A faint sound at 20 to 22 seconds, too quiet to count as speech.
+    clip = np.concatenate(
+        [quiet(20.0), tone(2.0, level=0.03), quiet(20.0), tone(3.0), quiet(0.5)]
+    ) + hiss(45.5, level=0.01)
+    regions = speech_regions(clip)
+    assert len(regions) == 1
+    before, after = quiet_stretches(clip, regions)
+    assert before == (0.0, pytest.approx(20.0, abs=0.05))
+    assert after[0] == pytest.approx(22.0, abs=0.05)
+    assert after[1] == pytest.approx(42.0, abs=0.15)
+
+
+def test_a_faint_sound_in_a_wait_after_speech_is_kept_at_its_own_time():
+    # Speech at 0.5 to 3.5 seconds and at 25.5 to 28.5, and between them a
+    # faint sound at 13.5 to 15.5 that is too quiet to count as speech.
+    clip = np.concatenate(
+        [
+            quiet(0.5),
+            tone(3.0),
+            quiet(10.0),
+            tone(2.0, level=0.03),
+            quiet(10.0),
+            tone(3.0),
+            quiet(0.5),
+        ]
+    ) + hiss(29.0, level=0.01)
+    regions = speech_regions(clip)
+    assert len(regions) == 2
+    before, after = quiet_stretches(clip, regions)
+    assert before[0] == pytest.approx(3.5, abs=0.15)
+    assert before[1] == pytest.approx(13.5, abs=0.05)
+    assert after[0] == pytest.approx(15.5, abs=0.05)
+    assert after[1] == pytest.approx(25.5, abs=0.15)
+
+
+def test_a_wait_just_over_the_limit_is_a_quiet_stretch():
+    clip = np.concatenate([tone(3.0), quiet(6.5), tone(3.0)])
+    for samples in (clip, clip + hiss(12.5, level=0.003)):
+        (wait,) = quiet_stretches(samples, speech_regions(samples))
+        assert wait[0] == pytest.approx(3.0, abs=0.15)
+        assert wait[1] == pytest.approx(9.5, abs=0.15)
+
+
+def test_a_click_splits_a_quiet_stretch_and_is_kept_out_of_it():
+    clip = np.concatenate([quiet(10.0), tone(0.04), quiet(10.0), tone(3.0)])
+    first, second = quiet_stretches(clip + hiss(23.04, level=0.003), [(20.04, 23.04)])
+    assert first[1] <= 10.0
+    assert second[0] >= 10.04
+
+
+def test_uneven_background_is_not_a_quiet_stretch():
+    # Noise that swells and fades, as a passing car does.
+    swell = 1.0 + 4.0 * np.abs(np.sin(np.arange(30 * 16000) / 16000 * np.pi / 3))
+    clip = np.concatenate([hiss(30.0, level=0.003) * swell, tone(3.0)]).astype(
+        np.float32
+    )
+    assert quiet_stretches(clip, [(30.0, 33.0)]) == []
+
+
+def test_a_clip_with_no_room_between_regions_has_no_quiet_stretches():
+    assert quiet_stretches(tone(3.0), [(0.0, 3.0)]) == []
+    assert quiet_stretches(np.zeros(0, dtype=np.float32), []) == []

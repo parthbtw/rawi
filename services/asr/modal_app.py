@@ -90,18 +90,25 @@ if not IS_STUB:
     SERVICE_ENV |= {"HF_HOME": HF_CACHE, "HF_HUB_OFFLINE": "1"}
 
 
-def download_model() -> None:
+def download_model(model_id: str, revision: str, folder: str) -> None:
     """Runs once while the image is built: puts the weights into it."""
     from huggingface_hub import snapshot_download
 
     # Only the model's own folder when one is named, not the whole repo: a
     # shared repo can hold many checkpoints of several gigabytes each.
-    folder = (os.environ.get("RAWI_MODEL_FOLDER") or "").strip("/")
     only = {"allow_patterns": [f"{folder}/*"]} if folder else {}
-    snapshot_download(
-        os.environ["RAWI_MODEL_ID"], revision=os.environ["RAWI_MODEL_REVISION"], **only
-    )
+    snapshot_download(model_id, revision=revision, **only)
 
+
+# Modal builds the layer with the weights again only when the source of
+# download_model or these arguments change. The environment of the build
+# does not count, so the model has to be named here: otherwise a deploy
+# with another model would reuse the image that holds the old weights.
+DOWNLOAD_ARGUMENTS = {
+    "model_id": MODEL_ID,
+    "revision": MODEL_REVISION,
+    "folder": MODEL_FOLDER,
+}
 
 _project = str(Path(__file__).parent)
 _base = modal.Image.debian_slim(python_version="3.12")
@@ -114,8 +121,8 @@ else:
         _project, groups=["model"], extra_options="--no-dev"
     ).run_function(
         download_model,
-        # A new model id, revision or folder changes these values, which
-        # makes Modal build this layer again with the new weights.
+        kwargs=DOWNLOAD_ARGUMENTS,
+        # The build imports this file too, so it gets the same settings.
         env={
             "RAWI_MODEL_ID": MODEL_ID,
             "RAWI_MODEL_REVISION": MODEL_REVISION,
