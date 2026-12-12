@@ -71,13 +71,24 @@ class FakeHub:
     def __init__(self, root: Path, model_type: str = MODEL_TYPE) -> None:
         self.root = root
         self.requests: list[tuple[str, str]] = []
+        # The file filter each request carried, None for the whole repo.
+        self.patterns: list[list[str] | None] = []
         for revision in (OLD_REVISION, NEW_REVISION):
             folder = root / "snapshots" / revision
             folder.mkdir(parents=True)
             (folder / "config.json").write_text(json.dumps({"model_type": model_type}))
 
-    def snapshot_download(self, repo_id: str, *, revision: str) -> str:
+    def add_folder(self, revision: str, path: str, model_type: str = MODEL_TYPE):
+        """Put a second model into a folder of one revision."""
+        folder = self.root / "snapshots" / revision / path
+        folder.mkdir(parents=True)
+        (folder / "config.json").write_text(json.dumps({"model_type": model_type}))
+
+    def snapshot_download(
+        self, repo_id: str, *, revision: str, allow_patterns: list[str] | None = None
+    ) -> str:
         self.requests.append((repo_id, revision))
+        self.patterns.append(allow_patterns)
         folder = self.root / "snapshots" / revision
         if repo_id != MODEL_ID or not folder.is_dir():
             raise FileNotFoundError(f"{repo_id} has no revision {revision}")

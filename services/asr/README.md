@@ -21,6 +21,7 @@ The service reads these environment variables when it starts.
 | --- | --- | --- |
 | `RAWI_MODEL_ID` | Which model answers. `stub`, or a Hugging Face repo id such as `CohereLabs/cohere-transcribe-2.0`. | `stub` |
 | `RAWI_MODEL_REVISION` | The full 40 character commit id of the model repo to load. Required for a real model. A branch or tag name is refused, because it can move. | The stub needs none. A real model answers `model_unavailable`. |
+| `RAWI_MODEL_FOLDER` | A folder inside the model repo that holds the model, such as `runs/my-run`. For trying a training checkpoint that sits in a folder of a shared repo. Only that folder is downloaded. | The model is read from the top level of the repo. |
 | `RAWI_ALLOWED_ORIGINS` | Comma separated list of web origins whose pages may call the service from a browser, for example `http://localhost:3000,https://rawi.example`. | No browser origin is allowed. Tools such as curl still work. |
 | `RAWI_LINE_TIMING` | Where caption line times come from: `words` or `vad`. See "Caption lines" below. | `words` |
 | `RAWI_ASR_GPU` | The GPU type the deploy asked for, set by `modal_app.py`. When it is set, a real model refuses to load without a usable GPU, so it can never run slowly on the CPU unnoticed. | A real model may run on the CPU, as on a laptop. |
@@ -352,9 +353,19 @@ and versions**, then **History**, and copy the full id of the newest commit.
 
 1. Open https://github.com/parthbtw/rawi/actions/workflows/deploy-asr.yml
 2. Click **Run workflow**. Pick the branch, set the target to `dev`, and
-   type the model id and its commit id into the two boxes (or leave them
-   empty to use the repository variables).
-3. The run summary shows the dev URL.
+   type the model id and its commit id into the first two boxes (or leave
+   them empty to use the repository variables).
+3. Two more boxes are for the dev copy only, and both may stay empty:
+   - **model_folder**: a folder inside the model repo, when the model is
+     not at the top level of the repo. A training run in the scratch repo
+     sits in a folder such as `runs/<name of the run>`.
+   - **line_timing**: `words` or `vad`, to try a line timing without
+     changing the repository variable that the live copy reads.
+4. The run summary shows the dev URL.
+
+The live copy has no folder setting: it always reads the model from the top
+level of its repo, and a run for live with any of the four boxes filled in
+is refused before anything is deployed.
 
 Stop the dev copy when it is no longer needed: on https://modal.com/apps
 open `rawi-asr-dev` and click **Stop app**. It costs nothing while idle, so

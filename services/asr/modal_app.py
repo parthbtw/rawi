@@ -9,6 +9,8 @@ the same answers when Modal imports it there.
 
     RAWI_MODEL_ID          `stub` (the default) or a Hugging Face repo id
     RAWI_MODEL_REVISION    full commit id of that repo, for a real model
+    RAWI_MODEL_FOLDER      folder inside that repo that holds the model; empty
+                           (the default) means the top level of the repo
     RAWI_ALLOWED_ORIGINS   browser origins allowed to call the service
     RAWI_LINE_TIMING       `words` (the default) or `vad`
     RAWI_ASR_APP_NAME      Modal app name and URL label, default `rawi-asr`
@@ -29,6 +31,7 @@ import modal
 STUB_MODEL_ID = "stub"
 MODEL_ID = os.environ.get("RAWI_MODEL_ID") or STUB_MODEL_ID
 MODEL_REVISION = os.environ.get("RAWI_MODEL_REVISION") or ""
+MODEL_FOLDER = (os.environ.get("RAWI_MODEL_FOLDER") or "").strip("/")
 IS_STUB = MODEL_ID == STUB_MODEL_ID
 
 # The live app is `rawi-asr`. A second app with another name, such as
@@ -75,6 +78,7 @@ HF_CACHE = "/models/huggingface"
 SERVICE_ENV = {
     "RAWI_MODEL_ID": MODEL_ID,
     "RAWI_MODEL_REVISION": MODEL_REVISION,
+    "RAWI_MODEL_FOLDER": MODEL_FOLDER,
     "RAWI_ALLOWED_ORIGINS": os.environ.get("RAWI_ALLOWED_ORIGINS") or "",
     "RAWI_LINE_TIMING": os.environ.get("RAWI_LINE_TIMING") or "",
     "RAWI_ASR_APP_NAME": APP_NAME,
@@ -90,8 +94,12 @@ def download_model() -> None:
     """Runs once while the image is built: puts the weights into it."""
     from huggingface_hub import snapshot_download
 
+    # Only the model's own folder when one is named, not the whole repo: a
+    # shared repo can hold many checkpoints of several gigabytes each.
+    folder = (os.environ.get("RAWI_MODEL_FOLDER") or "").strip("/")
+    only = {"allow_patterns": [f"{folder}/*"]} if folder else {}
     snapshot_download(
-        os.environ["RAWI_MODEL_ID"], revision=os.environ["RAWI_MODEL_REVISION"]
+        os.environ["RAWI_MODEL_ID"], revision=os.environ["RAWI_MODEL_REVISION"], **only
     )
 
 
@@ -106,11 +114,12 @@ else:
         _project, groups=["model"], extra_options="--no-dev"
     ).run_function(
         download_model,
-        # A new model id or revision changes these values, which makes
-        # Modal build this layer again with the new weights.
+        # A new model id, revision or folder changes these values, which
+        # makes Modal build this layer again with the new weights.
         env={
             "RAWI_MODEL_ID": MODEL_ID,
             "RAWI_MODEL_REVISION": MODEL_REVISION,
+            "RAWI_MODEL_FOLDER": MODEL_FOLDER,
             "HF_HOME": HF_CACHE,
         },
         secrets=[modal.Secret.from_name(HF_SECRET_NAME, required_keys=["HF_TOKEN"])],

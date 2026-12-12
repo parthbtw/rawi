@@ -51,6 +51,13 @@ def test_revision_and_line_timing_come_from_the_environment():
     assert Settings.from_env({}).line_timing == "words"
 
 
+def test_the_model_folder_comes_from_the_environment():
+    settings = Settings.from_env({"RAWI_MODEL_FOLDER": " /runs/my-run/ "})
+    assert settings.model_folder == "runs/my-run"
+    assert Settings.from_env({}).model_folder is None
+    assert Settings.from_env({"RAWI_MODEL_FOLDER": "  "}).model_folder is None
+
+
 def test_a_named_gpu_means_the_model_must_run_on_one():
     assert Settings.from_env({"RAWI_ASR_GPU": "L4"}).require_gpu is True
     assert Settings.from_env({"RAWI_ASR_GPU": ""}).require_gpu is False

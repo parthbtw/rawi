@@ -33,6 +33,7 @@ from rawi_asr.config import (
     LINE_TIMING_VAD,
     LINE_TIMING_WORDS,
     LINE_TIMINGS,
+    MODEL_FOLDER_ENV,
     MODEL_REVISION_ENV,
     Settings,
 )
@@ -53,6 +54,10 @@ LANGUAGE = "ar"
 # A full commit id, so the model cannot change under a moving name such as
 # `main` or a tag.
 _FULL_COMMIT = re.compile(r"[0-9a-f]{40}")
+# A folder inside a model repo: names joined by single slashes. A name
+# starts with a letter or digit, so `..` and an absolute path do not match.
+_NAME = r"[A-Za-z0-9][A-Za-z0-9._-]*"
+_REPO_FOLDER = re.compile(rf"{_NAME}(/{_NAME})*")
 # Pieces of audio sent through the model together.
 BATCH_SIZE = 8
 # In `vad` timing, a pause this long ends a line.
@@ -272,17 +277,28 @@ def load_hf_engine(
             f"RAWI_LINE_TIMING is '{settings.line_timing}'. "
             f"It must be one of: {', '.join(LINE_TIMINGS)}."
         )
+    model_folder = settings.model_folder
+    if model_folder is not None and not _REPO_FOLDER.fullmatch(model_folder):
+        raise _unavailable(
+            f"{MODEL_FOLDER_ENV} is '{model_folder}'. It must be a folder "
+            "inside the model repo, written like runs/my-run."
+        )
     backends = BACKENDS if backends is None else backends
     try:
         if snapshot_download is None:
             from huggingface_hub import snapshot_download
-        folder = Path(snapshot_download(settings.model_id, revision=revision))
-        loaded_revision = folder.name
+        snapshot = Path(
+            snapshot_download(
+                settings.model_id, revision=revision, **folder_filter(model_folder)
+            )
+        )
+        loaded_revision = snapshot.name
         if loaded_revision != revision:
             raise _unavailable(
                 f"Asked for revision {revision} of '{settings.model_id}' "
                 f"but found {loaded_revision}."
             )
+        folder = snapshot / model_folder if model_folder else snapshot
         model_type = json.loads((folder / "config.json").read_text("utf-8")).get(
             "model_type"
         )
@@ -309,13 +325,26 @@ def load_hf_engine(
             f"could not be loaded: {type(error).__name__}."
         ) from error
     logger.info(
-        "Loaded %s (%s) at revision %s on %s",
+        "Loaded %s%s (%s) at revision %s on %s",
         settings.model_id,
+        f", folder {model_folder}" if model_folder else "",
         model_type,
         loaded_revision,
         "the GPU" if on_gpu else "the CPU",
     )
     return HfEngine(settings.model_id, loaded_revision, backend, settings.line_timing)
+
+
+def folder_filter(model_folder: str | None) -> dict[str, list[str]]:
+    """Extra arguments that make `snapshot_download` fetch one folder only.
+
+    Empty for a model at the top level of its repo, so that call stays
+    exactly as it was. The image build uses the same filter, so the running
+    service asks for the files that were put into the image and no others.
+    """
+    if not model_folder:
+        return {}
+    return {"allow_patterns": [f"{model_folder}/*"]}
 
 
 def _unavailable(message: str) -> ServiceError:
