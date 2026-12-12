@@ -18,6 +18,9 @@ describe("sample clips", () => {
     expect(SOURCE_NOTES.mixat).toContain("Maryam Khalifa Al Ali and Hanan Aldarmaki");
     expect(SOURCE_NOTES.mixat).toContain("CC BY-NC-SA 4.0");
     expect(SOURCE_NOTES.mixat).toContain("playback only");
+    expect(SOURCE_NOTES.mixat).toContain(
+      "chosen examples where general speech models go wrong, not a sample of typical accuracy",
+    );
   });
 
   it("gives every sample a unique id, a WAV file and a known source", () => {

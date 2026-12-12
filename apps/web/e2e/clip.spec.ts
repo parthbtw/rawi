@@ -39,6 +39,9 @@ test("a sample clip gives timed Arabic captions, English lines and the model ID"
   await expect(page.getByText("not checked by a native speaker")).toBeVisible();
   await expect(page.getByText("Maryam Khalifa Al Ali and Hanan Aldarmaki")).toBeVisible();
   await expect(
+    page.getByText("chosen examples where general speech models go wrong"),
+  ).toBeVisible();
+  await expect(
     page.getByRole("button", { name: "Real speech, from Mixat" }),
   ).toHaveCount(10);
 

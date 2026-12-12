@@ -94,7 +94,7 @@ export const SOURCE_NOTES: Record<SampleSource, string> = {
   synthetic:
     "Synthetic speech: sentences written for this project and voiced by text to speech. Not a real speaker, and not checked by a native speaker.",
   mixat:
-    "From Mixat, a dataset of Emirati speech by Maryam Khalifa Al Ali and Hanan Aldarmaki (2024), licence CC BY-NC-SA 4.0. Test split, used for playback only.",
+    "From Mixat, a dataset of Emirati speech by Maryam Khalifa Al Ali and Hanan Aldarmaki (2024), licence CC BY-NC-SA 4.0. Test split, used for playback only. These clips are chosen examples where general speech models go wrong, not a sample of typical accuracy.",
 };
 
 export function sampleUrl(baseUrl: string, sample: SampleClip): string {
