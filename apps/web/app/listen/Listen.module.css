@@ -88,12 +88,20 @@
   flex-direction: column;
 }
 
+.sheetBody {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .sheetHeader {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-12);
-  padding: 6px var(--space-page-margin) 10px;
+  padding: 6px var(--space-page-margin) 4px;
 }
 
 .status {
@@ -115,22 +123,26 @@
   font-weight: var(--type-body-weight);
 }
 
-.scroller {
-  position: relative;
+/* The caption list scrolls under the floating controls; the spacer at its
+   end keeps the newest line clear of them. */
+.captions {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 2px var(--space-page-margin) calc(var(--controls-height, 150px) + 12px);
+  padding-inline: var(--space-page-margin);
   scrollbar-width: none;
 }
 
-.scroller::-webkit-scrollbar {
+.captions::-webkit-scrollbar {
   display: none;
 }
 
+.spacer {
+  flex: none;
+  height: calc(var(--controls-height, 150px) + 8px);
+}
+
 .empty {
-  padding-top: 4px;
+  padding-top: 10px;
 }
 
 .emptyLead {
@@ -148,66 +160,22 @@
   line-height: var(--type-small-line);
 }
 
-.lines {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Until its English arrives, a line keeps the room the English will take,
+   so the line never grows and the lines after it never move. */
+.line p:not([lang="ar"]) {
+  min-height: calc(var(--english-lines, 1) * var(--type-caption-translation-line));
 }
 
-.line {
-  margin: 0;
-}
-
-.arabic {
-  margin: 0;
-  color: var(--color-black);
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-
-/* Every word is laid out from the first frame; only its opacity and blur
-   change, at the time lib/live/reveal.ts planned for it. */
-.word {
-  display: inline-block;
-  border-radius: 6px;
-  animation: caption-word var(--duration-caption-word) var(--ease-standard) both;
-  animation-delay: var(--word-delay, 0ms);
-}
-
-/* Heritage words light up the moment they are heard. */
-.term {
-  color: var(--color-heritage);
-  animation-name: caption-word, heritage-light;
-  animation-duration: var(--duration-caption-word), 1400ms;
-  animation-timing-function: var(--ease-standard), linear;
-  animation-fill-mode: both, none;
-  animation-delay: var(--word-delay, 0ms), var(--word-delay, 0ms);
-}
-
-.word.settled {
-  animation: none;
-}
-
-.english {
-  margin: 2px 0 0;
-  color: var(--color-ink-muted);
-  text-align: start;
+.heard {
+  flex: none;
 }
 
 .missed {
+  margin: 0;
+  padding-block: 6px;
   color: var(--color-ink-soft);
   font-size: var(--type-small-size);
   line-height: var(--type-small-line);
-}
-
-.waiting {
-  display: flex;
-  align-items: center;
-  height: var(--type-caption-line);
-  color: var(--color-black);
 }
 
 .controls {
@@ -221,83 +189,15 @@
   background: linear-gradient(180deg, rgb(255 255 255 / 0) 0, var(--color-white) 26px);
 }
 
-.note,
-.alert {
+.note {
   margin: 0;
+  color: var(--color-ink-soft);
   font-size: var(--type-small-size);
   line-height: var(--type-small-line);
-}
-
-.note {
-  color: var(--color-ink-soft);
-}
-
-.alert {
-  color: var(--color-danger);
 }
 
 .pair {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-
-/* The copy of a new heritage word on its way to the passport icon. */
-.fly {
-  position: fixed;
-  z-index: var(--layer-toast);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  color: var(--color-heritage);
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-line);
-  white-space: nowrap;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-@keyframes caption-word {
-  from {
-    opacity: 0;
-    filter: blur(var(--distance-caption-blur));
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-  }
-}
-
-@keyframes caption-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes heritage-light {
-  0%,
-  15% {
-    background-color: rgb(163 224 122 / 0);
-  }
-  30% {
-    background-color: rgb(163 224 122 / 0.6);
-  }
-  100% {
-    background-color: rgb(163 224 122 / 0);
-  }
-}
-
-/* The content stays, the travel goes: words fade in without blur. */
-@media (prefers-reduced-motion: reduce) {
-  .word {
-    animation-name: caption-fade;
-  }
-
-  .term {
-    animation-name: caption-fade, heritage-light;
-  }
 }

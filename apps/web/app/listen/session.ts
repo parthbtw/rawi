@@ -1,22 +1,20 @@
-// What the Listen screen keeps for one listening session: the reveal plan
-// of its lines, the English for them, and which lines it has already
-// passed to the Word passport. A new session (Start again) gets a new one,
-// because the engine numbers lines from 0 again.
+// What the Listen screen keeps for one listening session: the English for
+// its lines, which lines it has already passed to the Word passport, and
+// the heritage words each line brought in for the first time. A new session
+// (Start again) gets a new one, because the engine numbers lines from 0
+// again.
 
-import {
-  CaptionReveal,
-  type LiveLine,
-  type MissedPhrase,
-  type RevealTiming,
-} from "@/lib/live";
+import type { CaptionMark } from "@/components/ui";
+import { findTermSpans } from "@/lib/glossary/match";
+import type { LiveLine, MissedPhrase } from "@/lib/live";
 import { type SendBatch, TranslationQueue } from "./translation";
-import { type CaptionWord, captionParts } from "./words";
 
 export class ListenSession {
-  readonly reveal: CaptionReveal;
   readonly translations: TranslationQueue;
   // Lines already passed to the passport and the translation queue.
   private readonly seen = new Set<number>();
+  // Heritage words that were new to the passport when their line arrived.
+  private readonly newWords = new Map<number, readonly string[]>();
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
   // New passport words still on their way to the icon. The counter leaves
   // them out until they land, so it rolls as each one arrives.
@@ -25,14 +23,13 @@ export class ListenSession {
 
   constructor(
     readonly id: number,
-    options: { onChange: () => void; send?: SendBatch; reveal?: Partial<RevealTiming> },
+    options: { onChange: () => void; send?: SendBatch },
   ) {
-    this.reveal = new CaptionReveal(options.reveal);
     this.translations = new TranslationQueue({ onChange: options.onChange, send: options.send });
   }
 
   // Lines not handled yet, oldest first, each given once.
-  fresh(lines: readonly LiveLine[]): LiveLine[] {
+  unseen(lines: readonly LiveLine[]): LiveLine[] {
     const out: LiveLine[] = [];
     for (const line of lines) {
       if (this.seen.has(line.id)) continue;
@@ -40,6 +37,15 @@ export class ListenSession {
       out.push(line);
     }
     return out;
+  }
+
+  setNewWords(lineId: number, ids: readonly string[]): void {
+    this.newWords.set(lineId, ids);
+  }
+
+  // The words a line brought into the passport, once it has been handled.
+  newWordsOf(lineId: number): readonly string[] | undefined {
+    return this.newWords.get(lineId);
   }
 
   // For useSyncExternalStore.
@@ -72,17 +78,28 @@ export class ListenSession {
   }
 }
 
-// The words of a line with its heritage words marked. Lines never change,
-// so each is split once.
-const partsCache = new WeakMap<LiveLine, CaptionWord[]>();
+// The heritage words in a line, for CaptionLine. Lines never change, so
+// each is searched once.
+const marksCache = new WeakMap<LiveLine, CaptionMark[]>();
 
-export function partsOf(line: LiveLine): CaptionWord[] {
-  let parts = partsCache.get(line);
-  if (parts === undefined) {
-    parts = captionParts(line.text);
-    partsCache.set(line, parts);
+export function marksOf(line: LiveLine): CaptionMark[] {
+  let marks = marksCache.get(line);
+  if (marks === undefined) {
+    marks = findTermSpans(line.text).map(({ start, end, termId }) => ({ start, end, id: termId }));
+    marksCache.set(line, marks);
   }
-  return parts;
+  return marks;
+}
+
+// Each term once, in reading order.
+export function termIdsOf(marks: readonly CaptionMark[]): string[] {
+  return [...new Set(marks.map((mark) => mark.id))];
+}
+
+// How many words come before a position: CaptionLine brings words in one
+// after another, so this says when the word there arrives.
+export function wordsBefore(text: string, position: number): number {
+  return text.slice(0, position).match(/\S+/g)?.length ?? 0;
 }
 
 export type ListenItem =

@@ -57,13 +57,6 @@ export const en = {
   listen: {
     title: "Listen",
     backHome: "Back to home",
-    passportCount: {
-      zero: "Your Word passport has no words yet",
-      one: "1 word in your Word passport",
-      other: "{n} words in your Word passport",
-    } satisfies Plural,
-    // Read aloud when a heritage word joins the passport. {word} is the word.
-    wordAdded: "Added to your Word passport: {word}",
     timer: "Time listened",
     captions: "Captions",
     status: {
@@ -83,7 +76,7 @@ export const en = {
       privacy:
         "Your voice goes to Rawi's speech model to write the captions, and the words go to a translation service for the English lines. Rawi stores no recording unless you make a Voice card.",
       permissionPrompt: "Your phone will ask to use the microphone.",
-      wakingLong: "The first wake can take a few minutes. You can start now: captions follow once it is awake.",
+      waking: "The first wake can take a few minutes. You can start now: captions follow once it is awake.",
       noConnectionListening: "Keep talking. Captions follow when the connection is back.",
       noConnectionIdle: "Rawi cannot reach the speech model right now. Check the connection and try again.",
       paused: "The phone paused the microphone. Listening goes on by itself when it can.",
@@ -109,8 +102,7 @@ export const en = {
       } satisfies Plural,
     },
     errors: {
-      permission_denied:
-        "The microphone is blocked for this site. On iPhone: tap the Page Menu button at the left of the address bar, tap More, and under Website Settings set Microphone to Allow. Or open Settings, then Apps, then Safari, then Microphone. Then reload this page.",
+      permission_denied: "The microphone is blocked for this site.",
       no_microphone: "No microphone was found on this device.",
       microphone_busy: "Another app or a call is using the microphone. End it and try again.",
       insecure_context: "The microphone works only on an https address.",
@@ -118,6 +110,11 @@ export const en = {
       audio_failed: "The audio could not start. Reload the page and try again.",
       clip_unreadable: "This browser cannot play that file. Try a WAV, MP3 or M4A file.",
       no_service: "This build has no speech service address.",
+    },
+    // More help under an error, where there is some.
+    errorHelp: {
+      permission_denied:
+        "On iPhone: tap the Page Menu button at the left of the address bar, tap More, and under Website Settings set Microphone to Allow. Or open Settings, then Apps, then Safari, then Microphone. Then reload this page.",
     },
     actions: {
       start: "Start listening",

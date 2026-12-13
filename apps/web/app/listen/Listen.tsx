@@ -3,12 +3,11 @@
 // The Listen screen (brief Part 3.3): a black top, the living gradient
 // with the Rawi mark as the voice meter, and the white sheet with large
 // Arabic captions and English under each line. Stop, then save as a Voice
-// card. The engine is lib/live; this file only draws it.
+// card. The engine is lib/live and the parts are the design system's
+// (components/ui); this file puts them together.
 
 import {
   type CSSProperties,
-  Fragment,
-  memo,
   useEffect,
   useEffectEvent,
   useReducer,
@@ -19,7 +18,12 @@ import {
 import {
   Backdrop,
   type BackdropHandle,
+  Banner,
   Button,
+  CaptionLine,
+  CaptionList,
+  ErrorState,
+  flyTo,
   formatNumber,
   Icon,
   IconButton,
@@ -29,12 +33,13 @@ import {
   RollingNumber,
   Sheet,
 } from "@/components/ui";
-import { duration, easing, num } from "@/design/tokens";
+import { duration, num } from "@/design/tokens";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import type { Strings } from "@/i18n/strings.en";
 import {
   handOverRecording,
   type LiveActivity,
+  type LiveLine,
   type LiveOptions,
   type LiveSnapshot,
   type MicrophonePermission,
@@ -49,11 +54,17 @@ import {
 import { collect, hasWord } from "@/lib/passport/store";
 import { usePassport } from "@/lib/passport/usePassport";
 import { CARD_SECONDS, type CardPart, cardPart } from "./card";
-import { flyToPassport, prefersReducedMotion } from "./flight";
 import styles from "./Listen.module.css";
-import { englishReserve, glowAsRms, ListenSession, listenItems, partsOf } from "./session";
-import type { LineTranslation, SendBatch } from "./translation";
-import { type CaptionWord, termIds } from "./words";
+import {
+  englishReserve,
+  glowAsRms,
+  ListenSession,
+  listenItems,
+  marksOf,
+  termIdsOf,
+  wordsBefore,
+} from "./session";
+import type { LineTranslation, SendBatch, TranslationHealth } from "./translation";
 
 // The Voice card maker (thread E). It takes the recording from
 // lib/live/handoff.ts as it opens.
@@ -61,11 +72,12 @@ export const CARD_ROUTE = "/card/new";
 
 const WORD_MS = num(duration.captionWord);
 const GAP_MS = num(duration.captionWordGap);
-const FLY_MS = num(duration.heritageFly);
-// A wake that runs longer than this gets a note that it can take minutes.
-const LONG_WAKE_MS = 20_000;
+// A new heritage word lights up for this long before it flies.
+const GLOW_LEAD_MS = 300;
 // English text at 17 px averages about half its size per letter.
 const ENGLISH_CHAR_PX = 8.6;
+// Banners shown at once; the rest wait their turn.
+const MAX_BANNERS = 2;
 
 type StatusKey = keyof Strings["listen"]["status"];
 
@@ -94,14 +106,25 @@ export function markStateOf(snapshot: Pick<LiveSnapshot, "state" | "activity">):
   return "open";
 }
 
-function statusOf(snapshot: LiveSnapshot): StatusKey {
+export function statusOf(snapshot: LiveSnapshot): StatusKey {
   if (snapshot.state === "stopped" && (snapshot.lines.length > 0 || snapshot.endedBy !== null)) {
     return "stopped";
   }
   return STATUS_BY_ACTIVITY[snapshot.activity];
 }
 
-type Note = { key: string; text: string; alert?: boolean };
+// What CaptionLine shows under a line: nothing once English is off.
+export function englishStateOf(
+  english: LineTranslation | undefined,
+  health: TranslationHealth,
+): "none" | "pending" | "ready" | "failed" {
+  if (english?.status === "done") return "ready";
+  if (health === "unavailable") return "none";
+  if (english?.status === "failed") return "failed";
+  return "pending";
+}
+
+type Note = { key: string; tone: "info" | "waking" | "offline" | "error"; text: string };
 
 export type ListenProps = {
   asrUrl: string | null;
@@ -125,12 +148,9 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
   });
   const snapshot = useLiveSnapshot(captioner);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
-  const [session, setSession] = useState(
-    () => new ListenSession(0, { onChange: refresh, send: translate, reveal: { wordMs: WORD_MS, gapMs: GAP_MS } }),
-  );
+  const [session, setSession] = useState(() => new ListenSession(0, { onChange: refresh, send: translate }));
   const [permission, setPermission] = useState<MicrophonePermission | null>(null);
   const [elapsed, setElapsed] = useState(0);
-  const [wakingLong, setWakingLong] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [card, setCard] = useState<{ session: number; part: CardPart } | null>(null);
   const [charsPerLine, setCharsPerLine] = useState(40);
@@ -140,9 +160,8 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
   const markRef = useRef<MarkHandle>(null);
   const backdropRef = useRef<BackdropHandle>(null);
   const passportRef = useRef<HTMLSpanElement>(null);
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
-  const stickRef = useRef(true);
   const markState = markStateOf(snapshot);
   const markStateRef = useRef(markState);
 
@@ -152,7 +171,7 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
     snapshot.state === "interrupted" ||
     snapshot.state === "stopping";
 
-  // Opening Listen wakes the speech model (brief Part 3: only Listen, a
+  // Opening Listen wakes the speech model (brief Part 5: only Listen, a
   // Majlis, recording or uploading wake it).
   useEffect(() => {
     captioner.warmUp();
@@ -176,63 +195,54 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
     if (markState === "folded") markRef.current?.setAngle(0);
   }, [markState]);
 
-  // The clock under the sheet title, and the note for a long wake.
-  const tick = useEffectEvent(() => {
-    setElapsed(Math.floor(captioner.getElapsed()));
-    const { service, serviceSince } = captioner.getSnapshot();
-    setWakingLong(
-      service === "waking" && serviceSince !== null && performance.now() - serviceSince > LONG_WAKE_MS,
-    );
-  });
-  const ticking = running || snapshot.service === "waking";
+  // The clock in the sheet header.
+  const tick = useEffectEvent(() => setElapsed(Math.floor(captioner.getElapsed())));
   useEffect(() => {
     const first = setTimeout(tick, 0);
-    const timer = ticking ? setInterval(tick, 500) : null;
+    const timer = running ? setInterval(tick, 500) : null;
     return () => {
       clearTimeout(first);
       if (timer !== null) clearInterval(timer);
     };
-  }, [ticking]);
+  }, [running]);
 
   // Each final line, once: English for it, and its heritage words into the
-  // Word passport. A word new to the passport flies to its icon when the
-  // reveal reaches it, and the counter rolls as it lands.
+  // Word passport (never a line still being heard). A word new to the
+  // passport lights up as it arrives, then flies to the passport icon, and
+  // the counter rolls as it lands.
   const handleLines = useEffectEvent(() => {
-    const reduced = prefersReducedMotion();
-    for (const line of session.fresh(snapshot.lines)) {
+    const travel = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const line of session.unseen(snapshot.lines)) {
       session.translations.add({ id: line.id, text: line.text });
       // Saved captions are placeholders, not what was said: nothing heard.
       if (saved) continue;
-      const parts = partsOf(line);
-      const ids = termIds(parts);
+      const marks = marksOf(line);
+      const ids = termIdsOf(marks);
+      if (ids.length === 0) continue;
       const fresh = ids.filter((id) => !hasWord(id));
+      session.setNewWords(line.id, fresh);
       // Counted as flying before the passport grows, so the counter never
       // shows a word before it lands.
-      if (!reduced) session.addFlights(fresh.length);
+      if (travel) session.addFlights(fresh.length);
       const added = collect(ids, "listen");
-      if (!reduced && added.length !== fresh.length) session.addFlights(added.length - fresh.length);
-      if (added.length === 0) continue;
-      const starts = session.reveal.wordStarts(line);
+      if (travel && added.length !== fresh.length) session.addFlights(added.length - fresh.length);
       for (const id of added) {
-        const index = parts.findIndex((part) => part.termStart && part.termId === id);
-        const word = parts[index]?.text ?? "";
-        const at = (starts[index] ?? line.arrivedAt) + WORD_MS;
+        const mark = marks.find((m) => m.id === id);
+        if (mark === undefined) continue;
+        const word = line.text.slice(mark.start, mark.end);
+        const land = () => {
+          if (travel) session.addFlights(-1);
+          setAnnouncement(t.passport.added.replace("{term}", word));
+        };
+        const arrives = wordsBefore(line.text, mark.start) * GAP_MS + WORD_MS;
         session.later(() => {
-          const element = document.querySelector<HTMLElement>(`[data-word="${session.id}-${line.id}-${index}"]`);
-          const land = () => {
-            if (!reduced) session.addFlights(-1);
-            setAnnouncement(t.listen.wordAdded.replace("{word}", word));
-          };
-          if (reduced || element === null || passportRef.current === null) {
+          const source = termElement(session.id, line.id, id);
+          if (!travel || source === null || passportRef.current === null) {
             land();
             return;
           }
-          void flyToPassport(element, passportRef.current, {
-            durationMs: FLY_MS,
-            easing: easing.standard.value,
-            className: styles.fly,
-          }).then(land);
-        }, at - performance.now());
+          void flyTo(source, passportRef.current).then(land);
+        }, arrives + GLOW_LEAD_MS);
       }
     }
   });
@@ -258,66 +268,30 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
     };
   }, [snapshot.state, snapshot.lines, captioner, session]);
 
-  // How much English fits on a line, for the space kept under each caption.
+  // How much English fits on a line, for the space kept under each
+  // caption; and the height of the controls, which float over the bottom of
+  // the captions.
   useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (scroller === null) return;
+    const sheet = sheetRef.current;
+    const controls = controlsRef.current;
+    if (sheet === null || controls === null || typeof ResizeObserver === "undefined") return;
     const measure = () => {
-      const style = getComputedStyle(scroller);
-      const width =
-        scroller.clientWidth - parseFloat(style.paddingLeft || "0") - parseFloat(style.paddingRight || "0");
+      const style = getComputedStyle(sheet);
+      const margin = parseFloat(style.getPropertyValue("--space-page-margin")) || 24;
+      const width = sheet.clientWidth - 2 * margin;
       if (width > 0) setCharsPerLine(Math.floor(width / ENGLISH_CHAR_PX));
+      sheet.style.setProperty("--controls-height", `${controls.offsetHeight}px`);
     };
     measure();
-    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
-    observer.observe(scroller);
-    return () => observer.disconnect();
-  }, []);
-
-  // The controls float over the bottom of the sheet; the captions keep
-  // clear of them.
-  useEffect(() => {
-    const controls = controlsRef.current;
-    const scroller = scrollerRef.current;
-    if (controls === null || scroller === null || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => {
-      scroller.style.setProperty("--controls-height", `${controls.offsetHeight}px`);
-    });
+    observer.observe(sheet);
     observer.observe(controls);
     return () => observer.disconnect();
   }, []);
 
-  // The newest line stays in view while the reader is at the bottom.
-  const items = listenItems(snapshot.lines, snapshot.missed);
-  const lastKey = items.at(-1)?.key ?? "";
-  const englishDone = items.filter(
-    (item) => item.kind === "line" && session.translations.get(item.line.id)?.status === "done",
-  ).length;
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (scroller === null || !stickRef.current) return;
-    scroller.scrollTo({
-      top: scroller.scrollHeight,
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
-    });
-  }, [lastKey, englishDone, snapshot.phrase, snapshot.pending.length]);
-
-  const onScroll = () => {
-    const scroller = scrollerRef.current;
-    if (scroller === null) return;
-    stickRef.current = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 64;
-  };
-
   const start = () => {
-    const next = new ListenSession(session.id + 1, {
-      onChange: refresh,
-      send: translate,
-      reveal: { wordMs: WORD_MS, gapMs: GAP_MS },
-    });
-    setSession(next);
+    setSession(new ListenSession(session.id + 1, { onChange: refresh, send: translate }));
     setCard(null);
-    stickRef.current = true;
     // Straight from the tap: iPhone Safari starts audio only inside one.
     void captioner.start({ kind: "microphone" });
   };
@@ -327,53 +301,15 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
     handOverRecording({ ...card.part, modelId: snapshot.modelId, from: "listen" });
   };
 
-  const status = t.listen.status[statusOf(snapshot)];
-  const shownWords = Math.max(0, passport.words.length - flying);
+  const items = listenItems(snapshot.lines, snapshot.missed);
   const health = session.translations.health;
-  const minutes = (seconds: number) => Math.round(seconds / 60);
-
-  const notes: Note[] = [];
-  if (snapshot.error !== null) {
-    notes.push({ key: "error", text: t.listen.errors[snapshot.error], alert: true });
-  }
-  if (snapshot.noSignal) notes.push({ key: "signal", text: t.listen.hint.noSignal, alert: true });
-  if (saved) notes.push({ key: "saved", text: t.listen.hint.savedCaptions });
-  if (wakingLong && snapshot.service === "waking") notes.push({ key: "waking", text: t.listen.hint.wakingLong });
-  if (snapshot.activity === "no_connection") {
-    notes.push({
-      key: "connection",
-      text: running ? t.listen.hint.noConnectionListening : t.listen.hint.noConnectionIdle,
-    });
-  }
-  if (snapshot.state === "interrupted" && !snapshot.needsTap) {
-    notes.push({ key: "paused", text: t.listen.hint.paused });
-  }
-  if (running && snapshot.wakeLock === "refused") {
-    notes.push({ key: "screen", text: t.listen.hint.screenOnRefused });
-  }
-  if (running && snapshot.wakeLock === "unsupported") {
-    notes.push({ key: "screen", text: t.listen.hint.screenOnUnsupported });
-  }
-  if (snapshot.state === "stopped" && snapshot.endedBy === "no_speech") {
-    notes.push({ key: "ended", text: plural(t.listen.ended.noSpeech, minutes(QUIET_STOP_SECONDS)) });
-  }
-  if (snapshot.state === "stopped" && snapshot.endedBy === "max_length") {
-    notes.push({ key: "ended", text: plural(t.listen.ended.maxLength, minutes(SESSION_LIMIT_SECONDS)) });
-  }
-  if (snapshot.lines.length > 0 && health !== "working") {
-    const text = {
-      unavailable: t.listen.hint.englishUnavailable,
-      limited: t.listen.hint.englishLimited,
-      offline: t.listen.hint.englishOffline,
-    }[health];
-    notes.push({ key: "english", text });
-  }
+  const shownWords = Math.max(0, passport.words.length - flying);
   const cardReady = card !== null && card.session === session.id && snapshot.state === "stopped";
-  if (cardReady && elapsed > CARD_SECONDS) {
-    notes.push({ key: "card", text: t.listen.hint.cardFirstMinute });
-  }
+  const notes = notesFor({ t, plural, snapshot, saved, running, health, cardReady, elapsed });
   const showPermissionHint = permission === "prompt" && !running && snapshot.lines.length === 0;
-  const waiting = running && (snapshot.phrase !== null || snapshot.pending.length > 0);
+  const heard = running && (snapshot.phrase !== null || snapshot.pending.length > 0);
+  const failed = snapshot.error !== null && items.length === 0;
+  const lastLine = snapshot.lines.at(-1);
 
   return (
     <div className={styles.screen}>
@@ -384,16 +320,9 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
         <header className={styles.topRow}>
           <IconButton href="/" name="back" label={t.listen.backHome} tone="onDark" className="flip-rtl" />
           <h1 className={styles.title}>{t.listen.title}</h1>
-          <span
-            ref={passportRef}
-            className={styles.passport}
-            role="img"
-            aria-label={plural(t.listen.passportCount, shownWords)}
-            data-testid="listen-passport"
-            data-count={shownWords}
-          >
+          <span ref={passportRef} className={styles.passport} data-testid="listen-passport" data-count={shownWords}>
             <Icon name="passport" size={17} />
-            <RollingNumber value={shownWords} rollIn={false} />
+            <RollingNumber value={shownWords} rollIn={false} label={plural(t.passport.counterLabel, shownWords)} />
           </span>
         </header>
         <div className={styles.meter} data-testid="listen-mark" data-state={markState}>
@@ -402,77 +331,82 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
       </div>
 
       <Sheet className={styles.sheet} labelledBy="listen-status">
-        <div className={styles.sheetHeader}>
-          <p
-            id="listen-status"
-            className={styles.status}
-            role="status"
-            data-testid="listen-status"
-            data-activity={snapshot.activity}
-            data-state={snapshot.state}
-          >
-            {status}
-          </p>
-          <span className={styles.timer} aria-label={`${t.listen.timer}: ${formatNumber(elapsed, "time")}`}>
-            <RollingNumber value={elapsed} format="time" rollIn={false} />
-          </span>
-        </div>
+        <div ref={sheetRef} className={styles.sheetBody}>
+          <div className={styles.sheetHeader}>
+            <p
+              id="listen-status"
+              className={styles.status}
+              role="status"
+              data-testid="listen-status"
+              data-activity={snapshot.activity}
+              data-state={snapshot.state}
+            >
+              {t.listen.status[statusOf(snapshot)]}
+            </p>
+            <RollingNumber
+              className={styles.timer}
+              value={elapsed}
+              format="time"
+              rollIn={false}
+              label={`${t.listen.timer}: ${formatNumber(elapsed, "time")}`}
+            />
+          </div>
 
-        <div className={styles.scroller} ref={scrollerRef} onScroll={onScroll}>
-          {items.length === 0 ? (
-            <div className={styles.empty}>
-              <p className={styles.emptyLead}>{t.listen.hint.idle}</p>
-              {!running ? <p className={styles.emptyNote}>{t.listen.hint.privacy}</p> : null}
-            </div>
-          ) : null}
-          <ol className={styles.lines} role="log" aria-label={t.listen.captions} data-testid="listen-lines">
+          <CaptionList className={styles.captions} label={t.listen.captions} announce={lastLine?.text}>
+            {failed && snapshot.error !== null ? (
+              <ErrorState
+                title={t.listen.errors[snapshot.error]}
+                text={snapshot.error === "permission_denied" ? t.listen.errorHelp.permission_denied : undefined}
+              />
+            ) : null}
+            {items.length === 0 && !failed && !heard ? (
+              <div className={styles.empty} data-testid="listen-empty">
+                <p className={styles.emptyLead}>{t.listen.hint.idle}</p>
+                {!running ? <p className={styles.emptyNote}>{t.listen.hint.privacy}</p> : null}
+              </div>
+            ) : null}
             {items.map((item) =>
               item.kind === "line" ? (
-                <CaptionLine
+                <Line
                   key={`${session.id}-${item.key}`}
-                  wordKey={`${session.id}-${item.line.id}`}
-                  parts={partsOf(item.line)}
-                  starts={session.reveal.wordStarts(item.line)}
+                  session={session}
+                  line={item.line}
+                  saved={saved}
                   english={session.translations.get(item.line.id)}
-                  reserve={
-                    health === "unavailable" ? 0 : englishReserve(item.line.text, charsPerLine)
-                  }
+                  health={health}
+                  reserve={englishReserve(item.line.text, charsPerLine)}
                 />
               ) : (
-                <li key={`${session.id}-${item.key}`} className={styles.missed}>
+                <p key={`${session.id}-${item.key}`} className={styles.missed} data-testid="listen-missed">
                   {t.listen.hint.missed}
-                </li>
+                </p>
               ),
             )}
-          </ol>
-          {waiting ? (
-            <div className={styles.waiting} dir="rtl" aria-hidden="true" data-testid="listen-waiting">
-              <Mark width={22} state="loading" decorative />
-            </div>
-          ) : null}
-        </div>
+            {heard ? (
+              <div className={styles.heard} data-testid="listen-heard" aria-hidden="true">
+                <CaptionLine text="" />
+              </div>
+            ) : null}
+            <div className={styles.spacer} aria-hidden="true" />
+          </CaptionList>
 
-        <div className={styles.controls} ref={controlsRef}>
-          {notes.map((note) => (
-            <p
-              key={note.key}
-              className={note.alert ? styles.alert : styles.note}
-              role={note.alert ? "alert" : undefined}
-              data-testid={`listen-note-${note.key}`}
-            >
-              {note.text}
-            </p>
-          ))}
-          {showPermissionHint ? <p className={styles.note}>{t.listen.hint.permissionPrompt}</p> : null}
-          <Controls
-            t={t}
-            snapshot={snapshot}
-            cardReady={cardReady}
-            onStart={start}
-            onStop={() => void captioner.stop()}
-            onResume={() => void captioner.resume()}
-            onSaveCard={saveCard}
-          />
+          <div className={styles.controls} ref={controlsRef}>
+            {notes.slice(0, MAX_BANNERS).map((note) => (
+              <div key={note.key} data-testid={`listen-note-${note.key}`}>
+                <Banner tone={note.tone}>{note.text}</Banner>
+              </div>
+            ))}
+            {showPermissionHint ? <p className={styles.note}>{t.listen.hint.permissionPrompt}</p> : null}
+            <Controls
+              t={t}
+              snapshot={snapshot}
+              cardReady={cardReady}
+              onStart={start}
+              onStop={() => void captioner.stop()}
+              onResume={() => void captioner.resume()}
+              onSaveCard={saveCard}
+            />
+          </div>
         </div>
       </Sheet>
       <p className="sr-only" aria-live="polite">
@@ -480,6 +414,112 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
       </p>
     </div>
   );
+}
+
+// The caption's copy of a heritage word, to fly from.
+function termElement(sessionId: number, lineId: number, termId: string): HTMLElement | null {
+  const line = document.querySelector(`[data-listen-line="${sessionId}-${lineId}"]`);
+  if (line === null) return null;
+  for (const element of line.querySelectorAll<HTMLElement>("[data-term-id]")) {
+    if (element.dataset.termId === termId) return element;
+  }
+  return null;
+}
+
+type LineProps = {
+  session: ListenSession;
+  line: LiveLine;
+  saved: boolean;
+  english: LineTranslation | undefined;
+  health: TranslationHealth;
+  // Lines of English to keep free until it arrives.
+  reserve: number;
+};
+
+function Line({ session, line, saved, english, health, reserve }: LineProps) {
+  const marks = marksOf(line);
+  // Before the line is handled the passport has not changed yet, so the
+  // words it lacks are the ones this line brings.
+  const fresh = saved ? [] : (session.newWordsOf(line.id) ?? termIdsOf(marks).filter((id) => !hasWord(id)));
+  const state = englishStateOf(english, health);
+  const lines = state === "pending" ? reserve : 1;
+  return (
+    <div
+      className={styles.line}
+      data-listen-line={`${session.id}-${line.id}`}
+      data-testid="listen-line"
+      style={{ "--english-lines": lines } as CSSProperties}
+    >
+      <CaptionLine
+        text={line.text}
+        final
+        translation={english?.status === "done" ? english.text : undefined}
+        translationLang="en"
+        translationState={state}
+        marks={marks}
+        freshMarks={fresh}
+      />
+    </div>
+  );
+}
+
+type NotesInput = {
+  t: Strings;
+  plural: ReturnType<typeof useLanguage>["plural"];
+  snapshot: LiveSnapshot;
+  saved: boolean;
+  running: boolean;
+  health: TranslationHealth;
+  cardReady: boolean;
+  elapsed: number;
+};
+
+// The banners over the controls, most important first.
+export function notesFor({ t, plural, snapshot, saved, running, health, cardReady, elapsed }: NotesInput): Note[] {
+  const notes: Note[] = [];
+  const minutes = (seconds: number) => Math.round(seconds / 60);
+  if (snapshot.error !== null && snapshot.lines.length > 0) {
+    notes.push({ key: "error", tone: "error", text: t.listen.errors[snapshot.error] });
+  }
+  if (snapshot.noSignal) notes.push({ key: "signal", tone: "error", text: t.listen.hint.noSignal });
+  if (snapshot.activity === "no_connection") {
+    notes.push({
+      key: "connection",
+      tone: "offline",
+      text: running ? t.listen.hint.noConnectionListening : t.listen.hint.noConnectionIdle,
+    });
+  }
+  if (snapshot.service === "waking" && snapshot.error === null) {
+    notes.push({ key: "waking", tone: "waking", text: t.listen.hint.waking });
+  }
+  if (saved) notes.push({ key: "saved", tone: "info", text: t.listen.hint.savedCaptions });
+  if (snapshot.state === "interrupted" && !snapshot.needsTap) {
+    notes.push({ key: "paused", tone: "info", text: t.listen.hint.paused });
+  }
+  if (running && snapshot.wakeLock === "refused") {
+    notes.push({ key: "screen", tone: "info", text: t.listen.hint.screenOnRefused });
+  }
+  if (running && snapshot.wakeLock === "unsupported") {
+    notes.push({ key: "screen", tone: "info", text: t.listen.hint.screenOnUnsupported });
+  }
+  if (snapshot.state === "stopped" && snapshot.endedBy === "no_speech") {
+    notes.push({ key: "ended", tone: "info", text: plural(t.listen.ended.noSpeech, minutes(QUIET_STOP_SECONDS)) });
+  }
+  if (snapshot.state === "stopped" && snapshot.endedBy === "max_length") {
+    notes.push({ key: "ended", tone: "info", text: plural(t.listen.ended.maxLength, minutes(SESSION_LIMIT_SECONDS)) });
+  }
+  if (snapshot.lines.length > 0 && health !== "working") {
+    const text = {
+      unavailable: t.listen.hint.englishUnavailable,
+      limited: t.listen.hint.englishLimited,
+      offline: t.listen.hint.englishOffline,
+    }[health];
+    notes.push({ key: "english", tone: "info", text });
+  }
+  if (cardReady && elapsed > CARD_SECONDS) {
+    notes.push({ key: "card", tone: "info", text: t.listen.hint.cardFirstMinute });
+  }
+  return notes;
 }
 
 type ControlsProps = {
@@ -535,57 +575,3 @@ function Controls({ t, snapshot, cardReady, onStart, onStop, onResume, onSaveCar
     </Button>
   );
 }
-
-type CaptionLineProps = {
-  wordKey: string;
-  parts: CaptionWord[];
-  starts: readonly number[];
-  english: LineTranslation | undefined;
-  // Lines of English to keep free until it arrives.
-  reserve: number;
-};
-
-// One caption line. Its words are laid out in full from the first frame,
-// so the line never moves or changes size; each word only goes from
-// blurred and clear to sharp at its planned time.
-const CaptionLine = memo(function CaptionLine({ wordKey, parts, starts, english, reserve }: CaptionLineProps) {
-  const [delays] = useState(() => {
-    const now = performance.now();
-    return starts.map((start) => Math.round(start - now));
-  });
-  const reserved = english?.status === "failed" ? 0 : reserve;
-  return (
-    <li className={styles.line}>
-      <p className={`type-caption ${styles.arabic}`} lang="ar" dir="rtl">
-        {parts.map((word, index) => {
-          const delay = delays[index] ?? 0;
-          const settled = delay <= -WORD_MS;
-          const classes = [styles.word, word.termId ? styles.term : "", settled ? styles.settled : ""]
-            .filter(Boolean)
-            .join(" ");
-          return (
-            <Fragment key={index}>
-              {index > 0 ? " " : null}
-              <span
-                className={classes}
-                data-word={`${wordKey}-${index}`}
-                data-term={word.termId ?? undefined}
-                style={settled ? undefined : ({ "--word-delay": `${delay}ms` } as CSSProperties)}
-              >
-                {word.text}
-              </span>
-            </Fragment>
-          );
-        })}
-      </p>
-      <p
-        className={`type-caption-translation ${styles.english}`}
-        lang="en"
-        dir="ltr"
-        style={{ minHeight: `calc(${reserved} * var(--type-caption-translation-line))` }}
-      >
-        {english?.status === "done" ? english.text : null}
-      </p>
-    </li>
-  );
-});
