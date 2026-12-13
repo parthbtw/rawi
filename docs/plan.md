@@ -48,7 +48,7 @@ any thread. A thread that adds a new folder lists it here in the same PR.
 | --- | --- |
 | Design | `docs/design`, `apps/web/design`, `apps/web/components/ui`, `apps/web/i18n` (all interface text, in English and Arabic), `apps/web/app/gallery`, the global styles (`apps/web/app/globals.css`, `apps/web/app/design-tokens.css`), `apps/web/app/fonts`, the icons (`apps/web/app/icon.svg`, `apple-icon.png`, `favicon.ico`, `apps/web/public/icons`), and the fonts, language and icon parts of `apps/web/app/layout.tsx` and `apps/web/app/manifest.ts` |
 | App screens | `apps/web/app/page.tsx`, `apps/web/app/(app)` (home, clip, story, word, search, more), `apps/web/app/clip`, `apps/web/app/story`, the offline page and `apps/web/public/sw.js`, `apps/web/lib/app`, `apps/web/components/app`, `apps/web/components/clip` |
-| Live captions | `apps/web/lib/live`, `apps/web/app/listen`, `apps/web/tests/live` |
+| Live captions | `apps/web/lib/live`, `apps/web/app/listen`, `apps/web/tests/live`, `apps/web/tests/listen`, `apps/web/e2e/live.spec.ts`, `apps/web/e2e/listen.spec.ts` |
 | Majlis | `apps/web/app/majlis`, `apps/web/app/stage`, `apps/web/app/api/majlis`, `apps/web/lib/majlis`, `supabase/migrations/*majlis*`, `supabase/tests/majlis.test.sql` |
 | Voice card | `apps/web/app/card`, `apps/web/app/cards`, `apps/web/app/api/cards`, `apps/web/lib/voicecard`, `apps/web/tests/voicecard`, `supabase/migrations/*cards*`, `supabase/tests/cards_*` |
 | Word passport and glossary | `packages/glossary`, `apps/web/app/passport`, `apps/web/lib/passport`, `apps/web/tests/passport` |
