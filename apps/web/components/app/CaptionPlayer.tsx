@@ -252,7 +252,7 @@ export function CaptionPlayer({
 
   return (
     <SheetHost>
-      <div className={styles.screen}>
+      <main className={styles.screen}>
         <div className={styles.top}>
           <Backdrop ref={backdropRef} gradient="homeTop" grain="dark" alive />
           <div className={styles.topContent}>
@@ -402,7 +402,7 @@ export function CaptionPlayer({
             <span aria-hidden="true">{playing ? t.player.pause : t.player.play}</span>
           </button>
         </div>
-      </div>
+      </main>
       {audioUrl ? (
         <audio
           ref={audioRef}

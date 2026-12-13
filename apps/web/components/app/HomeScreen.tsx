@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import {
   ActionTile,
@@ -143,7 +144,7 @@ export function HomeScreen() {
 
   return (
     <SheetHost>
-      <div className={styles.screen}>
+      <main className={styles.screen}>
         <div className={styles.top}>
           <Backdrop gradient="homeTop" grain="dark" />
           <div className={styles.topContent}>
@@ -223,9 +224,9 @@ export function HomeScreen() {
                 title={title}
                 action={
                   viewAll ? (
-                    <a className={styles.viewAll} href={viewAll}>
+                    <Link className={styles.viewAll} href={viewAll}>
                       {t.home.viewAll}
-                    </a>
+                    </Link>
                   ) : undefined
                 }
               />
@@ -306,7 +307,7 @@ export function HomeScreen() {
           moreHref={hrefOf("more") ?? undefined}
           current="home"
         />
-      </div>
+      </main>
       <DragSheet
         open={open !== null}
         onClose={close}

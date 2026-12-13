@@ -37,7 +37,7 @@ export function SearchScreen() {
 
   return (
     <SheetHost>
-      <div className={styles.screen}>
+      <main className={styles.screen}>
         <div className={styles.top}>
           <Backdrop gradient="homeTop" grain="dark" />
           <div className={styles.topContent}>
@@ -78,7 +78,7 @@ export function SearchScreen() {
             </div>
           )}
         </Sheet>
-      </div>
+      </main>
       <DragSheet open={open !== null} onClose={close} label={term?.transliteration ?? t.home.places}>
         {term ? <WordInfo term={term} /> : null}
         {place ? (

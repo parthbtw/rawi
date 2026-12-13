@@ -309,7 +309,7 @@ export function ClipScreen({ asrUrl }: ClipScreenProps) {
     ));
 
   return (
-    <div className={styles.screen}>
+    <main className={styles.screen}>
       <div className={styles.top}>
         <Backdrop gradient="homeTop" grain="dark" alive />
         <div className={styles.topContent}>
@@ -385,6 +385,6 @@ export function ClipScreen({ asrUrl }: ClipScreenProps) {
         </section>
         <div className={styles.end} />
       </Sheet>
-    </div>
+    </main>
   );
 }

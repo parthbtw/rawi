@@ -24,7 +24,7 @@ export function MoreScreen() {
   const results = hrefOf("results");
 
   return (
-    <div className={styles.screen}>
+    <main className={styles.screen}>
       <header className={styles.bar}>
         <IconButton name="back" label={t.common.back} tone="onLight" className="flip-rtl" onClick={back} />
         <h1 className={styles.title}>{t.more.title}</h1>
@@ -126,6 +126,6 @@ export function MoreScreen() {
         moreHref="/more"
         current="more"
       />
-    </div>
+    </main>
   );
 }
