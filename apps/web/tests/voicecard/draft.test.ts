@@ -6,6 +6,8 @@ import {
   checkCreateRequest,
   editedLineIds,
   fixLine,
+  type DetailsProblems,
+  detailsProblems,
   toCreateRequest,
   type CardDraft,
 } from "@/lib/voicecard/draft";
@@ -128,6 +130,27 @@ describe("fixing words and making the request", () => {
     const details = { speakerName: "Umm Saeed", place: "Liwa", whatsapp: "", consentLanguage: "ar" as const };
     expect(toCreateRequest(card, { ...details, agreed: false })).toBeNull();
     expect(toCreateRequest(card, { ...details, agreed: true })?.consent.given).toBe(true);
+  });
+
+  it("points out each field to fix, with the server's own rules", async () => {
+    const card = await draft();
+    const cases: [string, string, string, DetailsProblems][] = [
+      ["Umm Saeed", "Liwa", "", {}],
+      ["Umm Saeed", "Liwa", "050 123 4567", {}],
+      ["Umm Saeed", "Liwa", "+971 50 123 4567", {}],
+      [" ", "Liwa", "", { name: "missing" }],
+      ["Umm Saeed", "", "", { place: "missing" }],
+      ["Umm Saeed", "Liwa", "call me", { whatsapp: "invalid" }],
+      ["x".repeat(61), "y".repeat(81), "12", { name: "too_long", place: "too_long", whatsapp: "invalid" }],
+      ["x".repeat(60), "y".repeat(80), "", {}],
+    ];
+    for (const [speakerName, place, whatsapp, expected] of cases) {
+      const details = { speakerName, place, whatsapp, consentLanguage: "ar" as const, agreed: true };
+      expect(detailsProblems(details), speakerName).toEqual(expected);
+      // The server agrees: a form with no problems is a request it takes.
+      const request = toCreateRequest(card, details) as CreateCardRequest;
+      expect(checkCreateRequest(request).ok, speakerName).toBe(Object.keys(expected).length === 0);
+    }
   });
 
   it("checks the request with the server's rules before sending it", async () => {
