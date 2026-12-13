@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rawi Al Dhafra places and recurring events",
+  "description": "Places in Al Dhafra and the recurring events held there, so that a glossary term can point a visitor to a place and a time of year. Every month comes from an official page about a past or announced edition.",
+  "type": "object",
+  "required": ["version", "checked_on", "places", "events"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "description": "Schema version of this file.",
+      "const": 1
+    },
+    "checked_on": {
+      "description": "The day the editions were last checked against their sources.",
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "places": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/place"
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "Stable identifier in lowercase Latin letters, digits and hyphens. Never reuse or rename an id.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https://\\S+$"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "arabicName": {
+      "description": "Arabic words separated by single spaces. No Latin letters, digits or punctuation.",
+      "type": "string",
+      "pattern": "^[\\u0621-\\u065F\\u066E-\\u06D3\\u06D5]+( [\\u0621-\\u065F\\u066E-\\u06D3\\u06D5]+)*$"
+    },
+    "englishNames": {
+      "description": "The English spellings the sources use. The first one is shown to readers. Tests use them to check that a quoted passage names the place or the event.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "passage": {
+      "type": "object",
+      "required": ["source_url", "quote"],
+      "additionalProperties": false,
+      "properties": {
+        "source_url": {
+          "$ref": "#/$defs/url"
+        },
+        "quote": {
+          "description": "Exact words from the page.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "place": {
+      "type": "object",
+      "required": [
+        "id",
+        "names_en",
+        "name_ar",
+        "spelling_seen_at",
+        "glossary_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "names_en": {
+          "$ref": "#/$defs/englishNames"
+        },
+        "name_ar": {
+          "$ref": "#/$defs/arabicName"
+        },
+        "spelling_seen_at": {
+          "description": "An Arabic page that shows name_ar.",
+          "$ref": "#/$defs/url"
+        },
+        "glossary_id": {
+          "description": "The glossary entry for this place, when there is one.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "edition": {
+      "type": "object",
+      "required": ["label", "start", "end", "dates_cover", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "description": "How the source names this edition, for example 22nd edition.",
+          "type": "string",
+          "minLength": 1
+        },
+        "start": {
+          "$ref": "#/$defs/date"
+        },
+        "end": {
+          "$ref": "#/$defs/date"
+        },
+        "dates_cover": {
+          "description": "edition: start and end are the first and last day of the edition. stage: they are the first and last day of the stage held at the event's place, as part of a longer edition held in several places. day: the source reports one day of the edition and does not give its first and last day.",
+          "enum": ["edition", "stage", "day"]
+        },
+        "evidence": {
+          "description": "Passages from official pages that together give the dates of this edition and say that it was held at the event's place.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/passage"
+          }
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "id",
+        "names_en",
+        "name_ar",
+        "name_ar_seen_at",
+        "glossary_id",
+        "place",
+        "months",
+        "link",
+        "link_ar",
+        "source",
+        "editions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "names_en": {
+          "$ref": "#/$defs/englishNames"
+        },
+        "name_ar": {
+          "$ref": "#/$defs/arabicName"
+        },
+        "name_ar_seen_at": {
+          "description": "An Arabic page that shows name_ar.",
+          "$ref": "#/$defs/url"
+        },
+        "glossary_id": {
+          "description": "The glossary entry for this event, when there is one.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "place": {
+          "description": "The id of the place in Al Dhafra where the event is held.",
+          "$ref": "#/$defs/id"
+        },
+        "months": {
+          "description": "Every month, 1 to 12, that a listed edition covers, and no other. They run in calendar order from the month after the longest stretch of months that no edition covers, so a winter season reads 12, 1.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          }
+        },
+        "link": {
+          "description": "The official English page to send a visitor to, usually about the newest edition.",
+          "$ref": "#/$defs/url"
+        },
+        "link_ar": {
+          "description": "The Arabic version of link, when there is one.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/url"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "description": "Who publishes link.",
+          "enum": ["Abu Dhabi Media Office", "Visit Abu Dhabi"]
+        },
+        "editions": {
+          "description": "Past or announced editions, newest first.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/edition"
+          }
+        }
+      }
+    }
+  }
+}
