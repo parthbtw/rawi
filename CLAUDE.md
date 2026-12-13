@@ -42,16 +42,22 @@ Speed matters, but a broken foundation costs more than a slow one.
    in the brief is wrong or out of date, say so and propose the fix instead
    of working around it silently. Record what you verified in
    `docs/research.md`.
-8. Do not invent a visual design. Parth supplies the screen designs. Until
-   then, screens are functional with plain default styling.
+8. The design in `docs/design` is the source. Follow it exactly: its
+   tokens, shared components, logo, motion and language rules. Do not invent
+   a visual design. If a screen needs something the design system does not
+   have, ask the design thread through the coordinator.
 9. Test before calling anything done, and say what was tested and what was
    not.
 10. `docs/contract.md` is the agreement between the web app and the speech
     service. It changes only through a PR that updates the contract and both
     sides together.
-11. One thread per area: `apps/web`, `services/asr`, `ml` and `eval`,
-    `packages/glossary`. Do not edit another thread's area. Ask the
-    coordinator instead.
+11. One thread per area: `services/asr`, `ml` and `eval`,
+    `packages/glossary`. Several threads work in `apps/web` at the same
+    time, each owning the folders that `docs/plan.md` names for it. The
+    shared components (`apps/web/components/ui`), the design tokens
+    (`apps/web/design`), the global styles and the interface text
+    (`apps/web/i18n`) are changed only by the design thread. Do not edit
+    another thread's folders. Ask the coordinator instead.
 12. Parth is a beginner with some of these tools. Give him numbered steps and
     exact names, with no assumed knowledge.
 
@@ -69,12 +75,16 @@ A change is done when all of these are true:
 | Path | What lives there |
 | --- | --- |
 | `apps/web` | Next.js App Router app with TypeScript, Tailwind and PWA support. Routes: `/listen`, `/clip`, `/story/[id]`, `/stage`, `/study`, `/results`. |
+| `apps/web/components/ui` | The shared components of the design system. Every one is shown in every state on `/gallery`, which nothing in the app links to. |
+| `apps/web/design` | `tokens.ts`, the single source of every colour, type style, space and motion value, and the logo geometry. |
+| `apps/web/i18n` | All interface text in English and Arabic, and the language switch. |
 | `services/asr` | The speech service: Python, FastAPI, deployed on Modal. |
 | `packages/glossary` | `glossary.json` with the Al Dhafra heritage terms, and its JSON schema. |
 | `ml` | Colab notebooks in `ml/notebooks` that launch scripts in `ml/scripts` and the fine-tuning pipeline in `ml/train`. |
 | `eval` | The `rawi_eval` Python package: Arabic text normaliser and metrics (WER, CER, heritage term accuracy), with pytest tests. |
 | `supabase` | SQL migrations. |
 | `docs` | `contract.md`, `plan.md`, `research.md`, `benchmark.md`, `demo-script.md`. |
+| `docs/design` | The design system: overview, logo, motion, components, languages, generated `tokens.json` and the logo files. |
 | `scripts` | Repo tooling, including the hygiene check that CI runs. |
 | `.github/workflows` | CI. |
 
@@ -91,6 +101,8 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm design:build # design/tokens.ts to the CSS variables and docs/design/tokens.json
+pnpm design:icons # the favicon, app icons and logo files, drawn from the mark
 
 # Python lint and format, for every Python file in the repo
 uvx ruff@0.17.6 check .

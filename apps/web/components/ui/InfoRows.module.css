@@ -19,7 +19,9 @@
   align-items: center;
   min-height: var(--size-info-row-pitch);
   column-gap: 0;
-  animation: row-in var(--duration-rows) var(--ease-rise) both;
+  /* Backwards fill: an arrived row is no stacking context, so a link's
+     44 px touch area is not covered by the next row. */
+  animation: row-in var(--duration-rows) var(--ease-rise) backwards;
   animation-delay: calc(var(--row, 0) * var(--duration-stagger));
 }
 
@@ -104,7 +106,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .row {
-    animation: row-fade var(--duration-quick) linear both;
+    animation: row-fade var(--duration-quick) linear backwards;
   }
 
   .skeleton {

@@ -138,6 +138,14 @@ export function ChoiceSection() {
           onChange={(value) => setLang(value === "ar" ? "ar" : "en")}
         />
       </Specimen>
+      <Specimen label="Segmented with short labels: 44 point touch areas" wide>
+        <Segmented
+          label={t.language.readingLanguage}
+          options={READING.map((value) => ({ value, label: readingLabels[value].label, lang: readingLabels[value].lang }))}
+          value={reading}
+          onChange={setReading}
+        />
+      </Specimen>
       <Specimen label="Segmented on dark: text size" ground="dark" wide>
         <Segmented
           label={t.language.textSize}

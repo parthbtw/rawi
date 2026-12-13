@@ -315,6 +315,7 @@ export const duration = {
   captionWordGap: t("60", "Delay between caption words"),
   heritageFly: t("700", "A new heritage word flying to the passport icon"),
   keyPop: t("160", "A typed digit popping in"),
+  caretBlink: t("1060", "One on and off of the caret in a code field"),
   shake: t("400", "A wrong code shaking"),
   breathe: t("1600", "One open and fold of the loading mark"),
   drift: t("24000", "One slow drift of a living gradient"),

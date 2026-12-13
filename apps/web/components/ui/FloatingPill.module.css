@@ -10,6 +10,7 @@
   padding: 4.5px;
   border-radius: var(--radius-pill);
   background: var(--color-white);
+  color: var(--color-black);
   box-shadow: var(--shadow-pill);
   transform: translateX(-50%);
   box-sizing: border-box;
