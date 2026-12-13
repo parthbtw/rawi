@@ -41,6 +41,10 @@ converted to 16 kHz mono. The only setting passed is the language:
 The model IDs and test set revisions are in
 `ml/scripts/rawi_bakeoff/config.py`.
 
+The fine-tuned model is run the same way as Cohere Transcribe 2.0, by the
+same code and with the same language setting. Its weights are loaded from
+the exact revision that its row names.
+
 ## Metrics
 
 All three metrics are computed by the `rawi_eval` package in `eval/`, after
@@ -232,6 +236,46 @@ This is the one time a fine-tuned model is scored on the two test sets. It
 is a go or no-go check of one frozen model against version 0, and nothing
 else: no checkpoint is picked, tuned or changed because of it.
 
+### The result of the final test scoring
+
+The result is a go. The final test scoring was run once, on 13 December
+2026, with `ml/notebooks/score.ipynb` on Colab. The fine-tuned winner has a
+lower WER than version 0 on both test sets, compared before rounding:
+
+| Test set | Version 0 | Fine-tuned winner | Lower |
+| --- | --- | --- | --- |
+| Mixat test | 16.021 (6,574 errors in 41,034 words) | 11.880 (4,875 errors in 41,034 words) | Yes |
+| Casablanca Emirati test | 30.731 (2,503 errors in 8,145 words) | 22.627 (1,843 errors in 8,145 words) | Yes |
+
+All 1,585 and 813 clips were scored and none failed. The rounded rows are
+in the table under "Results under metric version 3".
+
+The winner is Cohere Transcribe 2.0 fine-tuned with the pauses switch and
+the heritage switch on, at learning rate 3e-6, step 568. It was frozen
+before this scoring, at revision
+`13b28de7bbe81c08aad6e7defa603227b963b16f` of the private weights repo. It
+was chosen on the dev slices by the rule in `ml/train/SELECTION.md`. That
+file also records that the winner was pushed before the code of the
+heritage gate was merged, and that the rule picks the same checkpoint with
+the gate and without it.
+
+What a reader should weigh with this result:
+
+- The winner was trained on the Mixat train split and the Casablanca
+  Emirati validation split, which come from the same two collections as the
+  test sets. No test clip was trained on. The other models in the table
+  are general models, used unchanged. So the result shows a gain on speech
+  of the kind the winner was trained on. It does not show how large the
+  gain is on other Emirati speech.
+- The plain WER is lower too: 12.5 against 16.5 on Mixat test and 24.1
+  against 37.3 on Casablanca Emirati test.
+- Against Mixat's second reference, which writes English words in Arabic
+  letters, the winner's WER is lower than version 0's, 17.9 against 18.8,
+  but its CER is higher, 9.2 against 8.4. The Mixat training text writes
+  English words in Latin letters, so a model trained on it can be expected
+  to write them that way and to be marked wrong letter by letter against a
+  reference in Arabic letters. That reading was not checked clip by clip.
+
 ## Results under metric version 3
 
 This table is where the unchanged baseline, called version 0 in the app, and
@@ -247,18 +291,21 @@ Metric version 3. WER and CER after a standalone "and" (waw) is joined to the wo
 
 | Model | Test set | WER % | WER % plain | CER % | Distinctive heritage terms | Clips |
 | --- | --- | --- | --- | --- | --- | --- |
+| Rawi fine-tuned (revision 13b28de7bbe8) | Mixat test | 11.9 | 12.5 | 3.6 | 1 of 1 | 1585 |
 | Cohere Transcribe 2.0 | Mixat test | 16.0 | 16.5 | 6.2 | 0 of 1 | 1585 |
 | Cohere Transcribe 2.0 Nano | Mixat test | 17.2 | 17.6 | 6.9 | 0 of 1 | 1585 |
 | OpenAI gpt-transcribe (API) | Mixat test | 17.7 | 18.1 | 7.0 | 0 of 1 | 1585 |
 | Cohere Transcribe Arabic 07-2026 | Mixat test | 19.7 | 21.3 | 9.5 | 0 of 1 | 1585 |
 | Whisper large-v3 | Mixat test | 25.2 | 25.8 | 12.6 | 0 of 1 | 1585 |
 | Whisper large-v3-turbo | Mixat test | 26.5 | 26.9 | 13.6 | 0 of 1 | 1585 |
+| Rawi fine-tuned (revision 13b28de7bbe8) | Casablanca Emirati test | 22.6 | 24.1 | 7.0 | 6 of 10 | 813 |
 | Cohere Transcribe 2.0 | Casablanca Emirati test | 30.7 | 37.3 | 9.6 | 2 of 10 | 813 |
 | Cohere Transcribe Arabic 07-2026 | Casablanca Emirati test | 34.3 | 40.4 | 12.4 | 3 of 10 | 813 |
 | OpenAI gpt-transcribe (API) | Casablanca Emirati test | 36.8 | 42.6 | 15.1 | 5 of 10 | 813 |
 | Cohere Transcribe 2.0 Nano | Casablanca Emirati test | 39.7 | 45.3 | 15.8 | 5 of 10 | 813 |
 | Whisper large-v3 | Casablanca Emirati test | 61.6 | 65.4 | 39.4 | 4 of 10 | 813 |
 | Whisper large-v3-turbo | Casablanca Emirati test | 71.1 | 74.6 | 45.0 | 4 of 10 | 813 |
+| Rawi fine-tuned (revision 13b28de7bbe8) | Heritage test (synthetic speech, not checked by a native speaker) | 4.4 | 4.4 | 0.9 | 181 of 191 | 156 |
 | Cohere Transcribe 2.0 | Heritage test (synthetic speech, not checked by a native speaker) | 9.9 | 10.4 | 2.1 | 134 of 191 | 156 |
 
 - WER % plain scores the same transcripts under the rules of metric version 1, as first published.
@@ -270,6 +317,7 @@ Mixat writes the English words of mixed speech in Latin letters. A model that wr
 
 | Model | Test set | Reference | WER % | CER % |
 | --- | --- | --- | --- | --- |
+| Rawi fine-tuned (revision 13b28de7bbe8) | Mixat test | transliteration | 17.9 | 9.2 |
 | Cohere Transcribe 2.0 | Mixat test | transliteration | 18.8 | 8.4 |
 | Cohere Transcribe 2.0 Nano | Mixat test | transliteration | 19.4 | 8.4 |
 | OpenAI gpt-transcribe (API) | Mixat test | transliteration | 19.6 | 8.5 |
@@ -305,6 +353,24 @@ heritage test set, but it is synthetic speech from the same text to speech
 service, so a gain would show that the model learned the terms from
 synthetic voices, not that it hears them better from people.
 
+The fine-tuned winner wrote 181 of the 191, scored on 13 December 2026 on
+the same 156 clips. That is the after number. Its WER on the set is 4.4
+against 9.9 for version 0, with 46 word errors in 1,053 words.
+
+The winner was trained on the heritage training set. It trained on 432
+synthetic clips: 144 sentences, each in three of ten text to speech voices
+from Oman, Qatar, Kuwait, Bahrain and Saudi Arabia. Every distinctive term
+of the glossary is in those sentences. The test set uses other sentences
+and the two UAE voices. Both sets are synthetic speech from the same text
+to speech service, and neither has been checked by a native speaker. So
+the rise from 134 to 181 shows that the model learned to write these terms
+when synthetic voices say them in new sentences. It does not show that it
+hears them better from people.
+
+The ten times the winner missed a term, by glossary id: `fareej` and
+`hubara` twice each, and `bumaan`, `diyeen`, `insif-al-qaoud`,
+`sir-bani-yas`, `talli` and `ghais` once each.
+
 ## Known limits
 
 - The heritage test set is synthetic speech and has not been checked by a
@@ -312,6 +378,10 @@ synthetic voices, not that it hears them better from people.
 - The playback clips are chosen examples, not a sample of typical accuracy.
 - The two base models for fine-tuning were chosen after their test set
   results were seen. See "What these results were used for".
+- The fine-tuned model was trained on data from the same two collections
+  as the two public test sets, and on synthetic heritage clips from the
+  same text to speech service as the heritage test set. See "The result of
+  the final test scoring" and "Heritage terms, before and after".
 - The heritage gate of the selection rule was decided after the dev results
   of five runs were seen, and it changed which of them leads. It reads a
   dev slice that shares its voices with the heritage training clips. See
