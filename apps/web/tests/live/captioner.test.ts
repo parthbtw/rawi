@@ -370,6 +370,25 @@ describe("LiveCaptioner", () => {
     expect(wav.samples.length).toBe(3 * 16_000);
   });
 
+  it("keeps only the first keepSeconds of audio and goes on listening", async () => {
+    const live = setup({ keepAudio: true, keepSeconds: 2 });
+    await startReady(live);
+    await play(live.source(), build([{ kind: "room", seconds: 4 }]));
+    await elapse(0);
+    expect(live.captioner.getSnapshot().state).toBe("listening");
+    const recording = live.captioner.getRecording();
+    expect(recording).not.toBeNull();
+    const wav = decodeWav(Buffer.from(await (recording as Blob).arrayBuffer()));
+    expect(wav.samples.length).toBe(2 * 16_000);
+    // A new session starts its kept audio again from its own start.
+    await live.captioner.stop();
+    await live.captioner.start();
+    await elapse(0);
+    await play(live.source(), build([{ kind: "room", seconds: 1 }]));
+    const again = decodeWav(Buffer.from(await (live.captioner.getRecording() as Blob).arrayBuffer()));
+    expect(again.samples.length).toBe(16_000);
+  });
+
   it("notices when the audio stops, waits for it, then asks for a tap", async () => {
     const live = setup();
     await startReady(live);

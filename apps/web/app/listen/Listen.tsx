@@ -198,15 +198,15 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
   }, [markState]);
 
   // The waking banner waits a moment, then shows for the rest of the wake.
-  const wakingSince = snapshot.service === "waking" ? snapshot.serviceSince : null;
+  // serviceSince names the wake, so a new wake waits again.
+  const wake = snapshot.service === "waking" ? snapshot.serviceSince : null;
   const [longWake, setLongWake] = useState<number | null>(null);
   useEffect(() => {
-    if (wakingSince === null) return;
-    const wait = Math.max(0, wakingSince + WAKING_BANNER_MS - performance.now());
-    const timer = setTimeout(() => setLongWake(wakingSince), wait);
+    if (wake === null) return;
+    const timer = setTimeout(() => setLongWake(wake), WAKING_BANNER_MS);
     return () => clearTimeout(timer);
-  }, [wakingSince]);
-  const wakingLong = wakingSince !== null && longWake === wakingSince;
+  }, [wake]);
+  const wakingLong = wake !== null && longWake === wake;
 
   // The clock in the sheet header.
   const tick = useEffectEvent(() => setElapsed(Math.floor(captioner.getElapsed())));

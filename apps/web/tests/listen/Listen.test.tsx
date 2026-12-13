@@ -1,0 +1,359 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { en } from "@/i18n/strings.en";
+import { takeRecording } from "@/lib/live/handoff";
+import type { LiveSnapshot } from "@/lib/live";
+import { type AudioSource, LiveError, type SourceEvent, type SourceListener } from "@/lib/live/sources/types";
+import { resetPassportCacheForTests } from "@/lib/passport/store";
+import {
+  CARD_ROUTE,
+  englishStateOf,
+  Listen,
+  markStateOf,
+  notesFor,
+  statusOf,
+  WAKING_BANNER_MS,
+} from "../../app/listen/Listen";
+import type { SendBatch } from "../../app/listen/translation";
+import { build } from "../live/audio";
+import { answer, FakeService } from "../live/fakeService";
+
+let clock = 0;
+
+class FakeSource implements AudioSource {
+  readonly kind = "microphone" as const;
+  captureKind: string | null = null;
+  listener: SourceListener | null = null;
+  async start(listener: SourceListener) {
+    this.listener = listener;
+    this.captureKind = "worklet";
+  }
+  async resume() {}
+  stop() {}
+  emit(event: SourceEvent) {
+    this.listener?.(event);
+  }
+}
+
+async function elapse(ms: number) {
+  await act(async () => {
+    clock += ms;
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+async function play(source: FakeSource, audio: Float32Array) {
+  const size = 320;
+  for (let i = 0; i < audio.length; i += size) {
+    await act(async () => {
+      clock += 20;
+      source.emit({ type: "chunk", samples: audio.slice(i, i + size), sampleRate: 16_000, at: clock });
+      await vi.advanceTimersByTimeAsync(20);
+    });
+  }
+}
+
+// Taps Start and answers the session's own health call.
+async function start(service: FakeService) {
+  fireEvent.click(screen.getByRole("button", { name: en.listen.actions.start }));
+  await elapse(0);
+  await act(async () => service.healthy());
+  await elapse(0);
+}
+
+function setup(translate?: SendBatch) {
+  const service = new FakeService();
+  const sources: FakeSource[] = [];
+  const send: SendBatch =
+    translate ??
+    (async (lines) => ({ ok: true, lines: lines.map((line) => ({ id: line.id, text_en: `English for ${line.id}` })) }));
+  render(
+    <Listen
+      asrUrl={null}
+      saved={false}
+      translate={send}
+      engine={{
+        transport: service,
+        wakeLock: false,
+        now: () => clock,
+        createSource: () => {
+          const source = new FakeSource();
+          sources.push(source);
+          return source;
+        },
+      }}
+    />,
+  );
+  const source = () => {
+    const last = sources.at(-1);
+    if (last === undefined) throw new Error("No source yet.");
+    return last;
+  };
+  return { service, source };
+}
+
+const SPEECH = build([
+  { kind: "room", seconds: 1 },
+  { kind: "speech", seconds: 2 },
+  { kind: "room", seconds: 1 },
+]);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  clock = 10_000;
+  // jsdom has no layout, so the caption list has nothing to scroll.
+  if (!("scrollTo" in Element.prototype)) {
+    Object.defineProperty(Element.prototype, "scrollTo", { configurable: true, value: () => undefined });
+  }
+  window.localStorage.clear();
+  resetPassportCacheForTests();
+});
+
+afterEach(() => {
+  cleanup();
+  takeRecording();
+  vi.useRealTimers();
+});
+
+describe("Listen", () => {
+  it("wakes the model as it opens and shows a long wake", async () => {
+    const { service } = setup();
+    expect(service.healthCalls).toHaveLength(1);
+    expect(screen.getByTestId("listen-status").textContent).toBe(en.listen.status.waking);
+    expect(screen.getByTestId("listen-mark").dataset.state).toBe("loading");
+    expect(screen.queryByTestId("listen-note-waking")).toBeNull();
+    await elapse(WAKING_BANNER_MS);
+    expect(screen.getByTestId("listen-note-waking").textContent).toBe(en.listen.hint.waking);
+    await act(async () => service.healthy());
+    expect(screen.getByTestId("listen-status").textContent).toBe(en.listen.status.ready);
+    expect(screen.queryByTestId("listen-note-waking")).toBeNull();
+    expect(screen.getByTestId("listen-mark").dataset.state).toBe("open");
+    expect(screen.getByTestId("listen-empty")).toBeTruthy();
+  });
+
+  it("captions a phrase, adds English and the heritage word, then hands the card over", async () => {
+    const { service, source } = setup();
+    await act(async () => service.healthy());
+    await start(service);
+    expect(screen.getByTestId("listen-status").dataset.state).toBe("listening");
+    expect(screen.getByTestId("listen-mark").dataset.state).toBe("meter");
+
+    await play(source(), SPEECH);
+    expect(service.transcribeCalls).toHaveLength(1);
+    await act(async () => answer(service.transcribeCalls[0], "أنا من أهل الظفرة وبخبركم"));
+    await elapse(0);
+
+    const [line] = screen.getAllByTestId("listen-line");
+    expect(line.querySelector('p[lang="ar"]')?.textContent).toBe("أنا من أهل الظفرة وبخبركم");
+    expect(within(line).getByText("English for 0")).toBeTruthy();
+    const term = line.querySelector<HTMLElement>("[data-term-id]");
+    expect(term?.dataset.termId).toBe("al-dhafra");
+    expect(term?.textContent).toBe("الظفرة");
+
+    // The counter waits for the word to reach the passport icon.
+    const passport = screen.getByTestId("listen-passport");
+    expect(passport.dataset.count).toBe("0");
+    await elapse(1_000);
+    expect(passport.dataset.count).toBe("1");
+    expect(screen.getByText(en.passport.added.replace("{term}", "الظفرة"))).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: en.listen.actions.stop }));
+    await elapse(0);
+    expect(screen.getByTestId("listen-status").textContent).toBe(en.listen.status.stopped);
+    const save = await vi.waitFor(() => screen.getByRole("link", { name: en.listen.actions.saveCard }));
+    expect(save.getAttribute("href")).toBe(CARD_ROUTE);
+    save.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(save);
+    const card = takeRecording();
+    expect(card).not.toBeNull();
+    expect(card?.from).toBe("listen");
+    expect(card?.modelId).toBe("test-model");
+    expect(card?.lines.map((heard) => heard.text)).toEqual(["أنا من أهل الظفرة وبخبركم"]);
+    expect(card?.seconds).toBeGreaterThan(1);
+    expect(card?.seconds).toBeLessThanOrEqual(60);
+  });
+
+  it("collects a word only the first time it is heard", async () => {
+    const { service, source } = setup();
+    await act(async () => service.healthy());
+    await start(service);
+    await play(source(), SPEECH);
+    await act(async () => answer(service.transcribeCalls[0], "كنا نسكن في ليوا"));
+    await elapse(1_000);
+    await play(source(), SPEECH);
+    await act(async () => answer(service.transcribeCalls[1], "ليوا بعيدة"));
+    await elapse(1_000);
+    expect(screen.getByTestId("listen-passport").dataset.count).toBe("1");
+    const lines = screen.getAllByTestId("listen-line");
+    expect(lines).toHaveLength(2);
+    // Both lines mark the word; only the first lit it up as new.
+    expect(lines[0].querySelectorAll("[data-term-id=liwa]")).toHaveLength(1);
+    expect(lines[1].querySelectorAll("[data-term-id=liwa]")).toHaveLength(1);
+  });
+
+  it("keeps the English space while it waits, and drops English the server cannot give", async () => {
+    const send = vi.fn<SendBatch>(async () => ({ ok: false, code: "translation_unavailable" }));
+    const { service, source } = setup(send);
+    await act(async () => service.healthy());
+    await start(service);
+    await play(source(), SPEECH);
+    await act(async () => answer(service.transcribeCalls[0], "السلام عليكم"));
+    await elapse(0);
+    const [line] = screen.getAllByTestId("listen-line");
+    expect(line.querySelectorAll("p")).toHaveLength(1);
+    expect(screen.getByTestId("listen-note-english").textContent).toBe(en.listen.hint.englishUnavailable);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows saved captions as placeholders and collects nothing from them", async () => {
+    const sources: FakeSource[] = [];
+    render(
+      <Listen
+        asrUrl={null}
+        saved
+        translate={async (lines) => ({ ok: true, lines: lines.map((line) => ({ id: line.id, text_en: "E" })) })}
+        engine={{
+          wakeLock: false,
+          now: () => clock,
+          createSource: () => {
+            const source = new FakeSource();
+            sources.push(source);
+            return source;
+          },
+        }}
+      />,
+    );
+    expect(screen.getByTestId("listen-note-saved").textContent).toBe(en.listen.hint.savedCaptions);
+    await elapse(400);
+    fireEvent.click(screen.getByRole("button", { name: en.listen.actions.start }));
+    await elapse(400);
+    for (let phrase = 0; phrase < 2; phrase += 1) {
+      await play(sources[0], SPEECH);
+      await elapse(1_000);
+    }
+    const lines = screen.getAllByTestId("listen-line");
+    expect(lines).toHaveLength(2);
+    expect(lines[1].querySelector("[data-term-id=al-dhafra]")).not.toBeNull();
+    await elapse(1_000);
+    expect(screen.getByTestId("listen-passport").dataset.count).toBe("0");
+  });
+
+  it("shows what went wrong when the microphone is blocked", async () => {
+    const service = new FakeService();
+    render(
+      <Listen
+        asrUrl={null}
+        saved={false}
+        engine={{
+          transport: service,
+          wakeLock: false,
+          now: () => clock,
+          createSource: () => ({
+            kind: "microphone",
+            captureKind: null,
+            start: async () => {
+              throw new LiveError("permission_denied");
+            },
+            resume: async () => {},
+            stop: () => {},
+          }),
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: en.listen.actions.start }));
+    await elapse(0);
+    expect(screen.getByTestId("listen-status").textContent).toBe(en.listen.status.error);
+    expect(screen.getByRole("alert").textContent).toContain(en.listen.errors.permission_denied);
+    expect(screen.getByRole("alert").textContent).toContain(en.listen.errorHelp.permission_denied);
+    expect(screen.getByRole("button", { name: en.listen.actions.tryAgain })).toBeTruthy();
+  });
+});
+
+function snapshot(patch: Partial<LiveSnapshot>): LiveSnapshot {
+  return {
+    state: "idle",
+    activity: "off",
+    service: null,
+    serviceSince: null,
+    lines: [],
+    missed: [],
+    pending: [],
+    phrase: null,
+    error: null,
+    endedBy: null,
+    noSignal: false,
+    needsTap: false,
+    wakeLock: "off",
+    modelId: null,
+    ...patch,
+  } as LiveSnapshot;
+}
+
+describe("Listen helpers", () => {
+  it("makes the mark a meter only while the microphone is open", () => {
+    expect(markStateOf({ state: "listening", activity: "hearing" })).toBe("meter");
+    expect(markStateOf({ state: "starting", activity: "starting" })).toBe("loading");
+    expect(markStateOf({ state: "idle", activity: "waking" })).toBe("loading");
+    expect(markStateOf({ state: "error", activity: "error" })).toBe("folded");
+    expect(markStateOf({ state: "idle", activity: "no_connection" })).toBe("folded");
+    expect(markStateOf({ state: "idle", activity: "ready" })).toBe("open");
+  });
+
+  it("says Stopped once a session has run", () => {
+    expect(statusOf(snapshot({ state: "stopped", activity: "ready" }))).toBe("ready");
+    expect(statusOf(snapshot({ state: "stopped", activity: "ready", endedBy: "stop" }))).toBe("stopped");
+    expect(statusOf(snapshot({ state: "listening", activity: "captioning" }))).toBe("listening");
+  });
+
+  it("shows English, a waiting space, a failure, or nothing", () => {
+    expect(englishStateOf({ status: "done", text: "Hi" }, "unavailable")).toBe("ready");
+    expect(englishStateOf({ status: "waiting" }, "unavailable")).toBe("none");
+    expect(englishStateOf({ status: "failed" }, "working")).toBe("failed");
+    expect(englishStateOf(undefined, "limited")).toBe("pending");
+  });
+
+  it("puts the banners that matter most first", () => {
+    const plural = (forms: { other: string }, n: number) => forms.other.replace("{n}", String(n));
+    const notes = notesFor({
+      t: en,
+      plural,
+      snapshot: snapshot({
+        state: "listening",
+        activity: "no_connection",
+        service: "waking",
+        noSignal: true,
+        wakeLock: "refused",
+        lines: [{ id: 0, piece: 0, start: 0, end: 1, text: "x", arrivedAt: 0 }],
+      }),
+      saved: true,
+      running: true,
+      health: "offline",
+      cardReady: false,
+      elapsed: 10,
+      wakingLong: true,
+    });
+    expect(notes.map((note) => note.key)).toEqual(["signal", "connection", "waking", "saved", "screen", "english"]);
+    expect(notes[1].text).toBe(en.listen.hint.noConnectionListening);
+    expect(notes[1].tone).toBe("offline");
+  });
+
+  it("says why a session ended and that a card keeps the first minute", () => {
+    const plural = (forms: { one?: string; other: string }, n: number) =>
+      (n === 1 && forms.one ? forms.one : forms.other).replace("{n}", String(n));
+    const notes = notesFor({
+      t: en,
+      plural,
+      snapshot: snapshot({ state: "stopped", activity: "ready", endedBy: "no_speech" }),
+      saved: false,
+      running: false,
+      health: "working",
+      cardReady: true,
+      elapsed: 75,
+      wakingLong: false,
+    });
+    expect(notes.map((note) => note.text)).toEqual([
+      "Stopped after 2 minutes without speech.",
+      en.listen.hint.cardFirstMinute,
+    ]);
+  });
+});
