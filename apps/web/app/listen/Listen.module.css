@@ -1,0 +1,303 @@
+/* Listen at phone size. Like Home: a black top that deepens into the
+   living gradient, then the white sheet. The mark sits where Home has its
+   big number, as the voice meter. The gradient runs on under the sheet,
+   so only its dark part shows and white text and the white mark keep
+   their contrast. */
+
+.screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--color-black);
+}
+
+.top {
+  position: relative;
+  flex: none;
+  /* The sheet starts 253 pt below the safe area and its rounded corners
+     sit on the last 15 pt of the gradient. */
+  height: calc(var(--safe-top) + 268px);
+  color: var(--color-white);
+  isolation: isolate;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(100% + 110px);
+}
+
+.topRow {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr);
+  align-items: center;
+  /* Icon buttons are 44 pt wide with the icon centred, so the icons line
+     up with the page margin. */
+  padding-top: max(calc(var(--safe-top) - 4.75px), 8px);
+  padding-inline: calc(var(--space-page-margin) - 13.5px);
+}
+
+.title {
+  grid-column: 2;
+  margin: 0;
+  text-align: center;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.title:lang(ar) {
+  line-height: 27px;
+}
+
+.passport {
+  grid-column: 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 13.5px;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--type-body-weight);
+}
+
+.meter {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  top: calc(var(--safe-top) + 52px);
+  bottom: 15px;
+  display: grid;
+  place-items: center;
+  color: var(--color-white);
+}
+
+.sheet {
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  margin-top: -15px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: 6px var(--space-page-margin) 10px;
+}
+
+.status {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.status:lang(ar) {
+  line-height: 27px;
+}
+
+.timer {
+  flex: none;
+  color: var(--color-ink-soft);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--type-body-weight);
+}
+
+.scroller {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px var(--space-page-margin) calc(var(--controls-height, 150px) + 12px);
+  scrollbar-width: none;
+}
+
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.empty {
+  padding-top: 4px;
+}
+
+.emptyLead {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--type-body-long-size);
+  line-height: var(--type-body-long-line);
+  font-weight: var(--type-body-long-weight);
+}
+
+.emptyNote {
+  margin: var(--space-12) 0 0;
+  color: var(--color-ink-soft);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  margin: 0;
+}
+
+.arabic {
+  margin: 0;
+  color: var(--color-black);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+/* Every word is laid out from the first frame; only its opacity and blur
+   change, at the time lib/live/reveal.ts planned for it. */
+.word {
+  display: inline-block;
+  border-radius: 6px;
+  animation: caption-word var(--duration-caption-word) var(--ease-standard) both;
+  animation-delay: var(--word-delay, 0ms);
+}
+
+/* Heritage words light up the moment they are heard. */
+.term {
+  color: var(--color-heritage);
+  animation-name: caption-word, heritage-light;
+  animation-duration: var(--duration-caption-word), 1400ms;
+  animation-timing-function: var(--ease-standard), linear;
+  animation-fill-mode: both, none;
+  animation-delay: var(--word-delay, 0ms), var(--word-delay, 0ms);
+}
+
+.word.settled {
+  animation: none;
+}
+
+.english {
+  margin: 2px 0 0;
+  color: var(--color-ink-muted);
+  text-align: start;
+}
+
+.missed {
+  color: var(--color-ink-soft);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.waiting {
+  display: flex;
+  align-items: center;
+  height: var(--type-caption-line);
+  color: var(--color-black);
+}
+
+.controls {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: 28px var(--space-page-margin) max(var(--safe-bottom), 16px);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0) 0, var(--color-white) 26px);
+}
+
+.note,
+.alert {
+  margin: 0;
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.note {
+  color: var(--color-ink-soft);
+}
+
+.alert {
+  color: var(--color-danger);
+}
+
+.pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The copy of a new heritage word on its way to the passport icon. */
+.fly {
+  position: fixed;
+  z-index: var(--layer-toast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--color-heritage);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+@keyframes caption-word {
+  from {
+    opacity: 0;
+    filter: blur(var(--distance-caption-blur));
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes caption-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes heritage-light {
+  0%,
+  15% {
+    background-color: rgb(163 224 122 / 0);
+  }
+  30% {
+    background-color: rgb(163 224 122 / 0.6);
+  }
+  100% {
+    background-color: rgb(163 224 122 / 0);
+  }
+}
+
+/* The content stays, the travel goes: words fade in without blur. */
+@media (prefers-reduced-motion: reduce) {
+  .word {
+    animation-name: caption-fade;
+  }
+
+  .term {
+    animation-name: caption-fade, heritage-light;
+  }
+}
