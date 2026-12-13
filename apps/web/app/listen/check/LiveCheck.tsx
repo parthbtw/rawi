@@ -5,7 +5,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  QUIET_STOP_SECONDS,
   SAVED_CAPTIONS_MODEL_ID,
+  SESSION_LIMIT_SECONDS,
   savedCaptionsTransport,
   useLiveCaptioner,
   useLiveSnapshot,
@@ -84,6 +86,17 @@ const PROCESSING_OFF: MicrophoneOptions = {
   echoCancellation: false,
   noiseSuppression: false,
   autoGainControl: false,
+};
+
+function minutes(seconds: number): string {
+  const count = Math.round(seconds / 60);
+  return `${count} minute${count === 1 ? "" : "s"}`;
+}
+
+// Why a session stopped by itself, and how to go on.
+const ENDED: Partial<Record<NonNullable<LiveSnapshot["endedBy"]>, string>> = {
+  no_speech: `Stopped after ${minutes(QUIET_STOP_SECONDS)} without speech. Tap Start listening to go on.`,
+  max_length: `Stopped at the ${minutes(SESSION_LIMIT_SECONDS)} limit for one session. Tap Start listening to go on.`,
 };
 
 function clock(seconds: number): string {
@@ -352,6 +365,11 @@ function LiveSession({ asrUrl, saved, onSavedChange }: LiveSessionProps) {
         {snapshot.error ? (
           <p role="alert" className="font-bold" data-testid="live-error">
             {ERRORS[snapshot.error]}
+          </p>
+        ) : null}
+        {state === "stopped" && snapshot.endedBy && ENDED[snapshot.endedBy] ? (
+          <p role="status" className="font-bold" data-testid="live-ended">
+            {ENDED[snapshot.endedBy]}
           </p>
         ) : null}
         <p data-testid="live-service" data-service={snapshot.service}>

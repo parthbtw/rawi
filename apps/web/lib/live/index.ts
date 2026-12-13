@@ -42,5 +42,6 @@ export {
   type MicrophoneOptions,
   type SourceRequest,
 } from "@/lib/live/sources/types";
+export { QUIET_STOP_SECONDS, SESSION_LIMIT_SECONDS } from "@/lib/live/tuning";
 export type { WakeLockState } from "@/lib/live/wakeLock";
 export { useLiveCaptioner, useLiveSnapshot, useLoudness } from "@/lib/live/useLiveCaptioner";

@@ -26,8 +26,11 @@ import {
   AUTO_RESUME_MS,
   DEFAULT_SENDER_SETTINGS,
   DIGITAL_SILENCE_MS,
+  FRAME_SECONDS,
   MAX_KEPT_AUDIO_SECONDS,
+  QUIET_STOP_SECONDS,
   SAMPLE_RATE,
+  SESSION_LIMIT_SECONDS,
   STALL_MS,
   STOP_DEADLINE_MS,
   type CutterSettings,
@@ -157,7 +160,11 @@ export type LiveSnapshot = {
   // Audio arrives but is exactly zero: the system muted the microphone.
   noSignal: boolean;
   needsTap: boolean;
-  endedBy: "stop" | "clip_end" | "max_length" | null;
+  // Why the session ended: a tap on Stop (or cancel), the clip's end, the
+  // longest session (`maxSeconds`), or no speech for `quietStopSeconds`.
+  // A screen says so and offers to start again; the lines stay in the
+  // snapshot until the next start().
+  endedBy: "stop" | "clip_end" | "max_length" | "no_speech" | null;
   // Which kind of audio node runs: "worklet" or "script" (older browsers).
   // Null until audio flows. Shown on the check page.
   captureKind: string | null;
@@ -178,8 +185,12 @@ export type LiveOptions = {
   transport?: SpeechTransport;
   // Keep the session audio for getRecording() (for example a Voice card).
   keepAudio?: boolean;
-  // Stop by itself after this many seconds of audio.
+  // Stop by itself after this many seconds of audio. Left out, 30 minutes
+  // (SESSION_LIMIT_SECONDS); null for no limit.
   maxSeconds?: number | null;
+  // Stop by itself after this many seconds of audio without speech. Left
+  // out, 2 minutes (QUIET_STOP_SECONDS); null to keep listening.
+  quietStopSeconds?: number | null;
   // Keep the screen on while listening. On by default.
   wakeLock?: boolean;
   cutter?: Partial<CutterSettings>;
@@ -310,6 +321,8 @@ export class LiveCaptioner {
   private nextLineId = 0;
   private lastChunkAt = 0;
   private zeroSince: number | null = null;
+  // Session seconds at the last frame of an open phrase.
+  private lastSpeechSeconds = 0;
   private recording: Int16Array[] = [];
   private recordedSamples = 0;
   private watchdog: ReturnType<typeof setInterval> | null = null;
@@ -564,6 +577,7 @@ export class LiveCaptioner {
   }
 
   private onFrame(frame: FrameInfo): void {
+    if (frame.inPhrase) this.lastSpeechSeconds = (frame.index + 1) * FRAME_SECONDS;
     this.emitLoudness({
       level: this.meter.update(frame.db, frame.floorDb),
       glow: this.glow.update(frame.db, frame.floorDb),
@@ -623,6 +637,7 @@ export class LiveCaptioner {
     this.reports = [];
     this.nextLineId = 0;
     this.zeroSince = null;
+    this.lastSpeechSeconds = 0;
     this.recording = [];
     this.recordedSamples = 0;
     this.stopping = null;
@@ -706,8 +721,24 @@ export class LiveCaptioner {
       this.resampler = new Resampler(sampleRate, SAMPLE_RATE);
     }
     this.feed(this.resampler.push(samples), at);
-    const max = this.options.maxSeconds;
-    if (max && this.getElapsed() >= max) void this.finish("max_length");
+    const elapsed = this.getElapsed();
+    const max = this.limit(this.options.maxSeconds, SESSION_LIMIT_SECONDS);
+    const quiet = this.limit(this.options.quietStopSeconds, QUIET_STOP_SECONDS);
+    if (max !== null && elapsed >= max) {
+      void this.finish("max_length");
+    } else if (
+      quiet !== null &&
+      this.snapshot.phrase === null &&
+      elapsed - this.lastSpeechSeconds >= quiet
+    ) {
+      void this.finish("no_speech");
+    }
+  }
+
+  // An option left out takes its default; null turns the limit off.
+  private limit(value: number | null | undefined, fallback: number): number | null {
+    if (value === undefined) return fallback;
+    return value !== null && value > 0 ? value : null;
   }
 
   private checkSignal(samples: Float32Array, at: number): void {
@@ -740,9 +771,8 @@ export class LiveCaptioner {
 
   private keep(samples: Float32Array): void {
     if (!this.options.keepAudio) return;
-    const limit =
-      Math.min(this.options.maxSeconds ?? MAX_KEPT_AUDIO_SECONDS, MAX_KEPT_AUDIO_SECONDS) *
-      SAMPLE_RATE;
+    const max = this.limit(this.options.maxSeconds, SESSION_LIMIT_SECONDS);
+    const limit = Math.min(max ?? MAX_KEPT_AUDIO_SECONDS, MAX_KEPT_AUDIO_SECONDS) * SAMPLE_RATE;
     const room = limit - this.recordedSamples;
     if (room <= 0) return;
     const part = samples.length > room ? samples.subarray(0, room) : samples;
@@ -1008,13 +1038,11 @@ export class LiveCaptioner {
       this.endStretch();
       this.quiet();
       this.update({ state: "stopping", endedBy, phrase: null, needsTap: false });
+      // Held words always come out with the next piece's result, even a
+      // failed one or one given up at the deadline: a piece that goes on
+      // from a cut without a pause is never dropped (see cutter.ts).
       await this.sender?.drain(STOP_DEADLINE_MS);
       if (generation !== this.generation) return this.result();
-      if (this.held !== null) {
-        const held = this.held;
-        this.held = null;
-        this.publish([held]);
-      }
       this.sender?.close();
       this.update({ state: "stopped", pending: [], ...this.serviceAfterSession() });
       return this.result();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PhraseCutter, type Piece } from "@/lib/live/cutter";
 import { SAMPLE_RATE } from "@/lib/live/tuning";
-import { build, inChunks, spans, type Part } from "./audio";
+import { build, inChunks, random, spans, type Part } from "./audio";
 
 function cut(audio: Float32Array, chunk = 320): Piece[] {
   const pieces: Piece[] = [];
@@ -12,6 +12,21 @@ function cut(audio: Float32Array, chunk = 320): Piece[] {
 }
 
 const seconds = (samples: number) => samples / SAMPLE_RATE;
+
+// Steady noise at each level in turn (dB against full scale, as RMS).
+function steady(parts: { db: number; seconds: number }[], seed = 3): Float32Array {
+  const next = random(seed);
+  const total = parts.reduce((sum, part) => sum + Math.round(part.seconds * SAMPLE_RATE), 0);
+  const out = new Float32Array(total);
+  let at = 0;
+  for (const part of parts) {
+    const amplitude = 10 ** (part.db / 20) * Math.sqrt(3);
+    const count = Math.round(part.seconds * SAMPLE_RATE);
+    for (let i = 0; i < count; i += 1) out[at + i] = (next() * 2 - 1) * amplitude;
+    at += count;
+  }
+  return out;
+}
 
 // Every piece holds exactly the audio of its span of the session.
 function expectExactAudio(audio: Float32Array, pieces: Piece[]) {
@@ -257,5 +272,26 @@ describe("PhraseCutter", () => {
     expect(events[1][0]).toBe(false);
     expect(events[1][1]).toBeGreaterThan(2);
     expect(cutter.inPhrase).toBe(false);
+  });
+  it("takes a sound for speech only 10 dB over the room, the margin the service uses", () => {
+    // 8 dB over the room is the room getting louder, not a voice...
+    expect(
+      cut(steady([{ db: -50, seconds: 2 }, { db: -42, seconds: 2 }, { db: -50, seconds: 2 }])),
+    ).toEqual([]);
+    // ...and 12 dB over it is.
+    expect(
+      cut(steady([{ db: -50, seconds: 2 }, { db: -38, seconds: 2 }, { db: -50, seconds: 2 }])),
+    ).toHaveLength(1);
+  });
+
+  it("never takes a sound under -55 dB for speech, however quiet the room", () => {
+    // 30 dB over a very quiet room, but under the floor the service uses...
+    expect(
+      cut(steady([{ db: -90, seconds: 2 }, { db: -60, seconds: 2 }, { db: -90, seconds: 2 }])),
+    ).toEqual([]);
+    // ...and just over it.
+    expect(
+      cut(steady([{ db: -90, seconds: 2 }, { db: -52, seconds: 2 }, { db: -90, seconds: 2 }])),
+    ).toHaveLength(1);
   });
 });

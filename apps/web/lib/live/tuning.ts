@@ -131,3 +131,13 @@ export const AUTO_RESUME_MS = 2_000;
 export const STOP_DEADLINE_MS = 180_000;
 // A recording kept for a Voice card is at most this long.
 export const MAX_KEPT_AUDIO_SECONDS = 10 * 60;
+
+// A session stops by itself after this many seconds of audio without
+// speech, so a phone left listening does not hold the microphone, and room
+// noise cannot keep the speech service busy. The screen says why it stopped
+// and starts again with a tap. Easy to change; a screen can also pass its
+// own value (LiveOptions.quietStopSeconds).
+export const QUIET_STOP_SECONDS = 2 * 60;
+// A session also stops by itself after this many seconds of audio in all,
+// for the same reason. A Majlis host can pass its own (LiveOptions.maxSeconds).
+export const SESSION_LIMIT_SECONDS = 30 * 60;

@@ -13,6 +13,21 @@ describe("wav", () => {
     expect(Array.from(read.samples)).toEqual(Array.from(samples));
   });
 
+  it("states 32000 bytes a second, two bytes a frame and 16 bits in its header", () => {
+    const file = Buffer.from(encodeWav(new Int16Array(16), 16_000));
+    expect(file.toString("ascii", 0, 4)).toBe("RIFF");
+    expect(file.readUInt32LE(4)).toBe(file.length - 8);
+    expect(file.toString("ascii", 8, 16)).toBe("WAVEfmt ");
+    expect(file.readUInt16LE(20)).toBe(1);
+    expect(file.readUInt16LE(22)).toBe(1);
+    expect(file.readUInt32LE(24)).toBe(16_000);
+    expect(file.readUInt32LE(28)).toBe(32_000);
+    expect(file.readUInt16LE(32)).toBe(2);
+    expect(file.readUInt16LE(34)).toBe(16);
+    expect(file.toString("ascii", 36, 40)).toBe("data");
+    expect(file.readUInt32LE(40)).toBe(32);
+  });
+
   it("turns float samples into 16 bit ones and clips what is out of range", () => {
     expect(Array.from(toInt16(new Float32Array([0, 0.5, -0.5, 1, -1, 2, -2])))).toEqual([
       0, 16384, -16384, 32767, -32768, 32767, -32768,

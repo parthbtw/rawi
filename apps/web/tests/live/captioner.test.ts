@@ -13,6 +13,7 @@ import {
   type SourceEvent,
   type SourceListener,
 } from "@/lib/live/sources/types";
+import { QUIET_STOP_SECONDS, SESSION_LIMIT_SECONDS } from "@/lib/live/tuning";
 import { decodeWav } from "../../e2e/wav";
 import { build } from "./audio";
 import { answer, FakeService } from "./fakeService";
@@ -76,14 +77,20 @@ function setup(options: Partial<LiveOptions> = {}, failWith: Error | null = null
   return { service, sources, captioner, lines, source };
 }
 
-// Plays audio into the source in 20 ms chunks, moving the clock and the
-// timers on with it, as a microphone would.
-async function play(source: FakeSource, audio: Float32Array, sampleRate = 16_000) {
-  const size = Math.round(sampleRate / 50);
+// Plays audio into the source in chunks (20 ms unless asked), moving the
+// clock and the timers on with it, as a microphone would.
+async function play(
+  source: FakeSource,
+  audio: Float32Array,
+  sampleRate = 16_000,
+  chunkSeconds = 0.02,
+) {
+  const size = Math.round(sampleRate * chunkSeconds);
   for (let i = 0; i < audio.length; i += size) {
-    clock += (1000 * Math.min(size, audio.length - i)) / sampleRate;
+    const ms = (1000 * Math.min(size, audio.length - i)) / sampleRate;
+    clock += ms;
     source.emit({ type: "chunk", samples: audio.slice(i, i + size), sampleRate, at: clock });
-    await vi.advanceTimersByTimeAsync(20);
+    await vi.advanceTimersByTimeAsync(ms);
   }
 }
 
@@ -685,5 +692,109 @@ describe("LiveCaptioner", () => {
     ]);
     await elapse(0);
     expect(live.lines.map((line) => line.arrivedAt)).toEqual([arrival, arrival]);
+  });
+  it("shows the waiting words of a long phrase when the next piece fails", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    answer(
+      live.service.transcribeCalls[0],
+      longPhraseLines(first.end - first.start, "ذهبنا إلى السوق واشترينا السم"),
+    );
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول", "ذهبنا إلى السوق"]);
+    // The next piece fails three times with a server error and is given up.
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      expect(live.service.transcribeCalls).toHaveLength(1 + attempt);
+      live.service.transcribeCalls[attempt].resolve({ ok: false, code: "internal_error" });
+      await elapse(1_000);
+    }
+    expect(live.service.transcribeCalls).toHaveLength(4);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا إلى السوق",
+      "واشترينا السم",
+    ]);
+    expect(live.captioner.getSnapshot().missed).toMatchObject([
+      { piece: 1, reason: "internal_error" },
+    ]);
+  });
+
+  it("shows the waiting words on stop when the next piece never answers", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    answer(
+      live.service.transcribeCalls[0],
+      longPhraseLines(first.end - first.start, "ذهبنا إلى السوق واشترينا السم"),
+    );
+    await elapse(0);
+    const done = live.captioner.stop();
+    // Stop waits three minutes for a model that may still be waking.
+    await elapse(180_000);
+    const result = await done;
+    expect(result.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا إلى السوق",
+      "واشترينا السم",
+    ]);
+    expect(live.captioner.getSnapshot().missed).toMatchObject([{ piece: 1, reason: "stopped" }]);
+  });
+
+  it("stops by itself after a quiet spell, and starts again with a tap", async () => {
+    const live = setup({ quietStopSeconds: 3 });
+    await startReady(live);
+    await play(
+      live.source(),
+      build([
+        { kind: "room", seconds: 1 },
+        { kind: "speech", seconds: 1.5 },
+        { kind: "room", seconds: 3 },
+      ]),
+    );
+    // The phrase closed half a second after the speech, 3 s ago at most.
+    expect(live.captioner.getSnapshot().state).toBe("listening");
+    answer(live.service.transcribeCalls[0], "مرحبا");
+    await play(live.source(), build([{ kind: "room", seconds: 0.6 }]));
+    await elapse(0);
+    expect(live.captioner.getSnapshot()).toMatchObject({ state: "stopped", endedBy: "no_speech" });
+    expect(live.captioner.getSnapshot().lines.map((line) => line.text)).toEqual(["مرحبا"]);
+    expect(live.source().stopped).toBe(true);
+    await live.captioner.start();
+    expect(live.captioner.getSnapshot()).toMatchObject({ state: "listening", endedBy: null });
+  });
+
+  it("stops after two quiet minutes and after half an hour unless a screen asks otherwise", async () => {
+    expect(QUIET_STOP_SECONDS).toBe(120);
+    expect(SESSION_LIMIT_SECONDS).toBe(30 * 60);
+    const live = setup();
+    await startReady(live);
+    await play(live.source(), build([{ kind: "room", seconds: 119 }]), 16_000, 0.1);
+    expect(live.captioner.getSnapshot().state).toBe("listening");
+    await play(live.source(), build([{ kind: "room", seconds: 1.2 }]), 16_000, 0.1);
+    await elapse(0);
+    expect(live.captioner.getSnapshot()).toMatchObject({ state: "stopped", endedBy: "no_speech" });
+
+    const limited = setup({ maxSeconds: 4, quietStopSeconds: null });
+    await startReady(limited);
+    await play(limited.source(), build([{ kind: "room", seconds: 5 }]), 16_000, 0.1);
+    await elapse(0);
+    expect(limited.captioner.getSnapshot()).toMatchObject({
+      state: "stopped",
+      endedBy: "max_length",
+    });
+
+    const endless = setup({ maxSeconds: null, quietStopSeconds: null });
+    await startReady(endless);
+    await play(endless.source(), build([{ kind: "room", seconds: 125 }]), 16_000, 0.1);
+    expect(endless.captioner.getSnapshot().state).toBe("listening");
+    endless.captioner.cancel();
+  });
+
+  it("says so when the microphone sends nothing but zeros", async () => {
+    const live = setup();
+    await startReady(live);
+    await play(live.source(), new Float32Array(16_000 * 3.2));
+    expect(live.captioner.getSnapshot().noSignal).toBe(true);
+    await play(live.source(), build([{ kind: "room", seconds: 0.2 }]));
+    expect(live.captioner.getSnapshot().noSignal).toBe(false);
   });
 });

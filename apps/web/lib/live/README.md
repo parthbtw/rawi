@@ -90,7 +90,8 @@ Rules for callers:
 | `asrUrl` | Base address of the speech service. Without it (and without `transport`) `start()` ends in the error `no_service`. |
 | `transport` | Replaces the two HTTP calls. Tests and saved captions pass their own `SpeechTransport`. |
 | `keepAudio` | Keep the session as a 16 kHz WAV for `getRecording()` and the stop result. |
-| `maxSeconds` | Stop by itself after this much audio (`endedBy: "max_length"`). |
+| `maxSeconds` | Stop by itself after this much audio (`endedBy: "max_length"`). Left out, 30 minutes (`SESSION_LIMIT_SECONDS`); `null` for no limit. |
+| `quietStopSeconds` | Stop by itself after this much audio without speech (`endedBy: "no_speech"`). Left out, 2 minutes (`QUIET_STOP_SECONDS`); `null` to keep listening. |
 | `wakeLock` | Keep the screen on while listening. On by default. |
 | `cutter`, `sender` | Override numbers from `tuning.ts`. |
 | `createSource`, `now` | For tests: a fake audio source and clock. |
@@ -131,7 +132,7 @@ compare it:
 | `wakeLock` | `on`, `off`, `unsupported` or `refused`. |
 | `noSignal` | Audio arrives but is exactly zero: the system muted the microphone. |
 | `needsTap` | The audio stopped and only a tap on `resume()` can start it again. |
-| `endedBy` | `stop`, `clip_end` or `max_length`. |
+| `endedBy` | `stop`, `clip_end`, `max_length` or `no_speech`. The lines stay in the snapshot until the next `start()`. |
 | `captureKind` | `worklet`, or `script` on browsers without AudioWorklet. |
 
 ## Activity: the logo and the status line
@@ -222,11 +223,23 @@ starts this way on preview builds (Vercel sets `NEXT_PUBLIC_VERCEL_ENV` to
 `preview` there) and when no service address is set, and has a switch for
 it.
 
+## Sessions stop by themselves
+
+So that a phone left listening neither holds the microphone nor lets room
+noise keep the speech service busy, a session stops by itself after 2
+minutes of audio without speech (`endedBy: "no_speech"`) and after 30
+minutes of audio in all (`endedBy: "max_length"`). The last captions still
+come in. A screen says why it stopped and offers Start again; `start()`
+begins a new session. Both numbers are in `tuning.ts`
+(`QUIET_STOP_SECONDS`, `SESSION_LIMIT_SECONDS`), and a screen can pass its
+own through `quietStopSeconds` and `maxSeconds`.
+
 ## For the Majlis host and the Voice card
 
 - Majlis host: call `warmUp()` when the host opens the room, start the
   microphone, send each line from `onLine` to the room, show
-  `snapshot.activity` to the host. The
+  `snapshot.activity` to the host. A gathering can outlast 30 minutes:
+  pass the room's own `maxSeconds` (or `null`). The
   demo day backup is the same engine with `{ kind: "clip", audio }`: the
   clip plays in real time and goes through the same cutting and sending,
   and `endedBy` becomes `clip_end` at its end.
