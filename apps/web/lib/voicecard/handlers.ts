@@ -13,6 +13,7 @@ import {
   STALE_BATCH,
   STALE_UPLOAD_MS,
 } from "@/lib/voicecard/limits";
+import { deletePathFor } from "@/lib/voicecard/owned";
 import { wovenPattern } from "@/lib/voicecard/pattern";
 import { type CardStore, type PublishedCardRow, audioPathFor } from "@/lib/voicecard/store";
 import { hashOwnerToken, ownerTokenFrom } from "@/lib/voicecard/token";
@@ -201,7 +202,7 @@ export function createCardHandlers(deps: CardDeps) {
       id,
       owner_token: ownerToken,
       upload: { url: uploadUrl, method: "PUT", content_type: "audio/wav" },
-      delete_path: `/card/${id}/delete#${ownerToken}`,
+      delete_path: deletePathFor(id, ownerToken),
     };
     return noStore(body, 201);
   }
