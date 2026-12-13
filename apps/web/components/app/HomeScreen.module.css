@@ -54,12 +54,14 @@
 }
 
 .viewAll {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-hit-min);
   color: var(--color-ink-soft);
   font-size: var(--type-link-size);
   line-height: var(--type-link-line);
   font-weight: var(--type-link-weight);
   text-decoration: none;
-  padding: 12px 0;
 }
 
 .pillSpace {

@@ -96,31 +96,39 @@
   --type-caption-line: calc(45px * var(--caption-scale, 1));
   --type-caption-translation-size: calc(17px * var(--caption-scale, 1));
   --type-caption-translation-line: calc(24px * var(--caption-scale, 1));
+  /* Its own layer, so the band behind the line being heard shows above
+     the sheet and below the words. */
+  isolation: isolate;
   margin: 0;
   padding: 0 var(--space-page-margin);
   list-style: none;
 }
 
 .line {
+  position: relative;
   padding: 6px 0 8px;
   border-top: 1px solid var(--color-outline);
-  transition: opacity var(--duration-swap) var(--ease-standard);
 }
 
 .line:first-child {
   border-top: 0;
 }
 
-/* While a story plays, lines still to come wait in grey. */
-.following .line {
-  opacity: 0.4;
+/* While a story plays, the line being heard sits on a soft band that runs
+   to the screen's edges. Every line keeps its full contrast: only the band
+   fades in and out. */
+.line::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(-1 * var(--space-page-margin));
+  background: var(--color-tile);
+  opacity: 0;
+  transition: opacity var(--duration-swap) var(--ease-standard);
+  pointer-events: none;
 }
 
-.following .passed {
-  opacity: 0.74;
-}
-
-.following .active {
+.following .active::before {
   opacity: 1;
 }
 
@@ -160,6 +168,7 @@
 }
 
 .chip {
+  min-width: var(--size-hit-min);
   min-height: var(--size-hit-min);
   padding: 0 2px;
   border: 0;

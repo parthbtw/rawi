@@ -133,6 +133,31 @@ test("captions follow the audio and a tap on a time plays from that line", async
   });
   await expect(lines.nth(0)).toHaveAttribute("aria-current", "true");
   await expect(lines.nth(1)).not.toHaveAttribute("aria-current", "true");
+
+  // Lines still to come keep their full contrast: only a band marks the line
+  // being heard, and nothing stays greyed out once a line has faded in.
+  await expect
+    .poll(async () =>
+      lines.evaluateAll((items) => [
+        ...new Set(
+          items.flatMap((item) =>
+            [item, ...item.querySelectorAll("p, button")].map((node) => getComputedStyle(node).opacity),
+          ),
+        ),
+      ]),
+    )
+    .toEqual(["1"]);
+
+  // Every control on the player is at least 44 points both ways.
+  for (const control of [
+    page.getByTestId("play-button"),
+    lines.nth(2).getByRole("button", { name: /^Play from/ }),
+    page.getByTestId("term-chip").first(),
+  ]) {
+    const box = await control.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+  }
 });
 
 test("a heritage word opens its sheet from the glossary, and heard words go to the passport", async ({ page }) => {

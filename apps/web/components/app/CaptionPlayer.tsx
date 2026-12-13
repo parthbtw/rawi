@@ -314,12 +314,11 @@ export function CaptionPlayer({
               const termIds = [...new Set(lineMarks.map((mark) => mark.id))];
               const translation = translations[segment.id];
               const active = segment.id === activeId;
-              const passed = activeId !== null && segment.id < activeId;
               const timeLabel = formatTime(segment.start);
               return (
                 <li
                   key={segment.id}
-                  className={[styles.line, active ? styles.active : "", passed ? styles.passed : ""].join(" ")}
+                  className={[styles.line, active ? styles.active : ""].join(" ")}
                   aria-current={active ? "true" : undefined}
                   data-testid="caption-line"
                   data-line={segment.id}
