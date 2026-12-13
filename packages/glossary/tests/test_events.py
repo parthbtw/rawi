@@ -301,11 +301,16 @@ def day_is_quoted(date: dt.date, quote: str, window: int = 20) -> bool:
         (dt.date(2026, 12, 11), "from December 11, 2026, to January 2", True),
         (dt.date(2026, 7, 2), "the 22nd edition, held in July 2026", False),
         (dt.date(2026, 7, 20), "held in July 2026", False),
+        # Ordinals still count as days, because "from 3rd to 10th December"
+        # is a real way to write them. An edition number counts only when it
+        # stands far enough from the month: "the 22nd edition in July" would
+        # read as 22 July, so a passage like that must not back a 22nd day.
         (
             dt.date(2026, 7, 22),
             "the 22nd edition opens today, and in July it moves",
             False,
         ),
+        (dt.date(2026, 12, 3), "from 3rd to 10th December 2026", True),
     ],
 )
 def test_day_is_quoted(date, quote, expected):
