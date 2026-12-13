@@ -111,8 +111,8 @@ test file from one.
 
 | Sample | Source | Why it is there |
 | --- | --- | --- |
-| `heritage-2` | Synthetic speech: three sentences of the heritage test set (`ht-111`, `ht-152`, `ht-135`), voiced by the Azure voices `ar-AE-FatimaNeural` and `ar-AE-HamdanNeural` and joined end to end with no other change | The first button. Each sentence holds one heritage term (`bisht`, `saloona`, `kanaad`), and version 0 writes all three sentences as they were read, so a visitor can tap a term and read a correct English line. Not checked by a native speaker. |
-| `heritage-1` | Synthetic speech from an open text to speech model | The first heritage clip, about the Al Dhafra Festival. It is in the sample store but is not a button. Version 0 mishears some of its words (the word for fresh dates, `رطب`, comes out as `رطن`, and the English line repeats the mistake), so it is kept as a before and after example for the fine-tuned model: download it from the samples folder and upload it on the page. |
+| `heritage-2` | Synthetic speech: three sentences of the heritage test set (`ht-111`, `ht-152`, `ht-135`), voiced by the Azure voices `ar-AE-FatimaNeural` and `ar-AE-HamdanNeural` and joined end to end with no other change | The first button. Each sentence holds one heritage term (`bisht`, `saloona`, `kanaad`), and both version 0 and the fine-tuned model write all three sentences as they were read, so a visitor can tap a term and read a correct English line. Not checked by a native speaker. |
+| `heritage-1` | Synthetic speech from an open text to speech model | The first heritage clip, about the Al Dhafra Festival. It is in the sample store but is not a button. Version 0 mishears some of its words (the word for fresh dates, `رطب`, comes out as `رطن`, and the English line repeats the mistake), so it was kept as a before and after example for the fine-tuned model: download it from the samples folder and upload it on the page. On 13 December 2026 the fine-tuned model wrote one more word of it correctly (`مزاينة`, which version 0 wrote as `مزينة`, so the term `mazayna` is now found) and still wrote `رطن` and the other misheard words. The voice of this clip is not an Emirati voice. |
 | `mixat-test-00564`, `-00565`, `-01490`, `-00767` | Mixat test split | Real Emirati speech, shown as sample buttons. The number is the row position in the test split of `sqrk/mixat-tri` at revision `ea2f4bb`. Three are Arabic only and row 767 holds a few English words. |
 | `mixat-test-00598`, `-00739`, `-01382`, `-00757`, `-00455`, `-00636` | Mixat test split | The other six of the ten demo clips chosen by the scoring work. They are in the sample store but are not buttons, so the list stays short on a phone and the upload control is near the top. To demo one, download it from the samples folder and upload it on the page. |
 
@@ -132,10 +132,14 @@ Mixat test split has no clip in which a heritage term is really spoken, so
 the tappable terms come from the synthetic clip. A clip that is played back
 here must never inform a training or tuning decision.
 
-`lib/translate/seed.json` holds the English for the lines version 0 writes
-for the Mixat samples. The lines are keyed by their Arabic text, so they
-stop matching when another model writes different captions, and the route
-then asks OpenAI as it does for any clip.
+`lib/translate/seed.json` holds the English for the lines the live model
+writes for `heritage-2` and the ten Mixat demo clips. Since 13 December
+2026 that is the fine-tuned model, `parthbtw/rawi-emirati-asr` at revision
+`13b28de`, which wrote the same lines three times out of three for every
+clip. The lines are keyed by their Arabic text, so they stop matching when
+another model writes different captions, and the route then asks OpenAI as
+it does for any clip. That happened at the switch from version 0: 7 of its
+36 stored lines still matched, and the file was refreshed.
 
 ## Tests
 
@@ -194,8 +198,12 @@ gets a new file name instead of replacing the old file.
 The live address was checked on 11 December 2026 with version 0 of the
 speech model (`CohereLabs/cohere-transcribe-2.0`): the sample clip gave timed
 captions, English lines and tappable heritage terms, and the deployed check
-below passed with a 24.5 MB file. The address works only while it is in the
-speech service's `RAWI_ALLOWED_ORIGINS` list.
+below passed with a 24.5 MB file. It was checked again on 13 December 2026,
+after the live service switched to the fine-tuned model
+(`parthbtw/rawi-emirati-asr`): the page showed that model ID, the deployed
+check passed, and all five sample buttons gave timed captions and English
+lines. The address works only while it is in the speech service's
+`RAWI_ALLOWED_ORIGINS` list.
 
 ### The OpenAI key (Parth, one time)
 
