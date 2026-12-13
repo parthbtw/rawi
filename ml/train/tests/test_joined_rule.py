@@ -164,6 +164,14 @@ def _old_run(drive, name, passes, kept, pause_check=QUIET_ENOUGH):
                 },
             },
             "fingerprint": "old",
+            # As many heritage terms as the unchanged model: the heritage
+            # gate passes and has no say in these comparisons.
+            "heritage_dev": {
+                "joined_wer": 20.0,
+                "terms_matched": 63,
+                "terms_total": 108,
+                "clips": 90,
+            },
         }
         if pause_check is not None:
             records[step]["pause_check"] = pause_check

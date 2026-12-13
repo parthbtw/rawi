@@ -20,8 +20,9 @@ Drive. Nothing in that folder is trusted. A clip is accepted only when
 
 A fixed part of the training sentences, with all three voices of each, is
 held out as the heritage dev slice. Every run reports it. Inside a run
-nothing reads it. Between runs the selection rule reads it for a near tie
-only (`rawi_train/selection.py`). The pause gate never reads it.
+nothing reads it. Between runs two things read it: the heritage gate here
+(`gate`), which a kept checkpoint must pass to be a candidate, and the near
+tie rule (`rawi_train/selection.py`). The pause gate never reads it.
 """
 
 from __future__ import annotations
@@ -75,6 +76,20 @@ DEV_SENTENCES = 30
 
 # Where a dev pass records the heritage dev numbers, beside the dev scores.
 REPORT = HERITAGE_DEV
+# The heritage gate, adopted on 13 December 2026. See ml/train/SELECTION.md.
+GATE = "heritage_gate"
+GATE_RULE = (
+    "A checkpoint is a candidate only if it writes at least as many "
+    "distinctive heritage terms correctly on the heritage dev slice as the "
+    "unchanged model. A checkpoint must pass the pause gate and the heritage "
+    "gate. Among those that pass both, the selection score alone picks the "
+    "winner. The near tie rule stays as it is."
+)
+# Why a checkpoint is not a candidate, as the selection table shows it.
+NOT_MEASURED = "no heritage dev numbers"
+UNCHANGED_NOT_MEASURED = "no heritage dev numbers of the unchanged model"
+OTHER_CLIPS = "heritage dev numbers not taken on the unchanged model's clips"
+FEWER_TERMS = "fewer heritage terms than the unchanged model"
 _PREPARE_REPORT = "prepare.json"
 # Dry runs and tests: how many sentences get made up clips, and how many of
 # those are dev sentences.
@@ -434,6 +449,41 @@ def run(
             "".join(line + "\n" for line in lines), encoding="utf-8"
         )
     return score(references, outputs, terms)
+
+
+def gate(
+    report: Mapping[str, object] | None, unchanged: Mapping[str, object] | None
+) -> dict[str, object]:
+    """Whether a checkpoint may be a candidate by its heritage dev terms.
+
+    `report` is the heritage dev record of the checkpoint. `unchanged` is the
+    record of the base model before training, taken at step 0 of the same
+    run. The checkpoint passes when it wrote at least as many distinctive
+    terms correctly as the unchanged model did, on the same clips. Without
+    either record nothing can pass.
+    """
+    verdict: dict[str, object] = {"passed": False, "limit": None, "reached": None}
+    if not report:
+        return {**verdict, "failed": [NOT_MEASURED]}
+    reached = int(report[TERMS_MATCHED])  # type: ignore[call-overload]
+    if not unchanged:
+        return {**verdict, "reached": reached, "failed": [UNCHANGED_NOT_MEASURED]}
+    limit = int(unchanged[TERMS_MATCHED])  # type: ignore[call-overload]
+    same_clips = all(
+        int(report[name]) == int(unchanged[name])  # type: ignore[call-overload]
+        for name in (TERMS_TOTAL, HERITAGE_CLIPS)
+    )
+    if not same_clips:
+        failed = [OTHER_CLIPS]
+    else:
+        failed = [FEWER_TERMS] if reached < limit else []
+    return {"passed": not failed, "limit": limit, "reached": reached, "failed": failed}
+
+
+def passed(record: Mapping[str, object] | None) -> bool:
+    """Whether the record of a dev pass says its checkpoint passed the gate."""
+    verdict = (record or {}).get(GATE)
+    return isinstance(verdict, Mapping) and verdict.get("passed") is True
 
 
 def shown(scores: Mapping[str, float | int]) -> str:

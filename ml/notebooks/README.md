@@ -296,7 +296,8 @@ Do this after the early check has passed and its report has been read.
    step` show the three numbers of the pause check. Lines that start with
    `heritage dev at step` show the heritage dev slice: its WER and how many
    of its 108 distinctive heritage terms were written correctly. Inside a
-   run that line is a report and decides nothing. A line that says a step
+   run that line is a report and decides nothing. The selection reads it
+   for the heritage gate. A line that says a step
    failed the pause gate means that step is not a candidate, and training
    carries on.
 6. If Colab disconnects, reconnect, run "My secrets", "My setup" and "My
@@ -309,8 +310,12 @@ Do this after the early check has passed and its report has been read.
    table shows three numbers: WER (the joined WER the rule reads), plain
    (the WER of the first runs, for comparison only) and CER. Then come the
    two heritage dev columns: the WER on the 90 held out heritage clips and
-   the distinctive terms written correctly, for example `95/108`. The
-   terms decide a near tie: when the best checkpoints of two or more runs
+   the distinctive terms written correctly, for example `95/108`. Since
+   13 December 2026 the terms are the heritage gate: a checkpoint is a
+   candidate only if it wrote at least as many of them correctly as the
+   unchanged model in the first row of its base, 63 of 108 for Cohere
+   Transcribe 2.0. The
+   terms also decide a near tie: when the best checkpoints of two or more runs
    are within 0.5 points of the best selection score, the one with the most
    terms right wins. Outside that margin the selection score alone decides.
    Under the table a line that starts with `Near tie rule:` says which of
@@ -319,8 +324,11 @@ Do this after the early check has passed and its report has been read.
    run made before the heritage switch shows a dash there. The last
    columns are the pause check: the WER of quiet speech after a wait, the
    WER of loud speech after a wait, the words written on 12 clips with no
-   speech, and whether the checkpoint passed the pause gate. Only a
-   checkpoint that passed is a candidate. The two runs of 11 December have
+   speech, and the verdict of the two gates. It says `passed` only when
+   the checkpoint passed the pause gate and the heritage gate. Otherwise
+   it says what failed, for example `failed: heritage terms 55, unchanged
+   model 63`. Only a checkpoint that passed both is a candidate. The two
+   runs of 11 December have
    no pause check, so the table shows "no pause check" for them. If no
    checkpoint passes, the cell says "No winner yet" and that is a result,
    not an error. Copy the table into the fine-tuning thread. It holds dev
@@ -351,6 +359,16 @@ never writes into the folder of a run at the usual rate.
 ### Push the winner
 
 Do this once, when the runs are finished and the winner should be frozen.
+
+This step trains nothing, so it does not need the G4. It loads the
+winning checkpoint (8.6 GB of weights), rewrites it in half precision
+(4.3 GB) and scores the 463 dev clips with it once. The L4 runtime is
+the one to pick: the rewrite needs about 13 GB of system memory for a
+moment, which is about all a standard T4 runtime has. This step had not
+been run on a small GPU when this was written, on 13 December 2026. In
+a new Colab session run "My secrets", "My setup", "My data" and "My
+selection" first, because the dev clip stores are rebuilt on the Colab
+disk. "My training runs" is not run again.
 
 1. Create the winner token. Log in to Hugging Face and open this link:
    https://huggingface.co/settings/tokens/new?tokenType=fineGrained&displayName=rawi-train-winner&repos=model:parthbtw/rawi-emirati-asr&repoPermissions=repo.write

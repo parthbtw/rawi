@@ -44,7 +44,7 @@ winner is done in `ml/notebooks/score.ipynb`.
   next word), with the plain WER shown beside it. Since the same day a near
   tie between runs, 0.5 points or less on that score, goes to the run that
   wrote more distinctive heritage terms right on the heritage dev slice. The
-  rule is written in `SELECTION.md` and applied by
+  rule and its two gates are written in `SELECTION.md` and applied by
   `rawi_train/selection.py`. The dev clip ids are committed in `data_lists`
   and are held out of training in every run.
 - **A checkpoint must stay quiet when nobody speaks.** Since 12 December
@@ -53,6 +53,16 @@ winner is done in `ml/notebooks/score.ipynb`.
   and 12 clips with no speech, all made from the Mixat dev slice and from
   computer made silence and noise. A checkpoint that fails the pause gate in
   `SELECTION.md` is not a candidate and its weights are not kept.
+- **A checkpoint must not lose heritage terms.** Since 13 December 2026
+  the best checkpoint of a run is a candidate only if it writes at least
+  as many distinctive heritage terms correctly on the heritage dev slice
+  as the unchanged model did at step 0 of the same run, 63 of 108 for
+  Cohere Transcribe 2.0. That is the heritage gate in `SELECTION.md`. It
+  is applied when the runs are compared. The training script is not
+  changed by it and still keeps the best step that passes the pause gate.
+  The heritage dev slice shares voices with the heritage training clips,
+  so the gate stops a model getting worse and does not measure how much
+  better it is.
 - **Two Hugging Face repos, two tokens.** Early checks and trial runs go to
   `parthbtw/rawi-emirati-asr-scratch` with the secret `HF_TOKEN_SCRATCH`. A
   scratch token that could also write to the winner repo is refused. The repo
@@ -114,7 +124,9 @@ winner is done in `ml/notebooks/score.ipynb`.
   and how many distinctive heritage terms were written correctly. So a run
   with heritage on can be read against the same run with heritage off.
   Inside a run the report decides nothing. Between runs the count of terms
-  decides a near tie and nothing else, and the pause gate never reads it.
+  is read twice: by the heritage gate, which a run passes with at least as
+  many terms right as the unchanged model, and for a near tie. The pause
+  gate never reads it.
   The heritage run is preferred when it is within 0.5 points on the
   selection score. The slice shares voices with its training clips, so that
   comparison favours it by design. The clips are synthetic, read in a

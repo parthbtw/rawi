@@ -2,10 +2,13 @@
 
 This file was written before the first training run. It is the only rule
 that chooses between base models, runs and checkpoints. Three things were
-added since then, all on 12 December 2026 and all before any later run was
-compared: the rule reads the joined WER, a checkpoint must pass the pause
-gate to be a candidate, and a near tie between runs is settled by heritage
-terms. All three are dated and explained under "Changes to the rule".
+added on 12 December 2026, all before any later run was compared: the rule
+reads the joined WER, a checkpoint must pass the pause gate to be a
+candidate, and a near tie between runs is settled by heritage terms. A
+fourth was added on 13 December 2026, after the first five runs with the
+pause gate were compared and before the last two were: a checkpoint must
+also pass the heritage gate. All four are dated and explained under
+"Changes to the rule".
 
 ## The rule
 
@@ -53,6 +56,23 @@ picks the winner.
 The code that applies it is `rawi_train/pause_check.py`. A test checks that
 the gate quoted in the code is the one written here. How the clips are made
 is under "12 December 2026: the pause gate" below.
+
+## The heritage gate
+
+A checkpoint is a candidate only if it writes at least as many distinctive
+heritage terms correctly on the heritage dev slice as the unchanged model.
+A checkpoint must pass the pause gate and the heritage gate. Among those
+that pass both, the selection score alone picks the winner. The near tie
+rule stays as it is.
+
+For the unchanged Cohere Transcribe 2.0 model that count is 63 of 108, so a
+checkpoint needs 63 or more. The heritage test set is never used to choose.
+
+The code that applies it is `heritage.gate` in `rawi_train/heritage.py`,
+called by the selection. A test checks that the gate quoted in the code is
+the one written here. Why it exists, what it did to the runs already made
+and what it cannot show are under "13 December 2026: the heritage gate"
+below.
 
 ## Changes to the rule
 
@@ -223,6 +243,66 @@ count on the heritage dev slice is therefore not evidence that the winner
 is better at heritage terms on other voices. The one scoring of the frozen
 winner on the 156 heritage test clips shows that.
 
+### 13 December 2026: the heritage gate
+
+Parth adopted the gate on 13 December 2026, in these words: "A checkpoint
+is a candidate only if it writes at least as many distinctive heritage
+terms correctly on the heritage dev slice as the unchanged model, 63 of
+108. A checkpoint must pass the pause gate and the heritage gate. Among
+those that pass both, the selection score alone picks the winner. The tie
+rule stays as it is." And: "The heritage test set is still never used to
+choose."
+
+When it was decided. After the first five runs with the pause gate were
+compared, with their dev results known, and before the last two runs (both
+with heritage clips, at learning rates 5e-6 and 3e-6) were compared. Those
+two are the last training runs. No fine-tuned checkpoint had been scored on
+a test split or on the heritage test set when the gate was adopted.
+
+1. Why the gate exists. Runs trained without heritage clips wrote fewer
+   heritage terms than the unchanged model, 35 to 55 of 108 against 63,
+   because they spell the words by sound. The saved transcripts show it:
+   where the unchanged model wrote القيظ, الظفرة, اليولة and السنبوك, the
+   checkpoint with the best selection score wrote القيض, الضفرة, اليولتي
+   and الصنبوك. The glossary recognises a heritage term by its spelling,
+   so a model that respells the terms is worse for Rawi than the model it
+   replaces, whatever its WER.
+2. Its effect on the first five pauses runs. Only the heritage run passes
+   it. Kept checkpoints, distinctive terms right of 108: learning rate 1e-5
+   39, heritage on 100, learning rate 5e-6 55, 8 epochs 44, noise on 35.
+   The run with the best selection score of the five (learning rate 5e-6,
+   19.14) is not a candidate under the gate. So the gate was decided with
+   those results known, and it changed which of the five leads: from that
+   run to the heritage run (22.14).
+3. Its limit. The heritage dev slice shares voices with the heritage
+   training clips, so the gate stops a model getting worse and does not
+   measure how much better it is. The one scoring of the frozen winner on
+   the 156 heritage test clips shows that.
+
+How the gate is read, so that nothing is left to judgment:
+
+- The count is `terms_matched` of the heritage dev record of a dev pass:
+  distinctive terms written correctly on the 90 clips of the heritage dev
+  slice, counted the way `rawi_eval` counts them under metric version 3.
+- The unchanged model is measured at step 0 of the same run, on the same
+  clips, as for the pause gate. For every Cohere run that is 63 of 108.
+- At least as many means that 63 passes and 62 does not.
+- A checkpoint with no heritage dev numbers does not pass. Neither does one
+  whose run has no heritage dev numbers for the unchanged model, or one
+  whose numbers were taken on another number of terms or clips than the
+  unchanged model's.
+- Only the count is read. The WER and CER of the slice decide nothing.
+- The selection applies the gate from the numbers each dev pass recorded,
+  to the checkpoint a run kept. The training script was not changed: a run
+  still keeps its best step by the selection score among the steps that
+  pass the pause gate. If that kept step fails the heritage gate, the run
+  has no candidate, even when another of its steps would have passed,
+  because the weights of that step no longer exist. The selection table
+  says so beside such a run. The two runs of 13 December 2026 were started
+  before the gate was written and are read the same way.
+- The selection table shows the verdict of both gates in its last column,
+  with the count that failed and the count of the unchanged model.
+
 ## What is scored
 
 - The two dev slices are held out of training in every run. Their clip ids
@@ -251,9 +331,11 @@ scoring of the frozen winner happens in `ml/notebooks/score.ipynb`.
 ## The heritage switch and the heritage dev slice
 
 Added on 12 December 2026, at Parth's request. The switch itself changes
-neither the rule nor the gate. On the same day Parth made the heritage dev
+neither the rule nor the gates. On the same day Parth made the heritage dev
 slice the judge of near ties between runs (see "12 December 2026: near ties
-and the heritage dev slice" above). It enters the choice in that one place.
+and the heritage dev slice" above). On 13 December 2026 he added the
+heritage gate, which reads the same slice. It enters the choice in those
+two places.
 
 - What it is. The heritage training set is 174 sentences rich in Al Dhafra
   heritage terms, each voiced by three text to speech voices from Oman,
@@ -276,13 +358,14 @@ and the heritage dev slice" above). It enters the choice in that one place.
   `rawi_eval` counts them under metric version 3. The selection table shows
   the WER and the terms for the kept checkpoint of every run and for each
   base unchanged.
-- What it decides: near ties between runs, and nothing else. The selection
-  score is made of the Mixat dev slice and the Casablanca dev slice alone.
-  The pause gate reads the pause check alone. Between the kept checkpoints
-  of runs that are within 0.5 points of the best selection score, the count
-  of distinctive terms on the heritage dev slice decides. Its WER and CER
-  are shown and decide nothing. A run with heritage on is judged by the
-  same rule as every other run.
+- What it decides: the heritage gate and near ties between runs, and
+  nothing else. The selection score is made of the Mixat dev slice and the
+  Casablanca dev slice alone. The pause gate reads the pause check alone.
+  A kept checkpoint must have at least as many distinctive terms right on
+  the heritage dev slice as the unchanged model to be a candidate. Between
+  the candidates that are within 0.5 points of the best selection score,
+  the same count decides. Its WER and CER are shown and decide nothing. A
+  run with heritage on is judged by the same rule as every other run.
 - The heritage test set (156 sentences, the two UAE voices) is never trained
   on, never used to choose and never read as audio by any code in
   `ml/train`. The loader refuses every sentence, text and voice of
@@ -333,11 +416,12 @@ How far the heritage dev slice can be trusted:
    any run it could apply to was compared. Nothing in it is left to
    judgment.
    - Who is compared. The candidates are the kept checkpoints of the runs
-     that pass the pause gate, one per run, scored between runs as point 2
-     says. A checkpoint that fails the gate is out before any margin is
-     measured. Inside one run point 1 stands and the near tie rule does not
-     apply. Parth confirmed this reading on 12 December 2026: the
-     candidates are the best checkpoint of each run.
+     that pass the pause gate and, since 13 December 2026, the heritage
+     gate, one per run, scored between runs as point 2 says. A checkpoint
+     that fails a gate is out before any margin is measured. Inside one
+     run point 1 stands and the near tie rule does not apply. Parth
+     confirmed this reading on 12 December 2026: the candidates are the
+     best checkpoint of each run.
    - The leader and the group. The leader is the candidate with the lowest
      selection score (an exact tie as in point 3). The group is the leader
      and every candidate whose selection score is at most 0.5 points above
@@ -353,8 +437,10 @@ How far the heritage dev slice can be trusted:
      `terms_matched` of its heritage dev record, out of the same 108 for
      everyone. Candidates that share the highest count are told apart by the
      lower selection score, then as in point 3.
-   - A candidate without heritage dev numbers (a run made where the
-     heritage stores were not prepared) counts as having no term right.
+   - A checkpoint without heritage dev numbers (a run made where the
+     heritage stores were not prepared) fails the heritage gate, so since
+     13 December 2026 it is never in a group. Before that date it counted
+     as having no term right, and the code still reads it so.
    - If two candidates of one group have heritage dev numbers taken on a
      different number of terms or clips, the counts cannot be compared. The
      selection stops, names them and names no winner.
