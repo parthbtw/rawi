@@ -32,6 +32,7 @@ import { usePassport } from "@/lib/passport/usePassport";
 import { formatMonths } from "@/lib/passport/visit";
 import { nextEvent, PLACES, placeById } from "@/lib/app/places";
 import { firstReady, hrefOf, type ScreenId, storyHref, voiceCardHref } from "@/lib/app/screens";
+import { useMonth } from "@/lib/app/useMonth";
 import { useOnline } from "@/lib/app/useOnline";
 import { useOwnedCards } from "@/lib/app/voiceCards";
 import { STORIES } from "@/lib/stories";
@@ -69,7 +70,8 @@ export function HomeScreen() {
   const heard = useMemo(() => new Set(passport.words.map((word) => word.id)), [passport]);
   const titles: Record<string, string> = t.sampleTitles;
   const categories: Record<string, string> = t.categories;
-  const month = new Date().getMonth() + 1;
+  // Before the phone's month is known, the events are shown in file order.
+  const month = useMonth() ?? 1;
 
   const counts: Record<TabId, number> = {
     words: GLOSSARY_TERMS.length,

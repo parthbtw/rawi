@@ -1,4 +1,9 @@
+"use client";
+
 import { useCallback, useSyncExternalStore } from "react";
+import { applyTextSize, TEXT_SIZE_KEY, TEXT_SIZES, type TextSize } from "./textSize";
+
+export { applyTextSize, CAPTION_SCALE, TEXT_SIZE_KEY, TEXT_SIZES, type TextSize } from "./textSize";
 
 // Settings chosen on the More screen, kept in this browser only. The app
 // language lives in i18n/LanguageProvider; these two are the others.
@@ -11,21 +16,10 @@ import { useCallback, useSyncExternalStore } from "react";
 //                     caption style can scale with --caption-scale.
 
 export const READING_LANG_KEY = "rawi.readingLang";
-export const TEXT_SIZE_KEY = "rawi.textSize";
 const CHANGE_EVENT = "rawi:settings";
 
 export const READING_LANGS = ["en", "hi", "ur", "ar"] as const;
 export type ReadingLang = (typeof READING_LANGS)[number];
-
-export const TEXT_SIZES = ["normal", "large", "larger"] as const;
-export type TextSize = (typeof TEXT_SIZES)[number];
-
-/** How much bigger captions get at each size. */
-export const CAPTION_SCALE: Record<TextSize, number> = {
-  normal: 1,
-  large: 1.2,
-  larger: 1.4,
-};
 
 function read(key: string): string | null {
   try {
@@ -43,12 +37,6 @@ export function readReadingLang(): ReadingLang {
 export function readTextSize(): TextSize {
   const stored = read(TEXT_SIZE_KEY);
   return (TEXT_SIZES as readonly string[]).includes(stored ?? "") ? (stored as TextSize) : "normal";
-}
-
-/** Writes the text size onto <html>, where caption styles read it. */
-export function applyTextSize(size: TextSize, root: HTMLElement = document.documentElement): void {
-  root.dataset.textSize = size;
-  root.style.setProperty("--caption-scale", String(CAPTION_SCALE[size]));
 }
 
 function write(key: string, value: string): void {
@@ -83,9 +71,3 @@ export function useTextSize(): [TextSize, (size: TextSize) => void] {
   }, []);
   return [value, set];
 }
-
-/**
- * Runs before first paint (see app/(app)/layout.tsx), so captions never jump
- * from one size to another while the page loads.
- */
-export const TEXT_SIZE_BOOT_SCRIPT = `(function(){try{var s=localStorage.getItem("${TEXT_SIZE_KEY}"),k={normal:1,large:1.2,larger:1.4};if(!k[s])s="normal";var d=document.documentElement;d.setAttribute("data-text-size",s);d.style.setProperty("--caption-scale",String(k[s]))}catch(e){}})();`;
