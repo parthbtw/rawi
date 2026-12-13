@@ -6,6 +6,7 @@ import {
   type QrLevel,
   formatBits,
   makeQrCode,
+  maskPenalty,
   qrSvg,
   versionBits,
 } from "@/lib/voicecard/qr";
@@ -46,6 +47,83 @@ function isFinder(code: QrCode, left: number, top: number): boolean {
   }
   return true;
 }
+
+// Codes made by the original library this encoder is adapted from (Project
+// Nayuki's qrcodegen 1.8.0, byte mode, versions 1 to 10, no level boost):
+// the text, the level, then the version, the mask and the fingerprint of
+// the modules. Between them they use every mask, level and version.
+const numbered = (n: number) =>
+  `https://rawi-captions.vercel.app/card/${n}${"-".repeat(Math.max(0, n - 40))}`;
+const REFERENCE_CODES: [string, QrLevel, number, number, string][] = [
+  ["Rawi", "L", 1, 0, "e0b0e2405a7340b2dea0cdcacf8b02e11db50004001efca6186b0efb19ccd80e"],
+  ["راوي", "Q", 1, 2, "18d3012c7d753248c3dec9119ccc78ca1986ad2c26a644c2ebbdbcf69878ba13"],
+  ["x".repeat(20), "M", 2, 3, "9957f3c72699d0a7f65da9fb279c5585bf38628d506af00f6a076ff80afdd395"],
+  [numbered(1), "L", 3, 0, "2b9098b54e7b1239516e636d6400d2a351b3695e3b094e2b4b77eeedadd6d74d"],
+  [numbered(1), "M", 3, 2, "4ad367e274ce72c940a9265c7fd4f7348c662b2dda0f8caebc9daa9daf69c29b"],
+  [numbered(1), "Q", 4, 0, "bece26bbfd5c3d99bbf78d7190116c2d178ed39f883566330f9484526276879d"],
+  [numbered(1), "H", 5, 3, "ae53f60b79cf4cfc84b681e87db1f0785b354558c79b15009198ae196e07a723"],
+  [numbered(2), "L", 3, 5, "c7758629e1ce9c779eb4d1cf68519955986e0ce5559a9255ea0d7976a4d7448d"],
+  [numbered(2), "H", 5, 7, "2cacf543c68a063f398417fb8fecb9b90b2f6a208da40fd8d4f8c68818495458"],
+  [numbered(4), "M", 3, 4, "17d3a6680509fce1d656f41b6d7d6735b80145340da04a55e1ab1ebaeec746ed"],
+  [numbered(5), "H", 5, 6, "d1f132227677d63ba0c9e8709ca7cbf11031e2e454eef8a6c04b05ace03706e6"],
+  [numbered(45), "H", 6, 6, "a2bcaf0503602b5238af38eef42141835320ba16ba57bd2825377e9b1fa8c05f"],
+  [numbered(49), "H", 6, 1, "6aa6f124614d448d842cf98f95b5a1d5554441fccabeb25dc1fdd407a672334e"],
+  [numbered(59), "H", 7, 6, "496aec941332ed660e3922aec06ff35eee3c911f26a3e793bc75f8200f552ecd"],
+  [numbered(65), "H", 8, 2, "8d2ac8e8090fdae7bc214f0ede10731b79574f32ca69be4409b495f1002fcb78"],
+  [numbered(85), "H", 9, 1, "0841aee302197729e10db578e2c02a3348840efad14e1e9e23885664352da4e7"],
+  [numbered(99), "H", 10, 2, "1e8e394ee599cae9d1f66f31854d7d059ef558b1fe63ff133a8e19f2a5ee83bd"],
+];
+
+// The original library's penalty for each of the 8 masks of a code.
+const REFERENCE_PENALTIES: [string, QrLevel, number[]][] = [
+  [CARD_URL, "M", [1915, 1982, 1540, 1859, 1789, 1811, 1671, 1757]],
+  ["Rawi", "L", [1077, 1226, 1122, 1131, 1205, 1160, 1131, 1216]],
+  ["x".repeat(122), "M", [1678, 1869, 1822, 2263, 2275, 1950, 2068, 2164]],
+  ["العريس لبس البشت يوم عرسه.", "H", [1916, 2071, 2208, 2268, 2062, 1995, 2053, 1915]],
+];
+
+describe("makeQrCode against the original library", () => {
+  it("makes the same codes, module for module", () => {
+    for (const [text, level, version, mask, hash] of REFERENCE_CODES) {
+      const code = makeQrCode(text, level);
+      expect([code.version, code.mask, fingerprint(code)], `${text} at ${level}`).toEqual([
+        version,
+        mask,
+        hash,
+      ]);
+    }
+  });
+
+  it("scores every mask the same, all four rules together, and keeps the lowest", () => {
+    for (const [text, level, penalties] of REFERENCE_PENALTIES) {
+      const scores = penalties.map((_, mask) => maskPenalty(makeQrCode(text, level, mask).modules));
+      expect(scores, `${text} at ${level}`).toEqual(penalties);
+      expect(makeQrCode(text, level).mask).toBe(scores.indexOf(Math.min(...scores)));
+    }
+  });
+
+  it("refuses a mask that does not exist", () => {
+    for (const mask of [-1, 8, 1.5, Number.NaN]) {
+      expect(() => makeQrCode("Rawi", "L", mask)).toThrow(RangeError);
+    }
+  });
+});
+
+describe("maskPenalty", () => {
+  it("adds up the standard's four rules on small grids", () => {
+    // All light, 21 by 21: each of the 42 lines is one run of 21 (3 + 16),
+    // there are 400 2 by 2 blocks (3 each), and the balance is as far off
+    // as it can be: (ceil(|0 * 20 - 441 * 10| / 441) - 1) * 10 = 90.
+    const light = Array.from({ length: 21 }, () => new Array<boolean>(21).fill(false));
+    expect(maskPenalty(light)).toBe(42 * 19 + 400 * 3 + 90);
+    const dark = light.map((row) => row.map(() => true));
+    expect(maskPenalty(dark)).toBe(42 * 19 + 400 * 3 + 90);
+    // A checkerboard has no runs, no blocks and no finder look-alikes, and
+    // 221 of 441 dark modules: (ceil(|4420 - 4410| / 441) - 1) * 10 = 0.
+    const checker = light.map((row, y) => row.map((_, x) => (x + y) % 2 === 0));
+    expect(maskPenalty(checker)).toBe(0);
+  });
+});
 
 describe("makeQrCode", () => {
   it("picks the smallest version that holds the text", () => {

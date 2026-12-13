@@ -1,13 +1,35 @@
 // QR codes for the back of a Voice card and the A4 print page.
 //
-// A small encoder for byte mode (any text, as UTF-8) in versions 1 to 10,
-// which holds up to 213 bytes at level M. A card's address is about 75
-// bytes. It follows the QR code standard (ISO/IEC 18004): Reed-Solomon
-// error correction over GF(256), the standard block tables, finder,
-// timing and alignment patterns, format and version information, and the
-// eight masks scored with the standard's four penalty rules. Every code it
-// makes for the card addresses was read back by a real QR reader
-// (docs/research.md).
+// Adapted from Project Nayuki's QR Code generator library, cut down to
+// byte mode (any text, as UTF-8) in versions 1 to 10, which holds up to
+// 213 bytes at level M. A card's address is about 75 bytes. It follows the
+// QR code standard (ISO/IEC 18004): Reed-Solomon error correction over
+// GF(256), the standard block tables, finder, timing and alignment
+// patterns, format and version information, and the eight masks scored
+// with the standard's four penalty rules. Its codes are module for module
+// the codes of the original library, and a real QR reader read them back
+// (docs/research.md). The library's notice follows, as its licence asks.
+//
+// QR Code generator library
+//
+// Copyright (c) Project Nayuki. (MIT License)
+// https://www.nayuki.io/page/qr-code-generator-library
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy of
+// this software and associated documentation files (the "Software"), to deal in
+// the Software without restriction, including without limitation the rights to
+// use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+// the Software, and to permit persons to whom the Software is furnished to do so,
+// subject to the following conditions:
+// - The above copyright notice and this permission notice shall be included in
+//   all copies or substantial portions of the Software.
+// - The Software is provided "as is", without warranty of any kind, express or
+//   implied, including but not limited to the warranties of merchantability,
+//   fitness for a particular purpose and noninfringement. In no event shall the
+//   authors or copyright holders be liable for any claim, damages or other
+//   liability, whether in an action of contract, tort or otherwise, arising from,
+//   out of or in connection with the Software or the use or other dealings in the
+//   Software.
 
 export type QrLevel = "L" | "M" | "Q" | "H";
 
@@ -315,8 +337,9 @@ function applyMask(matrix: Matrix, mask: number): void {
 }
 
 // The standard's four penalty rules: long runs, 2 by 2 blocks, patterns
-// that look like a finder, and the balance of dark and light.
-function penalty(modules: boolean[][]): number {
+// that look like a finder, and the balance of dark and light. The mask
+// with the lowest score is used.
+export function maskPenalty(modules: boolean[][]): number {
   const size = modules.length;
   let score = 0;
 
@@ -383,9 +406,13 @@ function penalty(modules: boolean[][]): number {
   return score;
 }
 
-// Makes the smallest QR code that holds the text at the level asked for.
-// Throws when the text needs more than version 10.
-export function makeQrCode(text: string, level: QrLevel = "M"): QrCode {
+// Makes the smallest QR code that holds the text at the level asked for,
+// with the mask that scores lowest, or with the mask given (0 to 7). Throws
+// when the text needs more than version 10.
+export function makeQrCode(text: string, level: QrLevel = "M", mask?: number): QrCode {
+  if (mask !== undefined && !(Number.isInteger(mask) && mask >= 0 && mask <= 7)) {
+    throw new RangeError("The mask must be a whole number from 0 to 7.");
+  }
   const bytes = utf8(text);
   let version = 1;
   let data: number[] | null = null;
@@ -399,17 +426,17 @@ export function makeQrCode(text: string, level: QrLevel = "M"): QrCode {
   drawFixedPatterns(matrix, version, level);
   drawCodewords(matrix, withErrorCorrection(data, version, level));
 
-  let best = 0;
+  let best = mask ?? 0;
   let bestScore = Infinity;
-  for (let mask = 0; mask < 8; mask++) {
-    applyMask(matrix, mask);
-    drawFormat(matrix, level, mask);
-    const score = penalty(matrix.modules);
+  for (let candidate = 0; candidate < 8 && mask === undefined; candidate++) {
+    applyMask(matrix, candidate);
+    drawFormat(matrix, level, candidate);
+    const score = maskPenalty(matrix.modules);
     if (score < bestScore) {
-      best = mask;
+      best = candidate;
       bestScore = score;
     }
-    applyMask(matrix, mask);
+    applyMask(matrix, candidate);
   }
   applyMask(matrix, best);
   drawFormat(matrix, level, best);
