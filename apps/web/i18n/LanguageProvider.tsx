@@ -1,0 +1,122 @@
+"use client";
+
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
+import { ar } from "./strings.ar";
+import { en, type Plural, type Strings } from "./strings.en";
+
+export type Lang = "en" | "ar";
+
+export const LANG_STORAGE_KEY = "rawi.lang";
+const CHANGE_EVENT = "rawi:lang";
+
+const STRINGS: Record<Lang, Strings> = { en, ar };
+
+export function directionOf(lang: Lang): "ltr" | "rtl" {
+  return lang === "ar" ? "rtl" : "ltr";
+}
+
+/** The language a visitor gets before choosing: Arabic phones start in Arabic. */
+export function defaultLang(navigatorLanguage: string | undefined): Lang {
+  return (navigatorLanguage ?? "").toLowerCase().startsWith("ar") ? "ar" : "en";
+}
+
+function readLang(): Lang {
+  try {
+    const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
+    if (stored === "en" || stored === "ar") return stored;
+  } catch {
+    // Storage can be blocked; fall back to the phone's language.
+  }
+  return defaultLang(window.navigator.language);
+}
+
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener(CHANGE_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+/**
+ * Runs in the page head before first paint: sets lang and dir on <html> so a
+ * right to left layout never flashes left to right, and hides the text until
+ * React has swapped in the right language (at most 1.5 s, in case scripts fail).
+ */
+export const LANGUAGE_BOOT_SCRIPT = `(function(){try{var d=document.documentElement,l=null;try{l=localStorage.getItem("${LANG_STORAGE_KEY}")}catch(e){}if(l!=="en"&&l!=="ar"){l=(navigator.language||"").toLowerCase().indexOf("ar")===0?"ar":"en"}if(l==="ar"){d.lang="ar";d.dir="rtl";d.setAttribute("data-lang-pending","");setTimeout(function(){d.removeAttribute("data-lang-pending")},1500)}}catch(e){}})();`;
+
+type LanguageContextValue = {
+  lang: Lang;
+  dir: "ltr" | "rtl";
+  t: Strings;
+  setLang: (lang: Lang) => void;
+  /** Picks the plural form for n and fills in {n}. */
+  plural: (forms: Plural, n: number) => string;
+  /** Formats a number with Western digits, as used across the UAE. */
+  number: (n: number) => string;
+};
+
+const LanguageContext = createContext<LanguageContextValue | null>(null);
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const lang = useSyncExternalStore<Lang>(subscribe, readLang, () => "en");
+  const dir = directionOf(lang);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.lang = lang;
+    root.dir = dir;
+    root.removeAttribute("data-lang-pending");
+  }, [lang, dir]);
+
+  const setLang = useCallback((next: Lang) => {
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, next);
+    } catch {
+      // Without storage the choice lasts until the page closes.
+    }
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  }, []);
+
+  const value = useMemo<LanguageContextValue>(() => {
+    const rules = new Intl.PluralRules(lang);
+    const fmt = new Intl.NumberFormat(lang === "ar" ? "ar-AE-u-nu-latn" : "en-AE");
+    return {
+      lang,
+      dir,
+      t: STRINGS[lang],
+      setLang,
+      plural: (forms, n) => {
+        const category = (n === 0 && forms.zero ? "zero" : rules.select(n)) as keyof Plural;
+        const text = forms[category] ?? forms.other;
+        return text.replace("{n}", fmt.format(n));
+      },
+      number: (n) => fmt.format(n),
+    };
+  }, [lang, dir, setLang]);
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+}
+
+/** The current language, its strings and helpers. English outside a provider. */
+export function useLanguage(): LanguageContextValue {
+  const value = useContext(LanguageContext);
+  if (value) return value;
+  return {
+    lang: "en",
+    dir: "ltr",
+    t: en,
+    setLang: () => undefined,
+    plural: (forms, n) => (n === 1 && forms.one ? forms.one : forms.other).replace("{n}", String(n)),
+    number: (n) => String(n),
+  };
+}

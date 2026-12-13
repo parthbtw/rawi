@@ -1,1 +1,80 @@
 @import "tailwindcss";
+@import "./design-tokens.css";
+
+/* The mark's angle animates as a real angle (see components/ui/Mark). */
+@property --mark-theta {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 45deg;
+}
+
+/* A living gradient drifts by this offset (see components/ui/Backdrop). */
+@property --drift {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+:root {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-black);
+  background: var(--color-white);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:lang(ur) {
+  font-family: var(--font-urdu);
+}
+
+/* Arabic letters join, so they never get extra letter spacing. */
+:lang(ar) {
+  letter-spacing: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.on-dark :focus-visible {
+  outline-color: var(--color-focus-on-dark);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Icons that point somewhere turn round in a right to left layout. */
+[dir="rtl"] .flip-rtl {
+  transform: scaleX(-1);
+}
+
+/* While the app language is being restored before first paint, the text
+   stays hidden so a reader never sees the wrong language flash. */
+html[data-lang-pending] body {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
