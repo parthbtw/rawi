@@ -1,0 +1,189 @@
+.card {
+  --tilt-x: 0;
+  --tilt-y: 0;
+  position: relative;
+  width: var(--size-tall-card);
+  height: var(--size-tall-card-height);
+  perspective: 900px;
+  touch-action: pan-y;
+}
+
+.flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--tilt-y) * -6deg)) rotateY(calc(var(--tilt-x) * 8deg));
+  transition: transform var(--duration-card-flip) var(--ease-standard);
+}
+
+.tilting[data-touching] .flipper {
+  transition: transform 90ms linear;
+}
+
+.flipped .flipper {
+  transform: rotateY(180deg);
+}
+
+.front,
+.back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.front {
+  background: var(--gradient-card);
+  color: var(--color-white);
+  box-shadow: var(--shadow-card);
+}
+
+.back {
+  display: grid;
+  place-items: center;
+  background: var(--color-white);
+  color: var(--color-black);
+  box-shadow: var(--shadow-card), inset 0 0 0 1px var(--color-outline);
+  transform: rotateY(180deg);
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain-image);
+  background-size: var(--grain-tile) var(--grain-tile);
+  mix-blend-mode: var(--grain-blend);
+  opacity: var(--grain-opacity-dark);
+}
+
+.eyebrow {
+  position: absolute;
+  top: 16.5px;
+  inset-inline-start: 16.5px;
+  font-size: var(--type-caps-size);
+  line-height: var(--type-caps-line);
+  font-weight: var(--type-caps-weight);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.eyebrow:lang(ar) {
+  letter-spacing: 0;
+  font-size: 12px;
+}
+
+.badge {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  max-width: 60%;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 0.42);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  font-weight: 500;
+}
+
+.art {
+  position: absolute;
+  inset: 54px 16px 92px;
+  display: grid;
+  place-items: center;
+}
+
+.names {
+  position: absolute;
+  inset-inline: 20.5px;
+  bottom: 20.5px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: end;
+}
+
+.title {
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.subtitle {
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  opacity: 0.86;
+}
+
+.title:lang(ar) {
+  line-height: 28px;
+}
+
+/* The light follows the finger; at rest it sits off the top corner. */
+.light {
+  position: absolute;
+  inset: -40%;
+  background: radial-gradient(
+    circle at calc(50% + var(--tilt-x) * 30%) calc(50% + var(--tilt-y) * 30%),
+    rgb(255 255 255 / 0.28),
+    rgb(255 255 255 / 0) 42%
+  );
+  opacity: 0;
+  transition: opacity var(--duration-swap) var(--ease-standard);
+  pointer-events: none;
+}
+
+.tilting[data-touching] .light {
+  opacity: 1;
+}
+
+.flip {
+  position: absolute;
+  bottom: 12px;
+  inset-inline-start: 10px;
+  display: grid;
+  place-items: center;
+  width: var(--size-hit-min);
+  height: var(--size-hit-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / var(--opacity-add-fill));
+  color: var(--color-white);
+  cursor: pointer;
+  transition: background-color var(--duration-quick) var(--ease-standard);
+}
+
+.flipped .flip {
+  background: var(--color-band);
+  color: var(--color-black);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No turning: the faces cross fade and the light still follows. */
+  .flipper,
+  .flipped .flipper {
+    transform: none;
+    transition: none;
+  }
+
+  .back {
+    transform: none;
+    opacity: 0;
+    transition: opacity var(--duration-swap) linear;
+  }
+
+  .front {
+    transition: opacity var(--duration-swap) linear;
+  }
+
+  .flipped .back {
+    opacity: 1;
+  }
+
+  .flipped .front {
+    opacity: 0;
+  }
+}

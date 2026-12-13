@@ -1,9 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import type { Ref } from "react";
 import { Icon } from "./Icon";
-import { Mark } from "./Mark";
+import { Mark, type MarkHandle } from "./Mark";
+import { RollingNumber } from "./RollingNumber";
 import styles from "./FloatingPill.module.css";
+
+export type PillRecording = {
+  /** Seconds recorded so far. */
+  seconds: number;
+  onStop: () => void;
+  stopLabel: string;
+  /** The time as screen readers hear it, such as plural(t.pill.recordingFor, seconds). */
+  timerLabel: string;
+};
 
 type FloatingPillProps = {
   /** Accessible name of the navigation. */
@@ -17,6 +28,10 @@ type FloatingPillProps = {
   onRecord?: () => void;
   onMore?: () => void;
   current?: "home" | "more" | null;
+  /** While set, the mark grows into the recorder in place: meter, timer, stop. */
+  recording?: PillRecording | null;
+  /** Drives the recorder's mark as a voice meter (setLoudness). */
+  meterRef?: Ref<MarkHandle>;
 };
 
 /** The white pill that floats over the bottom of Home: home, the mark, more. */
@@ -31,6 +46,8 @@ export function FloatingPill({
   onRecord,
   onMore,
   current = "home",
+  recording = null,
+  meterRef,
 }: FloatingPillProps) {
   const record = (
     <>
@@ -38,39 +55,55 @@ export function FloatingPill({
       <span className="sr-only">{recordLabel}</span>
     </>
   );
+  const on = recording !== null;
   return (
-    <nav className={styles.pill} aria-label={label}>
-      <Link
-        href={homeHref}
-        className={[styles.item, styles.home, current === "home" ? styles.current : ""].join(" ")}
-        aria-current={current === "home" ? "page" : undefined}
-        aria-label={homeLabel}
-      >
-        <Icon name="home" size={17} />
-      </Link>
-      {recordHref ? (
-        <Link href={recordHref} className={[styles.item, styles.mark].join(" ")}>
-          {record}
-        </Link>
-      ) : (
-        <button type="button" className={[styles.item, styles.mark].join(" ")} onClick={onRecord}>
-          {record}
-        </button>
-      )}
-      <span className={styles.divider} aria-hidden="true" />
-      {moreHref ? (
+    <nav className={[styles.pill, on ? styles.recording : ""].join(" ")} aria-label={label}>
+      <div className={styles.navItems} inert={on || undefined}>
         <Link
-          href={moreHref}
-          className={[styles.item, styles.more, current === "more" ? styles.current : ""].join(" ")}
-          aria-label={moreLabel}
+          href={homeHref}
+          className={[styles.item, styles.home, current === "home" ? styles.current : ""].join(" ")}
+          aria-current={current === "home" ? "page" : undefined}
+          aria-label={homeLabel}
         >
-          <Icon name="more" size={17} />
+          <Icon name="home" size={17} />
         </Link>
-      ) : (
-        <button type="button" className={[styles.item, styles.more].join(" ")} aria-label={moreLabel} onClick={onMore}>
-          <Icon name="more" size={17} />
-        </button>
-      )}
+        {recordHref ? (
+          <Link href={recordHref} className={[styles.item, styles.mark].join(" ")}>
+            {record}
+          </Link>
+        ) : (
+          <button type="button" className={[styles.item, styles.mark].join(" ")} onClick={onRecord}>
+            {record}
+          </button>
+        )}
+        <span className={styles.divider} aria-hidden="true" />
+        {moreHref ? (
+          <Link
+            href={moreHref}
+            className={[styles.item, styles.more, current === "more" ? styles.current : ""].join(" ")}
+            aria-label={moreLabel}
+          >
+            <Icon name="more" size={17} />
+          </Link>
+        ) : (
+          <button type="button" className={[styles.item, styles.more].join(" ")} aria-label={moreLabel} onClick={onMore}>
+            <Icon name="more" size={17} />
+          </button>
+        )}
+      </div>
+      {on ? (
+        <div className={styles.recorder}>
+          <span className={styles.recMark} aria-hidden="true">
+            <Mark width={26} state="meter" decorative ref={meterRef} />
+          </span>
+          <span className={styles.timer}>
+            <RollingNumber value={recording.seconds} format="time" rollIn={false} label={recording.timerLabel} />
+          </span>
+          <button type="button" className={styles.stop} onClick={recording.onStop} aria-label={recording.stopLabel}>
+            <span className={styles.stopSquare} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
     </nav>
   );
 }
