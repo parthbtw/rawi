@@ -21,12 +21,13 @@ failure. So keep it awake for the session:
 3. Open the address for testers on your own phone.
 4. Tap the first sample clip, **A wedding, lunch and the fish market**, and
    wait for the captions. If a message in a box appears, wait one minute
-   and tap **Try again**. With version 0 it gives three captions, each with
-   one underlined word.
+   and tap **Try again**. It gives three captions, each with one
+   underlined word.
 5. Scroll to the small text under the captions. **Captions by model** must
-   show the version 0 model ID, `CohereLabs/cohere-transcribe-2.0`. If it
-   shows `stub`, stop: the captions are placeholders, and the test does not
-   count.
+   show the fine-tuned model, `parthbtw/rawi-emirati-asr`, which runs on
+   the live service since 13 December 2026. If it shows `stub`, stop: the
+   captions are placeholders, and the test does not count. If it shows any
+   other name, note it in the table and tell the web app thread.
 6. Check that each caption has an English line under it and that at least
    one word is underlined.
 7. Have the tester use their own phone if they can. Any recent iPhone or
@@ -115,17 +116,19 @@ recording of their own voice, four habits give better captions:
 4. Record in a quiet place and hold the phone close, so the voice is
    clearly louder than the room.
 
-The first two are limits of version 0 as it runs today. The third is a
-known limit of the fine-tuned model: in rehearsal it wrote a very faint
-sentence right before a loud one wrongly or left it out, while version 0
-wrote it correctly. The fourth is a known limit from the day the
-fine-tuned model goes live, for either model: the speech service then
-shortens quiet stretches of five seconds or more, and speech that is no
-louder than the room noise can lose its last words or be dropped with
-such a stretch.
+The first two come from version 0, which sometimes timed the first
+captions too early after a long silence. The speech service that went
+live with the fine-tuned model on 13 December 2026 guards against that,
+and the habits still give cleaner clips. The third is a known limit of
+the fine-tuned model: in a rehearsal on 12 December 2026 a trial
+checkpoint wrote a very faint sentence right before a loud one wrongly
+or left it out, while version 0 wrote it correctly. The fourth is a known
+limit of the live speech service since that day: it shortens quiet
+stretches of five seconds or more, and speech that is no louder than the
+room noise can lose its last words or be dropped with such a stretch.
 
 ## Afterwards
 
 Send the filled table to the web app thread. The milestone passes when both
-people have a row and the model ID in both rows is the version 0 model, not
-`stub`.
+people have a row and the model ID in both rows is
+`parthbtw/rawi-emirati-asr`, not `stub`.
