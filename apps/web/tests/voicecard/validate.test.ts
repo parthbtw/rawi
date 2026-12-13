@@ -108,6 +108,11 @@ describe("parseCreateRequest", () => {
     expect(parse(body({ place: "ل".repeat(MAX_PLACE_CHARS + 1) })).ok).toBe(false);
     expect(parse(body({ place: "" })).ok).toBe(false);
     expect(parse(body({ place: null })).ok).toBe(false);
+    // An emoji is one character but two UTF-16 code units.
+    const emojiName = "\u{1F42A}".repeat(MAX_NAME_CHARS);
+    expect(emojiName.length).toBe(MAX_NAME_CHARS * 2);
+    expect(parse(body({ speaker_name: emojiName })).ok).toBe(true);
+    expect(parse(body({ speaker_name: `${emojiName}\u{1F42A}` })).ok).toBe(false);
   });
 
   it("treats the WhatsApp number as optional but refuses one that is not a number", () => {

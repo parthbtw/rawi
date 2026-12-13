@@ -261,10 +261,9 @@ export type PatternColours = {
   background: string | null;
 };
 
-// The blues, navy, black and white of the design, by their token names in
-// app/design-tokens.css: the background is --color-blue-900 (navy). The
-// rings, from the outside in, are --color-white, --color-blue-800,
-// --color-blue-200, --color-black, --color-blue-300 and --color-blue-700.
+// The blues, navy, black and white of the design, by the names the design
+// tokens give them: the background is blue-900 (navy). The rings, from the
+// outside in, are white, blue-800, blue-200, black, blue-300 and blue-700.
 // No ring has the background's colour, and rings that touch always differ
 // in lightness, also where the colours repeat in a tall diamond.
 export const DEFAULT_PATTERN_COLOURS: PatternColours = {

@@ -257,6 +257,18 @@ describe("Supabase client", () => {
       "Listing files answered without rows.",
     );
   });
+
+  it("asks for at least one whole file, because Storage refuses a limit of 0", async () => {
+    for (const [asked, sent] of [
+      [0, 1],
+      [-5, 1],
+      [2.7, 2],
+    ]) {
+      const { supabase, calls } = client(json([]));
+      await supabase.list("voice-cards", "cards", asked);
+      expect(JSON.parse(String(calls[0].init.body)).limit, String(asked)).toBe(sent);
+    }
+  });
 });
 
 // A stand-in for the Supabase client that records what the card store asks

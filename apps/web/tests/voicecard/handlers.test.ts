@@ -628,8 +628,31 @@ describe("POST /api/cards/{id}/publish", () => {
     });
     const card = await createCard(t);
     upload(t, card, encodeWav(recording(3), 16000));
-    const responses = await Promise.all(Array.from({ length: 10 }, () => publish(t, card)));
-    expect(responses.map((response) => response.status)).toEqual(new Array(10).fill(200));
+    // Hold every request at the download until all ten have read the card
+    // as not yet published, so they all reach the switch to published
+    // together and nine of them lose it.
+    const REQUESTS = 10;
+    let arrived = 0;
+    let release = () => {};
+    const allArrived = new Promise<void>((resolve) => (release = resolve));
+    const download = t.store.downloadAudio.bind(t.store);
+    t.store.downloadAudio = async (path) => {
+      arrived += 1;
+      if (arrived === REQUESTS) release();
+      await allArrived;
+      return download(path);
+    };
+    const switched: boolean[] = [];
+    const switchToPublished = t.store.publish.bind(t.store);
+    t.store.publish = async (id, tokenHash, values) => {
+      const row = await switchToPublished(id, tokenHash, values);
+      switched.push(row !== null);
+      return row;
+    };
+    const responses = await Promise.all(Array.from({ length: REQUESTS }, () => publish(t, card)));
+    expect(responses.map((response) => response.status)).toEqual(new Array(REQUESTS).fill(200));
+    expect(switched.filter(Boolean)).toHaveLength(1);
+    expect(switched).toHaveLength(REQUESTS);
     expect(calls).toBe(1);
     // The card everyone reads now has the English lines.
     const read = (await (await t.handlers.read(request(`/api/cards/${card.id}`), card.id)).json()) as PublicCard;

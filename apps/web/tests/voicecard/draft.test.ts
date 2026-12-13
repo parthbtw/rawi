@@ -143,6 +143,9 @@ describe("fixing words and making the request", () => {
       ["Umm Saeed", "Liwa", "call me", { whatsapp: "invalid" }],
       ["x".repeat(61), "y".repeat(81), "12", { name: "too_long", place: "too_long", whatsapp: "invalid" }],
       ["x".repeat(60), "y".repeat(80), "", {}],
+      // Counted in characters: an emoji is two UTF-16 code units.
+      ["\u{1F42A}".repeat(60), "\u{1F334}".repeat(80), "", {}],
+      ["\u{1F42A}".repeat(61), "\u{1F334}".repeat(81), "", { name: "too_long", place: "too_long" }],
     ];
     for (const [speakerName, place, whatsapp, expected] of cases) {
       const details = { speakerName, place, whatsapp, consentLanguage: "ar" as const, agreed: true };
