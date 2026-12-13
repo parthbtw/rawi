@@ -204,11 +204,6 @@ export const ar: Strings = {
       majlis: "مجلس",
       card: "بطاقة صوت",
     },
-    word: {
-      say: "طريقة النطق",
-      meaning: "المعنى",
-      connection: "في الظفرة",
-    },
     visit: {
       place: "المكان",
       timeOfYear: "موسم الزيارة",
@@ -220,17 +215,6 @@ export const ar: Strings = {
     publishers: {
       "Abu Dhabi Media Office": "مكتب أبوظبي الإعلامي",
       "Visit Abu Dhabi": "زوروا أبوظبي",
-    },
-    categories: {
-      camels_mazayna: "الإبل والمزاينة",
-      dates_palms: "التمور والنخيل",
-      falconry: "الصقارة",
-      nabati_poetry: "الشعر النبطي",
-      crafts: "الحرف اليدوية",
-      desert_life: "حياة الصحراء",
-      pearling_sea: "الغوص والبحر",
-      food_hospitality: "الطعام والضيافة",
-      festival_events: "المهرجانات والفعاليات",
     },
     share: {
       button: "شارك جوازي",
@@ -315,7 +299,7 @@ export const ar: Strings = {
   },
   homeScreen: {
     heard: "سُمعت",
-    noEvent: "لا يوجد حدث بتاريخ بعد",
+    noEvent: "لا توجد فعالية بمواعيد معلنة بعد",
     placeWords: {
       zero: "لا كلمات",
       one: "كلمة واحدة",
@@ -409,14 +393,14 @@ export const ar: Strings = {
     meaning: "المعنى",
     alDhafra: "في الظفرة",
     place: "المكان",
-    timeOfYear: "وقت السنة",
+    timeOfYear: "موسم الزيارة",
     source: "المصدر",
     sourceOf: "المصدر: {publisher}",
     passport: "جوازك",
     heard: "سُمعت على هذا الهاتف",
     notHeard: "لم تُسمع بعد",
     checking: "هذا الشرح ما زال قيد المراجعة.",
-    noTime: "لا يوجد حدث بتاريخ بعد",
+    noTime: "لا توجد فعالية بمواعيد معلنة بعد",
     englishOnly: "المعنى بالإنجليزية حاليًا.",
     copy: "انسخ طريقة النطق",
     notFound: "هذه الكلمة ليست في قائمة الكلمات.",
@@ -426,10 +410,10 @@ export const ar: Strings = {
     pearling_sea: "الغوص والبحر",
     food_hospitality: "الطعام والضيافة",
     desert_life: "حياة الصحراء",
-    dates_palms: "التمر والنخيل",
+    dates_palms: "التمور والنخيل",
     festival_events: "المهرجانات والفعاليات",
     falconry: "الصقارة",
-    crafts: "الحرف",
+    crafts: "الحرف اليدوية",
     nabati_poetry: "الشعر النبطي",
   },
   search: {

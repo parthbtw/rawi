@@ -173,12 +173,12 @@ export const en = {
     "mixat-test-00767": "The day we signed up for university",
   },
   // Word passport (/passport), and the place and time of year rows of a
-  // heritage word, which the word sheet can use too. plural() fills {n};
-  // the screen fills {total}, {term} and {date}. Category keys are the
-  // glossary's category ids. Publisher keys are the `source` values of
-  // packages/glossary/events.json. Place and event names come from
-  // events.json (names_en, name_ar) and month names from Intl, so they are
-  // not here.
+  // heritage word. plural() fills {n}; the screen fills {total}, {term} and
+  // {date}. Category names are in the top-level categories section and the
+  // word sheet's labels in word, so they are not repeated here. Publisher
+  // keys are the `source` values of packages/glossary/events.json. Place and
+  // event names come from events.json (names_en, name_ar) and month names
+  // from Intl, so they are not here.
   passport: {
     title: "Word passport",
     intro: "Every heritage word you hear in Rawi is kept here, on this phone.",
@@ -213,11 +213,6 @@ export const en = {
       majlis: "Majlis",
       card: "Voice card",
     },
-    word: {
-      say: "How to say it",
-      meaning: "Meaning",
-      connection: "In Al Dhafra",
-    },
     visit: {
       place: "Place",
       timeOfYear: "Time of year",
@@ -229,17 +224,6 @@ export const en = {
     publishers: {
       "Abu Dhabi Media Office": "Abu Dhabi Media Office",
       "Visit Abu Dhabi": "Visit Abu Dhabi",
-    },
-    categories: {
-      camels_mazayna: "Camels and Mazayna",
-      dates_palms: "Dates and palms",
-      falconry: "Falconry",
-      nabati_poetry: "Nabati poetry",
-      crafts: "Crafts",
-      desert_life: "Desert life",
-      pearling_sea: "Pearling and the sea",
-      food_hospitality: "Food and hospitality",
-      festival_events: "Festivals and events",
     },
     share: {
       button: "Share my passport",
@@ -422,7 +406,8 @@ export const en = {
     copy: "Copy how to say it",
     notFound: "This word is not in the glossary.",
   },
-  // The nine glossary categories, by their id in packages/glossary.
+  // The nine glossary categories, by their id in packages/glossary. The
+  // one list for every screen: Home, Search, the word sheet and the passport.
   categories: {
     camels_mazayna: "Camels and mazayna",
     pearling_sea: "Pearling and the sea",
