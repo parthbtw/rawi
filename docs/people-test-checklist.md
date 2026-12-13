@@ -119,13 +119,16 @@ recording of their own voice, four habits give better captions:
 The first two come from version 0, which sometimes timed the first
 captions too early after a long silence. The speech service that went
 live with the fine-tuned model on 13 December 2026 guards against that,
-and the habits still give cleaner clips. The third is a known limit of
-the fine-tuned model: in a rehearsal on 12 December 2026 a trial
-checkpoint wrote a very faint sentence right before a loud one wrongly
-or left it out, while version 0 wrote it correctly. The fourth is a known
-limit of the live speech service since that day: it shortens quiet
-stretches of five seconds or more, and speech that is no louder than the
-room noise can lose its last words or be dropped with such a stretch.
+and the habits still give cleaner clips. The third is a caution, not a
+known fault of the live model: in a rehearsal on 12 December 2026 a trial
+checkpoint of the fine-tuned model wrote a very faint sentence right
+before a loud one wrongly or left it out. In the rehearsal of
+13 December 2026 the model that is live wrote the faint sentence of the
+same generated clips as well as version 0 did. The fourth is a known
+limit of the live speech service since 13 December 2026: it shortens
+quiet stretches of five seconds or more, and speech that is no louder
+than the room noise can lose its last words or be dropped with such a
+stretch.
 
 ## Afterwards
 
