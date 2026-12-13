@@ -72,8 +72,9 @@ EXPORT_TOLERANCE = 1.0
 
 NOTHING_KEPT = "No checkpoint passed the pause gate, so none was kept."
 NO_WINNER = (
-    "No winner yet: no kept checkpoint passes the pause gate. A run made "
-    "before the gate has no pause check and cannot be a candidate."
+    "No winner yet: no kept checkpoint passes the pause gate and the heritage "
+    "gate. A run made before the pause gate has no pause check and cannot be "
+    "a candidate."
 )
 REAL_PUSH_LIMIT = (
     "Nothing was pushed: a push to the real winner repo always uses the word "
@@ -307,8 +308,8 @@ def run_train(
     dev slices as it goes, runs the pause check beside them and keeps the
     best checkpoint among those that pass the pause gate. When the heritage
     stores were prepared, every dev pass also reports the heritage dev slice,
-    whether or not the run trains on heritage clips. That report decides
-    nothing.
+    whether or not the run trains on heritage clips. Inside the run that
+    report decides nothing. The selection reads it for the heritage gate.
     """
     if (store_dir is None) == (stores_dir is None):
         raise ValueError("Give either one store or the folder of prepared stores.")
@@ -478,13 +479,22 @@ def _gated(
     unchanged: Mapping[str, object] | None,
     pause_word_limit: int,
 ) -> dict[str, object]:
-    """A dev pass with the verdict of the pause gate, worked out here."""
+    """A dev pass with the verdicts of the two gates, worked out here."""
     verdict = pause_check.gate(
         entry.get(pause_check.CHECK),  # type: ignore[arg-type]
         (unchanged or {}).get(pause_check.CHECK),  # type: ignore[arg-type]
         pause_word_limit,
     )
-    return {**entry, pause_check.GATE: verdict}
+    terms = heritage.gate(
+        entry.get(heritage.REPORT),  # type: ignore[arg-type]
+        (unchanged or {}).get(heritage.REPORT),  # type: ignore[arg-type]
+    )
+    return {**entry, pause_check.GATE: verdict, heritage.GATE: terms}
+
+
+def _is_candidate(entry: Mapping[str, object] | None) -> bool:
+    """Whether a dev pass passed the pause gate and the heritage gate."""
+    return pause_check.passed(entry) and heritage.passed(entry)
 
 
 def read_runs(
@@ -498,7 +508,10 @@ def read_runs(
 
     The pause gate is applied here again, from the numbers each dev pass
     recorded, so the verdict never depends on what a run wrote about itself.
-    A run made before the gate has no pause check and so no candidate.
+    A run made before the gate has no pause check and so no candidate. The
+    heritage gate is applied here too, and only here: a run keeps its best
+    step among those that pass the pause gate, and that kept step is the
+    run's candidate if it also passes the heritage gate.
     """
     runs = []
     for folder in sorted(runs_dir.iterdir()) if runs_dir.is_dir() else []:
@@ -513,7 +526,7 @@ def read_runs(
             best = _gated(by_the_rule(best, folder), *limit)
         tuned = [_gated(entry, *limit) for entry in metrics if int(entry["step"]) > 0]
         if any(pause_check.CHECK in entry for entry in tuned):
-            tuned = [entry for entry in tuned if pause_check.passed(entry)]
+            tuned = [entry for entry in tuned if _is_candidate(entry)]
         by_rule = selection.pick(tuned) if tuned else None
         runs.append(
             {
@@ -583,20 +596,29 @@ def _pause_cells(entry: Mapping[str, object] | None) -> str:
 
 
 def _gate_cell(best: Mapping[str, object]) -> str:
-    if pause_check.passed(best):
+    """The verdict of both gates on a kept checkpoint, with what it failed."""
+    if _is_candidate(best):
         return "passed"
     if pause_check.CHECK not in best:
         return "no pause check"
-    failed = best[pause_check.GATE]["failed"]  # type: ignore[index]
+    failed = list(best[pause_check.GATE]["failed"])  # type: ignore[index]
+    terms = best[heritage.GATE]
+    for reason in terms["failed"]:  # type: ignore[index]
+        if reason == heritage.FEWER_TERMS:
+            reason = (
+                f"heritage terms {terms['reached']}, "  # type: ignore[index]
+                f"unchanged model {terms['limit']}"  # type: ignore[index]
+            )
+        failed.append(reason)
     return "failed: " + ", ".join(failed)
 
 
 def run_select(
     *, drive_dir: Path, pause_word_limit: int = pause_check.WORD_LIMIT
 ) -> dict[str, object]:
-    """Apply the pause gate and the selection rule to every run.
+    """Apply the pause gate, the heritage gate and the selection rule.
 
-    Only the best checkpoint of a run that passes the pause gate is a
+    Only the kept checkpoint of a run that passes both gates is a
     candidate. Among the candidates the selection rule alone picks the
     winner, near tie rule included. With no candidate the table is still
     shown and no winner is named. The same holds when near candidates were
@@ -606,9 +628,7 @@ def run_select(
     runs = read_runs(drive_dir / RUNS, pause_word_limit)
     if not runs:
         raise FileNotFoundError(f"There is no run under {drive_dir / RUNS} yet.")
-    candidates = [
-        run for run in runs if run["best"] and pause_check.passed(run["best"])
-    ]
+    candidates = [run for run in runs if run["best"] and _is_candidate(run["best"])]
     winner = None
     stopped = None
     slices: list[str] = []
@@ -632,6 +652,7 @@ def run_select(
             "settings": run["settings"],
             pause_check.CHECK: run["best"][pause_check.CHECK],
             pause_check.GATE: run["best"][pause_check.GATE],
+            heritage.GATE: run["best"][heritage.GATE],
         }
         slices = list(selection.rule_slices(bool(chosen["casablanca_on"])))
     record = {
@@ -641,6 +662,7 @@ def run_select(
         "metric": selection.METRIC,
         "metric_version": selection.METRIC_VERSION,
         "pause_gate": pause_check.RULE,
+        "heritage_gate": heritage.GATE_RULE,
         "pause_word_limit": pause_word_limit,
         "slices": slices,
         "winner": winner,
@@ -657,14 +679,16 @@ def run_select(
     print(
         "Pause check: WER of quiet and of loud speech after a 20 second wait, "
         "and the words written on 12 clips with no speech. Only a checkpoint "
-        "that passes the pause gate is a candidate."
+        "that passes the pause gate and the heritage gate is a candidate."
     )
     print(
         "Heritage dev: WER and distinctive heritage terms written correctly "
-        "on held out synthetic sentences. The rule reads the terms for a "
-        f"near tie only: candidates within {selection.NEAR_TIE_MARGIN} points "
-        "of the best selection score. The gate never reads it. A run trained "
-        "on heritage clips has heritage-on in its name.\n"
+        "on held out synthetic sentences. Heritage gate: a checkpoint must "
+        "write at least as many of those terms correctly as the unchanged "
+        "model. Among the candidates the rule reads the terms for a near tie "
+        f"only: candidates within {selection.NEAR_TIE_MARGIN} points of the "
+        "best selection score. A run trained on heritage clips has "
+        "heritage-on in its name.\n"
     )
     if pause_word_limit != pause_check.WORD_LIMIT:
         print(
@@ -683,7 +707,7 @@ def run_select(
     )
     print(
         f"{'run':{wide}} {'step':>5}   {columns}   {columns}   "
-        f"{heritage_columns}   {pause_columns}   gate"
+        f"{heritage_columns}   {pause_columns}   gates"
     )
     # Each base unchanged, from a run that measured its pauses if there is one.
     unchanged: dict[str, Mapping[str, object]] = {}
@@ -779,6 +803,10 @@ def _model_card(winner: Mapping[str, object], base: BaseSpec) -> str:
         f"{selection.NEAR_TIE_MARGIN} points of the best score, the rule "
         "reads the distinctive heritage terms on the heritage dev slice.",
         str(winner[selection.NEAR_TIE]["reason"]),  # type: ignore[index]
+        "It passed the pause gate and the heritage gate: on the heritage dev "
+        f"slice it wrote {winner[heritage.GATE]['reached']} distinctive "  # type: ignore[index]
+        f"heritage terms correctly, the unchanged model "
+        f"{winner[heritage.GATE]['limit']}.",  # type: ignore[index]
         "",
         f"Run: {winner['run']}, step {winner['step']}.",
         "",
@@ -878,6 +906,7 @@ def run_push_winner(
         "selection_score": winner["selection_score"],
         "trained_on_heritage": bool(winner.get("trained_on_heritage")),
         selection.NEAR_TIE: winner[selection.NEAR_TIE],
+        heritage.GATE: winner.get(heritage.GATE),
         "dev_scores": winner["dev_scores"],
         "exported_dev_scores": exported_scores,
         "files": pushed["files"],
