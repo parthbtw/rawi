@@ -109,10 +109,16 @@
   position: absolute;
   inset-inline: 20.5px;
   bottom: 20.5px;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   text-align: end;
+}
+
+/* A long name wraps before it reaches the flip button in the start corner. */
+.withFlip .names {
+  inset-inline-start: 62px;
 }
 
 .title {

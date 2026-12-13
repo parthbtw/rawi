@@ -44,7 +44,7 @@
 }
 
 .light:active:not(:disabled) {
-  background: #e6ebf3;
+  background: var(--color-light-pressed);
 }
 
 .dark {
@@ -53,7 +53,7 @@
 }
 
 .dark:active:not(:disabled) {
-  background: #23232b;
+  background: var(--color-dark-pressed);
 }
 
 .textLight,

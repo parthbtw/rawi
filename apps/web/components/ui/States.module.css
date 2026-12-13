@@ -40,7 +40,7 @@
 }
 
 .error {
-  background: #fde9e7;
+  background: var(--color-danger-tint);
   color: var(--color-danger);
 }
 
@@ -50,7 +50,7 @@
 }
 
 .success {
-  background: #eef6e9;
+  background: var(--color-success-tint);
   color: var(--color-heritage);
 }
 
@@ -113,7 +113,7 @@
   height: 56px;
   margin-bottom: 4px;
   border-radius: var(--radius-pill);
-  background: #fde9e7;
+  background: var(--color-danger-tint);
   color: var(--color-danger);
 }
 

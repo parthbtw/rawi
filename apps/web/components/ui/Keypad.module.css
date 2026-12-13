@@ -50,7 +50,7 @@
   width: 1px;
   height: 38.5px;
   background: var(--color-black);
-  animation: blink 1060ms steps(1, end) infinite;
+  animation: blink var(--duration-caret-blink) steps(1, end) infinite;
 }
 
 .message {

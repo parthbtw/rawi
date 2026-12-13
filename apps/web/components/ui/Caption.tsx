@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { duration as durationTokens, easing, num } from "@/design/tokens";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import styles from "./Caption.module.css";
 
@@ -18,6 +19,11 @@ export type CaptionLineProps = {
   translationLang?: string;
   /** "pending" keeps the translation's space so the line never grows later. */
   translationState?: "none" | "pending" | "ready" | "failed";
+  /**
+   * How many lines of translation to keep while it is pending, for long
+   * lines whose translation will wrap. Default 1.
+   */
+  translationLines?: number;
   /** Heritage terms found in the text (lib/glossary findTermSpans). */
   marks?: CaptionMark[];
   /** Terms heard for the first time in this line: they light up. */
@@ -82,6 +88,7 @@ export function CaptionLine({
   translation,
   translationLang = "en",
   translationState = translation ? "ready" : "none",
+  translationLines = 1,
   marks = [],
   freshMarks = [],
   onMarkClick,
@@ -99,6 +106,7 @@ export function CaptionLine({
   }
 
   const classes = [styles.line, styles[size], styles[tone], final ? styles.final : styles.partial].join(" ");
+  const pendingLines = translationState === "pending" ? Math.max(1, Math.round(translationLines) || 1) : 1;
   const parts: ReactNode[] = [];
   words.forEach((word, index) => {
     if (word.spaceBefore) parts.push(" ");
@@ -146,11 +154,18 @@ export function CaptionLine({
       {translationState !== "none" ? (
         <p
           className={[styles.translation, translationState === "ready" ? styles.ready : ""].join(" ")}
+          style={pendingLines > 1 ? ({ "--translation-lines": pendingLines } as CSSProperties) : undefined}
           lang={translationLang}
           dir="auto"
         >
           {translationState === "ready" ? translation : null}
-          {translationState === "pending" ? <span className={styles.pending} aria-hidden="true" /> : null}
+          {translationState === "pending"
+            ? Array.from({ length: pendingLines }, (_, line) => (
+                <span key={line} className={styles.pendingLine} aria-hidden="true">
+                  <span className={styles.pending} />
+                </span>
+              ))
+            : null}
           {translationState === "failed" ? <span className={styles.failed}>{t.caption.translationFailed}</span> : null}
         </p>
       ) : null}
@@ -178,9 +193,16 @@ export function CaptionList({ children, announce, className, label }: CaptionLis
     const box = scroller.current;
     const inner = content.current;
     if (!box || !inner) return;
+    // The list follows new lines while the reader is at the bottom. Only a
+    // scroll up by the reader stops that: the list's own smooth scroll goes
+    // down, so its first steps (still far from the bottom) never stop it.
     let atBottom = true;
+    let lastTop = box.scrollTop;
     const onScroll = () => {
-      atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      const distance = box.scrollHeight - box.scrollTop - box.clientHeight;
+      if (distance < 80) atBottom = true;
+      else if (box.scrollTop < lastTop - 1) atBottom = false;
+      lastTop = box.scrollTop;
     };
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const follow = () => {
@@ -237,14 +259,15 @@ export function flyTo(source: HTMLElement, target: HTMLElement): Promise<void> {
   const dx = to.left + to.width / 2 - (from.left + from.width / 2);
   const dy = to.top + to.height / 2 - (from.top + from.height / 2);
   const lift = Math.min(120, Math.abs(dy) * 0.35 + 40);
-  const duration = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--duration-heritage-fly")) || 700;
+  // Read from the token file: the built CSS may write 700ms as .7s.
+  const duration = num(durationTokens.heritageFly);
   const animation = ghost.animate(
     [
       { transform: "translate(0, 0) scale(1)", opacity: 1 },
       { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - lift}px) scale(0.8)`, opacity: 1, offset: 0.45 },
       { transform: `translate(${dx}px, ${dy}px) scale(0.25)`, opacity: 0 },
     ],
-    { duration, easing: "cubic-bezier(0.45, 0, 0.2, 1)", fill: "forwards" },
+    { duration, easing: easing.fly.value, fill: "forwards" },
   );
   return animation.finished.then(
     () => ghost.remove(),

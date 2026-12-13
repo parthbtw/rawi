@@ -13,6 +13,10 @@
   --color-night-tab: #7C7D92;
   --color-night-grabber: #2A2F40;
   --color-tile: #F6F8FE;
+  --color-tile-pressed: #E9EEF9;
+  --color-light-pressed: #E6EBF3;
+  --color-dark-pressed: #23232B;
+  --color-pill-current: #EEF2F8;
   --color-icon-tile: #F3F3F3;
   --color-band: #EEF0F6;
   --color-key: #F8FAFB;
@@ -21,6 +25,8 @@
   --color-heritage: #3D7A24;
   --color-heritage-glow: #A3E07A;
   --color-danger: #B3261E;
+  --color-danger-tint: #FDE9E7;
+  --color-success-tint: #EEF6E9;
   --color-danger-on-dark: #FF8A80;
   --color-focus: #1F58C9;
   --color-focus-on-dark: #8FB4FF;
@@ -134,6 +140,7 @@
   --ease-roll: cubic-bezier(0.2, 0.7, 0.1, 1);
   --ease-breathe: cubic-bezier(0.45, 0, 0.55, 1);
   --ease-press: cubic-bezier(0.3, 0, 0.2, 1);
+  --ease-fly: cubic-bezier(0.45, 0, 0.2, 1);
   --duration-press: 80ms;
   --duration-quick: 160ms;
   --duration-swap: 240ms;
@@ -154,6 +161,7 @@
   --duration-caption-word-gap: 60ms;
   --duration-heritage-fly: 700ms;
   --duration-key-pop: 160ms;
+  --duration-caret-blink: 1060ms;
   --duration-shake: 400ms;
   --duration-breathe: 1600ms;
   --duration-drift: 24000ms;

@@ -10,7 +10,7 @@ const t = (value: string, usage: string): Token => ({ value, usage });
 
 // ---------------------------------------------------------------------------
 // Colour
-// Text pairs are checked in tests/design-contrast.test.ts (4.5:1 or more).
+// Text pairs are checked in tests/design/tokens.test.ts (4.5:1 or more).
 // ---------------------------------------------------------------------------
 export const color = {
   black: t("#000000", "Icons, text and selected outlines on light surfaces; the mark on pale ground"),
@@ -26,6 +26,10 @@ export const color = {
   nightTab: t("#7C7D92", "Inactive tab text on black"),
   nightGrabber: t("#2A2F40", "Sheet grabber on black"),
   tile: t("#F6F8FE", "Action tiles"),
+  tilePressed: t("#E9EEF9", "Action tiles while pressed"),
+  lightPressed: t("#E6EBF3", "White pill buttons while pressed"),
+  darkPressed: t("#23232B", "Black pill buttons while pressed"),
+  pillCurrent: t("#EEF2F8", "The current item in the floating pill"),
   iconTile: t("#F3F3F3", "Icon tiles in list rows"),
   band: t("#EEF0F6", "The grey band behind cards on entry screens"),
   key: t("#F8FAFB", "Keypad keys"),
@@ -34,6 +38,8 @@ export const color = {
   heritage: t("#3D7A24", "Heritage word counts and marks on white"),
   heritageGlow: t("#A3E07A", "Heritage words lit up on dark captions"),
   danger: t("#B3261E", "Errors on light surfaces"),
+  dangerTint: t("#FDE9E7", "Ground of error banners and the error icon on light surfaces"),
+  successTint: t("#EEF6E9", "Ground of success banners on light surfaces"),
   dangerOnDark: t("#FF8A80", "Errors on dark surfaces"),
   focus: t("#1F58C9", "Keyboard focus ring on light surfaces"),
   focusOnDark: t("#8FB4FF", "Keyboard focus ring on dark surfaces"),
@@ -285,6 +291,7 @@ export const easing = {
   roll: t("cubic-bezier(0.2, 0.7, 0.1, 1)", "Digits rolling into place"),
   breathe: t("cubic-bezier(0.45, 0, 0.55, 1)", "The loading mark opening and folding"),
   press: t("cubic-bezier(0.3, 0, 0.2, 1)", "Press and release of controls"),
+  fly: t("cubic-bezier(0.45, 0, 0.2, 1)", "A heritage word flying to the passport icon: a slow lift, then a quick landing"),
 } as const;
 
 export const duration = {
@@ -308,6 +315,7 @@ export const duration = {
   captionWordGap: t("60", "Delay between caption words"),
   heritageFly: t("700", "A new heritage word flying to the passport icon"),
   keyPop: t("160", "A typed digit popping in"),
+  caretBlink: t("1060", "One on and off of the caret in a code field"),
   shake: t("400", "A wrong code shaking"),
   breathe: t("1600", "One open and fold of the loading mark"),
   drift: t("24000", "One slow drift of a living gradient"),
@@ -346,7 +354,7 @@ export const opacity = {
 export const mark = {
   width: t("18", "Mark width in stroke widths"),
   diamond: t("4", "Half width of the diamond in stroke widths"),
-  smallWidth: t("11", "Width of the small mark (14 to 32 pt) in stroke widths"),
+  smallWidth: t("11", "Width of the small mark (drawn narrower than 32 pt) in stroke widths"),
   smallDiamond: t("3", "Half width of the small diamond in stroke widths"),
   openAngle: t("45", "Angle of the diamond sides when fully open"),
   foldAngle: t("0", "Angle when folded: a flat line, which is silence"),
