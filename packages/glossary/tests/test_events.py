@@ -4,6 +4,7 @@ import copy
 import datetime as dt
 import importlib.util
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlparse
@@ -275,6 +276,53 @@ def test_every_edition_is_backed_by_its_passages(events, places, check_evidence)
                     wrong.append((*label, f"month of {day} not quoted"))
                 if str(date.year) not in text:
                     wrong.append((*label, f"year of {day} not quoted"))
+    assert wrong == []
+
+
+def day_is_quoted(date: dt.date, quote: str, window: int = 20) -> bool:
+    # True when the day of the month stands as a number of its own within
+    # `window` characters of the month's name, as in "from 14 to 23 July" or
+    # "December 11, 2026".
+    day = re.compile(rf"(?<!\d)0?{date.day}(?!\d)")
+    for month in re.finditer(MONTH_NAMES[date.month - 1], quote):
+        before = quote[max(0, month.start() - window) : month.start()]
+        after = quote[month.end() : month.end() + window]
+        if day.search(before) or day.search(after):
+            return True
+    return False
+
+
+@pytest.mark.parametrize(
+    ("date", "quote", "expected"),
+    [
+        (dt.date(2026, 7, 14), "held from 14 to 23 July 2026 in Liwa", True),
+        (dt.date(2026, 7, 23), "held from 14 to 23 July 2026 in Liwa", True),
+        (dt.date(2026, 7, 16), "held from 14 to 23 July 2026 in Liwa", False),
+        (dt.date(2026, 12, 11), "from December 11, 2026, to January 2", True),
+        (dt.date(2026, 7, 2), "the 22nd edition, held in July 2026", False),
+        (dt.date(2026, 7, 20), "held in July 2026", False),
+        (
+            dt.date(2026, 7, 22),
+            "the 22nd edition opens today, and in July it moves",
+            False,
+        ),
+    ],
+)
+def test_day_is_quoted(date, quote, expected):
+    assert day_is_quoted(date, quote) is expected
+
+
+def test_every_edition_quotes_its_first_and_last_day(events):
+    # A screen may show the dates, so the day of the first and the last day
+    # must be quoted next to its month as well.
+    wrong = []
+    for event in events.values():
+        for edition in event["editions"]:
+            for day in (edition["start"], edition["end"]):
+                date = dt.date.fromisoformat(day)
+                quotes = [passage["quote"] for passage in edition["evidence"]]
+                if not any(day_is_quoted(date, quote) for quote in quotes):
+                    wrong.append((event["id"], edition["label"], day))
     assert wrong == []
 
 
