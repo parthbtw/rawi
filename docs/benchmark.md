@@ -149,6 +149,31 @@ training clips, so the comparison favours a run that trained on them, by
 design. Outside the 0.5 points the selection score alone decides. The
 heritage test set takes no part in the choice.
 
+A second part of the rule bears on the heritage numbers too: the heritage
+gate. Decided on 13 December 2026, after the first five runs with the pause
+gate were compared and before the last two runs were: a checkpoint is a
+candidate only if it writes at least as many distinctive heritage terms
+correctly on the heritage dev slice as the unchanged model, 63 of 108. The
+unchanged model is Cohere Transcribe 2.0 before any fine-tuning. A
+checkpoint must pass the pause gate and the heritage gate. Among those that
+pass both, the selection score alone picks the winner, and the near tie
+rule stays as it is. Three things about the gate, stated plainly:
+
+- Why it exists. The runs trained without heritage clips wrote fewer
+  heritage terms than the unchanged model, 35 to 55 of 108 against 63,
+  because they spell the words by sound.
+- Its effect on the first five runs with the pause gate. Only the run that
+  also trained on the heritage clips passes it, with 100 of 108. The run
+  with the best selection score of the five wrote 55 of 108 and is not a
+  candidate under the gate. So the gate was decided with those dev results
+  known, and it changed which of the five runs leads.
+- Its limit. The heritage dev slice shares its voices with the heritage
+  training clips, so the gate stops a model getting worse and does not
+  measure how much better it is.
+
+The heritage test set takes no part in the gate either. The gate is
+written out in `ml/train/SELECTION.md`.
+
 The numbers above are also the baseline that the fine-tuned model is
 compared against, on the same test sets and under the same metric version.
 
@@ -287,6 +312,10 @@ synthetic voices, not that it hears them better from people.
 - The playback clips are chosen examples, not a sample of typical accuracy.
 - The two base models for fine-tuning were chosen after their test set
   results were seen. See "What these results were used for".
+- The heritage gate of the selection rule was decided after the dev results
+  of five runs were seen, and it changed which of them leads. It reads a
+  dev slice that shares its voices with the heritage training clips. See
+  "What these results were used for".
 - A very faint sentence right before a loud one can be missed by the
   fine-tuned model. In a rehearsal on 12 December 2026, a trial checkpoint
   of the fine-tuned model wrote such a sentence wrongly or not at all, where
