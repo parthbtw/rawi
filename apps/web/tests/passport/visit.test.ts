@@ -24,6 +24,17 @@ describe("visitFor", () => {
     expect(visit?.events[0].source).toBe("Visit Abu Dhabi");
   });
 
+  it("keeps a word's events best first, as the glossary lists them", () => {
+    expect(visitFor("haqayiq")?.events.map((event) => event.id)).toEqual([
+      "al-dhafra-festival",
+      "al-dhafra-camel-racing-festival",
+    ]);
+    expect(visitFor("qasida")?.events.map((event) => event.id)).toEqual([
+      "liwa-international-festival",
+      "al-dhafra-book-festival",
+    ]);
+  });
+
   it("gives a pearling word a place and no time of year", () => {
     expect(visitFor("lulu")).toEqual({
       place: { id: "dalma", name: "Dalma Island", nameAr: "جزيرة دلما" },
