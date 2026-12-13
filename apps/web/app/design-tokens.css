@@ -148,6 +148,8 @@
   --duration-roll-long: 830ms;
   --duration-sheet: 850ms;
   --duration-card-flip: 600ms;
+  --duration-morph: 500ms;
+  --duration-qr-draw: 700ms;
   --duration-caption-word: 180ms;
   --duration-caption-word-gap: 60ms;
   --duration-heritage-fly: 700ms;

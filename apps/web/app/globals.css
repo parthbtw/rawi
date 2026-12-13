@@ -79,8 +79,36 @@ html[data-lang-pending] body {
   visibility: hidden;
 }
 
+/* Shared elements (components/ui/Morph): a small card grows into the tall
+   card, a story row opens into its player. The page around them keeps the
+   browser's short crossfade. */
+::view-transition-group(.rawi-morph) {
+  animation-duration: var(--duration-morph);
+  animation-timing-function: var(--ease-standard);
+}
+
+::view-transition-image-pair(.rawi-morph) {
+  animation-name: rawi-morph-blur;
+}
+
+@keyframes rawi-morph-blur {
+  40% {
+    filter: blur(2px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  /* The content stays, the travel goes: shared elements only crossfade. */
+  ::view-transition-group(*) {
+    animation-duration: 0s;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: var(--duration-quick);
   }
 }

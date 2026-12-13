@@ -302,6 +302,8 @@ export const duration = {
   rollLong: t("830", "The number under a tall card rolling"),
   sheet: t("850", "A sheet rising"),
   cardFlip: t("600", "A Voice card flipping to its QR code"),
+  morph: t("500", "A small card growing into the tall card; a story row opening into its player"),
+  qrDraw: t("700", "A new QR code drawing itself from one corner to the other"),
   captionWord: t("180", "One caption word going from blurred to sharp"),
   captionWordGap: t("60", "Delay between caption words"),
   heritageFly: t("700", "A new heritage word flying to the passport icon"),

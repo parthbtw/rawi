@@ -1,0 +1,140 @@
+.carousel {
+  position: relative;
+  overflow: hidden;
+  padding-block: 20px;
+}
+
+.track {
+  --pos: 0;
+  --dir: 1;
+  position: relative;
+  height: var(--size-tall-card-height);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+[dir="rtl"] .track {
+  --dir: -1;
+}
+
+.slide {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin-left: calc(var(--size-tall-card) / -2);
+  /* Distance from the middle in cards, limited to one for the tilt. */
+  --d: calc(var(--i) - var(--pos));
+  transform: translateX(calc(var(--d) * var(--distance-card-travel) * var(--dir)))
+    rotate(calc(clamp(-1, var(--d), 1) * var(--distance-card-tilt) * var(--dir)));
+  transform-origin: 50% 100%;
+  transition: transform var(--duration-sheet) var(--ease-sheet);
+}
+
+.dragging .slide {
+  transition: none;
+}
+
+.pager {
+  position: relative;
+  height: 7px;
+  margin-inline: auto;
+}
+
+.dots {
+  position: absolute;
+  inset: 0;
+}
+
+.dot,
+.active {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 7px;
+  border-radius: var(--radius-pill);
+}
+
+[dir="rtl"] .dot,
+[dir="rtl"] .active {
+  left: auto;
+  right: 0;
+}
+
+.dot {
+  width: 7px;
+  background: var(--color-pager-dot);
+  /* Dots after the active one step aside to make room for the pill. */
+  transform: translateX(calc((var(--i) * 14px + var(--after) * 17px) * var(--pager-dir, 1)));
+  transition: transform var(--duration-swap) var(--ease-standard);
+}
+
+.active {
+  width: 24px;
+  background: var(--color-black);
+  transform: translateX(calc(var(--active) * 14px * var(--pager-dir, 1)));
+  transition: transform var(--duration-swap) var(--ease-standard);
+}
+
+[dir="rtl"] .pager {
+  --pager-dir: -1;
+}
+
+.add {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--i) * 14px + 17px + 3.5px);
+  display: grid;
+  place-items: center;
+  width: var(--size-hit-min);
+  height: var(--size-hit-min);
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+[dir="rtl"] .add {
+  left: auto;
+  right: calc(var(--i) * 14px + 17px + 3.5px);
+  margin: -22px -22px 0 0;
+}
+
+.plus {
+  position: relative;
+  width: 7px;
+  height: 7px;
+}
+
+.plus::before,
+.plus::after {
+  content: "";
+  position: absolute;
+  background: var(--color-ink-disabled);
+}
+
+.plus::before {
+  top: 3px;
+  left: 0;
+  width: 7px;
+  height: 1.25px;
+}
+
+.plus::after {
+  top: 0;
+  left: 3px;
+  width: 1.25px;
+  height: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide {
+    transition: opacity var(--duration-quick) linear;
+    transform: translateX(calc(var(--d) * var(--distance-card-travel) * var(--dir)));
+  }
+
+  .dot,
+  .active {
+    transition: none;
+  }
+}
