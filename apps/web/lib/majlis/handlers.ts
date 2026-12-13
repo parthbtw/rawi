@@ -84,8 +84,8 @@ import type { FixedWindowLimiter } from "@/lib/translate/rateLimit";
 
 // The logic of the Majlis routes under /api/majlis, with everything they
 // depend on passed in, so tests run them against a stand-in database, a
-// stand-in for OpenAI and a clock they control. docs/majlis.md describes
-// every route.
+// stand-in for OpenAI and a clock they control. README.md in this folder
+// describes every route.
 
 export type MajlisLimiters = {
   // Rooms started per address.

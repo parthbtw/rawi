@@ -1,0 +1,218 @@
+# Majlis: shared live rooms
+
+A Majlis room lets a hall of people read live captions of one speaker on
+their own phones. The host's page captions the speaker, the server
+translates each finished line once for every language in use, and every
+phone in the room gets it. Visitors need no app and no account: they type a
+6 digit code or scan a QR code and pick a language.
+
+This folder holds the server side and the code that pages share. The
+screens (host, join keypad and QR, reader, stage) come later.
+
+| File | What it does |
+| --- | --- |
+| `handlers.ts` | Every route's logic, with its checks and limits. The files in `app/api/majlis` only call these. |
+| `server.ts` | Builds the handlers from the environment variables below. |
+| `store.ts`, `supabase.ts` | Calls to the database functions of `supabase/migrations/20261214020000_majlis.sql`, and the Realtime broadcast. |
+| `openai.ts` | The one translation call per batch of lines, and the call for a visitor's question. |
+| `client.ts` | Typed calls to every route, for pages and tests. |
+| `realtime.ts` | Joins a room's private Realtime topic with the publishable key. |
+| `feed.ts` | What a phone or the stage shows: live lines, polling when the live connection is down, catching up, and translations of earlier lines. |
+| `hostSender.ts` | Sends the host's finished lines in order, at the pace the server asks for, and retries after a network failure. |
+| `languages.ts` | The reading languages. Add a language by adding one entry there. |
+| `limits.ts` | Every limit and spending cap, with the reason for its value. |
+| `types.ts` | The shapes of requests, answers and live messages. |
+| `tools/` | A local copy of Supabase for tests, a stand-in for OpenAI, and the gateway between them. |
+
+## How a room works
+
+1. The host starts a room. The answer has the room's code, a host token
+   that only the host's browser keeps, and where to connect for live lines.
+2. A visitor types the code and picks a language: Arabic only, English,
+   Hindi or Urdu. The answer has the lines said so far (the latest 200).
+3. The host's page sends each finished caption line. The server finds the
+   languages in use (the stage's languages plus the languages of phones
+   seen in the last 150 seconds), translates the line into all of them in
+   one OpenAI call, stores it and broadcasts it to the room.
+4. Phones get the line from the room's private Realtime topic. While that
+   connection is down a phone polls every 2 seconds, and every 20 seconds
+   while it is up in case a message was missed. A phone whose connection
+   stays down opens a fresh one after 10 seconds, then 20, up to 60.
+5. A phone that picks a language nobody read before asks for the earlier
+   lines in it. The server translates the latest 40 at a time, and only one
+   phone's request does that work for a room and language.
+6. A visitor may send a question of at most 200 characters. The server puts
+   it in simple standard Arabic. The host approves or rejects it, and an
+   approved question goes to every phone and to the stage, labelled as
+   standard Arabic.
+7. For a recorded clip, the host's page prepares the clip's lines before
+   playback, so their translations are ready. Each line is then sent like a
+   spoken one, marked `clip`, and its translations come from the server's
+   store without waiting for OpenAI.
+8. The host can end, reopen, save, unsave or delete the room. A room and
+   all its text are deleted 24 hours after it starts unless the host saves
+   it. An hourly job in the database does this. The code is freed after 24
+   hours even for a saved room.
+
+## Routes
+
+All bodies are JSON. Errors are `{ "error": { "code", "message",
+"retry_after_ms"? } }` with the codes in `types.ts`. Host routes need
+`Authorization: Bearer <host token>`.
+
+| Route | Who | Body or query | Answer |
+| --- | --- | --- | --- |
+| `POST /api/majlis/rooms` | Host | `title`?, `stage_langs`? (default `["en"]`) | 201 `{ room, host_token, realtime }` |
+| `POST /api/majlis/join` | Phone | `code`, `lang`, `reader_id`? (to rejoin) | `{ room, reader_id, lines, realtime }` |
+| `GET /api/majlis/rooms/{id}` | Phone, stage | | `{ room, questions, realtime }` |
+| `GET /api/majlis/rooms/{id}/lines` | Phone, stage | `after` (seq, default -1), `limit` (1 to 100) | `{ room, lines }` |
+| `POST /api/majlis/rooms/{id}/lines` | Host | `lines`: 1 to 5 of `{ seq, ar, src?, start?, end? }` | `{ lines, delivered, translated, reason, phones, langs, gap_ms }` |
+| `POST /api/majlis/rooms/{id}/readers` | Phone | `reader_id`, `lang` | `{ room }` (says the phone is still reading) |
+| `POST /api/majlis/rooms/{id}/backfill` | Phone | `reader_id`, `lang` | `{ lines, busy, retry_after_ms?, remaining, reason }` |
+| `POST /api/majlis/rooms/{id}/prepare` | Host | `lines`: 1 to 20 Arabic lines, `langs`? | `{ ready, total, reason }` |
+| `POST /api/majlis/rooms/{id}/questions` | Phone | `reader_id`, `lang`, `text` | 201 `{ question: { id, status } }` |
+| `POST /api/majlis/rooms/{id}/questions/{qid}` | Host | `decision`: `approved` or `rejected` | `{ question, changed, delivered }` |
+| `GET /api/majlis/rooms/{id}/host` | Host | | `{ room, questions }` with spending and pending questions |
+| `POST /api/majlis/rooms/{id}/host` | Host | `action`: `end`, `reopen`, `save`, `unsave` or `delete` | `{ room, deleted, delivered }` |
+
+The two GET routes for phones answer with `Vercel-CDN-Cache-Control:
+max-age=1`, so Vercel's CDN answers most polls of a hall and the database
+sees at most about one read a second per room and position.
+
+A line's `seq` is set by the host's page, from 0 up. Sending the same seq
+again returns the stored line, so the host's page can retry safely. The
+server answers `too_soon` with `retry_after_ms` when lines come faster than
+the room's pace allows.
+
+## Live messages
+
+Each room has a private Realtime topic with a random name that starts with
+`majlis-`. Phones join it with the publishable key. A policy on
+`realtime.messages` lets anyone receive broadcasts on `majlis-` topics, and
+no policy lets anyone send, so only the server (with the secret key) sends.
+
+| Event | Payload |
+| --- | --- |
+| `lines` | `{ v: 1, lines, phones }`: new lines, or translations added to earlier ones |
+| `question` | `{ v: 1, question }`: a question the host approved |
+| `state` | `{ v: 1, status }`: `open`, `ended` or `deleted` |
+
+A message that misses a phone is not lost: the phone's next poll fetches
+every line after the last one it holds.
+
+## Spending and limits
+
+- Every translation call first reserves its worst case in the database,
+  then settles to what OpenAI reports it used. A room stops translating at
+  0.50 US dollars and all rooms together at 2 US dollars a day. Lines still
+  arrive in Arabic. Change the caps with `RAWI_MAJLIS_ROOM_CAP_USD` (at
+  most 5) and `RAWI_MAJLIS_DAY_CAP_USD` (at most 20).
+- Translations of a recorded clip's lines are kept in the server's store,
+  so playing the clip again costs nothing. Preparing a clip keeps them for
+  another 24 hours.
+- Supabase's free plan counts one message for each broadcast plus one for
+  every phone that receives it, allows 100 a second for the whole project
+  and includes 2 million a month. A room therefore broadcasts at most once
+  every 400 milliseconds, and with more than 32 phones at most 80
+  deliveries a second: with 100 phones, one broadcast every 1.25 seconds.
+  Lines that finish closer together go out in one broadcast.
+- Limits per address are high, because a hall shares one Wi-Fi address:
+  12,000 reads a minute, 2,000 joins, heartbeats, backfills and questions a
+  minute,
+  120 wrong codes in 10 minutes and 6 new rooms an hour. All rooms
+  together may start 40 rooms a day.
+- `OPENAI_MAJLIS_API_KEY` is a key of its own, so Majlis spending stays
+  apart from the clip page's and can have its own hard monthly limit in
+  OpenAI.
+
+## Environment variables
+
+| Name | Where | Notes |
+| --- | --- | --- |
+| `SUPABASE_URL` | Vercel, all targets | The project's address, for server code. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Vercel, all targets | The same address, given to pages for live lines. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Vercel, all targets | Safe to show. Phones use it for Realtime. |
+| `SUPABASE_SECRET_KEY` | Vercel, Production only, Sensitive | Never in a browser. Without it the routes answer 503 `majlis_unavailable`, as on previews. |
+| `OPENAI_MAJLIS_API_KEY` | Vercel, Production only, Sensitive | Without it lines go out in Arabic alone. |
+| `RAWI_MAJLIS_MODEL` | Optional | Default `gpt-6-luna`. |
+| `RAWI_MAJLIS_ROOM_CAP_USD`, `RAWI_MAJLIS_DAY_CAP_USD` | Optional | Spending caps, see above. |
+
+## Running it locally
+
+Tests and previews never use the live project. This runs the whole server
+against a local copy of Supabase, with a stand-in for OpenAI. It needs
+Docker. In the cloud sandbox, start Docker with `sudo dockerd &` first.
+
+1. From the repo root, start the local Supabase copy. It applies every
+   Majlis migration:
+
+   ```bash
+   bash apps/web/lib/majlis/tools/local-stack.sh
+   ```
+
+   To check the database rules (who can reach what, codes, pace, spending
+   caps and the purge), run the 39 checks in `supabase/tests/majlis.test.sql`:
+
+   ```bash
+   docker exec -i rawi-majlis-db psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/majlis.test.sql
+   ```
+
+2. Start the gateway, which serves the copy at the same paths as a hosted
+   project and writes the web app's settings to
+   `/tmp/rawi-majlis-local/app.env`:
+
+   ```bash
+   node apps/web/lib/majlis/tools/local-gateway.mjs &
+   ```
+
+3. Start the OpenAI stand-in. It answers after 1 second, like a real call:
+
+   ```bash
+   node apps/web/lib/majlis/tools/openai-stand-in.mjs &
+   ```
+
+4. Build and start the web app with those settings:
+
+   ```bash
+   cd apps/web
+   set -a; . /tmp/rawi-majlis-local/app.env; set +a
+   export OPENAI_MAJLIS_API_KEY=stand-in-key OPENAI_BASE_URL=http://127.0.0.1:8790/v1
+   pnpm build && pnpm exec next start -p 3100
+   ```
+
+5. In another terminal, run the load test with 100 phones:
+
+   ```bash
+   cd apps/web
+   MAJLIS_LOAD_BASE_URL=http://127.0.0.1:3100 pnpm exec vitest run tests/majlis-load.test.ts
+   ```
+
+   The settings are at the top of `tests/majlis-load.test.ts`. Set
+   `MAJLIS_LOAD_POLL_ONLY=1` to test polling alone.
+
+6. Stop the copy with `bash apps/web/lib/majlis/tools/local-stack.sh stop`.
+
+## Load test results
+
+Run on 13 December 2026 against the local copy, built as for production,
+with the OpenAI stand-in answering after 1 second. One host, 100 phones
+reading Arabic, English, Hindi and Urdu in turn, one line every 2.5
+seconds. The delay is from the host's page handing over a finished line to
+a phone having it.
+
+| Run | Lines | Delivered | Live / by polling | Delay p50 | p90 | p99 | Max |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Live connection | 30 | 3000 of 3000 | 3000 / 0 | 1.02 s | 1.03 s | 1.03 s | 1.03 s |
+| No translation (every phone reads Arabic) | 30 | 3000 of 3000 | 3000 / 0 | 0.02 s | 0.02 s | 0.02 s | 0.02 s |
+| Fast speech, a line every second | 40 | 4000 of 4000 | 4000 / 0 | 1.60 s | 2.16 s | 2.28 s | 2.29 s |
+| Polling only, no live connection | 30 | 3000 of 3000 | 0 / 3000 | 2.16 s | 3.06 s | 3.35 s | 3.49 s |
+| Realtime stopped for 20 seconds mid run | 40 | 4000 of 4000 | 2800 / 1200 | 1.03 s | 2.39 s | 3.28 s | 3.48 s |
+
+Almost all of the 1 second is the stand-in's translation time: with no
+translation a line reaches 100 phones in about 20 milliseconds. With fast
+speech, lines wait for the room's pace (one broadcast every 1.25 seconds
+with 100 phones), so some go out together in one broadcast. In the outage
+run every phone was back on the live connection by the end.
+
+Not covered by these runs: the hosted Supabase project and its Realtime
+servers, real OpenAI calls, real phones on a hall's Wi-Fi, and Vercel's CDN.

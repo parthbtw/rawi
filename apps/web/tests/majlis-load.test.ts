@@ -9,7 +9,7 @@ import { connectRoom, type LiveStatus } from "@/lib/majlis/realtime";
 // The Majlis load test: one host and many simulated phones in one room.
 // Skipped unless MAJLIS_LOAD_BASE_URL names a running web app. Run it only
 // against a local stack (apps/web/lib/majlis/tools) or with Parth's yes
-// against the live project, never in CI. docs/majlis.md has the steps.
+// against the live project, never in CI. lib/majlis/README.md has the steps.
 //
 //   MAJLIS_LOAD_BASE_URL   the web app, such as http://127.0.0.1:3000
 //   MAJLIS_LOAD_PHONES     phones, default 100

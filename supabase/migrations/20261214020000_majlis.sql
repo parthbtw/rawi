@@ -875,19 +875,26 @@ begin
 end;
 $$;
 
--- Cached clip translations for a list of lines.
+-- Cached clip translations for a list of lines. The host's page asks for
+-- them just before playing a clip, so each one found is kept for another
+-- 24 hours: the hourly purge cannot remove them during the playback.
 create function public.majlis_cache_get(p_text_keys text[], p_langs text[])
 returns jsonb
 language sql
-stable
+volatile
 set search_path = ''
 as $$
+  with found as (
+    update public.majlis_translation_cache c
+    set used_at = now()
+    where c.text_key = any (p_text_keys) and c.lang = any (p_langs)
+    returning c.text_key, c.lang, c.text_out
+  )
   select coalesce(jsonb_object_agg(k.text_key, k.by_lang), '{}'::jsonb)
   from (
-    select c.text_key, jsonb_object_agg(c.lang, c.text_out) as by_lang
-    from public.majlis_translation_cache c
-    where c.text_key = any (p_text_keys) and c.lang = any (p_langs)
-    group by c.text_key
+    select f.text_key, jsonb_object_agg(f.lang, f.text_out) as by_lang
+    from found f
+    group by f.text_key
   ) as k;
 $$;
 

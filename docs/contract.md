@@ -7,7 +7,8 @@ build against it.
 It changes only through a pull request that updates this file and both sides
 in the same change.
 
-Version: 2 (11 December 2026)
+Version: 4 (14 December 2026). Version 4 adds Majlis rooms to the database
+(sections 2.7 and 2.8). The speech service part is unchanged.
 
 ## 1. Speech service
 
@@ -209,7 +210,9 @@ in `supabase/migrations`.
 Access rule: row level security is on for every table and there are no
 policies, so the publishable key cannot read or write anything. The web app
 talks to Supabase only from server code (route handlers and server actions),
-using the secret key. The secret key never reaches the browser.
+using the secret key. The secret key never reaches the browser. The one
+exception is section 2.8: the publishable key may receive the live messages
+of Majlis rooms.
 
 ### 2.1 stories
 
@@ -285,6 +288,43 @@ A private bucket named `audio` holds story recordings.
 - Allowed types: the same audio types as section 1.2.
 - The browser plays audio through short lived signed URLs that the web app
   creates on the server.
+
+### 2.7 Majlis tables
+
+Shared live rooms. Only the web app's server reads or writes these tables,
+through database functions whose names start with `majlis_`, called with the
+secret key. Tables and functions are in
+`supabase/migrations/20261214020000_majlis.sql`. A room and all its rows are
+deleted 24 hours after it starts unless the host saved it. An hourly job
+(`majlis-purge`, Supabase Cron) does this.
+
+| Table | One row is | Main columns |
+| --- | --- | --- |
+| `majlis_rooms` | A room | `id`, `code` (6 digits, free again 24 hours after the start), `topic` (the room's private Realtime topic, see 2.8), `host_token_hash` (SHA-256 of the host token as 64 lowercase hex digits; the token itself is never stored), `title`, `status` (`open` or `ended`), `stage_langs`, `created_at`, `expires_at` (null once saved), `cap_micro_usd` and `spent_micro_usd` (translation spending in millionths of a US dollar) |
+| `majlis_lines` | A finished caption line | `room_id`, `seq` (from 0, set by the host's page), `text_ar`, `translations` (object from language code to text), `terms` (ids from `packages/glossary/glossary.json`), `source` (`mic` or `clip`), `start_s`, `end_s` |
+| `majlis_readers` | A phone in a room | `room_id`, `reader_id` (made by the server), `lang` (`ar` or a reading language), `last_seen_at` |
+| `majlis_questions` | A visitor's question | `room_id`, `reader_id`, `lang`, `text_original` (at most 200 characters), `text_ar` (in simple standard Arabic, or null), `status` (`pending`, `approved` or `rejected`) |
+| `majlis_days` | All rooms on one UTC day | `day`, `spent_micro_usd`, `rooms_started` |
+| `majlis_translation_cache` | A translation kept for clip playback | `text_key` (the Arabic line), `lang`, `text_out`, `used_at` |
+
+The reading languages are listed in `apps/web/lib/majlis/languages.ts`:
+`en`, `hi` and `ur` in this version. Language codes are stored as 2 or 3
+lowercase letters, so a new reading language needs no database change.
+
+### 2.8 Realtime topics of Majlis rooms
+
+- Each room has one private Realtime topic, stored in `majlis_rooms.topic`:
+  `majlis-` followed by a random part, so it cannot be guessed.
+- A policy on `realtime.messages` lets the publishable key receive broadcast
+  messages on topics that start with `majlis-`. No policy allows sending, so
+  only the web app's server sends, with the secret key, through Realtime's
+  HTTP broadcast endpoint.
+- Realtime's "Allow public access" setting is off, so only private channels
+  work.
+- Events and payloads: `lines` is `{ "v": 1, "lines": [...], "phones": n }`,
+  `question` is `{ "v": 1, "question": {...} }` and `state` is
+  `{ "v": 1, "status": "open" | "ended" | "deleted" }`. The full shapes are in
+  `apps/web/lib/majlis/types.ts` and `apps/web/lib/majlis/README.md`.
 
 ## 3. Open points
 

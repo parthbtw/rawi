@@ -1,6 +1,6 @@
 // Shapes of the Majlis API and of the messages phones receive. Shared by
-// the server routes, the pages and the load test. docs/majlis.md describes
-// each one.
+// the server routes, the pages and the load test. README.md in this folder
+// describes each one.
 
 // One finished caption line.
 export type MajlisLine = {
