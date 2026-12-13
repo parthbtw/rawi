@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -19,6 +21,16 @@ import {
 import { findTermSpans } from "@/lib/glossary/match";
 
 afterEach(cleanup);
+
+describe("motion read in script", () => {
+  it("takes durations and distances from the token file, not the built CSS", () => {
+    // The CSS minifier may write 700ms as .7s, which parseFloat reads as 0.7.
+    for (const file of ["components/ui/Caption.tsx", "components/ui/Carousel.tsx"]) {
+      const source = readFileSync(join(__dirname, "..", "..", file), "utf8");
+      expect(source).not.toMatch(/parseFloat\(getComputedStyle/);
+    }
+  });
+});
 
 describe("RollingNumber formats", () => {
   it("groups thousands and writes times as minutes and seconds", () => {
@@ -62,6 +74,10 @@ describe("CaptionLine", () => {
   it("keeps the translation's place while it loads and says when it failed", () => {
     const { container, rerender } = render(<CaptionLine text={text} final translationState="pending" animate={false} />);
     expect(container.querySelectorAll("p")).toHaveLength(2);
+    rerender(<CaptionLine text={text} final translationState="pending" translationLines={3} animate={false} />);
+    const waiting = container.querySelectorAll("p")[1] as HTMLElement;
+    expect(waiting.style.getPropertyValue("--translation-lines")).toBe("3");
+    expect(waiting.querySelectorAll("[aria-hidden='true']")).toHaveLength(3);
     rerender(<CaptionLine text={text} final translationState="failed" animate={false} />);
     expect(screen.getByText("This line could not be translated.")).toBeTruthy();
   });

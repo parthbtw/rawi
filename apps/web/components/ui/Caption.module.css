@@ -23,7 +23,8 @@
 
 .translation {
   margin: 4px 0 0;
-  min-height: var(--type-caption-translation-line);
+  /* --translation-lines is set while a long line waits for its translation. */
+  min-height: calc(var(--translation-lines, 1) * var(--type-caption-translation-line));
   opacity: 0;
   transition: opacity var(--duration-swap) var(--ease-standard);
 }
@@ -40,7 +41,7 @@
 }
 
 .stage .translation {
-  min-height: var(--type-stage-translation-line);
+  min-height: calc(var(--translation-lines, 1) * var(--type-stage-translation-line));
   font-size: var(--type-stage-translation-size);
   line-height: var(--type-stage-translation-line);
 }
@@ -137,6 +138,16 @@
   to {
     opacity: 0.12;
   }
+}
+
+/* One placeholder bar per line kept; the last bar is shorter, like the end
+   of a sentence. */
+.pendingLine {
+  display: block;
+}
+
+.pendingLine:not(:last-child) .pending {
+  width: min(92%, 24em);
 }
 
 .pending {

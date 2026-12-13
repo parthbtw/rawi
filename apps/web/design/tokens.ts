@@ -10,7 +10,7 @@ const t = (value: string, usage: string): Token => ({ value, usage });
 
 // ---------------------------------------------------------------------------
 // Colour
-// Text pairs are checked in tests/design-contrast.test.ts (4.5:1 or more).
+// Text pairs are checked in tests/design/tokens.test.ts (4.5:1 or more).
 // ---------------------------------------------------------------------------
 export const color = {
   black: t("#000000", "Icons, text and selected outlines on light surfaces; the mark on pale ground"),
@@ -285,6 +285,7 @@ export const easing = {
   roll: t("cubic-bezier(0.2, 0.7, 0.1, 1)", "Digits rolling into place"),
   breathe: t("cubic-bezier(0.45, 0, 0.55, 1)", "The loading mark opening and folding"),
   press: t("cubic-bezier(0.3, 0, 0.2, 1)", "Press and release of controls"),
+  fly: t("cubic-bezier(0.45, 0, 0.2, 1)", "A heritage word flying to the passport icon: a slow lift, then a quick landing"),
 } as const;
 
 export const duration = {
@@ -346,7 +347,7 @@ export const opacity = {
 export const mark = {
   width: t("18", "Mark width in stroke widths"),
   diamond: t("4", "Half width of the diamond in stroke widths"),
-  smallWidth: t("11", "Width of the small mark (14 to 32 pt) in stroke widths"),
+  smallWidth: t("11", "Width of the small mark (drawn narrower than 32 pt) in stroke widths"),
   smallDiamond: t("3", "Half width of the small diamond in stroke widths"),
   openAngle: t("45", "Angle of the diamond sides when fully open"),
   foldAngle: t("0", "Angle when folded: a flat line, which is silence"),
