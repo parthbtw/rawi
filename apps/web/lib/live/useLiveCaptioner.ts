@@ -10,9 +10,7 @@ import {
   type LiveSnapshot,
 } from "@/lib/live/captioner";
 
-const noSubscription = () => () => {};
-
-// One engine for the life of the component, disposed on unmount. The
+// One engine for the life of the component, released on unmount. The
 // options are read once, when the engine is made.
 export function useLiveCaptioner(options: LiveOptions): LiveCaptioner {
   const [captioner] = useState(() => createLiveCaptioner(options));
@@ -20,13 +18,9 @@ export function useLiveCaptioner(options: LiveOptions): LiveCaptioner {
   return captioner;
 }
 
-// The engine's state, re-rendered when it changes. Not called for the voice
-// level, which changes every 20 ms: read captioner.getLevel() in
+// The engine's state, re-rendered when it changes. It does not carry the
+// voice level, which changes every 20 ms: read captioner.getLevel() in
 // requestAnimationFrame instead.
-export function useLiveSnapshot(captioner: LiveCaptioner | null): LiveSnapshot | null {
-  return useSyncExternalStore(
-    captioner ? captioner.subscribe : noSubscription,
-    () => (captioner ? captioner.getSnapshot() : null),
-    () => null,
-  );
+export function useLiveSnapshot(captioner: LiveCaptioner): LiveSnapshot {
+  return useSyncExternalStore(captioner.subscribe, captioner.getSnapshot, captioner.getSnapshot);
 }
