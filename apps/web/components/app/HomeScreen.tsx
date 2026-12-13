@@ -231,7 +231,7 @@ export function HomeScreen() {
                 }
               />
               {tab === "stories" ? (
-                <div className={styles.rows} key="stories">
+                <div key="stories">
                   <ListGroup label={t.common.exampleComputerVoice}>
                     {STORIES.filter((story) => story.source === "synthetic").map((story) => (
                       <Morph key={story.id} name={storyMorphName(story.id)}>
@@ -263,7 +263,7 @@ export function HomeScreen() {
                 </div>
               ) : null}
               {tab === "words" ? (
-                <div className={styles.rows} key="words">
+                <div key="words">
                   {CATEGORY_IDS.map((category) => (
                     <ListGroup key={category} label={categories[category] ?? category}>
                       {GLOSSARY_TERMS.filter((term) => term.category === category).map((term) => wordRow(term.id))}
@@ -272,7 +272,7 @@ export function HomeScreen() {
                 </div>
               ) : null}
               {tab === "places" ? (
-                <div className={styles.rows} key="places">
+                <div key="places">
                   <ListGroup label={t.home.region}>
                     {PLACES.map((place) => {
                       const event = nextEvent(place, month);

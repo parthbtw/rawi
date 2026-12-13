@@ -25,6 +25,7 @@ import { termById } from "@/lib/glossary/terms";
 import { loudnessAt } from "@/lib/app/loudness";
 import { useBack } from "@/lib/app/navigation";
 import { useReadingLang } from "@/lib/app/settings";
+import { expectedEnglishLines } from "@/lib/app/translationSpace";
 import { collect, type PassportSource } from "@/lib/passport/store";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { flyToPassport, PassportBadge } from "./PassportBadge";
@@ -352,6 +353,7 @@ export function CaptionPlayer({
                             ? "pending"
                             : "failed"
                     }
+                    translationLines={expectedEnglishLines(segment.text)}
                   />
                   {termIds.length > 0 ? (
                     <p className={styles.chips} data-testid="term-chips">
