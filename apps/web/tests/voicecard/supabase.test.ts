@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { type CardLine } from "@/lib/voicecard/types";
 import { createCardStore } from "@/lib/voicecard/store";
+import { parseWav } from "@/lib/voicecard/wav";
 import { SupabaseError, createSupabase, type Params, type Supabase } from "@/lib/voicecard/supabase";
 
 const BASE = "https://project.supabase.test";
@@ -203,6 +204,59 @@ describe("Supabase client", () => {
       prefixes: ["cards/a.wav", "cards/b.wav"],
     });
   });
+
+  it("stores a file from the server over any file at the path", async () => {
+    const { supabase, calls } = client(json({ Key: "voice-cards/cards/a.wav" }));
+    const body = new Uint8Array([1, 2, 3]);
+    await supabase.put("voice-cards", "cards/a.wav", body, "audio/wav");
+    expect(calls[0].url).toBe(`${BASE}/storage/v1/object/voice-cards/cards/a.wav`);
+    expect(calls[0].init.method).toBe("POST");
+    expect(headersOf(calls[0])).toMatchObject({
+      apikey: SECRET,
+      "content-type": "audio/wav",
+      "x-upsert": "true",
+    });
+    expect(calls[0].init.body).toBe(body);
+    const refused = client(json({ statusCode: "403", error: "Unauthorized" }, 400));
+    const error = await failureOf(
+      refused.supabase.put("voice-cards", "cards/a.wav", body, "audio/wav"),
+    );
+    expect(error.message).toBe("Storing a file failed with status 400 (Unauthorized).");
+    await expect(
+      supabase.put("voice-cards", "cards/../x.wav", body, "audio/wav"),
+    ).rejects.toBeInstanceOf(SupabaseError);
+  });
+
+  it("lists the files of one folder, oldest first, without folders", async () => {
+    const { supabase, calls } = client(
+      json([
+        {
+          name: "a.wav",
+          id: "1",
+          created_at: "2026-12-14T08:00:00.000Z",
+          metadata: { size: 44 },
+        },
+        { name: "inner", id: null, created_at: null, metadata: null },
+        { name: "b.wav", id: "2", created_at: "2026-12-14T09:00:00.000Z" },
+      ]),
+    );
+    expect(await supabase.list("voice-cards", "cards", 1000)).toEqual([
+      { name: "a.wav", created_at: "2026-12-14T08:00:00.000Z", size: 44 },
+      { name: "b.wav", created_at: "2026-12-14T09:00:00.000Z", size: null },
+    ]);
+    expect(calls[0].url).toBe(`${BASE}/storage/v1/object/list/voice-cards`);
+    expect(calls[0].init.method).toBe("POST");
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({
+      prefix: "cards/",
+      limit: 1000,
+      offset: 0,
+      sortBy: { column: "created_at", order: "asc" },
+    });
+    const broken = client(json({ not: "a list" }));
+    expect((await failureOf(broken.supabase.list("voice-cards", "cards", 10))).message).toBe(
+      "Listing files answered without rows.",
+    );
+  });
 });
 
 // A stand-in for the Supabase client that records what the card store asks
@@ -225,6 +279,8 @@ function recordingSupabase(answer: unknown[] = []) {
     signDownload: record("signDownload", "https://download") as Supabase["signDownload"],
     download: record("download", null) as Supabase["download"],
     removeObjects: record("removeObjects", undefined) as Supabase["removeObjects"],
+    put: record("put", undefined) as Supabase["put"],
+    list: record("list", answer) as Supabase["list"],
   };
   return { supabase, calls };
 }
@@ -285,6 +341,79 @@ describe("card store", () => {
     for (const secret of ["owner_token_hash", "audio_path", "consent_at", "status"]) {
       expect(columns).not.toContain(secret);
     }
+  });
+
+  it("adds English only to a published card of the same owner", async () => {
+    const { supabase, calls } = recordingSupabase();
+    const store = createCardStore(supabase);
+    expect(await store.addTranslations(id, hash, [])).toBeNull();
+    const [table, params, values] = calls[0].args as [string, Params, Record<string, unknown>];
+    expect(calls[0].method).toBe("update");
+    expect(table).toBe("voice_cards");
+    expect(params).toMatchObject({
+      id: `eq.${id}`,
+      owner_token_hash: `eq.${hash}`,
+      status: "eq.published",
+    });
+    expect(params.select.split(",")).not.toContain("owner_token_hash");
+    expect(Object.keys(values)).toEqual(["lines"]);
+  });
+
+  it("blocks a deleted card's upload link with an empty WAV", async () => {
+    const { supabase, calls } = recordingSupabase();
+    const store = createCardStore(supabase);
+    await store.blockUpload(`cards/${id}.wav`);
+    expect(calls[0].method).toBe("put");
+    expect(calls[0].args.slice(0, 2)).toEqual(["voice-cards", `cards/${id}.wav`]);
+    expect(calls[0].args[3]).toBe("audio/wav");
+    const bytes = calls[0].args[2] as Uint8Array;
+    expect(bytes).toHaveLength(44);
+    expect(parseWav(bytes)).toMatchObject({ sampleRate: 16000, channels: 1 });
+    expect(parseWav(bytes).samples).toHaveLength(0);
+  });
+
+  it("lists recording files by card id and leaves out names it does not know", async () => {
+    const other = "1b6f3a2e-1c4d-4e5f-8a9b-0c1d2e3f4a5b";
+    const { supabase, calls } = recordingSupabase([
+      { name: `${id}.wav`, created_at: "2026-12-14T08:00:00.000Z", size: 44 },
+      { name: `${other}.wav`, created_at: "2026-12-14T09:00:00+00:00", size: 64044 },
+      { name: "notes.txt", created_at: "2026-12-14T09:00:00.000Z", size: 3 },
+      { name: `${id}.mp3`, created_at: "2026-12-14T09:00:00.000Z", size: 3 },
+      { name: `${other.toUpperCase()}.wav`, created_at: "2026-12-14T09:00:00.000Z", size: 3 },
+      { name: `${other}.wav`, created_at: null, size: 3 },
+      { name: `${other}.wav`, created_at: "yesterday", size: 3 },
+    ]);
+    const store = createCardStore(supabase);
+    expect(await store.audioFiles(1000)).toEqual([
+      { id, path: `cards/${id}.wav`, createdAt: Date.parse("2026-12-14T08:00:00.000Z") },
+      { id: other, path: `cards/${other}.wav`, createdAt: Date.parse("2026-12-14T09:00:00.000Z") },
+    ]);
+    expect(calls[0].args).toEqual(["voice-cards", "cards", 1000]);
+  });
+
+  it("checks which files still have a card, 100 ids per query", async () => {
+    const ids = Array.from(
+      { length: 150 },
+      (_, i) => `0b6f3a2e-1c4d-4e5f-8a9b-${String(i).padStart(12, "0")}`,
+    );
+    const { supabase, calls } = recordingSupabase([{ id: ids[3] }]);
+    const store = createCardStore(supabase);
+    expect(await store.existingIds(ids)).toEqual(new Set([ids[3]]));
+    expect(calls).toHaveLength(2);
+    expect(calls[0].args[1]).toEqual({ select: "id", id: `in.(${ids.slice(0, 100).join(",")})` });
+    expect(calls[1].args[1]).toEqual({ select: "id", id: `in.(${ids.slice(100).join(",")})` });
+    expect(await store.existingIds([])).toEqual(new Set());
+    expect(calls).toHaveLength(2);
+  });
+
+  it("removes files 100 at a time", async () => {
+    const { supabase, calls } = recordingSupabase();
+    const store = createCardStore(supabase);
+    const paths = Array.from({ length: 230 }, (_, i) => `cards/${i}.wav`);
+    await store.removeAudio(paths);
+    expect(calls.map((call) => (call.args[1] as string[]).length)).toEqual([100, 100, 30]);
+    await store.removeAudio([]);
+    expect(calls).toHaveLength(3);
   });
 
   it("deletes a card only with its owner's token hash", async () => {

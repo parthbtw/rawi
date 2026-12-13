@@ -17,6 +17,11 @@ import { SUPABASE_DOWNLOAD_TIMEOUT_MS, SUPABASE_TIMEOUT_MS } from "@/lib/voiceca
 //   answers { signedURL: "/object/sign/{bucket}/{path}?token=..." }.
 // - DELETE /storage/v1/object/{bucket} with { prefixes: [paths] } removes
 //   objects.
+// - POST /storage/v1/object/{bucket}/{path} with the header x-upsert: true
+//   stores a file from the server, replacing any file at that path.
+// - POST /storage/v1/object/list/{bucket} with { prefix, limit, offset,
+//   sortBy } lists the files in one folder: names without the folder,
+//   created_at and metadata.size. The limit must be 1 or more.
 
 export type SupabaseConfig = {
   // The project URL, for example https://<ref>.supabase.co
@@ -39,6 +44,14 @@ export class SupabaseError extends Error {
 
 export type Params = Record<string, string>;
 
+// A file in a bucket folder, as the Storage API lists it.
+export type StoredObject = {
+  // The file name inside the folder.
+  name: string;
+  created_at: string | null;
+  size: number | null;
+};
+
 export type Supabase = {
   select<T>(table: string, params: Params): Promise<T[]>;
   count(table: string, params: Params): Promise<number>;
@@ -50,6 +63,10 @@ export type Supabase = {
   // Null when the object does not exist.
   download(bucket: string, path: string, maxBytes: number): Promise<Uint8Array | null>;
   removeObjects(bucket: string, paths: string[]): Promise<void>;
+  // Stores a file from the server, replacing any file at the path.
+  put(bucket: string, path: string, body: Uint8Array<ArrayBuffer>, contentType: string): Promise<void>;
+  // The files in one folder, oldest first. Folders inside it are left out.
+  list(bucket: string, folder: string, limit: number): Promise<StoredObject[]>;
 };
 
 // A path segment may hold dots but may not start with one, so "." and ".."
@@ -261,6 +278,51 @@ export function createSupabase(config: SupabaseConfig): Supabase {
         body: JSON.stringify({ prefixes: paths.map(checkPath) }),
       });
       if (!response.ok) throw await failure(response, what);
+    },
+
+    async put(bucket: string, path: string, body: Uint8Array<ArrayBuffer>, contentType: string) {
+      const what = "Storing a file";
+      const response = await call(
+        what,
+        `${base}/storage/v1/object/${checkName(bucket)}/${checkPath(path)}`,
+        {
+          method: "POST",
+          headers: headers({ "content-type": contentType, "x-upsert": "true" }),
+          body,
+        },
+      );
+      if (!response.ok) throw await failure(response, what);
+    },
+
+    async list(bucket: string, folder: string, limit: number) {
+      const what = "Listing files";
+      const response = await call(what, `${base}/storage/v1/object/list/${checkName(bucket)}`, {
+        method: "POST",
+        headers: headers({ "content-type": "application/json" }),
+        body: JSON.stringify({
+          prefix: `${checkPath(folder)}/`,
+          limit: Math.max(1, Math.floor(limit)),
+          offset: 0,
+          sortBy: { column: "created_at", order: "asc" },
+        }),
+      });
+      const items = await rows<{
+        name?: unknown;
+        id?: unknown;
+        created_at?: unknown;
+        metadata?: { size?: unknown } | null;
+      }>(response, what);
+      const files: StoredObject[] = [];
+      for (const item of items) {
+        // A folder has no id.
+        if (typeof item.name !== "string" || item.id === null || item.id === undefined) continue;
+        files.push({
+          name: item.name,
+          created_at: typeof item.created_at === "string" ? item.created_at : null,
+          size: typeof item.metadata?.size === "number" ? item.metadata.size : null,
+        });
+      }
+      return files;
     },
   };
 }

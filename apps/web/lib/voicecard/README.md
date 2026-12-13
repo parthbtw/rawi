@@ -23,10 +23,15 @@ and 2.6. The migration is `supabase/migrations/20261214010000_cards_voice_cards.
    most 4.5 MB in a request, so the audio never goes through our server on
    the way in.
 4. The browser calls `POST /api/cards/{id}/publish` with the token. The
-   server reads the file back, checks it, weaves the pattern from it, adds
-   English lines when OpenAI is set up, and makes the card public.
+   server reads the file back, checks it, weaves the pattern from it and
+   makes the card public in Arabic. The request that made it public then
+   adds the English lines when OpenAI is set up, so a card pressed twice or
+   retried is translated once.
 5. The owner keeps the private delete link `/card/{id}/delete#{token}`.
    The token is after the `#`, which browsers never send to a server.
+   Deleting removes the recording and the row, and leaves an empty WAV
+   (44 bytes) at the recording's path so the card's upload link, which can
+   work for 2 hours, cannot store a file with no card.
 
 ## Routes
 
@@ -52,7 +57,9 @@ Supabase.
 All numbers are in `limits.ts`: 60 seconds of audio (2 MiB), 60 lines,
 6000 characters, 20 new cards per address in 10 minutes, 200 a day and
 400 stored. Cards still uploading after 3 hours are removed with their
-audio the next time someone makes a card.
+audio the next time someone makes a card. Files with no card (the empty
+WAV a deleted card leaves) are removed once their upload link has stopped
+working, at most every 10 minutes, also when someone makes a card.
 
 ## Settings
 

@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import type { Translator } from "@/lib/translate/openai";
 import { FixedWindowLimiter } from "@/lib/translate/rateLimit";
 import { createCardHandlers } from "@/lib/voicecard/handlers";
-import { STALE_UPLOAD_MS } from "@/lib/voicecard/limits";
+import { ORPHAN_AUDIO_AGE_MS, STALE_UPLOAD_MS } from "@/lib/voicecard/limits";
 import { wovenPattern } from "@/lib/voicecard/pattern";
-import { createCardStore } from "@/lib/voicecard/store";
+import { EMPTY_WAV, createCardStore } from "@/lib/voicecard/store";
 import { createSupabase } from "@/lib/voicecard/supabase";
 import { hashOwnerToken, newOwnerToken } from "@/lib/voicecard/token";
 import type { CreateCardResponse, PublicCard } from "@/lib/voicecard/types";
@@ -66,12 +67,12 @@ function recording(seconds: number, rate = 16000): Int16Array {
   return samples;
 }
 
-function handlersAt(offsetMs = 0) {
+function handlersAt(offsetMs = 0, translator?: Translator) {
   const store = createCardStore(createSupabase({ url, secretKey }));
   const logs: string[] = [];
   const handlers = createCardHandlers({
     store,
-    translator: async (lines) => lines.map((line) => `EN(${line})`),
+    translator: translator ?? (async (lines) => lines.map((line) => `EN(${line})`)),
     createLimiter: new FixedWindowLimiter(1000, 60_000),
     samplesBaseUrl: null,
     now: () => Date.now() + offsetMs,
@@ -160,7 +161,8 @@ describe.skipIf(!(isLocal && secretKey))("Voice cards on a local Supabase stack"
     expect((await remove(handlers, card)).status).toBe(204);
     expect((await handlers.read(request("/"), card.id)).status).toBe(404);
     expect((await handlers.audio(request("/"), card.id)).status).toBe(404);
-    expect(await store.downloadAudio(`cards/${card.id}.wav`)).toBeNull();
+    // The recording is gone. An empty WAV blocks the old upload link.
+    expect(await store.downloadAudio(`cards/${card.id}.wav`)).toEqual(EMPTY_WAV);
     expect(logs).toEqual([]);
   });
 
@@ -180,6 +182,61 @@ describe.skipIf(!(isLocal && secretKey))("Voice cards on a local Supabase stack"
     expect((await browserUpload(card, encodeWav(recording(2), 16000))).status).toBe(200);
     expect((await publish(handlers, card)).status).toBe(200);
     expect((await remove(handlers, card)).status).toBe(204);
+  });
+
+  it("translates a card once when ten publish requests arrive together", async () => {
+    let calls = 0;
+    const { handlers, logs } = handlersAt(0, async (lines) => {
+      calls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return lines.map((line) => `EN(${line})`);
+    });
+    const card = await create(handlers);
+    expect((await browserUpload(card, encodeWav(recording(2), 16000))).status).toBe(200);
+    const responses = await Promise.all(Array.from({ length: 10 }, () => publish(handlers, card)));
+    expect(responses.map((response) => response.status)).toEqual(new Array(10).fill(200));
+    expect(calls).toBe(1);
+    const read = (await (await handlers.read(request(`/api/cards/${card.id}`), card.id)).json()) as PublicCard;
+    expect(read.lines[0].translations).toEqual({ en: "EN(العريس لبس البشت.)" });
+    expect(logs).toEqual([]);
+    expect((await remove(handlers, card)).status).toBe(204);
+  });
+
+  it("leaves a deleted card's upload link nothing to store, and later removes files with no card", async () => {
+    const now = handlersAt();
+    const kept = await create(now.handlers);
+    expect((await browserUpload(kept, encodeWav(recording(2), 16000))).status).toBe(200);
+    expect((await publish(now.handlers, kept)).status).toBe(200);
+
+    const gone = await create(now.handlers);
+    expect((await browserUpload(gone, encodeWav(recording(2), 16000))).status).toBe(200);
+    expect((await publish(now.handlers, gone)).status).toBe(200);
+    expect((await remove(now.handlers, gone)).status).toBe(204);
+    // The old link still has time left, but the path holds an empty WAV.
+    const refused = await browserUpload(gone, new Uint8Array(2 * 1024 * 1024));
+    expect(refused.ok).toBe(false);
+    expect(await refused.text()).toContain("KeyAlreadyExists");
+    const left = await now.store.downloadAudio(`cards/${gone.id}.wav`);
+    expect(left).toHaveLength(44);
+
+    // A card deleted before its upload leaves the same block.
+    const early = await create(now.handlers);
+    expect((await remove(now.handlers, early)).status).toBe(204);
+    expect((await browserUpload(early, encodeWav(recording(2), 16000))).ok).toBe(false);
+
+    // Once the links have stopped working, the next new card removes the
+    // files with no card and keeps the card that still exists.
+    const later = handlersAt(ORPHAN_AUDIO_AGE_MS + 60_000);
+    const fresh = await create(later.handlers);
+    const files = (await later.store.audioFiles(1000)).map((file) => file.id);
+    expect(files).toContain(kept.id);
+    expect(files).not.toContain(gone.id);
+    expect(files).not.toContain(early.id);
+    expect(await later.store.downloadAudio(`cards/${kept.id}.wav`)).toHaveLength(64044);
+    expect(later.logs).toEqual([]);
+
+    expect((await remove(later.handlers, kept)).status).toBe(204);
+    expect((await remove(later.handlers, fresh)).status).toBe(204);
   });
 
   it("counts cards and removes uploads that never finished", async () => {

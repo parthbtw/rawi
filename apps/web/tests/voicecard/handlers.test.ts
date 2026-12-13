@@ -8,10 +8,13 @@ import {
   CREATE_WINDOW_MS,
   MAX_CARDS_PER_DAY,
   MAX_CARDS_STORED,
+  ORPHAN_AUDIO_AGE_MS,
+  ORPHAN_SWEEP_EVERY_MS,
   STALE_UPLOAD_MS,
+  UPLOAD_LINK_MS,
 } from "@/lib/voicecard/limits";
 import { type WovenPattern, wovenPattern } from "@/lib/voicecard/pattern";
-import type { CardStore, NewCardRow, PublishedCardRow } from "@/lib/voicecard/store";
+import { type CardStore, EMPTY_WAV, type NewCardRow, type PublishedCardRow } from "@/lib/voicecard/store";
 import { hashOwnerToken, newOwnerToken } from "@/lib/voicecard/token";
 import type { CardErrorBody, CreateCardResponse, PublicCard } from "@/lib/voicecard/types";
 import { encodeWav } from "@/lib/voicecard/wav";
@@ -59,6 +62,8 @@ function publicRow(row: Row): PublishedCardRow {
 function fakeStore(clock: () => number) {
   const rows = new Map<string, Row>();
   const objects = new Map<string, Uint8Array>();
+  // When each file was stored, as Storage's created_at.
+  const storedAt = new Map<string, number>();
   const calls: string[] = [];
   const failures: Partial<Record<keyof CardStore, Error>> = {};
   const step = (name: keyof CardStore) => {
@@ -108,6 +113,13 @@ function fakeStore(clock: () => number) {
       Object.assign(row, { status: "published" }, structuredClone(values));
       return publicRow(row);
     },
+    async addTranslations(id, tokenHash, lines) {
+      step("addTranslations");
+      const row = rows.get(id);
+      if (!row || row.owner_token_hash !== tokenHash || row.status !== "published") return null;
+      row.lines = structuredClone(lines);
+      return publicRow(row);
+    },
     async findPublished(id) {
       step("findPublished");
       const row = rows.get(id);
@@ -124,7 +136,27 @@ function fakeStore(clock: () => number) {
     },
     async removeAudio(paths) {
       step("removeAudio");
-      for (const path of paths) objects.delete(path);
+      for (const path of paths) {
+        objects.delete(path);
+        storedAt.delete(path);
+      }
+    },
+    async blockUpload(path) {
+      step("blockUpload");
+      objects.set(path, EMPTY_WAV);
+      storedAt.set(path, clock());
+    },
+    async audioFiles(limit) {
+      step("audioFiles");
+      return [...objects.keys()]
+        .filter((path) => /^cards\/[0-9a-f-]{36}\.wav$/.test(path))
+        .map((path) => ({ id: path.slice(6, -4), path, createdAt: storedAt.get(path) ?? 0 }))
+        .sort((a, b) => a.createdAt - b.createdAt)
+        .slice(0, limit);
+    },
+    async existingIds(ids) {
+      step("existingIds");
+      return new Set(ids.filter((id) => rows.has(id)));
     },
     async deleteRow(id, tokenHash) {
       step("deleteRow");
@@ -148,7 +180,14 @@ function fakeStore(clock: () => number) {
       }
     },
   };
-  return { store, rows, objects, calls, failures };
+  // What the browser does with an upload link: it cannot replace a file.
+  const browserPut = (path: string, bytes: Uint8Array): boolean => {
+    if (objects.has(path)) return false;
+    objects.set(path, bytes);
+    storedAt.set(path, clock());
+    return true;
+  };
+  return { store, rows, objects, storedAt, calls, failures, browserPut };
 }
 
 const NOW = Date.parse("2026-12-14T10:00:00.000Z");
@@ -287,9 +326,9 @@ async function createCard(t: Setup, overrides: Record<string, unknown> = {}) {
   return (await response.json()) as CreateCardResponse;
 }
 
-// What the browser does with the upload link.
-function upload(t: Setup, card: CreateCardResponse, bytes: Uint8Array) {
-  t.objects.set(`cards/${card.id}.wav`, bytes);
+// What the browser does with the upload link. False when it is refused.
+function upload(t: Setup, card: CreateCardResponse, bytes: Uint8Array): boolean {
+  return t.browserPut(`cards/${card.id}.wav`, bytes);
 }
 
 function publish(t: Setup, card: CreateCardResponse, token = card.owner_token) {
@@ -443,6 +482,47 @@ describe("POST /api/cards", () => {
     expect(t.logs.join("\n")).toContain("cleaning up old uploads failed");
   });
 
+  it("removes recordings left with no card once their upload link has stopped working", async () => {
+    const t = setup();
+    const kept = await publishedCard(t);
+    const deleted = await publishedCard(t);
+    await t.handlers.remove(
+      request(`/api/cards/${deleted.card.id}`, { method: "DELETE", token: deleted.card.owner_token }),
+      deleted.card.id,
+    );
+    // A file with no card, stored with a link that worked until a moment ago.
+    t.browserPut("cards/00000000-0000-4000-8000-00000000ffff.wav", encodeWav(recording(3), 16000));
+    const path = (card: CreateCardResponse) => `cards/${card.id}.wav`;
+
+    // While the upload links could still work, every file stays.
+    t.advance(UPLOAD_LINK_MS);
+    await createCard(t);
+    expect(t.objects.size).toBe(3);
+
+    // Once they cannot, files with no card go and the card's own file stays.
+    t.advance(ORPHAN_AUDIO_AGE_MS - UPLOAD_LINK_MS + 1);
+    const newest = await createCard(t);
+    expect([...t.objects.keys()]).toEqual([path(kept.card)]);
+    expect(t.rows.has(kept.card.id)).toBe(true);
+    expect(t.rows.has(newest.id)).toBe(true);
+    expect(t.logs).toEqual([]);
+  });
+
+  it("looks for recordings with no card at most every 10 minutes, and carries on if that fails", async () => {
+    const t = setup();
+    const look = () => t.calls.filter((name) => name === "audioFiles").length;
+    await createCard(t);
+    await createCard(t);
+    expect(look()).toBe(1);
+    t.advance(ORPHAN_SWEEP_EVERY_MS);
+    t.failures.audioFiles = new Error("storage down");
+    expect((await t.handlers.create(
+      request("/api/cards", { method: "POST", body: cardBody() }),
+    )).status).toBe(201);
+    expect(look()).toBe(2);
+    expect(t.logs.join("\n")).toContain("removing recordings without a card failed");
+  });
+
   it("answers 502 when the database or storage fails, and leaves no half card behind", async () => {
     const t = setup();
     t.failures.countAll = new Error("down");
@@ -530,7 +610,78 @@ describe("POST /api/cards/{id}/publish", () => {
     const [a, b] = await Promise.all([publish(t, card), publish(t, card)]);
     expect(a.status).toBe(200);
     expect(b.status).toBe(200);
-    expect(await a.json()).toEqual(await b.json());
+    const [first, second] = [(await a.json()) as PublicCard, (await b.json()) as PublicCard];
+    expect(second.id).toBe(first.id);
+    expect(second.pattern).toEqual(first.pattern);
+    expect(t.calls.filter((name) => name === "addTranslations")).toHaveLength(1);
+  });
+
+  it("translates a card once, however many publish requests arrive together", async () => {
+    let calls = 0;
+    const t = setup({
+      // A translator that takes a while, like the real one.
+      translator: async (lines) => {
+        calls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return lines.map((line) => `EN(${line})`);
+      },
+    });
+    const card = await createCard(t);
+    upload(t, card, encodeWav(recording(3), 16000));
+    const responses = await Promise.all(Array.from({ length: 10 }, () => publish(t, card)));
+    expect(responses.map((response) => response.status)).toEqual(new Array(10).fill(200));
+    expect(calls).toBe(1);
+    // The card everyone reads now has the English lines.
+    const read = (await (await t.handlers.read(request(`/api/cards/${card.id}`), card.id)).json()) as PublicCard;
+    expect(read.lines.map((line) => line.translations.en)).toEqual([
+      "EN(العريس لبس البشت.)",
+      "EN(الصالونة غدانا.)",
+    ]);
+    // A publish after that answers the same card and translates nothing.
+    const again = (await (await publish(t, card)).json()) as PublicCard;
+    expect(again).toEqual(read);
+    expect(calls).toBe(1);
+  });
+
+  it("makes the card public in Arabic before it asks for English", async () => {
+    let seenDuringTranslation: string | undefined;
+    const t = setup({
+      translator: async (lines) => {
+        seenDuringTranslation = t.rows.values().next().value?.status;
+        return lines.map((line) => `EN(${line})`);
+      },
+    });
+    await publishedCard(t);
+    expect(seenDuringTranslation).toBe("published");
+  });
+
+  it("keeps the card in Arabic when the English cannot be saved", async () => {
+    const t = setup();
+    t.failures.addTranslations = new Error("down");
+    const { published } = await publishedCard(t);
+    expect(published.lines.map((line) => line.translations)).toEqual([{}, {}]);
+    expect(t.logs.join("\n")).toContain("saving the English lines failed");
+  });
+
+  it("answers 404 when the owner deletes the card while it is being translated", async () => {
+    const made: { card?: CreateCardResponse } = {};
+    const t = setup({
+      translator: async (lines) => {
+        const owned = made.card as CreateCardResponse;
+        const deleted = await t.handlers.remove(
+          request(`/api/cards/${owned.id}`, { method: "DELETE", token: owned.owner_token }),
+          owned.id,
+        );
+        expect(deleted.status).toBe(204);
+        return lines.map((line) => `EN(${line})`);
+      },
+    });
+    const card = await createCard(t);
+    made.card = card;
+    upload(t, card, encodeWav(recording(3), 16000));
+    const response = await publish(t, card);
+    expect(response.status).toBe(404);
+    expect(t.rows.has(card.id)).toBe(false);
   });
 
   it("needs the owner's token, and gives nothing away without it", async () => {
@@ -734,7 +885,9 @@ describe("DELETE /api/cards/{id}", () => {
     const response = await remove(t, card.id, card.owner_token);
     expect(response.status).toBe(204);
     expect(t.rows.size).toBe(0);
-    expect(t.objects.size).toBe(0);
+    // Only the empty WAV that blocks the old upload link is left.
+    expect([...t.objects.entries()]).toEqual([[`cards/${card.id}.wav`, EMPTY_WAV]]);
+    expect(EMPTY_WAV).toHaveLength(44);
     expect((await t.handlers.read(request("/"), card.id)).status).toBe(404);
     expect((await t.handlers.audio(request("/"), card.id)).status).toBe(404);
     expect((await remove(t, card.id, card.owner_token)).status).toBe(404);
@@ -746,7 +899,30 @@ describe("DELETE /api/cards/{id}", () => {
     upload(t, card, encodeWav(recording(3), 16000));
     expect((await remove(t, card.id, card.owner_token)).status).toBe(204);
     expect(t.rows.size).toBe(0);
+    expect([...t.objects.values()]).toEqual([EMPTY_WAV]);
+  });
+
+  it("leaves the old upload link nothing to store, before or after the upload", async () => {
+    const t = setup();
+    // Deleted after the upload.
+    const { card } = await publishedCard(t);
+    expect((await remove(t, card.id, card.owner_token)).status).toBe(204);
+    expect(upload(t, card, encodeWav(recording(60), 16000))).toBe(false);
+    // Deleted before any upload.
+    const early = await createCard(t);
+    expect((await remove(t, early.id, early.owner_token)).status).toBe(204);
+    expect(upload(t, early, encodeWav(recording(60), 16000))).toBe(false);
+    for (const bytes of t.objects.values()) expect(bytes).toEqual(EMPTY_WAV);
+  });
+
+  it("still deletes the card when the old upload link cannot be blocked", async () => {
+    const t = setup();
+    const { card } = await publishedCard(t);
+    t.failures.blockUpload = new Error("down");
+    expect((await remove(t, card.id, card.owner_token)).status).toBe(204);
+    expect(t.rows.size).toBe(0);
     expect(t.objects.size).toBe(0);
+    expect(t.logs.join("\n")).toContain("blocking the upload link failed");
   });
 
   it("changes nothing without the right token or from another site", async () => {

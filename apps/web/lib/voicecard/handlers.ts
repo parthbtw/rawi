@@ -10,6 +10,9 @@ import {
   MAX_CARDS_PER_DAY,
   MAX_CARDS_STORED,
   MIN_AUDIO_SECONDS,
+  ORPHAN_AUDIO_AGE_MS,
+  ORPHAN_LIST_LIMIT,
+  ORPHAN_SWEEP_EVERY_MS,
   STALE_BATCH,
   STALE_UPLOAD_MS,
 } from "@/lib/voicecard/limits";
@@ -108,6 +111,29 @@ export function createCardHandlers(deps: CardDeps) {
     }
   }
 
+  // Removes recordings that have no card any more, once their upload link
+  // has stopped working. A card's row is always made before its upload
+  // link, so a file with no row is left over from a deleted card. Only
+  // files older than the link are removed: until then the empty file a
+  // deleted card leaves must stay, or its link could store a new file.
+  let lastOrphanSweep = Number.NEGATIVE_INFINITY;
+  async function removeOrphanAudio(store: CardStore): Promise<void> {
+    const now = deps.now();
+    if (now - lastOrphanSweep < ORPHAN_SWEEP_EVERY_MS) return;
+    lastOrphanSweep = now;
+    try {
+      const old = (await store.audioFiles(ORPHAN_LIST_LIMIT)).filter(
+        (file) => file.createdAt < now - ORPHAN_AUDIO_AGE_MS,
+      );
+      if (old.length === 0) return;
+      const owned = await store.existingIds(old.map((file) => file.id));
+      const orphans = old.filter((file) => !owned.has(file.id)).map((file) => file.path);
+      if (orphans.length > 0) await store.removeAudio(orphans);
+    } catch (error) {
+      log(`removing recordings without a card failed: ${message(error)}`);
+    }
+  }
+
   // POST /api/cards
   async function create(request: Request): Promise<Response> {
     if (isCrossSite(request)) {
@@ -138,6 +164,7 @@ export function createCardHandlers(deps: CardDeps) {
     }
 
     await removeStaleUploads(store);
+    await removeOrphanAudio(store);
     try {
       const [today, stored] = await Promise.all([
         store.countSince(new Date(now - DAY_MS).toISOString()),
@@ -275,20 +302,9 @@ export function createCardHandlers(deps: CardDeps) {
       return errorResponse(422, "audio_invalid", problem);
     }
 
-    let lines = card.lines;
-    if (deps.translator !== null) {
-      try {
-        const english = await deps.translator(lines.map((line) => line.text_ar));
-        lines = lines.map((line, index) => ({
-          ...line,
-          translations: english[index] ? { ...line.translations, en: english[index] } : line.translations,
-        }));
-      } catch (error) {
-        // The card is still published, with Arabic only.
-        log(`translating a card failed: ${message(error)}`);
-      }
-    }
-
+    // The card goes public in Arabic first. Only the request that switches
+    // it from uploading to published goes on to add English, so a publish
+    // pressed twice, or retried, never pays for a second translation.
     let row: PublishedCardRow | null;
     try {
       row = await store.publish(id, tokenHash, {
@@ -296,16 +312,51 @@ export function createCardHandlers(deps: CardDeps) {
         audio_bytes: bytes.length,
         duration: Math.round(duration * 1000) / 1000,
         pattern: wovenPattern(samples, CARD_SAMPLE_RATE),
-        lines,
-        terms: [...new Set(lines.flatMap((line) => line.terms))],
+        lines: card.lines,
+        terms: [...new Set(card.lines.flatMap((line) => line.terms))],
       });
     } catch (error) {
       log(`publishing a card failed: ${message(error)}`);
       return errorResponse(502, "database_failed", "Rawi could not publish the card. Try again.");
     }
-    // Null means another request published it a moment earlier.
+    // Null means another request published it a moment earlier. That
+    // request adds the English.
     if (row === null) return readPublished(store, id);
-    return noStore(toPublicCard(row));
+    const withEnglish = await addEnglish(store, row, tokenHash);
+    // Null means the owner deleted the card while it was being translated.
+    if (withEnglish === null) return notFound();
+    return noStore(toPublicCard(withEnglish));
+  }
+
+  // Adds the English lines to a card that was just published. If
+  // translating or saving fails, the card stays public in Arabic only.
+  async function addEnglish(
+    store: CardStore,
+    row: PublishedCardRow,
+    tokenHash: string,
+  ): Promise<PublishedCardRow | null> {
+    if (deps.translator === null || row.lines.length === 0) return row;
+    let english: string[];
+    try {
+      english = await deps.translator(row.lines.map((line) => line.text_ar));
+    } catch (error) {
+      log(`translating a card failed: ${message(error)}`);
+      return row;
+    }
+    let changed = false;
+    const lines = row.lines.map((line, index) => {
+      const text = english[index];
+      if (!text) return line;
+      changed = true;
+      return { ...line, translations: { ...line.translations, en: text } };
+    });
+    if (!changed) return row;
+    try {
+      return await store.addTranslations(row.id, tokenHash, lines);
+    } catch (error) {
+      log(`saving the English lines failed: ${message(error)}`);
+      return row;
+    }
   }
 
   async function readPublished(store: CardStore, id: string): Promise<Response> {
@@ -378,6 +429,15 @@ export function createCardHandlers(deps: CardDeps) {
       // Audio first: if that fails, the card stays and the owner can try
       // again with the same link.
       await store.removeAudio([card.audio_path]);
+      // An empty file takes the recording's place until the card's upload
+      // link stops working, so the link cannot store a file with no card.
+      // If that fails, the card is still deleted, and removeOrphanAudio
+      // removes anything the link stores once the link has stopped working.
+      try {
+        await store.blockUpload(card.audio_path);
+      } catch (error) {
+        log(`blocking the upload link failed: ${message(error)}`);
+      }
       await store.deleteRow(id, tokenHash);
     } catch (error) {
       log(`deleting a card failed: ${message(error)}`);

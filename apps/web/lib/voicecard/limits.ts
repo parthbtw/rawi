@@ -33,10 +33,21 @@ export const CREATE_WINDOW_MS = 10 * 60 * 1000;
 export const MAX_CARDS_PER_DAY = 200;
 export const MAX_CARDS_STORED = 400;
 
+// Signed upload URLs work for 2 hours. Supabase fixes that time.
+export const UPLOAD_LINK_MS = 2 * 60 * 60 * 1000;
+
 // A card that is still uploading after 3 hours is removed, with any audio.
-// Signed upload URLs stop working after 2 hours.
 export const STALE_UPLOAD_MS = 3 * 60 * 60 * 1000;
 export const STALE_BATCH = 20;
+
+// A deleted card leaves an empty WAV where its recording was, so its upload
+// link cannot store a file with no card. A file with no card is removed
+// once its upload link has stopped working: 2 hours, plus 10 minutes for
+// clocks that disagree. The check runs at most every 10 minutes on one
+// server, when someone makes a card, and looks at the oldest 1000 files.
+export const ORPHAN_AUDIO_AGE_MS = UPLOAD_LINK_MS + 10 * 60 * 1000;
+export const ORPHAN_SWEEP_EVERY_MS = 10 * 60 * 1000;
+export const ORPHAN_LIST_LIMIT = 1000;
 
 // How long a signed link to card audio works.
 export const AUDIO_LINK_SECONDS = 60 * 60;

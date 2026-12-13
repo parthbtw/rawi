@@ -341,7 +341,7 @@ A card line:
 | `text_ar` | string | The caption the card shows, after the speaker's fixes. |
 | `model_text_ar` | string | What the speech model wrote. The card says a line was edited when the two differ. |
 | `terms` | array of strings | Glossary ids found in `text_ar`. |
-| `translations` | object | Translations by language code. A language is missing when its translation was not available at publishing. |
+| `translations` | object | Translations by language code. A language is missing when its translation was not available at publishing. The card goes public in Arabic first; the request that published it then adds the English, so a card is translated once. |
 
 The woven pattern is `{ "version": 1, "columns": [...] }` with 60 whole
 numbers from 0 to 8, made from the recording by
@@ -362,7 +362,11 @@ A private bucket named `voice-cards` holds the recordings of Voice cards.
   for 2 hours and cannot replace a file that is already there.
 - Visitors play the audio through signed URLs that the server makes, each
   working for 1 hour.
-- The owner's private delete link removes the file and then the row.
+- The owner's private delete link removes the file and then the row. In
+  the file's place it leaves an empty WAV (a 44 byte header, no sound), so
+  the card's upload link, which may still work, cannot store a new file.
+- A file whose card row is gone is removed once it is older than the upload
+  link (2 hours, plus 10 minutes for clocks), when someone makes a card.
 
 ## 3. Open points
 
