@@ -22,6 +22,8 @@ export type CaptionsOrigin = {
   model_id: string;
   /** A short plain name of that model, such as "version 0". */
   model_name: string;
+  /** The model repo's commit the service had loaded, when it said. */
+  model_revision?: string;
   /** The day the answer was saved, as YYYY-MM-DD. */
   written_on: string;
 };
