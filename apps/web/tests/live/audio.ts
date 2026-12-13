@@ -1,6 +1,6 @@
 // Made-up audio for the live engine tests: steady room noise, and "speech"
-// that has the loudness pattern of speech (syllables about 4 a second with
-// short dips between them, no pause) but no words.
+// that has the loudness pattern of speech (syllables about 4.5 a second,
+// each falling about 15 to 20 dB between them, no pause) but no words.
 
 export type Part =
   | { kind: "room"; seconds: number }
@@ -24,7 +24,8 @@ export function random(seed: number): () => number {
 export const ROOM = 0.001; // about -60 dB
 export const VOICE = 0.08; // about -22 dB
 
-export function build(parts: Part[], sampleRate = 16000, seed = 1): Float32Array {
+// `room` is the level of the room noise, as a share of full scale.
+export function build(parts: Part[], sampleRate = 16000, seed = 1, room = ROOM): Float32Array {
   const next = random(seed);
   const total = parts.reduce((sum, part) => sum + Math.round(part.seconds * sampleRate), 0);
   const out = new Float32Array(total);
@@ -34,10 +35,10 @@ export function build(parts: Part[], sampleRate = 16000, seed = 1): Float32Array
     const count = Math.round(part.seconds * sampleRate);
     for (let i = 0; i < count; i += 1) {
       const noise = (next() * 2 - 1) * Math.sqrt(3);
-      let value = noise * ROOM;
+      let value = noise * room;
       if (part.kind === "speech") {
         const t = speechTime + i / sampleRate;
-        const envelope = 0.35 + 0.65 * Math.abs(Math.sin(Math.PI * 4.5 * t));
+        const envelope = 0.05 + 0.95 * Math.abs(Math.sin(Math.PI * 4.5 * t));
         value += noise * VOICE * (part.gain ?? 1) * envelope;
       }
       out[at + i] = value;

@@ -75,6 +75,11 @@ const WARMUP_FRAMES = 25;
 // Loudness histogram resolution.
 const BIN_DB = 0.5;
 const LOWEST_DB = -120;
+// A real microphone always hears some noise. Frames quieter than this are
+// the system feeding zeros (the first moments after the microphone opens on
+// an iPhone, or a muted microphone). They are never the room, and counting
+// them would let room noise pass as speech for the next eight seconds.
+const DIGITAL_SILENCE_DB = -100;
 const BINS = Math.round(-LOWEST_DB / BIN_DB) + 1;
 
 // The quietest share of a sliding window of frame levels.
@@ -235,7 +240,7 @@ export class PhraseCutter {
     this.levels.push(db);
     this.speech.push(false);
     if (!this.warm) {
-      this.room.add(db);
+      if (db > DIGITAL_SILENCE_DB) this.room.add(db);
       this.lastFloorDb = this.room.percentile(s.noisePercentile) ?? db;
       this.listener.frame?.({ index: frame, db, floorDb: this.lastFloorDb, inPhrase: false });
       // Judge the first half second once the room level is known.
@@ -243,7 +248,7 @@ export class PhraseCutter {
       return;
     }
     const estimate = this.room.percentile(s.noisePercentile) ?? db;
-    this.room.add(db);
+    if (db > DIGITAL_SILENCE_DB) this.room.add(db);
     this.lastFloorDb = estimate;
     this.judge(frame, db, estimate);
     this.listener.frame?.({ index: frame, db, floorDb: estimate, inPhrase: this.phrase !== null });

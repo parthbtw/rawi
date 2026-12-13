@@ -6,7 +6,8 @@
 // - At most two pieces are on their way at once.
 // - When the service cannot be reached (offline, or a request was cut off),
 //   the piece waits, the service is asked again with growing pauses, and the
-//   piece is sent again. The browser's online event wakes it at once.
+//   piece is sent again. The browser's online event wakes it at once; the
+//   pauses go on meanwhile in case that event never comes.
 // - A server error is tried three times in all. A refusal that cannot change
 //   (for example an audio type the service does not read) is given up at once.
 // - After a long quiet spell the model may have gone to sleep, so the next
@@ -186,6 +187,7 @@ export class PieceSender {
       !this.entries.some((entry) => entry.state === "sending")
     ) {
       // The model may have gone to sleep. Wake it before sending.
+      for (const entry of this.entries) entry.timing.waited = true;
       this.setStatus("waking");
       this.checkHealth();
       return;
@@ -229,7 +231,7 @@ export class PieceSender {
   private checkHealth(): void {
     if (this.closed) return;
     if (!this.isOnline()) {
-      this.setStatus("offline");
+      this.goOffline();
       return;
     }
     this.healthController?.abort();
@@ -266,10 +268,17 @@ export class PieceSender {
       return;
     }
     if (!this.isOnline()) {
-      this.setStatus("offline");
+      this.goOffline();
       return;
     }
     this.setStatus(outcome.reason === "unavailable" ? "unavailable" : "unreachable");
+    this.scheduleRetry();
+  }
+
+  // The browser has no connection. The online event tries again at once;
+  // the usual pauses try again too, in case that event never comes.
+  private goOffline(): void {
+    this.setStatus("offline");
     this.scheduleRetry();
   }
 
@@ -354,13 +363,17 @@ export class PieceSender {
     this.events.progress?.(entry.job.index, "retrying");
     if (SERVICE_DOWN.has(code)) {
       // Hold every piece until the service answers again. Pieces already on
-      // their way finish or fail on their own.
+      // their way finish or fail on their own. Unless the service was ready,
+      // a health check or a retry is already on its way.
+      if (this.status !== "ready") return;
       if (!this.isOnline()) {
-        this.setStatus("offline");
-      } else if (this.status === "ready") {
-        this.setStatus(code === "timeout" ? "waking" : "unreachable");
-        if (code === "timeout") this.checkHealth();
-        else this.scheduleRetry();
+        this.goOffline();
+      } else if (code === "timeout") {
+        this.setStatus("waking");
+        this.checkHealth();
+      } else {
+        this.setStatus("unreachable");
+        this.scheduleRetry();
       }
       return;
     }

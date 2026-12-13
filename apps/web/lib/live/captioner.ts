@@ -324,13 +324,15 @@ export class LiveCaptioner {
   cancel(): void {
     this.teardown();
     this.held = null;
+    const state = this.snapshot.state;
+    if (state === "idle" || state === "stopped" || state === "error") return;
     this.update({ state: "stopped", pending: [], phrase: null, endedBy: "stop", needsTap: false });
   }
 
+  // Releases the microphone, the screen lock and every timer. The engine
+  // can start again afterwards (React runs effects twice in development).
   dispose(): void {
     this.cancel();
-    this.listeners.clear();
-    this.lineListeners.clear();
   }
 
   // ---- internals ----
