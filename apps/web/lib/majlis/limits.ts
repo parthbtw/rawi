@@ -28,9 +28,16 @@ export const PAGE_LINES = 100;
 // address, so this is high; a right code never counts.
 export const WRONG_CODES_PER_ADDRESS = 120;
 export const WRONG_CODES_WINDOW_MS = 10 * 60 * 1000;
-// Join and heartbeat requests one address may make in a minute.
+// Join, heartbeat, backfill and question requests one address may make in
+// a minute.
 export const READER_CALLS_PER_ADDRESS = 2000;
 export const READER_CALLS_WINDOW_MS = 60 * 1000;
+// Reads of a room and its lines one address may make in a minute. While the
+// live connection is down every phone polls every 2 seconds, so 200 phones
+// on one hall network make about 6000 reads a minute. Vercel's CDN answers
+// most of them, as phones that hold the same lines ask the same address.
+export const READS_PER_ADDRESS = 12_000;
+export const READS_WINDOW_MS = 60 * 1000;
 // A phone that picks a language no phone read before gets this many of the
 // latest earlier lines translated per request. The work is claimed for
 // BACKFILL_CLAIM_S seconds, longer than the batch translation may take.

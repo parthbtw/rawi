@@ -1,0 +1,383 @@
+import { MajlisApiError, type MajlisApi } from "@/lib/majlis/client";
+import { isTranslationLanguage } from "@/lib/majlis/languages";
+import { PAGE_LINES, READER_HEARTBEAT_MS } from "@/lib/majlis/limits";
+import type { LiveStatus, RoomConnection, RoomHandlers } from "@/lib/majlis/realtime";
+import type { MajlisLine, MajlisRoomStatus, PublicQuestion } from "@/lib/majlis/types";
+
+// What a phone or the stage shows of a room, kept up to date from the live
+// connection, with polling while that connection is down and a slow check
+// while it is up, so a missed message is found within seconds.
+
+// Poll this often while the live connection is down.
+export const FAST_POLL_MS = 2_000;
+// And this often while it is up, in case a message was missed.
+export const SAFETY_POLL_MS = 20_000;
+export const MAX_POLL_BACKOFF_MS = 10_000;
+// Polls are spread by up to this share of their interval, so a hall of
+// phones does not ask in the same instant.
+const POLL_JITTER = 0.25;
+// A live connection that is not back after this long is opened again from
+// scratch. Seen on 13 December 2026: after a Realtime restart, realtime-js
+// 2.120.0 in Node tried once and then stayed "connecting".
+export const RECONNECT_FIRST_MS = 10_000;
+export const RECONNECT_MAX_MS = 60_000;
+// Rounds of late joiner translation a phone asks for after picking a
+// language.
+const BACKFILL_ROUNDS = 8;
+
+export type FeedState = {
+  lines: MajlisLine[];
+  live: LiveStatus;
+  roomStatus: MajlisRoomStatus | "deleted";
+  phones: number;
+  questions: PublicQuestion[];
+  lang: string;
+};
+
+export type Timers = {
+  setTimeout: (callback: () => void, ms: number) => unknown;
+  clearTimeout: (handle: unknown) => void;
+};
+
+const REAL_TIMERS: Timers = {
+  setTimeout: (callback, ms) => setTimeout(callback, ms),
+  clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+};
+
+export type ArrivalSource = "live" | "poll" | "backfill" | "join";
+
+export type FeedOptions = {
+  api: Pick<MajlisApi, "linesAfter" | "touch" | "backfill">;
+  roomId: string;
+  // Null for the stage, which reads without counting as a phone.
+  readerId: string | null;
+  lang: string;
+  lines: MajlisLine[];
+  questions?: PublicQuestion[];
+  phones?: number;
+  roomStatus?: MajlisRoomStatus;
+  // Opens the live connection, or null when the server gave none.
+  connect: ((handlers: RoomHandlers) => RoomConnection) | null;
+  onChange: (state: FeedState) => void;
+  // Called once per line, when it first arrives.
+  onArrival?: (seq: number, source: ArrivalSource) => void;
+  timers?: Timers;
+  // For tests: a number from 0 up to 1, used to spread polls.
+  random?: () => number;
+};
+
+function mergeLine(old: MajlisLine | undefined, next: MajlisLine): MajlisLine {
+  if (old === undefined) return next;
+  return { ...old, ...next, tr: { ...old.tr, ...next.tr } };
+}
+
+export class RoomFeed {
+  private readonly lines = new Map<number, MajlisLine>();
+  private readonly questions = new Map<string, PublicQuestion>();
+  // Every line up to this seq that the server has is held here.
+  private cursor: number;
+  private live: LiveStatus = "connecting";
+  private roomStatus: MajlisRoomStatus | "deleted";
+  private phones: number;
+  private lang: string;
+  private connection: RoomConnection | null = null;
+  private connectionGen = 0;
+  private reconnectTimer: unknown = null;
+  private reconnectDelay = RECONNECT_FIRST_MS;
+  private pollTimer: unknown = null;
+  private heartbeatTimer: unknown = null;
+  private polling = false;
+  private pollAgain = false;
+  private failures = 0;
+  private stopped = false;
+  private backfillRun = 0;
+  private readonly timers: Timers;
+  private readonly random: () => number;
+
+  constructor(private readonly options: FeedOptions) {
+    this.timers = options.timers ?? REAL_TIMERS;
+    this.random = options.random ?? Math.random;
+    this.lang = options.lang;
+    this.phones = options.phones ?? 0;
+    this.roomStatus = options.roomStatus ?? "open";
+    for (const question of options.questions ?? []) this.questions.set(question.id, question);
+    const seqs = options.lines.map((line) => line.seq);
+    this.cursor = seqs.length > 0 ? Math.min(...seqs) - 1 : -1;
+    this.merge(options.lines, "join");
+  }
+
+  start(): void {
+    if (this.options.connect === null) {
+      this.live = "down";
+    } else {
+      this.openConnection();
+    }
+    this.schedulePoll(this.live === "down" ? 0 : FAST_POLL_MS);
+    this.scheduleHeartbeat();
+    void this.backfill();
+    this.emit();
+  }
+
+  // The page came back to the front or the network came back: check now.
+  resume(): void {
+    if (this.stopped) return;
+    this.schedulePoll(0);
+    if (this.options.connect !== null && this.live !== "live") this.reconnect();
+  }
+
+  private openConnection(): void {
+    const connect = this.options.connect;
+    if (connect === null) return;
+    const gen = (this.connectionGen += 1);
+    const current = () => gen === this.connectionGen && !this.stopped;
+    this.live = "connecting";
+    this.connection = connect({
+      onLines: (event) => {
+        if (!current()) return;
+        this.phones = event.phones;
+        this.merge(event.lines, "live");
+        this.emit();
+      },
+      onQuestion: (event) => {
+        if (!current()) return;
+        this.questions.set(event.question.id, event.question);
+        this.emit();
+      },
+      onState: (event) => {
+        if (!current()) return;
+        this.roomStatus = event.status;
+        if (event.status === "deleted") this.stop();
+        this.emit();
+      },
+      onStatus: (status) => {
+        if (!current()) return;
+        const wasLive = this.live === "live";
+        this.live = status;
+        if (status === "live") {
+          this.clearReconnect();
+          this.reconnectDelay = RECONNECT_FIRST_MS;
+          // Catch up on what was sent while connecting or reconnecting.
+          if (!wasLive) this.schedulePoll(0);
+        } else {
+          if (wasLive) this.schedulePoll(FAST_POLL_MS);
+          this.watchReconnect();
+        }
+        this.emit();
+      },
+    });
+    this.watchReconnect();
+  }
+
+  // Opens the connection again if it is not live within the delay.
+  private watchReconnect(): void {
+    if (this.stopped || this.reconnectTimer !== null || this.live === "live") return;
+    this.reconnectTimer = this.timers.setTimeout(() => {
+      this.reconnectTimer = null;
+      if (this.stopped || this.live === "live") return;
+      this.reconnectDelay = Math.min(RECONNECT_MAX_MS, this.reconnectDelay * 2);
+      this.reconnect();
+    }, this.reconnectDelay);
+  }
+
+  private reconnect(): void {
+    this.clearReconnect();
+    const old = this.connection;
+    this.connection = null;
+    void old?.close().catch(() => {});
+    this.openConnection();
+    this.emit();
+  }
+
+  private clearReconnect(): void {
+    if (this.reconnectTimer !== null) this.timers.clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+  }
+
+  stop(): void {
+    this.stopped = true;
+    this.clearReconnect();
+    if (this.pollTimer !== null) this.timers.clearTimeout(this.pollTimer);
+    if (this.heartbeatTimer !== null) this.timers.clearTimeout(this.heartbeatTimer);
+    this.pollTimer = null;
+    this.heartbeatTimer = null;
+    const connection = this.connection;
+    this.connection = null;
+    void connection?.close().catch(() => {});
+  }
+
+  // The phone picked another language.
+  async setLang(lang: string): Promise<void> {
+    this.lang = lang;
+    this.emit();
+    if (this.options.readerId !== null) {
+      try {
+        const answer = await this.options.api.touch(this.options.roomId, this.options.readerId, lang);
+        this.phones = answer.room.phones;
+      } catch (error) {
+        this.noteFailure(error);
+      }
+    }
+    await this.backfill();
+  }
+
+  state(): FeedState {
+    return {
+      lines: [...this.lines.values()].sort((a, b) => a.seq - b.seq),
+      live: this.live,
+      roomStatus: this.roomStatus,
+      phones: this.phones,
+      questions: [...this.questions.values()].sort((a, b) =>
+        (a.decided_at ?? "").localeCompare(b.decided_at ?? ""),
+      ),
+      lang: this.lang,
+    };
+  }
+
+  private emit(): void {
+    this.options.onChange(this.state());
+  }
+
+  private merge(lines: MajlisLine[], source: ArrivalSource): void {
+    let gap = false;
+    for (const line of lines) {
+      if (!Number.isInteger(line.seq)) continue;
+      const old = this.lines.get(line.seq);
+      this.lines.set(line.seq, mergeLine(old, line));
+      if (old === undefined) this.options.onArrival?.(line.seq, source);
+    }
+    while (this.lines.has(this.cursor + 1)) this.cursor += 1;
+    for (const line of lines) {
+      if (line.seq > this.cursor + 1) gap = true;
+    }
+    // A live message skipped a line: fetch what is missing now.
+    if (gap && source === "live") this.schedulePoll(0);
+  }
+
+  private schedulePoll(ms: number): void {
+    if (this.stopped) return;
+    if (this.polling) {
+      if (ms === 0) this.pollAgain = true;
+      return;
+    }
+    if (this.pollTimer !== null) this.timers.clearTimeout(this.pollTimer);
+    const spread = ms > 0 ? Math.round(ms * POLL_JITTER * this.random()) : 0;
+    this.pollTimer = this.timers.setTimeout(() => {
+      this.pollTimer = null;
+      void this.poll();
+    }, ms + spread);
+  }
+
+  private async poll(): Promise<void> {
+    if (this.stopped) return;
+    this.polling = true;
+    let next = this.live === "live" ? SAFETY_POLL_MS : FAST_POLL_MS;
+    try {
+      const answer = await this.options.api.linesAfter(this.options.roomId, this.cursor, PAGE_LINES);
+      this.failures = 0;
+      this.phones = answer.room.phones;
+      if (this.roomStatus !== "deleted") this.roomStatus = answer.room.status;
+      this.merge(answer.lines, "poll");
+      // The server has nothing between the cursor and the last line it sent.
+      const last = answer.lines.at(-1)?.seq;
+      if (last !== undefined && last > this.cursor) this.cursor = last;
+      if (answer.lines.length >= PAGE_LINES) next = 0;
+      this.emit();
+    } catch (error) {
+      this.noteFailure(error);
+      this.failures += 1;
+      next = Math.min(MAX_POLL_BACKOFF_MS, FAST_POLL_MS * 2 ** (this.failures - 1));
+      if (error instanceof MajlisApiError && error.retryAfterMs !== undefined) {
+        next = Math.min(30_000, Math.max(next, error.retryAfterMs));
+      }
+    } finally {
+      this.polling = false;
+    }
+    if (this.pollAgain) {
+      this.pollAgain = false;
+      next = 0;
+    }
+    this.schedulePoll(next);
+  }
+
+  private scheduleHeartbeat(): void {
+    if (this.stopped || this.options.readerId === null) return;
+    this.heartbeatTimer = this.timers.setTimeout(async () => {
+      this.heartbeatTimer = null;
+      try {
+        const answer = await this.options.api.touch(
+          this.options.roomId,
+          this.options.readerId as string,
+          this.lang,
+        );
+        this.phones = answer.room.phones;
+        this.emit();
+      } catch (error) {
+        this.noteFailure(error);
+      }
+      this.scheduleHeartbeat();
+    }, READER_HEARTBEAT_MS);
+  }
+
+  private noteFailure(error: unknown): void {
+    if (error instanceof MajlisApiError && error.code === "room_not_found") {
+      this.roomStatus = "deleted";
+      this.emit();
+      this.stop();
+    }
+  }
+
+  private lacking(): MajlisLine[] {
+    return [...this.lines.values()].filter((line) => !line.tr[this.lang]);
+  }
+
+  // Earlier lines in a language no phone read before: asks the server to
+  // translate them, a page at a time, and waits while another phone's
+  // request is doing the same work.
+  private async backfill(): Promise<void> {
+    const readerId = this.options.readerId;
+    if (readerId === null || !isTranslationLanguage(this.lang)) return;
+    const run = (this.backfillRun += 1);
+    const lang = this.lang;
+    for (let round = 0; round < BACKFILL_ROUNDS; round += 1) {
+      if (this.stopped || run !== this.backfillRun || this.lacking().length === 0) return;
+      let answer;
+      try {
+        answer = await this.options.api.backfill(this.options.roomId, readerId, lang);
+      } catch (error) {
+        this.noteFailure(error);
+        return;
+      }
+      this.merge(answer.lines, "backfill");
+      this.emit();
+      if (answer.busy) {
+        await new Promise<void>((resolve) => {
+          this.timers.setTimeout(resolve, answer.retry_after_ms ?? 3000);
+        });
+        await this.refreshLacking();
+        continue;
+      }
+      if (!answer.remaining) return;
+    }
+  }
+
+  // Fetches again the lines that lack the language, after another phone's
+  // request translated them.
+  private async refreshLacking(): Promise<void> {
+    const lacking = this.lacking();
+    if (lacking.length === 0) return;
+    let after = Math.min(...lacking.map((line) => line.seq)) - 1;
+    for (let page = 0; page < 10 && after < this.cursor; page += 1) {
+      try {
+        const answer = await this.options.api.linesAfter(this.options.roomId, after, PAGE_LINES);
+        this.merge(answer.lines, "poll");
+        this.emit();
+        const last = answer.lines.at(-1)?.seq;
+        if (last === undefined || answer.lines.length < PAGE_LINES) return;
+        after = last;
+      } catch (error) {
+        this.noteFailure(error);
+        return;
+      }
+    }
+  }
+}

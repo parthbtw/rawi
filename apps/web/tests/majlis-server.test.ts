@@ -170,6 +170,7 @@ function setup(options: {
       rooms: new FixedWindowLimiter(ROOMS_PER_ADDRESS, 60_000),
       wrongCodes: new FixedWindowLimiter(3, 60_000),
       readers: new FixedWindowLimiter(1000, 60_000),
+      reads: new FixedWindowLimiter(1000, 60_000),
       hosts: new FixedWindowLimiter(1000, 60_000),
     },
     now: () => 1_000_000,

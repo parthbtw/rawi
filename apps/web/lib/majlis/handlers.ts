@@ -92,8 +92,10 @@ export type MajlisLimiters = {
   rooms: FixedWindowLimiter;
   // Wrong join codes per address.
   wrongCodes: FixedWindowLimiter;
-  // Phone requests per address: join, heartbeat, backfill, questions, reads.
+  // Phone requests per address: join, heartbeat, backfill, questions.
   readers: FixedWindowLimiter;
+  // Reads of a room and its lines per address.
+  reads: FixedWindowLimiter;
   // Requests with a host token per address.
   hosts: FixedWindowLimiter;
 };
@@ -431,7 +433,7 @@ export function createMajlisHandlers(deps: MajlisDeps) {
 
   // GET /api/majlis/rooms/[roomId]
   const room = guarded(async (store, request, roomId: string) => {
-    const refused = limit(deps.limiters.readers, request);
+    const refused = limit(deps.limiters.reads, request);
     if (refused) return refused;
     if (!isUuid(roomId)) return roomNotFound();
     const result = await store.roomPublic({ roomId, windowS: READER_WINDOW_S });
@@ -446,7 +448,7 @@ export function createMajlisHandlers(deps: MajlisDeps) {
 
   // GET /api/majlis/rooms/[roomId]/lines?after=N&limit=M
   const linesAfter = guarded(async (store, request, roomId: string) => {
-    const refused = limit(deps.limiters.readers, request);
+    const refused = limit(deps.limiters.reads, request);
     if (refused) return refused;
     if (!isUuid(roomId)) return roomNotFound();
     const params = new URL(request.url).searchParams;
