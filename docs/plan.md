@@ -47,15 +47,16 @@ any thread. A thread that adds a new folder lists it here in the same PR.
 | Thread | Owns |
 | --- | --- |
 | Design | `docs/design`, `apps/web/design`, `apps/web/components/ui`, `apps/web/i18n` (all interface text, in English and Arabic), `apps/web/app/gallery`, the global styles (`apps/web/app/globals.css`, `apps/web/app/design-tokens.css`), `apps/web/app/fonts`, the icons (`apps/web/app/icon.svg`, `apple-icon.png`, `favicon.ico`, `apps/web/public/icons`), and the fonts, language and icon parts of `apps/web/app/layout.tsx` and `apps/web/app/manifest.ts` |
-| App screens | `apps/web/app/(app)`, `apps/web/app/page.tsx`, `apps/web/app/clip`, `apps/web/app/story`, `apps/web/components/app`, `apps/web/components/clip` |
+| App screens | `apps/web/app/page.tsx`, `apps/web/app/(app)` (home, clip, story, word, search, more), `apps/web/app/clip`, `apps/web/app/story`, the offline page and `apps/web/public/sw.js`, `apps/web/lib/app`, `apps/web/components/app`, `apps/web/components/clip` |
 | Live captions | `apps/web/lib/live`, `apps/web/app/listen`, `apps/web/tests/live` |
-| Majlis | `apps/web/lib/majlis`, `apps/web/app/api/majlis`, the Majlis screens, `supabase/migrations/20261214020000_majlis.sql`, `supabase/tests/majlis.test.sql` |
-| Voice card | `apps/web/app/card`, `apps/web/app/cards`, `apps/web/app/api/cards`, `apps/web/lib/voicecard`, `apps/web/tests/voicecard`, `supabase/migrations/20261214010000_cards_*`, `supabase/tests/cards_*` |
-| Word passport and glossary | `packages/glossary`, `apps/web/lib/passport`, `apps/web/app/passport`, `apps/web/tests/passport` |
-| Study | `apps/web/app/study`, `apps/web/app/results` |
+| Majlis | `apps/web/app/majlis`, `apps/web/app/stage`, `apps/web/app/api/majlis`, `apps/web/lib/majlis`, `supabase/migrations/*majlis*`, `supabase/tests/majlis.test.sql` |
+| Voice card | `apps/web/app/card`, `apps/web/app/cards`, `apps/web/app/api/cards`, `apps/web/lib/voicecard`, `apps/web/tests/voicecard`, `supabase/migrations/*cards*`, `supabase/tests/cards_*` |
+| Word passport and glossary | `packages/glossary`, `apps/web/app/passport`, `apps/web/lib/passport`, `apps/web/tests/passport` |
+| Study | `apps/web/app/study`, `apps/web/app/results`, `apps/web/lib/study` |
 
 Other threads send new interface text to the design thread, which adds it
-to both language files.
+to both language files (the Majlis and study threads send theirs as
+patches).
 
 ## Later rounds (not started, not yet scheduled)
 
