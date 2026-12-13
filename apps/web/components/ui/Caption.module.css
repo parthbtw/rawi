@@ -1,0 +1,192 @@
+.line {
+  /* Lines are laid out once; a final line keeps its place and size. */
+  contain: layout;
+  padding-block: 10px;
+}
+
+.arabic {
+  margin: 0;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.phone .arabic {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
+}
+
+.stage .arabic {
+  font-size: var(--type-stage-caption-size);
+  line-height: var(--type-stage-caption-line);
+  font-weight: 500;
+}
+
+.translation {
+  margin: 4px 0 0;
+  min-height: var(--type-caption-translation-line);
+  opacity: 0;
+  transition: opacity var(--duration-swap) var(--ease-standard);
+}
+
+.ready,
+.translation:has(.failed),
+.translation:has(.pending) {
+  opacity: 1;
+}
+
+.phone .translation {
+  font-size: var(--type-caption-translation-size);
+  line-height: var(--type-caption-translation-line);
+}
+
+.stage .translation {
+  min-height: var(--type-stage-translation-line);
+  font-size: var(--type-stage-translation-size);
+  line-height: var(--type-stage-translation-line);
+}
+
+.light {
+  color: var(--color-black);
+}
+
+.light .translation {
+  color: var(--color-ink-muted);
+}
+
+.dark {
+  color: var(--color-white);
+}
+
+.dark .translation {
+  color: rgb(255 255 255 / 0.86);
+}
+
+.word {
+  display: inline-block;
+}
+
+.arrive {
+  animation: word-in var(--duration-caption-word) var(--ease-rise) both;
+  animation-delay: var(--word-delay, 0ms);
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+    filter: blur(var(--distance-caption-blur));
+    transform: translateY(0.18em);
+  }
+}
+
+/* A heritage word: green and underlined, a button that opens its sheet. */
+.term {
+  padding: 0 0.08em;
+  margin: 0 -0.08em;
+  border: 0;
+  border-radius: 0.18em;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.28em;
+  cursor: pointer;
+}
+
+.light .term {
+  color: var(--color-heritage);
+}
+
+.dark .term {
+  color: var(--color-heritage-glow);
+}
+
+/* Heard for the first time: a soft light behind the word that fades. */
+.fresh {
+  animation:
+    word-in var(--duration-caption-word) var(--ease-rise) both,
+    term-glow 1400ms var(--ease-standard) var(--duration-caption-word) both;
+  animation-delay: var(--word-delay, 0ms), calc(var(--word-delay, 0ms) + var(--duration-caption-word));
+}
+
+@keyframes term-glow {
+  0% {
+    background-color: rgb(163 224 122 / 0);
+  }
+  20% {
+    background-color: rgb(163 224 122 / 0.45);
+  }
+  100% {
+    background-color: rgb(163 224 122 / 0);
+  }
+}
+
+/* While the line is still being heard, a short line breathes at its end. */
+.listening {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.08em;
+  margin-inline-start: 0.25em;
+  vertical-align: middle;
+  background: currentColor;
+  opacity: 0.5;
+  animation: breathe var(--duration-breathe) var(--ease-breathe) infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.12;
+  }
+}
+
+.pending {
+  display: inline-block;
+  width: min(60%, 14em);
+  height: 0.55em;
+  border-radius: 0.3em;
+  background: currentColor;
+  opacity: 0.14;
+  animation: breathe var(--duration-breathe) var(--ease-breathe) infinite alternate;
+}
+
+.failed {
+  font-size: 0.85em;
+}
+
+.list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.listInner {
+  display: flex;
+  flex-direction: column;
+}
+
+.ghost {
+  position: fixed;
+  z-index: var(--layer-ring);
+  display: grid;
+  place-items: center;
+  border-radius: 0.3em;
+  background: var(--color-heritage-glow);
+  color: var(--color-black);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrive {
+    animation: none;
+  }
+
+  /* The light stays; only the travel goes. */
+  .fresh {
+    animation: term-glow 1400ms var(--ease-standard) both;
+  }
+
+  .listening,
+  .pending {
+    animation: none;
+  }
+}

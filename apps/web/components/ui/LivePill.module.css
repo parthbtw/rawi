@@ -1,0 +1,72 @@
+.pill {
+  position: fixed;
+  top: calc(max(var(--safe-top), 8px) + 6px);
+  left: 50%;
+  z-index: var(--layer-live);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 14px 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-black);
+  color: var(--color-white);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  font-size: var(--type-link-size);
+  line-height: var(--type-link-line);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateX(-50%);
+  animation: live-in var(--duration-enter) var(--ease-rise) both;
+}
+
+/* The pill is 36 tall; its touch target reaches 44. */
+.pill::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+[dir="rtl"] .pill {
+  transform: translateX(50%);
+  left: auto;
+  right: 50%;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--color-heritage-glow);
+}
+
+.meter {
+  display: grid;
+  place-items: center;
+  color: var(--color-white);
+}
+
+.phones {
+  min-width: 1ch;
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid rgb(255 255 255 / 0.25);
+}
+
+@keyframes live-in {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill {
+    animation-name: live-fade;
+  }
+}
+
+@keyframes live-fade {
+  from {
+    opacity: 0;
+  }
+}

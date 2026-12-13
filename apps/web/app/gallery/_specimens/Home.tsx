@@ -22,7 +22,7 @@ import {
 import { formatTime } from "@/lib/clip/samples";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import styles from "./Home.module.css";
-import { PLACES, placeTermCount, STORIES, WORDS } from "./homeData";
+import { PLACES, STORIES, WORDS } from "./homeData";
 
 type TabId = "words" | "stories" | "places";
 
@@ -146,11 +146,11 @@ export function HomeSpecimen() {
             <ListGroup>
               {PLACES.map((p) => (
                 <ListRow
-                  key={p.key}
+                  key={p.id}
                   icon="place"
-                  title={t.placeNames[p.key]}
+                  title={lang === "ar" ? p.nameAr : p.name}
                   subtitle={t.home.region}
-                  detail={plural(t.home.heritageWords, placeTermCount(p.name))}
+                  detail={plural(t.home.heritageWords, p.terms)}
                 />
               ))}
             </ListGroup>
