@@ -10,6 +10,8 @@
     "build": "pnpm --filter @rawi/web build",
     "lint": "pnpm --filter @rawi/web lint",
     "typecheck": "pnpm --filter @rawi/web typecheck",
-    "test": "pnpm --filter @rawi/web test"
+    "test": "pnpm --filter @rawi/web test",
+    "design:build": "pnpm --filter @rawi/web design:build",
+    "design:icons": "pnpm --filter @rawi/web design:icons"
   }
 }
