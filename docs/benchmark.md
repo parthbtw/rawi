@@ -269,12 +269,25 @@ What a reader should weigh with this result:
   gain is on other Emirati speech.
 - The plain WER is lower too: 12.5 against 16.5 on Mixat test and 24.1
   against 37.3 on Casablanca Emirati test.
-- Against Mixat's second reference, which writes English words in Arabic
-  letters, the winner's WER is lower than version 0's, 17.9 against 18.8,
-  but its CER is higher, 9.2 against 8.4. The Mixat training text writes
-  English words in Latin letters, so a model trained on it can be expected
-  to write them that way and to be marked wrong letter by letter against a
-  reference in Arabic letters. That reading was not checked clip by clip.
+- Against Mixat's second reference the winner's WER is lower than version
+  0's, 17.9 against 18.8, but its CER is higher, 9.2 against 8.4. The
+  reason is how the winner writes English words. Checked on the saved
+  transcripts on 13 December 2026: the first reference holds 2,584 words
+  in Latin letters, in 818 of the 1,585 clips, and the second reference
+  writes all of them in Arabic letters. The winner writes 2,361 of the
+  2,584 in Latin letters, as Mixat's own text does. Version 0 wrote 1,703
+  of them that way. Every such word is counted wrong letter by letter
+  against the second reference. In the 818 clips with words in Latin
+  letters the winner's CER against the second reference is 14.6 against
+  12.2 for version 0, while against the first reference it is 4.2 against
+  8.2. In the other 767 clips the two references are nearly the same, and
+  the winner's CER is lower against both, 2.9 against 3.9. So the higher
+  number comes from which letters the winner writes English words in.
+
+The final test scoring is used up. It was run once, for this checkpoint,
+and it is not run again for another checkpoint, whatever later training
+produces. The scoring scripts refuse a second fine-tuned checkpoint on the
+two test sets while the results folder holds this one.
 
 ## Results under metric version 3
 
