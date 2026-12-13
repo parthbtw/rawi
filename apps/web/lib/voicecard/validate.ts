@@ -33,15 +33,18 @@ const invalid = (message: string, code: CardErrorCode = "invalid_request"): Inva
   message,
 });
 
-// Control characters and the invisible marks that change text direction.
-// They have no place in a name and can be used to make text look like
-// something else.
+// Control characters, the zero width space and the invisible marks that
+// change text direction. They have no place in a name and can be used to
+// make text look like something else. The zero width joiner and non-joiner
+// (U+200D, U+200C) stay: emoji such as a family or a farmer, and the way
+// some words join their letters, need them.
 const HIDDEN = new RegExp(
   "[" +
     [
       [0x0000, 0x001f],
       [0x007f, 0x009f],
-      [0x200b, 0x200f],
+      [0x200b, 0x200b],
+      [0x200e, 0x200f],
       [0x202a, 0x202e],
       [0x2066, 0x2069],
       [0xfeff, 0xfeff],

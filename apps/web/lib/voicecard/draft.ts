@@ -116,12 +116,16 @@ export type CardDetails = {
   speakerName: string;
   place: string;
   whatsapp: string;
+  // The language the consent text was shown in.
   consentLanguage: ConsentLanguage;
+  // True only once the person has ticked "I agree" under the consent text.
+  agreed: boolean;
 };
 
-// The body of POST /api/cards, sent only after the person agreed to the
-// consent text.
-export function toCreateRequest(draft: CardDraft, details: CardDetails): CreateCardRequest {
+// The body of POST /api/cards. Null until the person has agreed to the
+// consent text, so nothing with their voice or name can be sent before.
+export function toCreateRequest(draft: CardDraft, details: CardDetails): CreateCardRequest | null {
+  if (details.agreed !== true) return null;
   return {
     consent: { given: true, version: CURRENT_CONSENT_VERSION, language: details.consentLanguage },
     speaker_name: details.speakerName,

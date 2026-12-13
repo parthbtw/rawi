@@ -1,5 +1,5 @@
 {
-  "_about": "Built in example Voice cards. The audio is synthetic speech in the public sample store (NEXT_PUBLIC_SAMPLES_BASE_URL). The captions are what the live speech service wrote for the file; the English lines are what the live translate route wrote for them. The pattern is the woven pattern of the file, from lib/voicecard/pattern.ts.",
+  "_about": "Built in example Voice cards. The audio is synthetic speech in the public sample store (NEXT_PUBLIC_SAMPLES_BASE_URL). The captions are what the live speech service wrote for the file. The English lines are the clip page's saved English lines for the same sentences (lib/translate/seed.json). The pattern is the woven pattern of the file, from lib/voicecard/pattern.ts.",
   "cards": [
     {
       "id": "example-heritage-2",

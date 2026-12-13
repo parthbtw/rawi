@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { CreateCardRequest } from "@/lib/voicecard/types";
 import { describe, expect, it } from "vitest";
 import {
   buildDraft,
@@ -98,7 +99,8 @@ describe("fixing words and making the request", () => {
       place: "Liwa",
       whatsapp: " ",
       consentLanguage: "ar",
-    });
+      agreed: true,
+    }) as CreateCardRequest;
     expect(request.consent).toEqual({ given: true, version: "1", language: "ar" });
     expect(request.whatsapp).toBeNull();
     expect(request.lines[1]).toEqual({
@@ -115,9 +117,17 @@ describe("fixing words and making the request", () => {
       place: "Liwa",
       whatsapp: "050 123 4567",
       consentLanguage: "en",
-    });
+      agreed: true,
+    }) as CreateCardRequest;
     expect(emptied.lines.map((line) => line.id)).toEqual([1]);
     expect(emptied.whatsapp).toBe("050 123 4567");
+  });
+
+  it("makes no request until the person has agreed to the consent text", async () => {
+    const card = await draft();
+    const details = { speakerName: "Umm Saeed", place: "Liwa", whatsapp: "", consentLanguage: "ar" as const };
+    expect(toCreateRequest(card, { ...details, agreed: false })).toBeNull();
+    expect(toCreateRequest(card, { ...details, agreed: true })?.consent.given).toBe(true);
   });
 
   it("checks the request with the server's rules before sending it", async () => {
@@ -127,14 +137,16 @@ describe("fixing words and making the request", () => {
       place: "Liwa",
       whatsapp: "",
       consentLanguage: "en",
-    });
+      agreed: true,
+    }) as CreateCardRequest;
     expect(checkCreateRequest(noName)).toMatchObject({ ok: false, code: "invalid_request" });
     const badNumber = toCreateRequest(card, {
       speakerName: "Umm Saeed",
       place: "Liwa",
       whatsapp: "call me",
       consentLanguage: "en",
-    });
+      agreed: true,
+    }) as CreateCardRequest;
     expect(checkCreateRequest(badNumber)).toMatchObject({ ok: false, code: "invalid_whatsapp" });
   });
 });

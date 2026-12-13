@@ -176,6 +176,14 @@ describe("cleanText", () => {
     expect(cleanText(" one\n\ttwo   three ")).toBe("one two three");
     expect(cleanText(`one ${ZWSP} two`)).toBe("one two");
     expect(cleanText(`e${chars(0x0301)}`)).toBe(chars(0x00e9));
+    expect(cleanText(`a${chars(0x200e)}b${RLM}c`)).toBe("abc");
+  });
+
+  it("keeps the joiners that emoji and some words need", () => {
+    const farmer = `${chars(0x1f469)}${chars(0x200d)}${chars(0x1f33e)}`;
+    expect(cleanText(`Umm Saeed ${farmer}`)).toBe(`Umm Saeed ${farmer}`);
+    const nonJoiner = `${chars(0x0645)}${chars(0x06cc)}${chars(0x200c)}${chars(0x062e)}${chars(0x0648)}${chars(0x0627)}${chars(0x0647)}${chars(0x0645)}`;
+    expect(cleanText(nonJoiner)).toBe(nonJoiner);
   });
 });
 

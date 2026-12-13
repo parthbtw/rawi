@@ -58,15 +58,34 @@ function isPassing(result: Result<unknown>): boolean {
   );
 }
 
+// Waits, but stops waiting as soon as the screen gives up.
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) {
+      resolve();
+      return;
+    }
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener("abort", done, { once: true });
+  });
+}
+
 async function withRetries<T>(
   attempt: () => Promise<Result<T>>,
   options: ClientOptions,
 ): Promise<Result<T>> {
-  const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const sleep = options.sleep ?? ((ms) => wait(ms, options.signal));
   let result = await attempt();
   for (const delay of RETRY_DELAYS_MS) {
     if (!isPassing(result) || options.signal?.aborted) return result;
     await sleep(delay);
+    // The screen may have given up while this waited.
+    if (options.signal?.aborted) return result;
     result = await attempt();
   }
   return result;

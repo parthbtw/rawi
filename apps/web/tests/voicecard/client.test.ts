@@ -194,6 +194,108 @@ describe("publishRecording", () => {
     expect(calls.map((call) => call.method)).toEqual(["POST", "PUT", "POST", "PUT", "POST"]);
   });
 
+  it("tries again after an answer that is not the server's own", async () => {
+    const { waits, sleep } = recorder();
+    const { calls, fetchImpl } = fakeFetch(
+      new Response("<html>Bad gateway</html>", { status: 502 }),
+      json(CREATED, 201),
+      json({}),
+      json(CARD),
+    );
+    const result = await publishRecording({ request: REQUEST, wav: WAV }, { fetchImpl, sleep });
+    expect(result.ok).toBe(true);
+    expect(calls).toHaveLength(4);
+    expect(waits).toEqual([RETRY_DELAYS_MS[0]]);
+  });
+
+  it("never tries again after a refusal, only after a failure that may pass", async () => {
+    const refusals: [string, number][] = [
+      ["invalid_request", 400],
+      ["consent_required", 400],
+      ["invalid_whatsapp", 400],
+      ["request_too_large", 413],
+      ["rate_limited", 429],
+      ["cards_full", 429],
+      ["cards_unavailable", 503],
+      ["not_found", 404],
+      ["audio_invalid", 422],
+    ];
+    for (const [code, status] of refusals) {
+      const { waits, sleep } = recorder();
+      const { calls, fetchImpl } = fakeFetch(cardError(code, status));
+      const result = await createCard(REQUEST, { fetchImpl });
+      expect(result, code).toMatchObject({ ok: false, code });
+      const whole = await publishRecording(
+        { request: REQUEST, wav: WAV },
+        { fetchImpl: fakeFetch(cardError(code, status)).fetchImpl, sleep },
+      );
+      expect(whole, code).toMatchObject({ ok: false, code });
+      expect(waits, code).toEqual([]);
+      expect(calls, code).toHaveLength(1);
+    }
+  });
+
+  it("does not wait or send again once the screen has given up", async () => {
+    const controller = new AbortController();
+    const { waits, sleep } = recorder();
+    let attempts = 0;
+    const fetchImpl = (async () => {
+      attempts += 1;
+      // The screen gives up while the request is on its way.
+      controller.abort();
+      throw new TypeError("offline");
+    }) as typeof fetch;
+    const result = await publishRecording(
+      { request: REQUEST, wav: WAV },
+      { fetchImpl, sleep, signal: controller.signal },
+    );
+    expect(result).toMatchObject({ ok: false, code: "network" });
+    expect(attempts).toBe(1);
+    expect(waits).toEqual([]);
+  });
+
+  it("sends nothing more when the screen gives up during a wait", async () => {
+    const controller = new AbortController();
+    const waits: number[] = [];
+    let attempts = 0;
+    const fetchImpl = (async () => {
+      attempts += 1;
+      throw new TypeError("offline");
+    }) as typeof fetch;
+    const result = await publishRecording(
+      { request: REQUEST, wav: WAV },
+      {
+        fetchImpl,
+        signal: controller.signal,
+        sleep: async (ms) => {
+          waits.push(ms);
+          controller.abort();
+        },
+      },
+    );
+    expect(result).toMatchObject({ ok: false, code: "network" });
+    expect(attempts).toBe(1);
+    expect(waits).toEqual([RETRY_DELAYS_MS[0]]);
+  });
+
+  it("stops its own wait as soon as the screen gives up", async () => {
+    const controller = new AbortController();
+    let attempts = 0;
+    const fetchImpl = (async () => {
+      attempts += 1;
+      throw new TypeError("offline");
+    }) as typeof fetch;
+    setTimeout(() => controller.abort(), 20);
+    const started = Date.now();
+    const result = await publishRecording(
+      { request: REQUEST, wav: WAV },
+      { fetchImpl, signal: controller.signal },
+    );
+    expect(Date.now() - started).toBeLessThan(RETRY_DELAYS_MS[0] / 2);
+    expect(result).toMatchObject({ ok: false, code: "network" });
+    expect(attempts).toBe(1);
+  });
+
   it("stops trying once the screen gives up", async () => {
     const controller = new AbortController();
     const { calls, fetchImpl } = fakeFetch(new TypeError("offline"), json(CREATED, 201));
