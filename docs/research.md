@@ -205,6 +205,19 @@ the text to speech voices are recorded by the thread that owns `ml/heritage`.
 | Six clips of the heritage test set, voiced by Azure and read from Drive, were sent to the live service. Version 0 writes five of them as they were read (`ht-111`, `ht-152`, `ht-135`, `ht-154`, `ht-147`). For `ht-057` it writes `التيلت` where the sentence has `التيلة`, three times out of three, although the same model wrote `التيلة` in the Colab scoring run, so the live service and Colab can differ by a letter. The joined sample `heritage-2.wav` (`ht-111`, `ht-152`, `ht-135`; 10.4 seconds) comes back as three caption lines equal to the three sentences, and the glossary matcher finds `bisht`, `saloona` and `kanaad` in them. | Calls to the live service from the sandbox, 12 December 2026 |
 | After the live service switched to the fine-tuned model on 13 December 2026, the clip page at `https://rawi-captions.vercel.app/clip` shows `parthbtw/rawi-emirati-asr` (revision `13b28de7bbe8`) as the model and the deployed check passes with a file over 24 MB (39 captions). The twelve stored clips were each sent to the live service three times and came back with the same text every time. `heritage-2` gives the same three lines as under version 0, so `bisht`, `saloona` and `kanaad` are still found. The ten Mixat demo clips give 2 to 5 lines each and the glossary matcher finds no term in them; 7 of the 36 English lines stored for version 0 still matched, 7 more of the new lines differ from an old one only in letters the app's normaliser treats as equal (mostly a final `ة` written as `ه`), and the rest differ in words or in where a line breaks, so the stored lines were refreshed. `heritage-1` comes back with `مزاينة` where version 0 wrote `مزينة`, so `mazayna` is found, and still with `رطن` for `رطب`. | Chromium with an iPhone sized screen, `e2e/deployed.spec.ts` and curl from the sandbox, 13 December 2026 |
 
+## Verified on 13 December 2026
+
+### Al Dhafra events for the Word passport
+
+| Fact | Source |
+| --- | --- |
+| Abu Dhabi Media Office announcements give the dates and place of each edition of the Al Dhafra festivals, and every one has an Arabic version at the same address with `/ar/` in place of `/en/`. `packages/glossary/events.json` quotes 40 passages from them for 25 editions of 9 events, all from 2024 on. | Fetched 167 event articles in both languages from the cloud sandbox |
+| The Media Office events calendar at `/en/abu-dhabi-events/?month=M&year=Y` is served as plain HTML and goes back only to late 2023. For four editions it gives other dates than the articles, so the articles are used. The four are listed in `packages/glossary/VERIFICATION.md`. | Read every month from 2019 to 2027 |
+| `visitabudhabi.ae` allows automated reading in its `robots.txt` and serves event pages as plain HTML, but only for current events. The Liwa International Festival page shows the 11 December 2026 to 2 January 2027 edition. | Fetched the English and Arabic pages |
+| `wam.ae` article pages are built in the browser. A plain download returns only the site title, and headless Chromium shows the full text. The glossary script cannot re-read them, so WAM is not quoted. | Plain fetch and Playwright on five articles |
+| `aldhafrafestival.ae` and `liwadatefestival.ae` show only a "Coming Soon" page. No website of the Abu Dhabi Heritage Authority was found: `aha.gov.ae`, `abudhabiheritage.ae` and `torath.gov.ae` did not answer. | Connection attempts |
+| Every glossary entry now has a place, and 118 of the 138 have at least one event with dated months. No field that the heritage score reads changed, so the benchmark heritage numbers stay as they are. | `packages/glossary/tests/test_events.py` and a comparison of `glossary.json` with `main` |
+
 ## Not verified yet
 
 | Question | Owner |
