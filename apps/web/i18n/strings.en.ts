@@ -21,7 +21,7 @@ export const en = {
   },
   common: {
     loading: "Loading",
-    wakingModel: "Waking the speech model. This usually takes about 30 seconds.",
+    wakingModel: "Waking the speech model. This can take a few minutes.",
     offline: "You are offline. Saved captions still work.",
     error: "Something went wrong.",
     tryAgain: "Try again",

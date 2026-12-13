@@ -48,11 +48,14 @@ export function Tabs({ label, items, value, onChange, idPrefix = "tab" }: TabsPr
       setIndicator({ x: ar.left - wr.left, w: ar.width });
     };
     measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(list);
+    // Older browsers without ResizeObserver still follow window resizes.
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    if (observer) observer.observe(list);
+    else window.addEventListener("resize", measure);
     list.addEventListener("scroll", measure, { passive: true });
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
       list.removeEventListener("scroll", measure);
     };
   }, [value, items]);

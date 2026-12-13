@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useRef } from "react";
+import { distance, num } from "@/design/tokens";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import styles from "./Carousel.module.css";
 
@@ -23,8 +24,8 @@ export function CardCarousel({ children, index, onIndexChange, label }: CardCaro
   const drag = useRef<{ x: number; lastX: number; lastT: number; speed: number; moved: boolean } | null>(null);
   const count = children.length;
   const sign = () => (track.current && getComputedStyle(track.current).direction === "rtl" ? -1 : 1);
-  const travel = () =>
-    Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--distance-card-travel")) || 230;
+  // Read from the token file, not the built CSS, which may rewrite units.
+  const travel = () => num(distance.cardTravel);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;

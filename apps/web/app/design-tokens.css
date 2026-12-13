@@ -134,6 +134,7 @@
   --ease-roll: cubic-bezier(0.2, 0.7, 0.1, 1);
   --ease-breathe: cubic-bezier(0.45, 0, 0.55, 1);
   --ease-press: cubic-bezier(0.3, 0, 0.2, 1);
+  --ease-fly: cubic-bezier(0.45, 0, 0.2, 1);
   --duration-press: 80ms;
   --duration-quick: 160ms;
   --duration-swap: 240ms;

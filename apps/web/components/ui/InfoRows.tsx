@@ -26,6 +26,7 @@ type InfoRowsProps = {
 
 /** Label and value rows, as on the card detail screen, with optional copy. */
 export function InfoRows({ title, rows, emptyValue }: InfoRowsProps) {
+  const { t } = useLanguage();
   return (
     <section className={styles.section}>
       {title ? <h2 className={styles.title}>{title}</h2> : null}
@@ -35,7 +36,10 @@ export function InfoRows({ title, rows, emptyValue }: InfoRowsProps) {
             <dt className={styles.label}>{row.label}</dt>
             <dd className={styles.value} lang={row.valueLang} dir={row.valueLang ? "auto" : undefined}>
               {row.value === undefined ? (
-                <span className={styles.skeleton} aria-hidden="true" />
+                <>
+                  <span className={styles.skeleton} aria-hidden="true" />
+                  <span className="sr-only">{t.common.loading}</span>
+                </>
               ) : row.value === "" ? (
                 <span className={styles.empty}>{emptyValue}</span>
               ) : row.href ? (
