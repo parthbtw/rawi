@@ -186,10 +186,10 @@ export type LiveOptions = {
   // Keep the session audio for getRecording() (for example a Voice card).
   keepAudio?: boolean;
   // Stop by itself after this many seconds of audio. Left out, 30 minutes
-  // (SESSION_LIMIT_SECONDS); null for no limit.
+  // (SESSION_LIMIT_SECONDS); null (or 0) for no limit.
   maxSeconds?: number | null;
   // Stop by itself after this many seconds of audio without speech. Left
-  // out, 2 minutes (QUIET_STOP_SECONDS); null to keep listening.
+  // out, 2 minutes (QUIET_STOP_SECONDS); null (or 0) to keep listening.
   quietStopSeconds?: number | null;
   // Keep the screen on while listening. On by default.
   wakeLock?: boolean;
@@ -401,7 +401,8 @@ export class LiveCaptioner {
   // Listen screen opens: a sleeping model can take minutes. Asks GET /health
   // until the model answers, and shows the answer in `service` and
   // `activity`. Does nothing while a session runs, which asks on its own.
-  // Asks once: it never keeps the model awake by itself.
+  // Asks again only while a request times out (the model is still
+  // waking) and stops at the first answer: it never keeps the model awake.
   warmUp(): void {
     if (this.transport === null || this.warming !== null || this.sessionRuns()) return;
     const transport = this.transport;
@@ -735,7 +736,7 @@ export class LiveCaptioner {
     }
   }
 
-  // An option left out takes its default; null turns the limit off.
+  // An option left out takes its default; null or 0 turns the limit off.
   private limit(value: number | null | undefined, fallback: number): number | null {
     if (value === undefined) return fallback;
     return value !== null && value > 0 ? value : null;
