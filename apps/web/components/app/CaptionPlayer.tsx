@@ -222,11 +222,24 @@ export function CaptionPlayer({
   const seek = (segment: Segment) => {
     const audio = audioRef.current;
     if (!audio) return;
-    audio.currentTime = segment.start;
     setStarted(true);
     reach(segment.id);
-    play();
+    // Before the browser knows the recording's length, a new position would
+    // be lost, so it waits for that first.
+    const jump = () => {
+      audio.currentTime = segment.start;
+      play();
+    };
+    if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) jump();
+    else audio.addEventListener("loadedmetadata", jump, { once: true });
   };
+
+  // Leaving the screen stops the sound. The app keeps a recent screen alive
+  // but hidden for the back button, and a hidden story must not play on.
+  useEffect(() => {
+    const audio = audioRef.current;
+    return () => audio?.pause();
+  }, [audioUrl]);
 
   const openWord = useCallback((id: string) => setOpenTerm(id), []);
   const closeWord = useCallback(() => setOpenTerm(null), []);

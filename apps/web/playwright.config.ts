@@ -14,7 +14,7 @@ const STAND_IN_URL = "http://127.0.0.1:8787";
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: deployedUrl ? "deployed.spec.ts" : "clip.spec.ts",
+  testMatch: deployedUrl ? "deployed.spec.ts" : ["clip.spec.ts", "app.spec.ts"],
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
