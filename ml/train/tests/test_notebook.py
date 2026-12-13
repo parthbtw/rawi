@@ -86,19 +86,41 @@ def test_notebook_runs_the_full_pipeline_after_the_early_check(executed):
     assert "Preparing Mixat train" in output
     assert "6 dev clips" in output and "4 dev clips" in output
 
-    # My training runs: both bases finished and went to the scratch repo.
-    for base in BASES:
-        name = run_name(base, "on", "off", 4)
+    # My training runs: every run in the cell finished with pauses on and
+    # went to the scratch repo.
+    cohere = "cohere-transcribe-2"
+    names = [
+        run_name(cohere, "on", "off", 4, None, "on"),
+        run_name(cohere, "on", "off", 4, None, "on", "on"),
+        run_name(cohere, "on", "off", 8, None, "on"),
+        run_name(cohere, "on", "off", 4, 5e-6, "on"),
+        run_name(cohere, "on", "on", 4, None, "on"),
+    ]
+    assert sorted(names) == sorted(
+        folder.name for folder in (drive / stages.RUNS).iterdir()
+    )
+    for name in names:
         record = json.loads((drive / stages.RUNS / name / stages.RUN).read_text())
-        assert record["finished"] is True
-        assert record["settings"]["epochs"] == 4
+        assert record["finished"] is True and record["pauses"] is True
+        assert record["heritage_on"] is ("heritage-on" in name)
+        assert record["train_clips"] == (36 if "heritage-on" in name else 24)
+        assert record["settings"]["epochs"] == (8 if "epochs-8" in name else 4)
         assert f"Run {name} finished." in output
         assert (hub_dir / SCRATCH_REPO / stages.RUNS / name / "config.json").is_file()
+    assert "pause check at step 0" in output
+    # Every run reports the heritage dev slice, built from made up audio here.
+    assert "Preparing Heritage training set (synthetic)" in output
+    assert "18 clips: 12 train clips" in output
+    assert output.count("heritage dev at step 0: ") == len(names)
 
     # My selection: dev scores only, and a winner by the rule.
     assert "Dev scores only, from the held out dev slices." in output
     assert "Winner by the rule:" in output
+    assert "DRY RUN: the word limit of the pause gate is 1000000" in output
     chosen = json.loads((drive / stages.SELECTION).read_text())
+    assert chosen["winner"]["gate"]["passed"] is True
+    assert "Heritage dev" in output
+    trained = "yes" if chosen["winner"]["trained_on_heritage"] else "no"
 
     # My winner: pushed to the root of the winner repo, revision printed in full.
     assert f"{WINNER_SECRET}: set" in output
@@ -109,6 +131,7 @@ def test_notebook_runs_the_full_pipeline_after_the_early_check(executed):
     assert printed["revision"] == saved["revision"]
     assert len(printed["revision"]) == 40
     assert printed["kind"] == saved["kind"] == chosen["winner"]["kind"]
+    assert printed["trained on synthetic heritage clips"] == trained
     assert saved["run"] == chosen["winner"]["run"]
     assert (hub_dir / WINNER_REPO / "model.safetensors").is_file()
     assert f"--checkpoint-revision {saved['revision']}" in output
@@ -158,6 +181,8 @@ def _run_folder(arguments):
         switches["--noise"],
         switches["--epochs"],
         switches.get("--learning-rate"),
+        switches.get("--pauses", "off"),
+        switches.get("--heritage", "off"),
     )
 
 
@@ -174,6 +199,107 @@ def test_the_runs_cell_gives_a_learning_rate_to_the_training_and_to_its_push():
     name = "cohere-transcribe-2--casablanca-on--noise-off--epochs-4"
     assert _run_folder(plain) == _run_folder(plain_push[1:]) == name
     assert _run_folder(slow) == _run_folder(slow_push[1:]) == f"{name}--lr-5e-06"
+
+
+def test_the_runs_cell_gives_the_pauses_switch_to_the_training_and_to_its_push():
+    usual = {"base": "cohere-transcribe-2", "casablanca": "on", "noise": "off"}
+    usual["epochs"] = 4
+    runs = [usual, {**usual, "pauses": "on"}, {**usual, "pauses": "on"}]
+    runs[2]["learning_rate"] = 5e-6
+    launches = _launches_of_the_runs_cell(runs)
+    assert [arguments[0] for arguments in launches] == ["train", "push-scratch"] * 3
+    plain, plain_push, paused, paused_push, slow, slow_push = launches
+    assert "--pauses" not in plain and "--pauses" not in plain_push
+    for arguments in (paused, paused_push, slow, slow_push):
+        assert arguments[arguments.index("--pauses") + 1] == "on"
+    name = "cohere-transcribe-2--casablanca-on--noise-off--epochs-4"
+    assert _run_folder(plain) == _run_folder(plain_push[1:]) == name
+    assert _run_folder(paused) == _run_folder(paused_push[1:]) == f"{name}--pauses-on"
+    assert (
+        _run_folder(slow)
+        == _run_folder(slow_push[1:])
+        == (f"{name}--pauses-on--lr-5e-06")
+    )
+
+
+def test_the_runs_cell_gives_the_heritage_switch_to_the_training_and_to_its_push():
+    usual = {"base": "cohere-transcribe-2", "casablanca": "on", "noise": "off"}
+    usual.update(epochs=4, pauses="on")
+    launches = _launches_of_the_runs_cell([usual, {**usual, "heritage": "on"}])
+    plain, plain_push, with_heritage, with_heritage_push = launches
+    assert "--heritage" not in plain and "--heritage" not in plain_push
+    for arguments in (with_heritage, with_heritage_push):
+        assert arguments[arguments.index("--heritage") + 1] == "on"
+    name = "cohere-transcribe-2--casablanca-on--noise-off--epochs-4--pauses-on"
+    assert _run_folder(plain) == _run_folder(plain_push[1:]) == name
+    assert (
+        _run_folder(with_heritage)
+        == _run_folder(with_heritage_push[1:])
+        == f"{name}--heritage-on"
+    )
+
+
+def test_the_notebook_reads_the_heritage_training_folder_and_never_the_test_one():
+    source = "\n".join(
+        cell.source
+        for cell in nbformat.read(NOTEBOOK, as_version=4).cells
+        if cell.cell_type == "code"
+    )
+    assert 'HERITAGE_DIR = "/content/drive/MyDrive/rawi/heritage/train"' in source
+    assert source.count("--heritage-dir") == 1
+    assert 'PREPARE_ARGUMENTS = ("--heritage-dir", HERITAGE_DIR)' in source
+    assert "heritage/test" not in source
+
+
+def test_the_runs_in_the_committed_notebook_all_train_with_pauses_on():
+    """The runs Parth starts from the notebook as it is committed."""
+    cells = [
+        cell.source
+        for cell in nbformat.read(NOTEBOOK, as_version=4).cells
+        if cell.cell_type == "code" and "RUNS = [" in cell.source
+    ]
+    scope = {"launch": lambda *arguments: None}
+    names = ("STORES_DIR", "SAVE_DIR", "WORK_DIR", "TRAIN_ARGUMENTS", "HUB_ARGUMENTS")
+    scope.update({name: () for name in names})
+    exec(compile(cells[0], "runs cell", "exec"), scope)
+    runs = scope["RUNS"]
+    assert len(runs) == 5
+    assert all(run["pauses"] == "on" for run in runs)
+    assert all(run["base"] == "cohere-transcribe-2" for run in runs)
+    settings = [
+        (run["casablanca"], run["noise"], run["epochs"], run.get("learning_rate"))
+        for run in runs
+    ]
+    assert settings == [
+        ("on", "off", 4, None),
+        ("on", "off", 4, None),
+        ("on", "off", 8, None),
+        ("on", "off", 4, 5e-6),
+        ("on", "on", 4, None),
+    ]
+    # The second run is the first one with the heritage clips added, so the
+    # two can be compared. No other run trains on heritage clips.
+    assert [run.get("heritage", "off") for run in runs] == [
+        "off",
+        "on",
+        "off",
+        "off",
+        "off",
+    ]
+
+
+def test_a_real_run_of_the_notebook_never_opens_the_pause_gate():
+    """Only the dry run branch passes another word limit to the scripts."""
+    source = "\n".join(
+        cell.source
+        for cell in nbformat.read(NOTEBOOK, as_version=4).cells
+        if cell.cell_type == "code"
+    )
+    assert source.count("--pause-word-limit") == 1
+    before, after = source.split("--pause-word-limit")
+    assert before.rfind("if DRY_RUN:") > before.rfind("\nDRY_RUN_ARGUMENTS")
+    assert after.index("elif IN_COLAB:") > 0
+    assert "SELECT_ARGUMENTS = WINNER_ARGUMENTS = ()" in source
 
 
 def test_notebook_is_committed_without_outputs():

@@ -56,6 +56,8 @@ def test_scores_are_percentages_per_slice_and_outputs_are_saved(tmp_path):
     assert scores["good"] == {
         "wer": 0.0,
         "cer": 0.0,
+        "joined_wer": 0.0,
+        "joined_cer": 0.0,
         "clips": 2,
         "insertions": 0,
         "deletions": 0,

@@ -10,7 +10,8 @@ The pipeline has five steps, each a script the notebook launches:
 
 1. Early check: one weight update, a checkpoint, a resume and a push for each
    base, in about half an hour, so a long run does not fail late.
-2. Prepare: build the train and dev clip stores from the two allowed splits.
+2. Prepare: build the train and dev clip stores from the two allowed splits,
+   and from the synthetic heritage training clips when their folder is given.
 3. Train: a full fine-tune of one base, with dev scoring, timed checkpoints
    on Google Drive and automatic resume. One run per base and per setting.
 4. Select: apply the selection rule in `SELECTION.md` to every run.
@@ -28,9 +29,40 @@ winner is done in `ml/notebooks/score.ipynb`.
   `rawi_train/config.py` be opened: the Mixat train split and the Casablanca
   Emirati validation split, each by the files of that one split.
   `tests/test_guard.py` fails if any code here names or loads a test split.
-- **Dev scores choose, and nothing else.** The rule is written in
-  `SELECTION.md` and applied by `rawi_train/selection.py`. The dev clip ids
-  are committed in `data_lists` and are held out of training in every run.
+- **The heritage test set is out of reach too.** The synthetic heritage
+  training clips are an optional third source (`rawi_train/heritage.py`).
+  They are read from the folder `ml/notebooks/heritage.ipynb` saved on
+  Google Drive, and nothing in that folder is trusted: a clip is accepted
+  only if its sentence, voice and text are the ones committed in
+  `ml/heritage/train_manifest.jsonl`, its file has the SHA-256 the index
+  recorded and the folder says it was voiced by Azure Speech. Every
+  sentence id, sentence and voice of `ml/heritage/test_manifest.jsonl` is
+  refused by the same lock, `rawi_train/guard.py`, and no heritage test
+  audio is read anywhere in this package.
+- **Dev scores choose, and nothing else.** Since 12 December 2026 the rule
+  reads the joined WER (metric version 3, a standalone "and" joined to the
+  next word), with the plain WER shown beside it. Since the same day a near
+  tie between runs, 0.5 points or less on that score, goes to the run that
+  wrote more distinctive heritage terms right on the heritage dev slice. The
+  rule and its two gates are written in `SELECTION.md` and applied by
+  `rawi_train/selection.py`. The dev clip ids are committed in `data_lists`
+  and are held out of training in every run.
+- **A checkpoint must stay quiet when nobody speaks.** Since 12 December
+  2026 every dev pass also runs the pause check (`rawi_train/pause_check.py`):
+  quiet speech after a 20 second wait, loud speech after a 20 second wait
+  and 12 clips with no speech, all made from the Mixat dev slice and from
+  computer made silence and noise. A checkpoint that fails the pause gate in
+  `SELECTION.md` is not a candidate and its weights are not kept.
+- **A checkpoint must not lose heritage terms.** Since 13 December 2026
+  the best checkpoint of a run is a candidate only if it writes at least
+  as many distinctive heritage terms correctly on the heritage dev slice
+  as the unchanged model did at step 0 of the same run, 63 of 108 for
+  Cohere Transcribe 2.0. That is the heritage gate in `SELECTION.md`. It
+  is applied when the runs are compared. The training script is not
+  changed by it and still keeps the best step that passes the pause gate.
+  The heritage dev slice shares voices with the heritage training clips,
+  so the gate stops a model getting worse and does not measure how much
+  better it is.
 - **Two Hugging Face repos, two tokens.** Early checks and trial runs go to
   `parthbtw/rawi-emirati-asr-scratch` with the secret `HF_TOKEN_SCRATCH`. A
   scratch token that could also write to the winner repo is refused. The repo
@@ -72,18 +104,52 @@ winner is done in `ml/notebooks/score.ipynb`.
   Cohere processor refuses longer training audio and Whisper cuts at 30
   seconds.
 - A full run scores both dev slices before the first step, twice per epoch
-  and at the last step, and keeps its best checkpoint by the selection rule.
-  Dev transcripts of every scoring pass are saved next to the run.
+  and at the last step, runs the pause check each time, and keeps its best
+  checkpoint by the selection rule among the steps that pass the pause gate.
+  The transcripts of every scoring pass and pause check are saved next to
+  the run. A run in which no step passes keeps no checkpoint and says so.
 - The Casablanca switch (`--casablanca on` or `off`) sets whether the
   Casablanca train clips are trained on. Both dev slices are scored either
   way, so the effect of Casablanca can be read from two runs.
 - The noise switch (`--noise on` or `off`) mixes crowd babble, coloured
   noise and a short echo into about half of the training clips. The same
   clip gets the same noise after a resume. Dev clips are never changed.
+- The heritage switch (`--heritage on` or `off`, off by default) adds the
+  synthetic heritage training clips to what is trained on: 432 clips, which
+  are 144 sentences rich in Al Dhafra heritage terms, each voiced by three
+  text to speech voices from other Gulf countries. The other 30 sentences,
+  90 clips, are the heritage dev slice and are held out of training in
+  every run. When the heritage stores were prepared, every run reports that
+  slice at every dev pass, with the switch on or off: WER, plain WER, CER
+  and how many distinctive heritage terms were written correctly. So a run
+  with heritage on can be read against the same run with heritage off.
+  Inside a run the report decides nothing. Between runs the count of terms
+  is read twice: by the heritage gate, which a run passes with at least as
+  many terms right as the unchanged model, and for a near tie. The pause
+  gate never reads it.
+  The heritage run is preferred when it is within 0.5 points on the
+  selection score. The slice shares voices with its training clips, so that
+  comparison favours it by design. The clips are synthetic, read in a
+  fairly standard accent and not checked by a native speaker, so they can
+  teach the spelling of a term and cannot teach Emirati pronunciation.
+  `SELECTION.md` has the details.
+- The pauses switch (`--pauses on` or `off`) teaches the model to write
+  nothing when nobody speaks. Every training clip is speech from start to
+  end, so with the switch on, in every epoch, about 45 in 100 clips get a
+  stretch of silence or faint noise before the speech, after it or both, up
+  to 29.5 seconds in all, and about half of those are also made quieter.
+  About 6 in 100 clips are swapped for a clip with no speech at all, whose
+  transcript is empty. The same clip gets the same treatment after a
+  resume, and batches are built from the lengths the clips have with their
+  pauses. A run with the switch off is the run it was before the switch
+  existed, with the same fingerprint.
 - A run folder is named after its settings: base, Casablanca switch, noise
-  switch and epochs, plus the learning rate when `--learning-rate` names
-  one that is not the usual rate of the base (`...--epochs-4--lr-5e-06`).
-  `push-scratch` takes the same `--learning-rate` to find that folder. A
+  switch and epochs, then `--pauses-on` when the pauses switch is on, then
+  `--heritage-on` when the heritage switch is on, then the learning rate
+  when `--learning-rate` names one that is not the usual rate of the base
+  (`...--epochs-4--pauses-on--heritage-on--lr-5e-06`). `push-scratch` takes
+  the same `--pauses`, `--heritage` and `--learning-rate` to find that
+  folder. A
   finished run is not trained again, and its resume checkpoint is removed
   to give Drive its space back.
 
@@ -93,6 +159,7 @@ winner is done in `ml/notebooks/score.ipynb`.
 | --- | --- | --- | --- | --- |
 | Mixat train split (`sqrk/mixat-tri`) | 3,727 | 752 with extra speech, 123 unusable | 300 | 2,552 |
 | Casablanca Emirati validation split | 813 | 2 with extra speech | 163 | 648 |
+| Heritage training set, synthetic (`MyDrive/rawi/heritage/train`), only with `--heritage on` | 522 | none | 90 (30 sentences) | 432 |
 
 Training audio: 5.7 hours of Mixat and 0.8 hours of Casablanca. Dev audio:
 38 minutes of Mixat and 13 minutes of Casablanca.
@@ -107,7 +174,7 @@ screen tables in `data_lists` hold numbers only, never transcript text.
 | Path | What it is |
 | --- | --- |
 | `rawi_train/config.py` | Base models, allowed data sources and repo names, all pinned. |
-| `rawi_train/guard.py` | The lock that keeps the test splits out. |
+| `rawi_train/guard.py` | The lock that keeps the test splits and the heritage test set out. |
 | `rawi_train/data.py`, `audio.py`, `text.py` | Loading clips, 16 kHz mono audio, training text. |
 | `rawi_train/adapters.py` | One adapter per model family: batches, loss, transcription. |
 | `rawi_train/trainer.py`, `checkpoint.py` | The training loop, timed checkpoints and resume. |
@@ -118,6 +185,9 @@ screen tables in `data_lists` hold numbers only, never transcript text.
 | `rawi_train/evaluate.py` | Dev WER and CER with `rawi_eval`. |
 | `rawi_train/selection.py`, `SELECTION.md` | The selection rule, in code and in words. |
 | `rawi_train/augment.py` | The festival noise switch. |
+| `rawi_train/heritage.py` | The heritage switch: the checked loader of the synthetic heritage training clips, the heritage dev slice and its report. |
+| `rawi_train/pauses.py` | The pauses switch: waits, quieter speech and clips with no speech in training. |
+| `rawi_train/pause_check.py` | The pause check at every dev pass and the pause gate. |
 | `rawi_train/early_check.py`, `stages.py`, `cli.py` | The early check and the commands the notebook launches. |
 | `rawi_train/tiny.py` | Tiny random models with the real architectures, for tests and dry runs. |
 | `tests` | Tests, including the early check and the notebook as dry runs. |
@@ -155,12 +225,15 @@ python -m rawi_train early-check --work-dir /content/rawi_work \
 python -m rawi_train screen --source mixat_train --output <file>.jsonl
 python -m rawi_train write-lists --source mixat_train --screen-output <file>.jsonl
 
-# Build the train and dev stores (add --sample for made up clips)
-python -m rawi_train prepare --stores <folder>
+# Build the train and dev stores (add --sample for made up clips). With
+# --heritage-dir the heritage stores are built too.
+python -m rawi_train prepare --stores <folder> \
+    --heritage-dir /content/drive/MyDrive/rawi/heritage/train
 
 # One full run. The run folder is <drive>/runs/<name made from the settings>
 python -m rawi_train train --base cohere-transcribe-2 --stores <folder> \
-    --drive-dir <drive> --casablanca on --noise off --epochs 4
+    --drive-dir <drive> --casablanca on --noise off --epochs 4 \
+    --pauses on --heritage on
 
 # Apply the selection rule to every run under <drive>/runs
 python -m rawi_train select --drive-dir <drive>

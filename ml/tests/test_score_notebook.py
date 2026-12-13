@@ -30,10 +30,14 @@ def _text(notebook) -> str:
     return "\n".join(parts)
 
 
-def _execute(tmp_path, monkeypatch, checkpoint="", final=False):
+def _execute(tmp_path, monkeypatch, checkpoint="", final=False, revision=None):
     monkeypatch.setenv("RAWI_BAKEOFF_DRY_RUN", "1")
     monkeypatch.setenv("RAWI_BAKEOFF_RESULTS_DIR", str(tmp_path / "results"))
     monkeypatch.setenv("RAWI_SCORE_DRY_RUN_CHECKPOINT", checkpoint)
+    if revision is None:
+        monkeypatch.delenv("RAWI_SCORE_DRY_RUN_REVISION", raising=False)
+    else:
+        monkeypatch.setenv("RAWI_SCORE_DRY_RUN_REVISION", revision)
     monkeypatch.setenv("RAWI_SCORE_DRY_RUN_FINAL", "1" if final else "")
     for name in SECRETS:
         monkeypatch.setenv(name, f"sentinel-value-of-{name}")
@@ -133,6 +137,26 @@ def test_score_notebook_final_test_scoring_needs_a_checkpoint(tmp_path, monkeypa
     with pytest.raises(CellExecutionError, match="frozen fine-tuned checkpoint"):
         _execute(tmp_path, monkeypatch, final=True)
     assert not (tmp_path / "results" / "sample").exists()
+
+
+@pytest.mark.parametrize(
+    ("checkpoint", "revision", "named"),
+    [
+        ("parthbtw/rawi-asr", "", "Empty in this cell: CHECKPOINT_REVISION."),
+        ("parthbtw/rawi-asr", "  ", "Empty in this cell: CHECKPOINT_REVISION."),
+        # A commit id without a repo must not score version 0 by mistake.
+        ("", REVISION, "Empty in this cell: CHECKPOINT_REPO."),
+    ],
+)
+def test_score_notebook_names_the_checkpoint_line_left_empty(
+    tmp_path, monkeypatch, checkpoint, revision, named
+):
+    with pytest.raises(CellExecutionError) as stopped:
+        _execute(tmp_path, monkeypatch, checkpoint=checkpoint, revision=revision)
+    assert named in str(stopped.value)
+    # It stops in the cell that names the model, before anything is scored.
+    assert not list((tmp_path / "results").rglob("transcripts.jsonl"))
+    assert not list((tmp_path / "results").rglob("run.json"))
 
 
 def test_score_notebook_keeps_the_final_test_scoring_apart_and_off():

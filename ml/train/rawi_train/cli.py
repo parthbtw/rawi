@@ -81,6 +81,11 @@ def _parser() -> argparse.ArgumentParser:
     prepare.add_argument("--stores", type=Path, required=True)
     prepare.add_argument("--sources", type=_source_keys, default=list(SOURCES))
     prepare.add_argument("--sample", action="store_true")
+    prepare.add_argument(
+        "--heritage-dir",
+        type=Path,
+        help="The folder with the heritage training clips, to build its stores.",
+    )
     prepare.add_argument("--result", type=Path)
 
     train = commands.add_parser("train", help="Train one base model.")
@@ -93,6 +98,23 @@ def _parser() -> argparse.ArgumentParser:
     where.add_argument("--drive-dir", type=Path, help="Run under <drive>/runs.")
     train.add_argument("--casablanca", choices=_SWITCH, default="on")
     train.add_argument("--noise", choices=_SWITCH, default="off")
+    train.add_argument(
+        "--pauses",
+        choices=_SWITCH,
+        default="off",
+        help="Train with waits, quieter speech and clips that have no speech.",
+    )
+    train.add_argument(
+        "--heritage",
+        choices=_SWITCH,
+        default="off",
+        help="Also train on the synthetic heritage training clips.",
+    )
+    train.add_argument(
+        "--pause-word-limit",
+        type=int,
+        help="Dry runs with tiny random models only. A real run leaves it out.",
+    )
     train.add_argument("--model-ref")
     train.add_argument("--tiny-dir", type=Path, help="Dry runs: use a tiny model.")
     train.add_argument("--max-steps", type=int)
@@ -114,6 +136,7 @@ def _parser() -> argparse.ArgumentParser:
 
     select = commands.add_parser("select", help="Apply the selection rule.")
     select.add_argument("--drive-dir", type=Path, required=True)
+    select.add_argument("--pause-word-limit", type=int, help="Dry runs only.")
     select.add_argument("--result", type=Path)
 
     winner = commands.add_parser(
@@ -124,6 +147,7 @@ def _parser() -> argparse.ArgumentParser:
     winner.add_argument("--work-dir", type=Path, required=True)
     winner.add_argument("--dev-max-new-tokens", type=int)
     winner.add_argument("--export-tolerance", type=float)
+    winner.add_argument("--pause-word-limit", type=int, help="Dry runs only.")
     winner.add_argument("--hub-dir", type=Path)
     winner.add_argument("--result", type=Path)
 
@@ -137,6 +161,8 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--drive-dir", type=Path, help="A full run under <drive>/runs.")
     push.add_argument("--casablanca", choices=_SWITCH, default="on")
     push.add_argument("--noise", choices=_SWITCH, default="off")
+    push.add_argument("--pauses", choices=_SWITCH, default="off")
+    push.add_argument("--heritage", choices=_SWITCH, default="off")
     push.add_argument("--epochs", type=float, default=1.0)
     push.add_argument(
         "--learning-rate",
@@ -158,14 +184,22 @@ def run_name(
     noise: str,
     epochs: float,
     learning_rate: float | None = None,
+    pauses: str = "off",
+    heritage: str = "off",
 ) -> str:
     """The folder name of a full run, which spells out its settings.
 
-    The learning rate is part of the name only when it is not the usual one
-    of the base, so the runs made with the usual rate keep their folders and
-    a run with another rate can never write into one of them.
+    The pauses switch, the heritage switch and the learning rate are part of
+    the name only when they are not the usual ones (both switches off, the
+    rate of the base), so the runs made before they could be chosen keep
+    their folders and a run with another setting can never write into one of
+    them.
     """
     name = f"{base}--casablanca-{casablanca}--noise-{noise}--epochs-{epochs:g}"
+    if pauses == "on":
+        name = f"{name}--pauses-on"
+    if heritage == "on":
+        name = f"{name}--heritage-on"
     if learning_rate is None or learning_rate == BASES[base].learning_rate:
         return name
     return f"{name}--lr-{learning_rate!r}"
@@ -231,13 +265,25 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "prepare":
         result = stages.run_prepare(
-            stores_dir=args.stores, source_keys=args.sources, sample=args.sample
+            stores_dir=args.stores,
+            source_keys=args.sources,
+            sample=args.sample,
+            heritage_dir=args.heritage_dir,
         )
     elif args.command == "train":
         if args.checkpoint_minutes > 30:
             raise SystemExit("Checkpoints must be at most 30 minutes apart.")
         if args.store is not None and args.run_dir is None:
             raise SystemExit("A run on one store needs --run-dir.")
+        limit = stages.pause_check.WORD_LIMIT
+        if args.pause_word_limit not in (None, limit) and args.tiny_dir is None:
+            raise SystemExit(
+                "--pause-word-limit is for dry runs with tiny models only "
+                "(--tiny-dir). A real run uses the limit of the pause gate, "
+                f"{limit}."
+            )
+        if args.store is not None and args.heritage == "on":
+            raise SystemExit("--heritage on needs the prepared stores (--stores).")
         run_dir = args.run_dir
         if run_dir is None:
             name = run_name(
@@ -246,6 +292,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.noise,
                 args.epochs,
                 args.learning_rate,
+                args.pauses,
+                args.heritage,
             )
             run_dir = args.drive_dir / stages.RUNS / name
         model_ref = args.model_ref
@@ -259,6 +307,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         extra = {}
         if args.dev_max_new_tokens is not None:
             extra["dev_max_new_tokens"] = args.dev_max_new_tokens
+        if args.pause_word_limit is not None:
+            extra["pause_word_limit"] = args.pause_word_limit
         result = stages.run_train(
             base_key=args.base,
             store_dir=args.store,
@@ -266,6 +316,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             run_dir=run_dir,
             casablanca=args.casablanca == "on",
             noise=args.noise == "on",
+            pauses=args.pauses == "on",
+            heritage_on=args.heritage == "on",
             model_ref=model_ref,
             max_steps=args.max_steps,
             epochs=args.epochs,
@@ -280,13 +332,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             **extra,
         )
     elif args.command == "select":
-        result = stages.run_select(drive_dir=args.drive_dir)
+        extra = {}
+        if args.pause_word_limit is not None:
+            extra["pause_word_limit"] = args.pause_word_limit
+        result = stages.run_select(drive_dir=args.drive_dir, **extra)
     elif args.command == "push-winner":
         extra = {}
         if args.dev_max_new_tokens is not None:
             extra["dev_max_new_tokens"] = args.dev_max_new_tokens
         if args.export_tolerance is not None:
             extra["export_tolerance"] = args.export_tolerance
+        if args.pause_word_limit is not None:
+            extra["pause_word_limit"] = args.pause_word_limit
         result = stages.run_push_winner(
             drive_dir=args.drive_dir,
             stores_dir=args.stores,
@@ -303,6 +360,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.noise,
                 args.epochs,
                 args.learning_rate,
+                args.pauses,
+                args.heritage,
             )
             run_dir = args.drive_dir / stages.RUNS / folder
             name = name or f"{stages.RUNS}/{folder}"

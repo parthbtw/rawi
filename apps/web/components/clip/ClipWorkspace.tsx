@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { prepareAudioFile } from "@/lib/asr/audioFile";
 import { TranscribeError, fetchHealth, transcribeClip } from "@/lib/asr/client";
 import type { HealthResponse, Segment, TranscribeResponse } from "@/lib/asr/contract";
 import {
   SAMPLE_CLIPS,
   SOURCE_LABELS,
+  SOURCE_LINKS,
   SOURCE_NOTES,
   formatTime,
   sampleUrl,
@@ -328,6 +329,20 @@ export function ClipWorkspace({ asrUrl, samplesBaseUrl }: ClipWorkspaceProps) {
             {sampleSources.map((source) => (
               <p key={source} className="text-sm">
                 {SOURCE_NOTES[source]}
+                {SOURCE_LINKS[source].map((link) => (
+                  <Fragment key={link.href}>
+                    {" "}
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline"
+                    >
+                      {link.label}
+                    </a>
+                    .
+                  </Fragment>
+                ))}
               </p>
             ))}
           </>

@@ -31,6 +31,9 @@ Speed matters, but a broken foundation costs more than a slow one.
 6. Never use the Mixat test split or the Casablanca Emirati test split
    (Hugging Face `UBC-NLP/Casablanca`, config `UAE`, split `test`) to train,
    tune or choose a model. For models, they are used for scoring only.
+   The test splits are never used to train, tune or pick between
+   checkpoints. The one final test scoring of the frozen winner against
+   version 0 is the go or no-go check and nothing else.
    Playing a few chosen test clips back in the app and in the people test is
    allowed. Once a clip is chosen for playback it must never inform a
    training or tuning decision.

@@ -8,10 +8,26 @@ from rawi_train import selection
 from rawi_train.selection import CASABLANCA, MIXAT
 
 
-def _scores(mixat, casablanca, mixat_cer=5.0, casablanca_cer=9.0):
+def _scores(mixat, casablanca, mixat_cer=5.0, casablanca_cer=9.0, plain=None):
+    """Dev scores as a run records them. The numbers given are the joined ones.
+
+    The plain WER and CER are set far off, so a rule that read them would
+    choose differently and fail these tests.
+    """
+    plain_mixat, plain_casablanca = plain or (100.0 - mixat, 100.0 - casablanca)
     return {
-        MIXAT: {"wer": mixat, "cer": mixat_cer},
-        CASABLANCA: {"wer": casablanca, "cer": casablanca_cer},
+        MIXAT: {
+            "wer": plain_mixat,
+            "cer": 50.0 - mixat_cer,
+            "joined_wer": mixat,
+            "joined_cer": mixat_cer,
+        },
+        CASABLANCA: {
+            "wer": plain_casablanca,
+            "cer": 50.0 - casablanca_cer,
+            "joined_wer": casablanca,
+            "joined_cer": casablanca_cer,
+        },
     }
 
 
@@ -98,3 +114,6 @@ def test_the_rule_in_the_code_is_the_rule_in_the_document():
     document = Path(selection.__file__).resolve().parents[1] / "SELECTION.md"
     text = " ".join(document.read_text(encoding="utf-8").split())
     assert selection.RULE in text
+    assert selection.METRIC in text
+    # The one change to the rule is dated in the document.
+    assert "12 December 2026: the rule reads the joined WER" in text

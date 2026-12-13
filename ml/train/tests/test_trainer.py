@@ -429,9 +429,21 @@ class _Scripted:
         index = self.calls
         self.calls += 1
         self.folders.append(outputs.name)
+        # The scripted numbers are the joined WER the rule reads. The plain
+        # WER runs the other way, so a rule that read it would choose badly.
         return {
-            "mixat_train": {"wer": self.mixat[index], "cer": 5.0},
-            "casablanca_uae_validation": {"wer": self.casablanca[index], "cer": 9.0},
+            "mixat_train": {
+                "wer": 100.0 - self.mixat[index],
+                "cer": 45.0,
+                "joined_wer": self.mixat[index],
+                "joined_cer": 5.0,
+            },
+            "casablanca_uae_validation": {
+                "wer": 100.0 - self.casablanca[index],
+                "cer": 41.0,
+                "joined_wer": self.casablanca[index],
+                "joined_cer": 9.0,
+            },
         }
 
 
@@ -598,7 +610,7 @@ def test_a_run_cut_off_right_after_a_dev_scoring_does_not_score_that_step_again(
     assert later_scores.folders == ["step-0000004", "step-0000006"]
     assert [entry["step"] for entry in summary["metrics"]] == [0, 2, 4, 6]
     assert [
-        entry["dev_scores"]["mixat_train"]["wer"] for entry in summary["metrics"]
+        entry["dev_scores"]["mixat_train"]["joined_wer"] for entry in summary["metrics"]
     ] == [
         30,
         20,
@@ -793,3 +805,396 @@ def test_a_best_checkpoint_that_did_not_reach_drive_falls_back_to_the_one_before
     assert (
         run_dir / summary["best"]["folder"] / "model.safetensors"
     ).stat().st_size > 7
+
+
+def test_a_run_cut_off_before_the_rule_changed_carries_on_under_the_joined_wer(
+    tiny_models, clips, tmp_path
+):
+    """Its records hold the plain WER only. The kept checkpoint looked very
+    good by that number and is poor by the joined one, so a later step that
+    is better under the rule must replace it."""
+    key = "whisper-large-v3"
+    run_dir = tmp_path / "run"
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    first = _trainer(
+        tiny_models,
+        key,
+        clips,
+        run_dir,
+        settings=settings,
+        evaluator=_Scripted([30, 20]),
+    )
+    first.run(max_steps=2)
+
+    # Rewrite the records the way a run of before the change left them, and
+    # save dev transcripts that are wrong in every word.
+    def as_before(record):
+        old = {
+            name: value
+            for name, value in record.items()
+            if name not in ("metric_version", "plain_score")
+        }
+        old["dev_scores"] = {
+            name: {"wer": 10.0, "cer": 5.0} for name in record["dev_scores"]
+        }
+        old["selection_score"], old["tie_break_cer"] = 10.0, 5.0
+        return old
+
+    metrics = run_dir / "metrics.jsonl"
+    lines = [json.loads(line) for line in metrics.read_text().splitlines()]
+    metrics.write_text("".join(json.dumps(as_before(line)) + "\n" for line in lines))
+    best = json.loads((run_dir / "best.json").read_text())
+    (run_dir / "best.json").write_text(json.dumps(as_before(best)))
+    for step in (0, 2):
+        folder = run_dir / "dev_outputs" / f"step-{step:07d}"
+        folder.mkdir(parents=True)
+        for name in _BOTH:
+            row = {"id": "x", "reference": "one two", "output": "three four"}
+            (folder / f"{name}.jsonl").write_text(json.dumps(row) + "\n")
+
+    second = _trainer(
+        tiny_models,
+        key,
+        clips,
+        run_dir,
+        settings=settings,
+        evaluator=_Scripted([25, 60]),
+    )
+    assert second.resume() is True
+    # The kept checkpoint is now known by its joined score.
+    assert second.best["step"] == 2
+    assert second.best["selection_score"] == pytest.approx(100.0)
+    assert second.best["plain_score"] == pytest.approx(10.0)
+    summary = second.run()
+    # Step 4 scored (25 + 40) / 2 by the rule: better than 100, worse than
+    # the 10 the plain WER had claimed for step 2.
+    assert summary["best"]["step"] == 4
+    assert summary["best"]["selection_score"] == pytest.approx(32.5)
+    # Every dev pass of the run, old or new, is reported under the rule.
+    passes = summary["metrics"]
+    assert [entry["step"] for entry in passes] == [0, 2, 4, 6]
+    assert {entry["metric_version"] for entry in passes} == {3}
+    scores = [entry["selection_score"] for entry in passes[:3]]
+    assert scores == pytest.approx([100.0, 100.0, 32.5])
+
+
+# The pauses switch and the pause gate.
+
+
+class _ScriptedPauses:
+    """A stand-in for the pause check that returns scripted numbers in order.
+
+    Each entry is the WER of quiet speech after a wait, the WER of loud
+    speech after a wait and the words written on the clips with no speech.
+    """
+
+    def __init__(self, checks):
+        self.checks = list(checks)
+        self.calls = 0
+
+    def __call__(self, adapter, outputs):
+        quiet, loud, words = self.checks[self.calls]
+        self.calls += 1
+        return {
+            "quiet_after_wait": {"joined_wer": quiet, "clips": 40},
+            "loud_after_wait": {"joined_wer": loud, "clips": 40},
+            "no_speech": {"words": words, "clips": 12},
+        }
+
+
+def _gated(tiny_models, clips, run_dir, scores, checks, **kwargs):
+    """A run of three epochs with dev passes at steps 0, 2, 4 and 6."""
+    key = "whisper-large-v3"
+    settings = _settings(key, sources=_BOTH, evals_per_epoch=1)
+    trainer = _trainer(
+        tiny_models,
+        key,
+        clips,
+        run_dir,
+        settings=settings,
+        evaluator=_Scripted(scores),
+        pause_checker=_ScriptedPauses(checks) if checks else None,
+        **kwargs,
+    )
+    lines = []
+    trainer.log = lines.append
+    return trainer, lines
+
+
+def test_a_step_that_fails_the_pause_gate_is_never_the_best_checkpoint(
+    tiny_models, clips, tmp_path
+):
+    """Steps 2 and 6 score best on the dev slices and fail the gate."""
+    checks = [(30.0, 20.0, 0), (30.0, 20.0, 4), (30.0, 20.0, 3), (30.5, 20.0, 0)]
+    trainer, lines = _gated(tiny_models, clips, tmp_path, [50, 10, 30, 20], checks)
+    summary = trainer.run()
+
+    passes = summary["metrics"]
+    assert [entry["step"] for entry in passes] == [0, 2, 4, 6]
+    assert "gate" not in passes[0]
+    limits = {"no_speech": 3, "quiet_after_wait": 30.0, "loud_after_wait": 20.0}
+    assert passes[1]["gate"] == {
+        "passed": False,
+        "limits": limits,
+        "failed": ["no_speech"],
+    }
+    assert passes[2]["gate"] == {"passed": True, "limits": limits, "failed": []}
+    assert passes[3]["gate"]["failed"] == ["quiet_after_wait"]
+    assert [entry["pause_check"]["no_speech"]["words"] for entry in passes] == [
+        0,
+        4,
+        3,
+        0,
+    ]
+    assert summary["best"]["step"] == 4
+    assert summary["best"]["gate"]["passed"] is True
+    # Only the one passing step ever wrote weights.
+    assert (tmp_path / "best-a" / "model.safetensors").is_file()
+    assert not (tmp_path / "best-b").exists()
+    assert not (tmp_path / "best-previous.json").exists()
+    saved = [json.loads(line) for line in (tmp_path / "metrics.jsonl").open()]
+    assert [entry.get("gate", {}).get("passed") for entry in saved] == [
+        None,
+        False,
+        True,
+        False,
+    ]
+    assert any("Step 2 failed the pause gate (no_speech)" in line for line in lines)
+    assert any("pause check at step 0" in line for line in lines)
+    assert sum("New best checkpoint" in line for line in lines) == 1
+
+
+def test_among_the_steps_that_pass_the_rule_alone_decides(tiny_models, clips, tmp_path):
+    """A passing step that writes more in silence still wins on the WER."""
+    checks = [(30.0, 20.0, 0), (10.0, 5.0, 0), (30.0, 20.0, 3), (0.0, 0.0, 0)]
+    trainer, _ = _gated(tiny_models, clips, tmp_path, [50, 30, 20, 25], checks)
+    summary = trainer.run()
+    assert all(entry["gate"]["passed"] for entry in summary["metrics"][1:])
+    assert summary["best"]["step"] == 4
+
+
+def test_the_unchanged_model_sets_the_word_limit_when_it_writes_more_than_three(
+    tiny_models, clips, tmp_path
+):
+    checks = [(30.0, 20.0, 7), (30.0, 20.0, 7), (30.0, 20.0, 8), (30.0, 20.0, 8)]
+    trainer, _ = _gated(tiny_models, clips, tmp_path, [50, 30, 20, 10], checks)
+    summary = trainer.run()
+    assert summary["metrics"][1]["gate"]["limits"]["no_speech"] == 7
+    assert summary["best"]["step"] == 2
+
+
+def test_a_run_in_which_no_step_passes_keeps_no_weights_at_all(
+    tiny_models, clips, tmp_path
+):
+    checks = [(30.0, 20.0, 0)] + [(31.0, 20.0, 0)] * 3
+    trainer, _ = _gated(tiny_models, clips, tmp_path, [50, 30, 20, 10], checks)
+    summary = trainer.run()
+    assert summary["finished"] is True and summary["best"] is None
+    # A finished run has nothing to resume, so no resume point is written.
+    assert summary["checkpoint"] is None
+    assert latest_checkpoint(tmp_path / "checkpoints") is None
+    assert not (tmp_path / "best.json").exists()
+
+    # A run that is cut off still writes its resume point.
+    other = tmp_path / "cut-off"
+    trainer, _ = _gated(tiny_models, clips, other, [50, 30, 20, 10], checks)
+    summary = trainer.run(max_steps=3)
+    assert summary["finished"] is False and summary["best"] is None
+    assert latest_checkpoint(other / "checkpoints").name == "step-0000003"
+
+
+def test_a_run_begun_before_the_gate_cannot_pass_it_after_a_resume(
+    tiny_models, clips, tmp_path
+):
+    """Its unchanged model was never measured, so there are no limits."""
+    first, _ = _gated(tiny_models, clips, tmp_path, [50, 30], checks=None)
+    first.run(max_steps=2)
+    assert first.best["step"] == 2 and "gate" not in first.best
+
+    second, lines = _gated(
+        tiny_models, clips, tmp_path, [20, 10], [(0.0, 0.0, 0), (0.0, 0.0, 0)]
+    )
+    assert second.resume() is True
+    summary = second.run()
+    for entry in summary["metrics"][2:]:
+        assert entry["gate"] == {
+            "passed": False,
+            "limits": None,
+            "failed": ["the unchanged model was not measured in this run"],
+        }
+    # The checkpoint kept before the gate stays where it was. It has no
+    # verdict, so the selection does not take it for a candidate.
+    assert summary["best"]["step"] == 2 and "gate" not in summary["best"]
+    assert any("was not measured" in line for line in lines)
+
+
+def test_a_best_checkpoint_without_a_verdict_is_no_rival_for_one_that_passes(
+    tiny_models, clips, tmp_path
+):
+    checks = [(30.0, 20.0, 0), (30.0, 20.0, 0)]
+    first, _ = _gated(tiny_models, clips, tmp_path, [50, 10], checks)
+    first.run(max_steps=2)
+    best = json.loads((tmp_path / "best.json").read_text())
+    assert best["step"] == 2 and best.pop("gate")["passed"] is True
+    (tmp_path / "best.json").write_text(json.dumps(best))
+
+    later = [(30.0, 20.0, 0), (30.0, 20.0, 0)]
+    second, _ = _gated(tiny_models, clips, tmp_path, [40, 45], later)
+    assert second.resume() is True
+    summary = second.run()
+    # Step 4 scored worse than step 2 and takes its place: it has a verdict.
+    assert summary["best"]["step"] == 4
+
+
+def test_without_a_pause_checker_there_is_no_gate(tiny_models, clips, tmp_path):
+    trainer, _ = _gated(tiny_models, clips, tmp_path, [50, 30, 20, 10], checks=None)
+    summary = trainer.run()
+    assert summary["best"]["step"] == 6
+    assert all("pause_check" not in entry for entry in summary["metrics"])
+
+
+def test_a_run_without_pauses_keeps_the_fingerprint_it_had_before_the_switch():
+    import hashlib
+
+    settings = _settings("cohere-transcribe-2", sources=_BOTH)
+    ids = ["a", "b", "c"]
+    # The fingerprint as it was worked out before the switch existed.
+    fields = dataclasses.asdict(settings)
+    assert fields.pop("pauses") is False
+    clips = hashlib.sha256("\n".join(ids).encode()).hexdigest()
+    text = json.dumps({**fields, "clips": clips}, sort_keys=True)
+    before = hashlib.sha256(text.encode()).hexdigest()[:16]
+    assert settings.fingerprint(ids) == before
+    paused = dataclasses.replace(settings, pauses=True)
+    assert paused.fingerprint(ids) != before
+    assert paused.fingerprint(ids) == dataclasses.replace(
+        settings, pauses=True
+    ).fingerprint(ids)
+
+
+def _heard(trainer, epoch):
+    """The clips of one epoch, batch by batch, as the collator receives them."""
+    batches = []
+
+    def record(clips):
+        batches.append(list(clips))
+        return {"count": torch.zeros(1)}
+
+    trainer.adapter.collator = record
+    list(trainer._loader(epoch, 0))
+    return batches
+
+
+def test_the_pauses_switch_changes_what_training_hears_and_is_part_of_the_run(
+    tiny_models, tmp_path
+):
+    from rawi_train.pauses import epoch_seconds
+
+    key = "whisper-large-v3"
+    clips = sample_clips(8) * 8
+    plain = _trainer(tiny_models, key, clips, tmp_path / "plain")
+    settings = _settings(key, pauses=True)
+    paused = _trainer(tiny_models, key, clips, tmp_path / "paused", settings=settings)
+    assert plain.fingerprint != paused.fingerprint
+
+    untouched = [clip for batch in _heard(plain, 0) for clip in batch]
+    assert all(clip.text for clip in untouched)
+    assert max(clip.duration for clip in untouched) < 2.0
+
+    batches = _heard(paused, 0)
+    heard = [clip for batch in batches for clip in batch]
+    assert len(heard) == len(clips)
+    silent = [clip for clip in heard if not clip.text]
+    assert silent and all(clip.id.endswith("+no-speech") for clip in silent)
+    assert sum(clip.duration > 3.0 for clip in heard if clip.text) > 10
+    assert max(clip.duration for clip in heard) <= 29.5 + 1e-3
+    # Every clip has the length that was planned for it.
+    planned = epoch_seconds([clip.duration for clip in clips], settings.seed, 0)
+    lengths = sorted(clip.duration for clip in heard)
+    assert lengths == pytest.approx(sorted(planned), abs=1e-3)
+    # Batches are built from those lengths: a batch holds clips of similar
+    # length, far closer than clips drawn at random would be.
+    spread = [
+        max(clip.duration for clip in batch) - min(clip.duration for clip in batch)
+        for batch in batches
+    ]
+    assert sum(spread) / len(spread) < 0.5 * (lengths[-1] - lengths[0])
+
+    # The same epoch is heard the same way again, another epoch is not.
+    def audio(batches):
+        return [clip.audio for batch in batches for clip in batch]
+
+    again, other = _heard(paused, 0), _heard(paused, 1)
+    assert all(
+        (a.shape == b.shape) and bool((a == b).all())
+        for a, b in zip(audio(batches), audio(again), strict=True)
+    )
+    assert [clip.id for clip in heard] != [c.id for batch in other for c in batch]
+
+
+def test_pauses_and_noise_can_be_switched_on_together(tiny_models, tmp_path):
+    key = "cohere-transcribe-2"
+    clips = sample_clips(8) * 4
+    settings = _settings(key, pauses=True, noise=True)
+    trainer = _trainer(tiny_models, key, clips, tmp_path, settings=settings)
+    heard = [clip for batch in _heard(trainer, 0) for clip in batch]
+    assert any(not clip.text for clip in heard)
+    assert any(clip.duration > 3.0 for clip in heard if clip.text)
+
+
+def test_a_run_with_pauses_trains_on_clips_with_no_speech(
+    tiny_models, base_key, tmp_path
+):
+    clips = sample_clips(8) * 3
+    settings = _settings(base_key, pauses=True, epochs=1)
+    trainer = _trainer(tiny_models, base_key, clips, tmp_path, settings=settings)
+    summary = trainer.run()
+    assert summary["finished"] is True and len(summary["losses"]) == 6
+    assert all(loss == loss and loss < 1e4 for loss in summary["losses"])
+
+
+def test_the_heritage_dev_report_is_recorded_and_changes_nothing_that_is_kept(
+    tiny_models, clips, tmp_path
+):
+    """Step 4 is best by the rule. Step 6 is far better on the heritage slice."""
+    checks = [(30.0, 20.0, 0)] * 4
+    scores = [50, 30, 10, 20]
+    reports = iter([(60.0, 10), (50.0, 20), (40.0, 30), (5.0, 108)])
+    seen = []
+
+    def heritage_dev(adapter, outputs):
+        wer, matched = next(reports)
+        seen.append(outputs.name)
+        return {"joined_wer": wer, "wer": wer, "joined_cer": 1.0, "cer": 1.0} | {
+            "terms_matched": matched,
+            "terms_total": 108,
+            "clips": 90,
+        }
+
+    with_report, lines = _gated(
+        tiny_models, clips, tmp_path / "with", scores, checks, heritage_dev=heritage_dev
+    )
+    summary = with_report.run()
+    without, _ = _gated(tiny_models, clips, tmp_path / "without", scores, checks)
+    plain = without.run()
+
+    assert summary["best"]["step"] == plain["best"]["step"] == 4
+    assert seen == ["step-0000000", "step-0000002", "step-0000004", "step-0000006"]
+    assert [entry["heritage_dev"]["terms_matched"] for entry in summary["metrics"]] == [
+        10,
+        20,
+        30,
+        108,
+    ]
+    assert all("heritage_dev" not in entry for entry in plain["metrics"])
+    assert summary["best"]["heritage_dev"]["joined_wer"] == 40.0
+    # The report is not part of what a resume must match.
+    assert with_report.fingerprint == without.fingerprint
+    assert (
+        "heritage dev at step 6: WER 5.0 (plain 5.0) CER 1.0, "
+        "108 of 108 distinctive terms"
+    ) in lines
+    for name in ("selection_score", "tie_break_cer", "plain_score", "dev_scores"):
+        assert [entry[name] for entry in summary["metrics"]] == [
+            entry[name] for entry in plain["metrics"]
+        ]
