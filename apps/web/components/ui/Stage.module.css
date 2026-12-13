@@ -1,6 +1,9 @@
+/* The whole screen on the stage page. A preview box of fixed size (such as
+   the gallery's) sets --stage-min-height: 0 and the ground fills the box. */
 .ground {
   position: relative;
-  min-height: 100dvh;
+  height: 100%;
+  min-height: var(--stage-min-height, 100dvh);
   overflow: hidden;
   background: var(--gradient-ground);
   color: var(--color-white);
@@ -37,7 +40,8 @@
 .content {
   position: relative;
   z-index: 1;
-  min-height: 100dvh;
+  height: 100%;
+  min-height: var(--stage-min-height, 100dvh);
 }
 
 /* Navy glass behind stage captions: white text keeps 4.5:1 on any part of

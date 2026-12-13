@@ -84,7 +84,12 @@ export function Keypad({ onDigit, onDelete, extraKey, disabled = false }: Keypad
   useEffect(() => {
     if (disabled) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLInputElement && event.target.inputMode !== "none") return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      // A field that takes typing (such as an editable CodeField) handles
+      // its own keys, so a digit is never typed twice.
+      const target = event.target;
+      if ((target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && !target.readOnly) return;
+      if (target instanceof HTMLElement && target.isContentEditable) return;
       if (/^[0-9]$/.test(event.key)) handlers.current.onDigit(event.key);
       else if (event.key === "Backspace") handlers.current.onDelete();
     };

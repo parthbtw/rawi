@@ -1,14 +1,17 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   createContext,
   type ReactNode,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useSyncExternalStore,
 } from "react";
+import { ENGLISH_ONLY_PATHS, isEnglishOnly } from "./englishOnly";
 import { ar } from "./strings.ar";
 import { en, type Plural, type Strings } from "./strings.en";
 
@@ -51,8 +54,27 @@ function subscribe(onChange: () => void): () => void {
  * Runs in the page head before first paint: sets lang and dir on <html> so a
  * right to left layout never flashes left to right, and hides the text until
  * React has swapped in the right language (at most 1.5 s, in case scripts fail).
+ * Pages that are still English only stay left to right.
  */
-export const LANGUAGE_BOOT_SCRIPT = `(function(){try{var d=document.documentElement,l=null;try{l=localStorage.getItem("${LANG_STORAGE_KEY}")}catch(e){}if(l!=="en"&&l!=="ar"){l=(navigator.language||"").toLowerCase().indexOf("ar")===0?"ar":"en"}if(l==="ar"){d.lang="ar";d.dir="rtl";d.setAttribute("data-lang-pending","");setTimeout(function(){d.removeAttribute("data-lang-pending")},1500)}}catch(e){}})();`;
+export const LANGUAGE_BOOT_SCRIPT = `(function(){try{var d=document.documentElement,l=null,p=location.pathname,e=${JSON.stringify(ENGLISH_ONLY_PATHS)};for(var i=0;i<e.length;i++){if(e[i]==="/"?p==="/":p===e[i]||p.indexOf(e[i]+"/")===0)return}try{l=localStorage.getItem("${LANG_STORAGE_KEY}")}catch(x){}if(l!=="en"&&l!=="ar"){l=(navigator.language||"").toLowerCase().indexOf("ar")===0?"ar":"en"}if(l==="ar"){d.lang="ar";d.dir="rtl";d.setAttribute("data-lang-pending","");setTimeout(function(){d.removeAttribute("data-lang-pending")},1500)}}catch(x){}})();`;
+
+/**
+ * Keeps lang and dir on <html> in step with the chosen language and the
+ * page: an English-only page stays English and left to right. It reads the
+ * path, so it sits in its own Suspense boundary and the rest of the layout
+ * still prerenders.
+ */
+function DocumentLanguage({ lang }: { lang: Lang }) {
+  const pathname = usePathname();
+  const pageLang: Lang = isEnglishOnly(pathname) ? "en" : lang;
+  useEffect(() => {
+    const root = document.documentElement;
+    root.lang = pageLang;
+    root.dir = directionOf(pageLang);
+    root.removeAttribute("data-lang-pending");
+  }, [pageLang]);
+  return null;
+}
 
 type LanguageContextValue = {
   lang: Lang;
@@ -70,13 +92,6 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const lang = useSyncExternalStore<Lang>(subscribe, readLang, () => "en");
   const dir = directionOf(lang);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    root.lang = lang;
-    root.dir = dir;
-    root.removeAttribute("data-lang-pending");
-  }, [lang, dir]);
 
   const setLang = useCallback((next: Lang) => {
     try {
@@ -104,7 +119,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     };
   }, [lang, dir, setLang]);
 
-  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+  return (
+    <LanguageContext.Provider value={value}>
+      <Suspense fallback={null}>
+        <DocumentLanguage lang={lang} />
+      </Suspense>
+      {children}
+    </LanguageContext.Provider>
+  );
 }
 
 /** The current language, its strings and helpers. English outside a provider. */

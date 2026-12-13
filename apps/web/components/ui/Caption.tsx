@@ -31,19 +31,43 @@ export type CaptionLineProps = {
   tone?: "light" | "dark";
 };
 
-type Word = { text: string; start: number; end: number; markId?: string };
+/** A piece of the line: a whole word, or the part of a word a term covers. */
+type Piece = { text: string; start: number; markId?: string; spaceBefore: boolean };
 
-function splitWords(text: string, marks: CaptionMark[]): Word[] {
-  const words: Word[] = [];
+const PUNCTUATION = /^[\p{P}\p{S}]+$/u;
+
+/**
+ * Cuts the line into words. A word that holds a heritage term is cut once
+ * more only where the rest is punctuation (such as a full stop), so the mark
+ * stops before it; letters and vowel marks always stay with their word.
+ */
+function splitPieces(text: string, marks: CaptionMark[]): Piece[] {
+  const pieces: Piece[] = [];
   const pattern = /\S+/g;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(text)) !== null) {
     const start = match.index;
     const end = start + match[0].length;
-    const mark = marks.find((m) => m.start < end && start < m.end);
-    words.push({ text: match[0], start, end, markId: mark?.id });
+    let cursor = start;
+    let first = true;
+    const push = (from: number, to: number, markId?: string) => {
+      if (to <= from) return;
+      pieces.push({ text: text.slice(from, to), start: from, markId, spaceBefore: first && pieces.length > 0 });
+      first = false;
+    };
+    for (const mark of marks) {
+      if (mark.end <= cursor || mark.start >= end) continue;
+      let from = Math.max(cursor, mark.start);
+      let to = Math.min(end, mark.end);
+      if (from > cursor && !PUNCTUATION.test(text.slice(cursor, from))) from = cursor;
+      if (to < end && !PUNCTUATION.test(text.slice(to, end))) to = end;
+      push(cursor, from);
+      push(from, to, mark.id);
+      cursor = to;
+    }
+    push(cursor, end);
   }
-  return words;
+  return pieces;
 }
 
 /**
@@ -66,7 +90,7 @@ export function CaptionLine({
   tone = "light",
 }: CaptionLineProps) {
   const { t } = useLanguage();
-  const words = splitWords(text, marks);
+  const words = splitPieces(text, [...marks].sort((a, b) => a.start - b.start));
   // Words already on screen before this render keep still; only the new ones
   // get a delay, counted from the first new word.
   const [seen, setSeen] = useState({ count: words.length, base: animate ? 0 : words.length });
@@ -77,7 +101,7 @@ export function CaptionLine({
   const classes = [styles.line, styles[size], styles[tone], final ? styles.final : styles.partial].join(" ");
   const parts: ReactNode[] = [];
   words.forEach((word, index) => {
-    if (index > 0) parts.push(" ");
+    if (word.spaceBefore) parts.push(" ");
     const isNew = animate && index >= seen.base;
     const style = isNew
       ? ({ "--word-delay": `calc(${index - seen.base} * var(--duration-caption-word-gap))` } as CSSProperties)

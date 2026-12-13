@@ -59,10 +59,13 @@
   opacity: var(--grain-opacity-dark);
 }
 
+/* The top of the card is pale, so the small text there is navy (about
+   12:1); white would fall under 2:1. */
 .eyebrow {
   position: absolute;
   top: 16.5px;
   inset-inline-start: 16.5px;
+  color: var(--color-navy);
   font-size: var(--type-caps-size);
   line-height: var(--type-caps-line);
   font-weight: var(--type-caps-weight);
@@ -75,17 +78,24 @@
   font-size: 12px;
 }
 
+/* The example label sits under the small text, on one line where it fits;
+   it is never cut short. */
 .badge {
   position: absolute;
   top: 12px;
-  inset-inline-end: 12px;
-  max-width: 60%;
+  inset-inline-start: 12px;
+  max-width: calc(100% - 24px);
   padding: 4px 9px;
   border-radius: var(--radius-pill);
-  background: rgb(0 0 0 / 0.42);
+  /* Dark enough that white text keeps 4.5:1 over the palest top. */
+  background: rgb(0 0 0 / 0.5);
   font-size: var(--type-small-size);
   line-height: var(--type-small-line);
   font-weight: 500;
+}
+
+.eyebrow ~ .badge {
+  top: 38px;
 }
 
 .art {

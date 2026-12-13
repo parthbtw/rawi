@@ -1,5 +1,6 @@
 .carousel {
   position: relative;
+  width: 100%;
   overflow: hidden;
   padding-block: 20px;
 }
