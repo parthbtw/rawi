@@ -237,6 +237,31 @@ describe("LiveCaptioner", () => {
     return first;
   }
 
+  it("never drops the piece that goes on from a long cut, however little speech it holds", async () => {
+    // With a 5 s minimum of speech, the 2.6 s left of the 14 s phrase after
+    // the cut at 12 s would count as a knock. It is sent all the same,
+    // because the line held back from piece 0 waits for its answer.
+    const live = setup({ cutter: { minSpeech: 5 } });
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(
+      live.service.transcribeCalls[0],
+      longPhraseLines(length, "ذهبنا إلى السوق واشترينا السم"),
+    );
+    await elapse(0);
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 2.5, text: "واشترينا السمك والرطب" },
+    ]);
+    await elapse(0);
+    const result = await live.captioner.stop();
+    expect(result.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا إلى السوق",
+      "واشترينا السمك والرطب",
+    ]);
+    expect(result.lines.map((line) => line.piece)).toEqual([0, 0, 1]);
+  });
+
   it("shows a long phrase at once, apart from the words the next piece heard too", async () => {
     const live = setup();
     const first = await playLongPhrase(live);
@@ -760,6 +785,13 @@ describe("LiveCaptioner", () => {
     expect(live.source().stopped).toBe(true);
     await live.captioner.start();
     expect(live.captioner.getSnapshot()).toMatchObject({ state: "listening", endedBy: null });
+    // The new session counts its quiet from its own start, not from the
+    // last speech of the session before.
+    await play(live.source(), build([{ kind: "room", seconds: 2.5 }]));
+    expect(live.captioner.getSnapshot().state).toBe("listening");
+    await play(live.source(), build([{ kind: "room", seconds: 0.6 }]));
+    await elapse(0);
+    expect(live.captioner.getSnapshot()).toMatchObject({ state: "stopped", endedBy: "no_speech" });
   });
 
   it("stops after two quiet minutes and after half an hour unless a screen asks otherwise", async () => {
@@ -787,6 +819,13 @@ describe("LiveCaptioner", () => {
     await play(endless.source(), build([{ kind: "room", seconds: 125 }]), 16_000, 0.1);
     expect(endless.captioner.getSnapshot().state).toBe("listening");
     endless.captioner.cancel();
+
+    // 0 turns a limit off too.
+    const zero = setup({ maxSeconds: 0, quietStopSeconds: 0 });
+    await startReady(zero);
+    await play(zero.source(), build([{ kind: "room", seconds: 125 }]), 16_000, 0.1);
+    expect(zero.captioner.getSnapshot().state).toBe("listening");
+    zero.captioner.cancel();
   });
 
   it("says so when the microphone sends nothing but zeros", async () => {

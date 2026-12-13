@@ -90,8 +90,8 @@ Rules for callers:
 | `asrUrl` | Base address of the speech service. Without it (and without `transport`) `start()` ends in the error `no_service`. |
 | `transport` | Replaces the two HTTP calls. Tests and saved captions pass their own `SpeechTransport`. |
 | `keepAudio` | Keep the session as a 16 kHz WAV for `getRecording()` and the stop result. |
-| `maxSeconds` | Stop by itself after this much audio (`endedBy: "max_length"`). Left out, 30 minutes (`SESSION_LIMIT_SECONDS`); `null` for no limit. |
-| `quietStopSeconds` | Stop by itself after this much audio without speech (`endedBy: "no_speech"`). Left out, 2 minutes (`QUIET_STOP_SECONDS`); `null` to keep listening. |
+| `maxSeconds` | Stop by itself after this much audio (`endedBy: "max_length"`). Left out, 30 minutes (`SESSION_LIMIT_SECONDS`); `null` (or 0) for no limit. |
+| `quietStopSeconds` | Stop by itself after this much audio without speech (`endedBy: "no_speech"`). Left out, 2 minutes (`QUIET_STOP_SECONDS`); `null` (or 0) to keep listening. |
 | `wakeLock` | Keep the screen on while listening. On by default. |
 | `cutter`, `sender` | Override numbers from `tuning.ts`. |
 | `createSource`, `now` | For tests: a fake audio source and clock. |
@@ -100,7 +100,7 @@ Methods:
 
 | Method | What it does |
 | --- | --- |
-| `warmUp()` | Asks `GET /health` before any session, so a sleeping model starts waking as the screen opens. Shows the answer in `service` and `activity`. Asks once; does nothing while a session runs. After 4.5 minutes without a session, `ready` turns back to `idle` because the model may be asleep again. |
+| `warmUp()` | Asks `GET /health` before any session, so a sleeping model starts waking as the screen opens. Shows the answer in `service` and `activity`. Asks again only while the model is still waking (a request that timed out), stops at the first answer, and does nothing while a session runs. It never keeps the model awake. After 4.5 minutes without a session, `ready` turns back to `idle` because the model may be asleep again. |
 | `start(request?)` | Starts a session. `{ kind: "microphone", options? }` (the default) or `{ kind: "clip", audio, playAloud? }`, where `audio` is a `Blob` or `ArrayBuffer`. |
 | `stop()` | Stops listening, sends the open phrase and resolves with `{ lines, seconds, audio }` once the last captions are in (at most 3 minutes, for a model that is still waking). |
 | `resume()` | After an interruption that needs a tap (`snapshot.needsTap`). |
