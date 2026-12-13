@@ -305,7 +305,7 @@ deleted 24 hours after it starts unless the host saved it. An hourly job
 | `majlis_readers` | A phone in a room | `room_id`, `reader_id` (made by the server), `lang` (`ar` or a reading language), `last_seen_at` |
 | `majlis_questions` | A visitor's question | `room_id`, `reader_id`, `lang`, `text_original` (at most 200 characters), `text_ar` (in simple standard Arabic, or null), `status` (`pending`, `approved` or `rejected`) |
 | `majlis_days` | All rooms on one UTC day | `day`, `spent_micro_usd`, `rooms_started` |
-| `majlis_translation_cache` | A translation kept for clip playback | `text_key` (the Arabic line), `lang`, `text_out`, `used_at` |
+| `majlis_translation_cache` | A translation kept for clip playback | `room_id` (the room that made it; empty only for a pinned row shared by every room), `text_key` (the Arabic line), `lang`, `text_out`, `pinned`, `used_at` |
 
 The reading languages are listed in `apps/web/lib/majlis/languages.ts`:
 `en`, `hi` and `ur` in this version. Language codes are stored as 2 or 3

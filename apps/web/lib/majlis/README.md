@@ -113,9 +113,13 @@ every line after the last one it holds.
   most 20).
 - The server trims each line and turns every run of spaces into one space.
   That text is what it stores, caches and sends for translation.
-- Translations of a recorded clip's lines are kept in the server's store,
-  so playing the clip again costs nothing. Preparing a clip keeps them for
-  another 24 hours.
+- Translations of a recorded clip's lines are kept in the server's store
+  for the room that prepared them, so playing the clip again in that room
+  costs nothing. Preparing a clip keeps them for another 24 hours. Each room
+  keeps its own, so no host can plant a translation that another room
+  would show; a new room prepares the clip again (about a third of a US
+  cent for two minutes of speech). Shared translations exist only if the
+  project's owner adds them, pinned, in the SQL editor.
 - Supabase's free plan counts one message for each broadcast plus one for
   every phone that receives it, allows 100 a second for the whole project
   and includes 2 million a month. A room therefore broadcasts at most once

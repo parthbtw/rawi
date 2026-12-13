@@ -73,7 +73,8 @@ export type NewLine = {
 
 export type FreshTranslation = { text_key: string; lang: string; text_out: string };
 
-export type CacheItem = FreshTranslation & { pinned: boolean };
+// A clip translation made ahead of playback, kept for the room that made it.
+export type CacheItem = FreshTranslation;
 
 export type DecidedQuestion = PublicQuestion & { status: MajlisQuestion["status"] };
 
@@ -231,8 +232,9 @@ export function createStore(db: SupabaseServer) {
       });
     },
 
-    cacheGet(args: { textKeys: string[]; langs: string[] }) {
+    cacheGet(args: { roomId: string; textKeys: string[]; langs: string[] }) {
       return db.rpc<Record<string, Record<string, string>>>("majlis_cache_get", {
+        p_room_id: args.roomId,
         p_text_keys: args.textKeys,
         p_langs: args.langs,
       });

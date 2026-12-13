@@ -780,7 +780,7 @@ export function createMajlisHandlers(deps: MajlisDeps) {
     const view = await store.hostView({ roomId, hostHash: hash, windowS: READER_WINDOW_S });
     if (!view.ok) return failure(view);
 
-    const cached = await store.cacheGet({ textKeys: keys, langs });
+    const cached = await store.cacheGet({ roomId, textKeys: keys, langs });
     const has = (key: string, lang: string, extra: CacheItem[]) =>
       Boolean(cached[key]?.[lang]) ||
       extra.some((item) => item.text_key === key && item.lang === lang);
@@ -818,7 +818,6 @@ export function createMajlisHandlers(deps: MajlisDeps) {
             text_key: key,
             lang,
             text_out: result.translations[lang]?.[index] ?? "",
-            pinned: false,
           }))
           .filter((item) => item.text_out !== ""),
       );

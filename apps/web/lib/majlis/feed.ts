@@ -21,6 +21,9 @@ const POLL_JITTER = 0.25;
 // 2.120.0 in Node tried once and then stayed "connecting".
 export const RECONNECT_FIRST_MS = 10_000;
 export const RECONNECT_MAX_MS = 60_000;
+// Phones that lose the connection together (a hall's Wi-Fi drops) do not
+// all open it again in the same moment: each waits up to this much longer.
+const RECONNECT_JITTER = 0.2;
 // Rounds of late joiner translation a phone asks for after picking a
 // language.
 const BACKFILL_ROUNDS = 8;
@@ -171,12 +174,13 @@ export class RoomFeed {
   // Opens the connection again if it is not live within the delay.
   private watchReconnect(): void {
     if (this.stopped || this.reconnectTimer !== null || this.live === "live") return;
+    const spread = Math.round(this.reconnectDelay * RECONNECT_JITTER * this.random());
     this.reconnectTimer = this.timers.setTimeout(() => {
       this.reconnectTimer = null;
       if (this.stopped || this.live === "live") return;
       this.reconnectDelay = Math.min(RECONNECT_MAX_MS, this.reconnectDelay * 2);
       this.reconnect();
-    }, this.reconnectDelay);
+    }, this.reconnectDelay + spread);
   }
 
   private reconnect(): void {

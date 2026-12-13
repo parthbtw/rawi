@@ -614,9 +614,12 @@ describe("Majlis clip preparation", () => {
     );
     expect(await response.json()).toEqual({ ready: 2, total: 2, reason: null });
     expect((translator as ReturnType<typeof fakeTranslator>).translateLines.mock.calls[0][0].lines).toEqual(["سطر ثاني"]);
-    const put = store.cachePut.mock.calls[0][0] as { items: { text_key: string; pinned: boolean }[] };
+    expect(store.cacheGet.mock.calls[0][0]).toMatchObject({ roomId: ROOM_ID });
+    const put = store.cachePut.mock.calls[0][0] as { roomId: string; items: { text_key: string }[] };
+    expect(put.roomId).toBe(ROOM_ID);
     expect(put.items).toHaveLength(3);
-    expect(put.items.every((item) => item.text_key === "سطر ثاني" && item.pinned === false)).toBe(true);
+    expect(put.items.every((item) => item.text_key === "سطر ثاني")).toBe(true);
+    expect(put.items.every((item) => !("pinned" in item))).toBe(true);
     const anyone = await handlers.prepare(
       post(`/api/majlis/rooms/${ROOM_ID}/prepare`, { lines: ["سطر"] }),
       ROOM_ID,
@@ -1439,7 +1442,7 @@ describe("Majlis store", () => {
     reserve: { roomId: "a", amount: 19, dayCap: 20 },
     beginBackfill: { roomId: "a", readerId: "r", lang: "ur", limit: 21, claimS: 22 },
     addTranslations: { roomId: "a", lang: "ur", items: [], reserved: 23, actual: 24 },
-    cacheGet: { textKeys: ["k"], langs: ["en"] },
+    cacheGet: { roomId: "a", textKeys: ["k"], langs: ["en"] },
     cachePut: { roomId: "a", items: [], reserved: 25, actual: 26 },
     hostView: { roomId: "a", hostHash: "h", windowS: 27 },
     hostAction: { roomId: "a", hostHash: "h", action: "end" },

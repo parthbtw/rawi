@@ -3,6 +3,7 @@ import { createMajlisApi, MajlisApiError } from "@/lib/majlis/client";
 import {
   FAST_POLL_MS,
   RECONNECT_FIRST_MS,
+  RECONNECT_MAX_MS,
   RoomFeed,
   SAFETY_POLL_MS,
   type FeedState,
@@ -10,12 +11,40 @@ import {
 import { HostSender, splitLongText, type SenderState } from "@/lib/majlis/hostSender";
 import { READER_HEARTBEAT_MS } from "@/lib/majlis/limits";
 import {
+  connectRoom,
   isLinesEvent,
   isQuestionEvent,
   isStateEvent,
   realtimeEndpoint,
   type RoomHandlers,
 } from "@/lib/majlis/realtime";
+
+// A stand-in for Supabase's Realtime client: it records the channel the
+// page asks for and lets a test play the subscription's status.
+const realtimeChannels = vi.hoisted(
+  () => [] as { topic: string; options: unknown; status: (status: string) => void }[],
+);
+vi.mock("@supabase/realtime-js", () => ({
+  RealtimeClient: class {
+    channel(topic: string, options: unknown) {
+      const record: (typeof realtimeChannels)[number] = { topic, options, status: () => {} };
+      realtimeChannels.push(record);
+      const channel = {
+        on: () => channel,
+        subscribe: (callback: (status: string) => void) => {
+          record.status = callback;
+          return channel;
+        },
+        unsubscribe: async () => "ok",
+      };
+      return channel;
+    }
+    removeChannel() {
+      return Promise.resolve("ok");
+    }
+    disconnect() {}
+  },
+}));
 import type { LinesAfterResponse, MajlisLine, SendLinesResponse } from "@/lib/majlis/types";
 
 const ROOM_ID = "0b6f8f0e-8a8e-4d0c-9d43-1f0a2b3c4d5e";
@@ -71,7 +100,15 @@ describe("Majlis live events", () => {
   });
 });
 
-function feedSetup(options: { lines?: MajlisLine[]; lang?: string; serverLines?: MajlisLine[] } = {}) {
+function feedSetup(
+  options: {
+    lines?: MajlisLine[];
+    lang?: string;
+    serverLines?: MajlisLine[];
+    readerId?: string | null;
+    random?: () => number;
+  } = {},
+) {
   const serverLines = options.serverLines ?? [];
   const api = {
     linesAfter: vi.fn(async (_room: string, after: number): Promise<LinesAfterResponse> => ({
@@ -106,13 +143,13 @@ function feedSetup(options: { lines?: MajlisLine[]; lang?: string; serverLines?:
   const feed = new RoomFeed({
     api,
     roomId: ROOM_ID,
-    readerId: READER_ID,
+    readerId: options.readerId === undefined ? READER_ID : options.readerId,
     lang: options.lang ?? "en",
     lines: options.lines ?? [],
     connect,
     onChange: (state) => states.push(state),
     onArrival: (seq, source) => arrivals.push([seq, source]),
-    random: () => 0,
+    random: options.random ?? (() => 0),
   });
   return {
     feed,
@@ -334,5 +371,126 @@ describe("Majlis host sender", () => {
     expect(parts.length).toBeGreaterThan(1);
     expect(parts.every((part) => [...part].length <= 1000)).toBe(true);
     expect(parts.join(" ")).toBe(words);
+  });
+});
+
+describe("Majlis live connection", () => {
+  it("asks for the room's private channel and is live only once subscribed", async () => {
+    const statuses: string[] = [];
+    const connection = connectRoom(
+      { url: "https://ref.supabase.co", key: "sb_publishable_x" },
+      "majlis-abc",
+      { onLines: () => {}, onStatus: (status) => statuses.push(status) },
+    );
+    const channel = realtimeChannels.at(-1)!;
+    expect(channel.topic).toBe("majlis-abc");
+    expect(channel.options).toEqual({ config: { private: true } });
+    channel.status("CHANNEL_ERROR");
+    channel.status("TIMED_OUT");
+    channel.status("CLOSED");
+    channel.status("SUBSCRIBED");
+    expect(statuses).toEqual(["connecting", "down", "down", "down", "live"]);
+    await connection.close();
+  });
+});
+
+describe("Majlis room feed, reconnecting and reading", () => {
+  it("waits twice as long each time the connection stays down, at most a minute, and 10 seconds again once it was live", async () => {
+    const setup = feedSetup();
+    setup.feed.start();
+    expect(setup.connect).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(RECONNECT_FIRST_MS + 10);
+    expect(setup.connect).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(2 * RECONNECT_FIRST_MS);
+    expect(setup.connect).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(4 * RECONNECT_FIRST_MS - 100);
+    expect(setup.connect).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(setup.connect).toHaveBeenCalledTimes(4);
+    // Capped at a minute.
+    await vi.advanceTimersByTimeAsync(RECONNECT_MAX_MS);
+    expect(setup.connect).toHaveBeenCalledTimes(5);
+    await vi.advanceTimersByTimeAsync(RECONNECT_MAX_MS);
+    expect(setup.connect).toHaveBeenCalledTimes(6);
+
+    setup.handlers().onStatus("live");
+    setup.handlers().onStatus("down");
+    await vi.advanceTimersByTimeAsync(RECONNECT_FIRST_MS + 10);
+    expect(setup.connect).toHaveBeenCalledTimes(7);
+  });
+
+  it("spreads reconnections out, so a hall of phones does not reconnect at once", async () => {
+    const setup = feedSetup({ random: () => 0.999 });
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(RECONNECT_FIRST_MS + 10);
+    expect(setup.connect).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(RECONNECT_FIRST_MS * 0.2);
+    expect(setup.connect).toHaveBeenCalledTimes(2);
+  });
+
+  it("says it is still reading every minute, and a big screen never does", async () => {
+    const phone = feedSetup();
+    phone.feed.start();
+    await vi.advanceTimersByTimeAsync(READER_HEARTBEAT_MS * 3 + 10);
+    expect(phone.api.touch).toHaveBeenCalledTimes(3);
+    phone.feed.stop();
+
+    const stage = feedSetup({ readerId: null });
+    stage.feed.start();
+    await vi.advanceTimersByTimeAsync(READER_HEARTBEAT_MS * 3 + 10);
+    expect(stage.api.touch).not.toHaveBeenCalled();
+    stage.feed.stop();
+  });
+});
+
+describe("Majlis host sender, when a send fails", () => {
+  it("keeps trying after a server error or a lost connection, waiting longer each time", async () => {
+    const setup = senderSetup();
+    setup.api.sendLines
+      .mockRejectedValueOnce(new MajlisApiError("busy", 503, "majlis_unavailable"))
+      .mockRejectedValueOnce(new TypeError("fetch failed"))
+      .mockRejectedValueOnce(new MajlisApiError("broken", 500, "server_error"));
+    setup.sender.push({ ar: "أول" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.latest()).toMatchObject({ retrying: true, stopped: null });
+    // One second after the first failure, two after the second, four after the third.
+    await vi.advanceTimersByTimeAsync(990);
+    expect(setup.api.sendLines).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(setup.api.sendLines).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1_980);
+    expect(setup.api.sendLines).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(30);
+    expect(setup.api.sendLines).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(3_960);
+    expect(setup.api.sendLines).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(40);
+    expect(setup.api.sendLines).toHaveBeenCalledTimes(4);
+    expect(setup.latest()).toMatchObject({ sent: 1, waiting: 0, retrying: false, stopped: null });
+  });
+
+  it("drops lines the server can never take, and goes on with the next ones", async () => {
+    const setup = senderSetup();
+    setup.api.sendLines.mockRejectedValueOnce(new MajlisApiError("bad", 400, "invalid_request"));
+    setup.sender.push({ ar: "أول" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.latest().stopped).toBeNull();
+    setup.sender.push({ ar: "ثاني" });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.sendLines).toHaveBeenCalledTimes(2);
+    expect(setup.api.sendLines.mock.calls[1][2]).toMatchObject([{ ar: "ثاني" }]);
+  });
+
+  it("counts the gap from when a send started, even when translating took long", async () => {
+    const setup = senderSetup();
+    setup.api.sendLines.mockImplementationOnce(async (_room, _token, lines) => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return sent(lines, 400);
+    });
+    setup.sender.push({ ar: "أول" });
+    await vi.advanceTimersByTimeAsync(100);
+    setup.sender.push({ ar: "ثاني" });
+    await vi.advanceTimersByTimeAsync(340);
+    expect(setup.api.sendLines).toHaveBeenCalledTimes(2);
   });
 });

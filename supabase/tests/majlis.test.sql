@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(39);
+select plan(87);
 
 -- Access: only the web app's server reaches Majlis data.
 
@@ -80,6 +80,13 @@ select ok(
      and policyname = 'majlis phones receive room broadcasts')
     like '%majlis-%',
   'the policy covers majlis topics only'
+);
+select ok(
+  (select qual from pg_policies
+   where schemaname = 'realtime' and tablename = 'messages'
+     and policyname = 'majlis phones receive room broadcasts')
+    like '%extension = ''broadcast''%',
+  'the policy covers broadcast messages only, not presence'
 );
 select is(
   (select count(*)::int from pg_policies
@@ -164,6 +171,27 @@ select is((select b -> 'langs' from t_begin), '["en", "ur"]'::jsonb,
   'lines are translated into the stage language and the phones'' languages');
 select is((select (b ->> 'reserved')::bigint from t_begin), 1000::bigint,
   'the worst case of the call is reserved');
+
+create temp table t_room3 as
+select public.majlis_create_room(
+  array['333333'], 'majlis-' || repeat('d', 22), repeat('d', 64),
+  null, array['en'], 500, 1000
+) as r;
+create temp view v_room3 as select (r #>> '{room,id}')::uuid as id from t_room3;
+
+select is(
+  (public.majlis_begin_lines(
+    (select id from v_room3), repeat('d', 64), array[0], array['نص'],
+    1000, 1000000000, 4000, 150, 400, 80
+  ) ->> 'reserved')::bigint,
+  0::bigint,
+  'a reservation the room''s cap refused is not reported as made'
+);
+select is(
+  (select spent_micro_usd from public.majlis_rooms where id = (select id from v_room3)),
+  0::bigint,
+  'the refused reservation leaves the room as it was'
+);
 select is(
   public.majlis_begin_lines(
     (select room1 from v_ids), repeat('a', 64), array[1], array['سطر آخر'],
@@ -229,6 +257,334 @@ select is(
   'true',
   'a second request waits while the first one holds the work'
 );
+select is(
+  public.majlis_begin_backfill(
+    (select room1 from v_ids), (select id from t_reader), 'en', 40, 30
+  ) -> 'todo',
+  '[]'::jsonb,
+  'lines that have the language are not asked for again'
+);
+create temp table t_spent as
+select spent_micro_usd as before from public.majlis_rooms where id = (select room1 from v_ids);
+select public.majlis_reserve((select room1 from v_ids), 100, 1000000000);
+select is(
+  (public.majlis_add_translations(
+    (select room1 from v_ids), 'hi', '[{"seq": 0, "text_out": "पंक्ति"}]', 100, 30
+  ) ->> 'updated')::int,
+  1,
+  'a late translation is added to the line'
+);
+select is(
+  (select spent_micro_usd from public.majlis_rooms where id = (select room1 from v_ids))
+    - (select before from t_spent),
+  30::bigint,
+  'adding translations settles the call to what it cost'
+);
+select ok(
+  not ((select backfill_claims from public.majlis_rooms where id = (select room1 from v_ids)) ? 'hi'),
+  'adding translations ends the claim on the language'
+);
+select public.majlis_add_translations(
+  (select room1 from v_ids), 'hi', '[{"seq": 0, "text_out": "दूसरा"}]', 0, 0
+);
+select is(
+  (select translations ->> 'hi' from public.majlis_lines
+   where room_id = (select room1 from v_ids) and seq = 0),
+  'पंक्ति',
+  'a translation already there is not replaced'
+);
+select is(
+  jsonb_array_length(public.majlis_begin_lines(
+    (select room1 from v_ids), repeat('a', 64), array[0], array['سطر'],
+    1000, 1000000000, 4000, 150, 400, 80
+  ) -> 'existing'),
+  1,
+  'a line sent again comes back as stored, without waiting for the gap'
+);
+
+-- Questions: the host decides, and phones see only approved ones.
+
+select is(
+  public.majlis_begin_question(
+    (select room1 from v_ids), (select id from t_reader), 3, 200, 0, 1000000000
+  ) ->> 'reserved',
+  '0',
+  'a phone that joined may ask a question'
+);
+create temp table t_question as
+select (public.majlis_commit_question(
+  (select room1 from v_ids), (select id from t_reader), 'en', 'Why?', 'لماذا؟', 0, 0
+) ->> 'id')::uuid as id;
+
+select is(
+  public.majlis_room_public((select room1 from v_ids), 150) -> 'questions',
+  '[]'::jsonb,
+  'phones do not see a question the host has not approved'
+);
+select is(
+  public.majlis_host_view((select room1 from v_ids), repeat('f', 64), 150) ->> 'error',
+  'forbidden',
+  'a wrong host token cannot open the host''s view'
+);
+select is(
+  jsonb_array_length(
+    public.majlis_host_view((select room1 from v_ids), repeat('a', 64), 150) -> 'questions'
+  ),
+  1,
+  'the host sees the question'
+);
+select is(
+  public.majlis_decide_question(
+    (select room1 from v_ids), repeat('f', 64), (select id from t_question), 'approved'
+  ) ->> 'error',
+  'forbidden',
+  'a wrong host token cannot approve a question'
+);
+select is(
+  public.majlis_decide_question(
+    (select id from v_room3), repeat('d', 64), (select id from t_question), 'approved'
+  ) ->> 'error',
+  'question_not_found',
+  'the host of another room cannot approve the question'
+);
+select is(
+  public.majlis_decide_question(
+    (select room1 from v_ids), repeat('a', 64), (select id from t_question), 'approved'
+  ) #>> '{question,status}',
+  'approved',
+  'the host approves the question'
+);
+select is(
+  public.majlis_room_public((select room1 from v_ids), 150) #>> '{questions,0,text}',
+  'Why?',
+  'phones see the approved question'
+);
+
+-- Clip translations: each room keeps its own.
+
+select public.majlis_commit_lines(
+  (select id from v_room3), '[]',
+  '[{"text_key": "سطر مقطع", "lang": "en", "text_out": "A clip line"}]', 0, 0
+);
+select public.majlis_cache_put(
+  (select id from v_room3),
+  '[{"text_key": "سطر ثان", "lang": "en", "text_out": "A second clip line"}]', 0, 0
+);
+select is(
+  (select count(*)::int from public.majlis_translation_cache
+   where text_key in ('سطر مقطع', 'سطر ثان') and room_id = (select id from v_room3)),
+  2,
+  'clip translations are kept for the room that made them'
+);
+select public.majlis_commit_lines(
+  (select id from v_room3), '[]',
+  '[{"text_key": "سطر مقطع", "lang": "en", "text_out": "A clip line, again"}]', 0, 0
+);
+select is(
+  (select text_out from public.majlis_translation_cache
+   where room_id = (select id from v_room3) and text_key = 'سطر مقطع' and lang = 'en'),
+  'A clip line, again',
+  'a newer clip translation replaces the room''s older one'
+);
+create temp table t_spent3 as
+select spent_micro_usd as before from public.majlis_rooms where id = (select id from v_room3);
+select public.majlis_reserve((select id from v_room3), 100, 1000000000);
+select public.majlis_cache_put(
+  (select id from v_room3),
+  '[{"text_key": "سطر ثالث", "lang": "en", "text_out": "A third clip line"}]', 100, 25
+);
+select is(
+  (select spent_micro_usd from public.majlis_rooms where id = (select id from v_room3))
+    - (select before from t_spent3),
+  25::bigint,
+  'preparing a clip settles its call to what it cost'
+);
+insert into public.majlis_translation_cache (room_id, text_key, lang, text_out, pinned, used_at)
+values (null, 'تحية الضيوف', 'en', 'Greeting the guests', true, now()),
+       (null, 'ترحيب قديم', 'en', 'An old welcome', true, now() - interval '30 days');
+select is(
+  public.majlis_cache_get((select room1 from v_ids), array['سطر مقطع', 'تحية الضيوف'], array['en']),
+  '{"تحية الضيوف": {"en": "Greeting the guests"}}'::jsonb,
+  'a room finds shared pinned translations but never another room''s'
+);
+
+-- Caps, limits and states, on the third room.
+
+create temp table t_left as
+select cap_micro_usd - spent_micro_usd as amount
+from public.majlis_rooms where id = (select id from v_room3);
+select ok(
+  public.majlis_reserve((select id from v_room3), (select amount from t_left), 1000000000),
+  'a room may reserve up to exactly its cap'
+);
+select public.majlis_settle((select id from v_room3), (select amount from t_left), 0);
+select ok(
+  public.majlis_reserve(
+    (select id from v_room3), 1,
+    (select spent_micro_usd + 1 from public.majlis_days
+     where day = (now() at time zone 'utc')::date)
+  ),
+  'a room may reserve up to exactly the day cap'
+);
+select public.majlis_settle((select id from v_room3), 1, 0);
+select ok(
+  public.majlis_reserve((select id from v_room3), 0, 0),
+  'reserving nothing always succeeds'
+);
+create temp table t_day as
+select spent_micro_usd as before from public.majlis_days
+where day = (now() at time zone 'utc')::date;
+select public.majlis_reserve((select id from v_room3), 100, 1000000000);
+select public.majlis_settle((select id from v_room3), 100, 40);
+select is(
+  (select spent_micro_usd from public.majlis_days where day = (now() at time zone 'utc')::date)
+    - (select before from t_day),
+  40::bigint,
+  'settling charges the day what the call cost'
+);
+
+select public.majlis_join('333333', gen_random_uuid(), 'hi', 200, 150, 1000);
+select public.majlis_join('333333', gen_random_uuid(), 'ar', 200, 150, 1000);
+insert into public.majlis_readers (room_id, reader_id, lang, last_seen_at)
+values ((select id from v_room3), gen_random_uuid(), 'ur', now() - interval '10 minutes');
+select public.majlis_cache_put(
+  (select id from v_room3),
+  '[{"text_key": "سطر مقطع", "lang": "hi", "text_out": "एक क्लिप पंक्ति"}]', 0, 0
+);
+update public.majlis_rooms set last_line_at = null where id = (select id from v_room3);
+create temp table t_begin3 as
+select public.majlis_begin_lines(
+  (select id from v_room3), repeat('d', 64), array[7], array['سطر مقطع'],
+  100, 1000000000, 4000, 150, 400, 1
+) as b;
+select is(
+  (select b -> 'langs' from t_begin3),
+  '["en", "hi"]'::jsonb,
+  'Arabic readers and phones gone quiet add no language'
+);
+select is(
+  (select (b ->> 'phones')::int from t_begin3),
+  2,
+  'only phones seen recently count'
+);
+select is(
+  (select (b ->> 'gap_ms')::int from t_begin3),
+  2000,
+  'the gap between broadcasts grows with the phones in the room'
+);
+select is(
+  (select (b ->> 'reserved')::bigint from t_begin3),
+  0::bigint,
+  'a clip line already translated for its room reserves nothing'
+);
+
+update public.majlis_rooms set last_line_at = null where id = (select id from v_room3);
+select is(
+  public.majlis_begin_lines(
+    (select id from v_room3), repeat('d', 64), array[8], array['نص'],
+    0, 1000000000, 0, 150, 400, 80
+  ) ->> 'error',
+  'line_limit',
+  'a room takes no lines past its limit'
+);
+update public.majlis_rooms set status = 'ended' where id = (select id from v_room3);
+select is(
+  public.majlis_begin_lines(
+    (select id from v_room3), repeat('d', 64), array[8], array['نص'],
+    0, 1000000000, 4000, 150, 400, 80
+  ) ->> 'error',
+  'ended',
+  'an ended room takes no lines'
+);
+select is(
+  public.majlis_begin_question(
+    (select id from v_room3), (select id from t_reader), 3, 200, 0, 1000000000
+  ) ->> 'error',
+  'ended',
+  'an ended room takes no questions'
+);
+update public.majlis_rooms set status = 'open' where id = (select id from v_room3);
+select is(
+  public.majlis_begin_question(
+    (select room1 from v_ids), (select id from t_reader), 1, 200, 0, 1000000000
+  ) ->> 'error',
+  'reader_limit',
+  'a phone cannot ask more than its share of questions'
+);
+select is(
+  public.majlis_begin_question(
+    (select room1 from v_ids), (select id from t_reader), 3, 1, 0, 1000000000
+  ) ->> 'error',
+  'room_limit',
+  'a room takes no questions past its limit'
+);
+select is(
+  public.majlis_decide_question(
+    (select room1 from v_ids), repeat('a', 64), (select id from t_question), 'rejected'
+  ) #>> '{question,status}',
+  'approved',
+  'a decided question stays decided'
+);
+select is(
+  public.majlis_begin_backfill((select id from v_room3), gen_random_uuid(), 'hi', 40, 30) ->> 'error',
+  'not_joined',
+  'a phone that never joined gets no earlier lines'
+);
+select is(
+  jsonb_array_length(
+    public.majlis_lines_after((select room1 from v_ids), 0, 100, 150) -> 'lines'
+  ),
+  0,
+  'lines after a position leave that position out'
+);
+select is(
+  public.majlis_create_room(
+    array['444444'], 'majlis-' || repeat('e', 22), repeat('e', 64), null, '{}', 500, 0
+  ) ->> 'error',
+  'too_many_rooms',
+  'no room starts past the day''s limit'
+);
+update public.majlis_rooms set code_expires_at = now() - interval '1 minute'
+where id = (select id from v_room3);
+select is(
+  public.majlis_join('333333', gen_random_uuid(), 'en', 200, 150, 1000) ->> 'error',
+  'not_found',
+  'a code past its time finds no room'
+);
+update public.majlis_rooms
+set code_expires_at = now() + interval '1 hour', expires_at = now() - interval '1 minute',
+  last_line_at = null
+where id = (select id from v_room3);
+select is(
+  public.majlis_room_public((select id from v_room3), 150) ->> 'error',
+  'not_found',
+  'a room past its time is gone for phones'
+);
+select is(
+  public.majlis_begin_lines(
+    (select id from v_room3), repeat('d', 64), array[9], array['نص'],
+    0, 1000000000, 4000, 150, 400, 80
+  ) ->> 'error',
+  'not_found',
+  'a room past its time takes no lines'
+);
+update public.majlis_rooms set expires_at = now() + interval '1 day'
+where id = (select id from v_room3);
+select ok(
+  not exists (
+    select 1 from pg_policies
+    where schemaname = 'realtime' and tablename = 'messages'
+      and policyname <> 'majlis phones receive room broadcasts'
+      and roles && array['anon', 'authenticated', 'public']::name[]
+  ),
+  'no other policy lets phones receive Realtime messages'
+);
+select public.majlis_host_action((select id from v_room3), repeat('d', 64), 'save');
+select ok(
+  (public.majlis_host_action((select id from v_room3), repeat('d', 64), 'unsave')
+    #>> '{room,expires_at}')::timestamptz > now(),
+  'a room saved and then unsaved still gets time before it is deleted'
+);
 
 -- Host actions and the purge.
 
@@ -252,12 +608,16 @@ set created_at = now() - interval '25 hours',
   code_expires_at = now() - interval '1 hour',
   expires_at = now() - interval '1 hour'
 where id = (select room2 from v_ids);
-insert into public.majlis_translation_cache (text_key, lang, text_out, used_at)
-values ('مقطع قديم', 'en', 'An old clip line', now() - interval '23 hours 50 minutes'),
-       ('مقطع منسي', 'en', 'A forgotten clip line', now() - interval '25 hours');
+insert into public.majlis_translation_cache (room_id, text_key, lang, text_out, used_at)
+values ((select room1 from v_ids), 'مقطع قديم', 'en', 'An old clip line',
+        now() - interval '25 hours'),
+       ((select room1 from v_ids), 'مقطع منسي', 'en', 'A forgotten clip line',
+        now() - interval '25 hours');
+insert into public.majlis_days (day, spent_micro_usd, rooms_started)
+values ((now() at time zone 'utc')::date - 70, 5, 1);
 
 select is(
-  public.majlis_cache_get(array['مقطع قديم'], array['en', 'hi']),
+  public.majlis_cache_get((select room1 from v_ids), array['مقطع قديم'], array['en', 'hi']),
   '{"مقطع قديم": {"en": "An old clip line"}}'::jsonb,
   'a stored clip translation is found'
 );
@@ -281,14 +641,41 @@ select is(
   'the saved room no longer keeps its phones'
 );
 select results_eq(
-  $$ select text_key from public.majlis_translation_cache order by text_key $$,
+  $$ select text_key from public.majlis_translation_cache
+     where room_id = (select room1 from v_ids) order by text_key $$,
   $$ values ('مقطع قديم'::text) $$,
   'a clip translation looked up in the last day stays, an older one goes'
+);
+select ok(
+  exists (select 1 from public.majlis_translation_cache where text_key = 'ترحيب قديم'),
+  'a pinned shared translation stays however old'
+);
+select ok(
+  exists (select 1 from public.majlis_questions where id = (select id from t_question)),
+  'a saved room keeps its approved questions'
+);
+select ok(
+  exists (select 1 from public.majlis_days where day = (now() at time zone 'utc')::date),
+  'the purge keeps today''s spending, so the day cap still holds'
+);
+select ok(
+  not exists (
+    select 1 from public.majlis_days where day < (now() at time zone 'utc')::date - 62
+  ),
+  'the purge drops days older than two months'
 );
 select is(
   public.majlis_host_action((select room1 from v_ids), repeat('a', 64), 'delete') ->> 'deleted',
   'true',
   'the host can delete a saved room'
+);
+select ok(
+  not exists (select 1 from public.majlis_rooms where id = (select room1 from v_ids))
+  and not exists (select 1 from public.majlis_lines where room_id = (select room1 from v_ids))
+  and not exists (
+    select 1 from public.majlis_translation_cache where room_id = (select room1 from v_ids)
+  ),
+  'a deleted room is gone, with its lines and clip translations'
 );
 
 select * from finish();

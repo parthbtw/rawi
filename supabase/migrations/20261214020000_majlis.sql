@@ -12,7 +12,8 @@
 -- which only the server sends and which a phone learns only by joining.
 --
 -- Room text is deleted 24 hours after the room starts unless the host saves
--- it. docs/majlis.md describes the flow, the limits and the API.
+-- it. apps/web/lib/majlis/README.md describes the flow, the limits and the
+-- API.
 
 -- One room.
 create table public.majlis_rooms (
@@ -50,7 +51,7 @@ create table public.majlis_rooms (
 );
 
 comment on table public.majlis_rooms is
-  'A Majlis room: one host, many phones reading along. See docs/majlis.md.';
+  'A Majlis room: one host, many phones reading along. See apps/web/lib/majlis/README.md.';
 comment on column public.majlis_rooms.code is
   'The 6 digit join code, null once freed 24 hours after the start.';
 comment on column public.majlis_rooms.topic is
@@ -140,21 +141,47 @@ create table public.majlis_days (
 comment on table public.majlis_days is
   'Translation spending and room starts of all Majlis rooms per UTC day.';
 
--- Translations of clip lines, so a clip played again in a new room costs
--- nothing and does not depend on the translation service. Live lines are
--- not kept here. Deleted 24 hours after last use unless pinned.
+-- Translations of clip lines, made ahead of playback, so playing the clip
+-- does not wait for the translation service. Live lines are not kept here.
+-- Each room keeps its own: a host cannot plant a translation that another
+-- room would show. Rows without a room are shared by every room; only the
+-- project's owner adds those, pinned, from the SQL editor. A row goes with
+-- its room, or 24 hours after its last use unless pinned.
 create table public.majlis_translation_cache (
+  id bigint generated always as identity primary key,
+  room_id uuid references public.majlis_rooms (id) on delete cascade,
   text_key text not null check (length(text_key) between 1 and 1000),
   lang text not null check (lang ~ '^[a-z]{2,3}$'),
   text_out text not null check (length(text_out) <= 3000),
   pinned boolean not null default false,
   created_at timestamptz not null default now(),
   used_at timestamptz not null default now(),
-  primary key (text_key, lang)
+  unique nulls not distinct (room_id, text_key, lang),
+  check (room_id is not null or pinned)
 );
 
 comment on table public.majlis_translation_cache is
-  'Translations of clip lines played in Majlis rooms. Deleted 24 hours after last use unless pinned.';
+  'Translations of clip lines, per Majlis room, or shared when pinned without a room. Deleted with the room or 24 hours after last use unless pinned.';
+
+-- The translations a room may use: its own and the shared pinned ones,
+-- a shared one first where both exist.
+create function public.majlis_cache_rows(
+  p_room_id uuid,
+  p_text_keys text[],
+  p_langs text[]
+)
+returns table (id bigint, text_key text, lang text, text_out text)
+language sql
+stable
+set search_path = ''
+as $$
+  select distinct on (c.text_key, c.lang) c.id, c.text_key, c.lang, c.text_out
+  from public.majlis_translation_cache c
+  where (c.room_id = p_room_id or c.room_id is null)
+    and c.text_key = any (p_text_keys)
+    and c.lang = any (p_langs)
+  order by c.text_key, c.lang, c.room_id nulls first;
+$$;
 
 -- Row level security on, no policies: the publishable key reads nothing.
 alter table public.majlis_rooms enable row level security;
@@ -670,8 +697,7 @@ begin
   into v_cached
   from (
     select c.text_key, jsonb_object_agg(c.lang, c.text_out) as by_lang
-    from public.majlis_translation_cache c
-    where c.text_key = any (p_text_keys) and c.lang = any (v_langs)
+    from public.majlis_cache_rows(p_room_id, p_text_keys, v_langs) c
     group by c.text_key
   ) as k;
 
@@ -746,11 +772,11 @@ begin
 
   perform public.majlis_settle(p_room_id, p_reserved, p_actual);
 
-  insert into public.majlis_translation_cache (text_key, lang, text_out)
-  select f.text_key, f.lang, f.text_out
+  insert into public.majlis_translation_cache (room_id, text_key, lang, text_out)
+  select p_room_id, f.text_key, f.lang, f.text_out
   from jsonb_to_recordset(coalesce(p_fresh, '[]'::jsonb))
     as f (text_key text, lang text, text_out text)
-  on conflict (text_key, lang)
+  on conflict (room_id, text_key, lang)
   do update set text_out = excluded.text_out, used_at = now();
 
   return jsonb_build_object(
@@ -875,10 +901,14 @@ begin
 end;
 $$;
 
--- Cached clip translations for a list of lines. The host's page asks for
--- them just before playing a clip, so each one found is kept for another
--- 24 hours: the hourly purge cannot remove them during the playback.
-create function public.majlis_cache_get(p_text_keys text[], p_langs text[])
+-- Cached clip translations of a room for a list of lines. The host's page
+-- asks for them just before playing a clip, so each one found is kept for
+-- another 24 hours: the hourly purge cannot remove them during the playback.
+create function public.majlis_cache_get(
+  p_room_id uuid,
+  p_text_keys text[],
+  p_langs text[]
+)
 returns jsonb
 language sql
 volatile
@@ -887,7 +917,8 @@ as $$
   with found as (
     update public.majlis_translation_cache c
     set used_at = now()
-    where c.text_key = any (p_text_keys) and c.lang = any (p_langs)
+    from public.majlis_cache_rows(p_room_id, p_text_keys, p_langs) r
+    where c.id = r.id
     returning c.text_key, c.lang, c.text_out
   )
   select coalesce(jsonb_object_agg(k.text_key, k.by_lang), '{}'::jsonb)
@@ -912,19 +943,14 @@ as $$
 declare
   v_stored integer;
 begin
-  insert into public.majlis_translation_cache (text_key, lang, text_out, pinned)
-  select f.text_key, f.lang, f.text_out, coalesce(f.pinned, false)
+  insert into public.majlis_translation_cache (room_id, text_key, lang, text_out)
+  select p_room_id, f.text_key, f.lang, f.text_out
   from jsonb_to_recordset(p_items)
-    as f (text_key text, lang text, text_out text, pinned boolean)
-  on conflict (text_key, lang)
-  do update set
-    text_out = excluded.text_out,
-    pinned = public.majlis_translation_cache.pinned or excluded.pinned,
-    used_at = now();
+    as f (text_key text, lang text, text_out text)
+  on conflict (room_id, text_key, lang)
+  do update set text_out = excluded.text_out, used_at = now();
   get diagnostics v_stored = row_count;
-  if p_room_id is not null then
-    perform public.majlis_settle(p_room_id, p_reserved, p_actual);
-  end if;
+  perform public.majlis_settle(p_room_id, p_reserved, p_actual);
   return v_stored;
 end;
 $$;
