@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Button,
@@ -16,6 +17,7 @@ import {
   LoadingState,
   QrCode,
   Segmented,
+  SheetHost,
   Tabs,
 } from "@/components/ui";
 import { findTermSpans } from "@/lib/glossary/match";
@@ -69,6 +71,46 @@ describe("CaptionLine", () => {
     );
     expect(screen.getByRole("region", { name: "Captions" })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe(text);
+  });
+
+  it("keeps following new lines through its own smooth scroll, and stops when the reader scrolls up", async () => {
+    const { rerender } = render(
+      <CaptionList label="Captions">
+        <p>one</p>
+      </CaptionList>,
+    );
+    const box = screen.getByRole("region", { name: "Captions" });
+    let height = 1000;
+    Object.defineProperty(box, "scrollHeight", { get: () => height });
+    Object.defineProperty(box, "clientHeight", { get: () => 400 });
+    const scrollTo = vi.fn();
+    box.scrollTo = scrollTo as unknown as typeof box.scrollTo;
+    const scroll = (top: number) => {
+      box.scrollTop = top;
+      fireEvent.scroll(box);
+    };
+    const addLine = async (text: string, extra: number) => {
+      height += extra;
+      rerender(
+        <CaptionList label="Captions">
+          <p>one</p>
+          <p>{text}</p>
+        </CaptionList>,
+      );
+      await act(async () => {});
+    };
+    scroll(600);
+    await addLine("two", 302);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    // The first steps of the list's own smooth scroll are still far from the bottom.
+    scroll(610);
+    scroll(636);
+    await addLine("three", 40);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    // The reader scrolls up to read: the list stays put.
+    scroll(300);
+    await addLine("four", 40);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the translation's place while it loads and says when it failed", () => {
@@ -184,6 +226,53 @@ describe("controls", () => {
       fireEvent.keyDown(document, { key: "Escape" });
     });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("keeps the page inert while any sheet is open and gives focus back", () => {
+    function TwoSheets() {
+      const [word, setWord] = useState(false);
+      const [confirm, setConfirm] = useState(false);
+      return (
+        <SheetHost>
+          <button type="button" onClick={() => setWord(true)}>
+            Open word
+          </button>
+          <DragSheet open={word} onClose={() => setWord(false)} label="Word">
+            <button type="button" onClick={() => setConfirm(true)}>
+              Empty passport
+            </button>
+          </DragSheet>
+          <DragSheet open={confirm} onClose={() => setConfirm(false)} label="Confirm">
+            <p>Sure?</p>
+          </DragSheet>
+        </SheetHost>
+      );
+    }
+    const { container } = render(<TwoSheets />);
+    const page = container.firstElementChild as HTMLElement;
+    const opener = screen.getByRole("button", { name: "Open word" });
+    opener.focus();
+    fireEvent.click(opener);
+    expect(page.inert).toBe(true);
+    const inner = screen.getByRole("button", { name: "Empty passport" });
+    inner.focus();
+    fireEvent.click(inner);
+    const wordLayer = screen.getByRole("dialog", { name: "Word" }).parentElement as HTMLElement;
+    // The confirm is on top: the page and the word sheet under it are inert.
+    expect(page.inert).toBe(true);
+    expect(wordLayer.inert).toBe(true);
+    act(() => {
+      fireEvent.keyDown(document, { key: "Escape" });
+    });
+    // Escape closed only the confirm, and focus went back to its opener.
+    expect(wordLayer.inert).toBe(false);
+    expect(page.inert).toBe(true);
+    expect(document.activeElement).toBe(inner);
+    act(() => {
+      fireEvent.keyDown(document, { key: "Escape" });
+    });
+    expect(page.inert).toBe(false);
+    expect(document.activeElement).toBe(opener);
   });
 
   it("steps the carousel with the arrow keys and says where it is", () => {

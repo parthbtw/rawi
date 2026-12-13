@@ -193,9 +193,16 @@ export function CaptionList({ children, announce, className, label }: CaptionLis
     const box = scroller.current;
     const inner = content.current;
     if (!box || !inner) return;
+    // The list follows new lines while the reader is at the bottom. Only a
+    // scroll up by the reader stops that: the list's own smooth scroll goes
+    // down, so its first steps (still far from the bottom) never stop it.
     let atBottom = true;
+    let lastTop = box.scrollTop;
     const onScroll = () => {
-      atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      const distance = box.scrollHeight - box.scrollTop - box.clientHeight;
+      if (distance < 80) atBottom = true;
+      else if (box.scrollTop < lastTop - 1) atBottom = false;
+      lastTop = box.scrollTop;
     };
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const follow = () => {

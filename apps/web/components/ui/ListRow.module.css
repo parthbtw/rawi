@@ -30,8 +30,66 @@
   list-style: none;
 }
 
+/* Rows arrive one after another when a list first shows: each rises from
+   below, fast and then slow, and later rows start slower. The delay stops
+   growing at the eighth row, so a long list never keeps a reader waiting. */
 .item {
   display: block;
+  animation: list-row-in var(--duration-rows) var(--ease-rise) both;
+  animation-delay: calc(var(--row, 0) * var(--duration-stagger));
+}
+
+.item:nth-child(2) {
+  --row: 1;
+}
+
+.item:nth-child(3) {
+  --row: 2;
+}
+
+.item:nth-child(4) {
+  --row: 3;
+}
+
+.item:nth-child(5) {
+  --row: 4;
+}
+
+.item:nth-child(6) {
+  --row: 5;
+}
+
+.item:nth-child(7) {
+  --row: 6;
+}
+
+.item:nth-child(n + 8) {
+  --row: 7;
+}
+
+.item:nth-child(n + 4) {
+  animation-timing-function: var(--ease-rise-late);
+}
+
+@keyframes list-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--distance-rows-rise));
+  }
+}
+
+@keyframes list-row-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The content stays, the travel goes. */
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    animation: list-row-fade var(--duration-quick) linear both;
+    animation-delay: 0ms;
+  }
 }
 
 .row {
