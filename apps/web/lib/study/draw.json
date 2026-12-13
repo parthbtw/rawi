@@ -1,0 +1,267 @@
+{
+ "about": "The draw of the listener study clips. The rule is in lib/study/README.md and tools/draw_clips.py; it reads no model output.",
+ "drawnOn": "2026-12-14",
+ "dataset": "sqrk/mixat-tri",
+ "revision": "ea2f4bbb3f2cc52bfbc7dfcc50cf1a27394f2eed",
+ "salt": "rawi-study-2026-12-17:",
+ "eligibleClips": 535,
+ "chosen": [
+  "mixat-test-01191",
+  "mixat-test-00017",
+  "mixat-test-00163",
+  "mixat-test-01370",
+  "mixat-test-00164",
+  "mixat-test-00137",
+  "mixat-test-00668",
+  "mixat-test-00994",
+  "mixat-test-00943",
+  "mixat-test-00087"
+ ],
+ "reserves": [
+  "mixat-test-00870",
+  "mixat-test-01214"
+ ],
+ "passedOver": [
+  {
+   "clip": "mixat-test-01006",
+   "reason": "The loudness check says the recording is cut at end."
+  },
+  {
+   "clip": "mixat-test-01286",
+   "reason": "The loudness check says the recording is cut at start."
+  }
+ ],
+ "listenedBy": null,
+ "ranked": [
+  {
+   "rank": 1,
+   "clip": "mixat-test-01191",
+   "row": 1191,
+   "seconds": 13.826,
+   "words": 24,
+   "hash": "00101766507df2ffc3d2e53d0cf6ca20f16962cd4539f98ce53b1194add11443",
+   "edges_db": {
+    "start": -21.9,
+    "end": -26.9
+   },
+   "edge_check": "passed"
+  },
+  {
+   "rank": 2,
+   "clip": "mixat-test-00017",
+   "row": 17,
+   "seconds": 12.316,
+   "words": 18,
+   "hash": "001f3f01332bffa62dd8f7793cea3de70c90449d07e3dcd75cf5f5c221c2c03f",
+   "edges_db": {
+    "start": -12.5,
+    "end": -22.8
+   },
+   "edge_check": "passed"
+  },
+  {
+   "rank": 3,
+   "clip": "mixat-test-01006",
+   "row": 1006,
+   "seconds": 14.932,
+   "words": 33,
+   "hash": "00be6e95e8031b534dd7616b68efa1115a8d5ded5c6907ee7f370b61f439fd39",
+   "edges_db": {
+    "start": -27.7,
+    "end": -4.7
+   },
+   "edge_check": "cut at end"
+  },
+  {
+   "rank": 4,
+   "clip": "mixat-test-00163",
+   "row": 163,
+   "seconds": 10.891,
+   "words": 19,
+   "hash": "0171bcad4d788fc888b57ceb874c38861d63bd5045f7d08c94bd11b13473b3ad",
+   "edges_db": {
+    "start": -29.2,
+    "end": -26.4
+   },
+   "edge_check": "passed"
+  },
+  {
+   "rank": 5,
+   "clip": "mixat-test-01370",
+   "row": 1370,
+   "seconds": 10.871,
+   "words": 30,
+   "hash": "01bc6ef3d4f1ec456d3a8baa91bbe3ec787e945f093f11694b3e996a85ac8fad",
+   "edges_db": {
+    "start": -27.4,
+    "end": -19.2
+   },
+   "edge_check": "passed"
+  },
+  {
+   "rank": 6,
+   "clip": "mixat-test-00164",
+   "row": 164,
+   "seconds": 10.5,
+   "words": 22,
+   "hash": "022d1d30080cc8f4963eadc3604b8e6bd12d513cb2425ecd4c965a1cbec79055",
+   "edges_db": {
+    "start": -27.7,
+    "end": -21.8
+   },
+   "edge_check": "passed"
+  },
+  {
+   "rank": 7,
+   "clip": "mixat-test-00137",
+   "row": 137,
+   "seconds": 14.426,
+   "words": 24,
+   "hash": "03962bfc05aecf38e747939a0081ecdaf888ec27a561b062f04bfbeaf3188fac",
+   "edges_db": {
+    "start": -28.4,
+    "end": -28.1
+   },
+   "edge_check": "passed"
+  },
+  {
+   "rank": 8,
+   "clip": "mixat-test-00668",
+   "row": 668,
+   "seconds": 12.529,
+   "words": 29,
+   "hash": "03b1d8e539813b79194de42db2c28fc092fed6c51e4f0dd8a6785298ff49fc9b",
+   "edges_db": {
+    "start": -24.1,
+    "end": -26.7
+   },
+   "edge_check": "passed"
+  },
+  {
+   "rank": 9,
+   "clip": "mixat-test-01286",
+   "row": 1286,
+   "seconds": 13.22,
+   "words": 24,
+   "hash": "03ef52445d5063ea0b50368e843fcf9dd4a648e720a3e9ec02fc94e309fe8605",
+   "edges_db": {
+    "start": -4.5,
+    "end": -37.3
+   },
+   "edge_check": "cut at start"
+  },
+  {
+   "rank": 10,
+   "clip": "mixat-test-00994",
+   "row": 994,
+   "seconds": 14.61,
+   "words": 27,
+   "hash": "047ad78c0fe94eadfad2eaee927ac08de45eaa010248f48991f6c2ae809b76e5",
+   "edges_db": {
+    "start": -22.6,
+    "end": -27.0
+   },
+   "edge_check": "passed"
+  },
+  {
+   "rank": 11,
+   "clip": "mixat-test-00943",
+   "row": 943,
+   "seconds": 14.983,
+   "words": 31,
+   "hash": "04de99e3885e181b7ad4359323a6dfa945c3183c97233010781f3e5f264d73eb",
+   "edges_db": {
+    "start": -32.1,
+    "end": -25.9
+   },
+   "edge_check": "passed"
+  },
+  {
+   "rank": 12,
+   "clip": "mixat-test-00087",
+   "row": 87,
+   "seconds": 11.281,
+   "words": 24,
+   "hash": "04e18f27303a3e6c4be8d2738ab3e33987b59d90e4d41d9c47e3069c18069a86",
+   "edges_db": {
+    "start": -20.2,
+    "end": -14.7
+   },
+   "edge_check": "passed"
+  },
+  {
+   "rank": 13,
+   "clip": "mixat-test-00870",
+   "row": 870,
+   "seconds": 13.335,
+   "words": 23,
+   "hash": "04f3a3b7cf3a0d52f2a9f4b72cda54a8367152f91c02ba419213c0edfa76b420",
+   "edges_db": {
+    "start": -16.6,
+    "end": -20.0
+   },
+   "edge_check": "passed"
+  },
+  {
+   "rank": 14,
+   "clip": "mixat-test-01214",
+   "row": 1214,
+   "seconds": 14.067,
+   "words": 22,
+   "hash": "0584ba558954f166152e86118f5d34564ab6721c354c20332615002499aba1d6",
+   "edges_db": {
+    "start": -34.6,
+    "end": -18.7
+   },
+   "edge_check": "passed"
+  },
+  {
+   "rank": 15,
+   "clip": "mixat-test-00197",
+   "row": 197,
+   "seconds": 11.082,
+   "words": 20,
+   "hash": "06c9898261ae241d1465f689d31611a8da1d96403df275a998b76df3bc76a5b1"
+  },
+  {
+   "rank": 16,
+   "clip": "mixat-test-01128",
+   "row": 1128,
+   "seconds": 13.859,
+   "words": 20,
+   "hash": "079f903d8aa895eee787c8c5332d7725691bf12f431028240bc3dc750e564d58"
+  },
+  {
+   "rank": 17,
+   "clip": "mixat-test-01125",
+   "row": 1125,
+   "seconds": 13.722,
+   "words": 25,
+   "hash": "07a52366ff94ae15e2bc791f1260c2555ccf8c809a72678241b9a4f3d575d60f"
+  },
+  {
+   "rank": 18,
+   "clip": "mixat-test-00989",
+   "row": 989,
+   "seconds": 14.977,
+   "words": 40,
+   "hash": "0879b6b1c84b4edf5cbead89574e45a6bdd922f9fcb32db62b90f09ab770abe6"
+  },
+  {
+   "rank": 19,
+   "clip": "mixat-test-01397",
+   "row": 1397,
+   "seconds": 13.207,
+   "words": 26,
+   "hash": "093d25311d26b20e9d3eaa336a5d39f2067267f74a3bd198bbd4a3e8215c97e9"
+  },
+  {
+   "rank": 20,
+   "clip": "mixat-test-01356",
+   "row": 1356,
+   "seconds": 12.355,
+   "words": 24,
+   "hash": "094eeb4d11b8c175631f674fb9e897646cc7092a6a6c24feed6eaba9bcced017"
+  }
+ ]
+}
