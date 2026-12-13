@@ -1,0 +1,179 @@
+{
+  "_about": [
+    "Saved captions for the built-in stories. They play at once and never wake the speech model.",
+    "Each segment list is the unchanged answer of the live speech service (POST /transcribe) to the story's audio file, saved on the day named in captions.written_on.",
+    "The English line of each segment is the line the translation route wrote for that caption text (lib/translate/seed.json at that time); dashes and curly quotes were straightened by hand.",
+    "Refresh with scripts/save-stories.mjs, which calls the live service once per story. Run it only with Parth's yes."
+  ],
+  "version": 1,
+  "english_model": "gpt-6-luna",
+  "stories": [
+    {
+      "id": "heritage-2",
+      "duration": 10.43,
+      "captions": {
+        "model_id": "CohereLabs/cohere-transcribe-2.0",
+        "model_name": "version 0",
+        "written_on": "2026-12-12"
+      },
+      "segments": [
+        {
+          "id": 0,
+          "start": 0.14,
+          "end": 2.42,
+          "text": "العريس لبس البشت يوم عرسه.",
+          "en": "The groom wore the bisht on his wedding day."
+        },
+        {
+          "id": 1,
+          "start": 3.53,
+          "end": 5.96,
+          "text": "الصالونة مع العيش غدانا اليوم.",
+          "en": "Saloona with rice is our lunch today."
+        },
+        {
+          "id": 2,
+          "start": 7.06,
+          "end": 9.47,
+          "text": "الكنعد من أغلى الأسماك في السوق.",
+          "en": "Kingfish is one of the most expensive fish at the market."
+        }
+      ]
+    },
+    {
+      "id": "mixat-test-00564",
+      "duration": 11.8,
+      "captions": {
+        "model_id": "CohereLabs/cohere-transcribe-2.0",
+        "model_name": "version 0",
+        "written_on": "2026-12-12"
+      },
+      "segments": [
+        {
+          "id": 0,
+          "start": 0.2,
+          "end": 5.52,
+          "text": "هم نسبتهم نسبتهم كانت سبعة وثمانين هم حصلوا منحة",
+          "en": "Their percentage, their percentage was 87; they got a scholarship."
+        },
+        {
+          "id": 1,
+          "start": 6.5,
+          "end": 7.97,
+          "text": "ودخلوا الجامعة الأمريكية",
+          "en": "And they entered the American University."
+        },
+        {
+          "id": 2,
+          "start": 8.12,
+          "end": 11.21,
+          "text": "نفسها حصلوا منحة كاملة ما دفعوا ولا درهم على الجامعة",
+          "en": "They themselves got a full scholarship; they didn't pay a single dirham for the university."
+        }
+      ]
+    },
+    {
+      "id": "mixat-test-00565",
+      "duration": 11.73,
+      "captions": {
+        "model_id": "CohereLabs/cohere-transcribe-2.0",
+        "model_name": "version 0",
+        "written_on": "2026-12-12"
+      },
+      "segments": [
+        {
+          "id": 0,
+          "start": 0.21,
+          "end": 4.47,
+          "text": "أنا ما حصلت ولا منحة ودفعت كل درهم على الجامعة. تخيلوا.",
+          "en": "I didn't get any scholarship, and I paid every dirham for university. Imagine that."
+        },
+        {
+          "id": 1,
+          "start": 5.12,
+          "end": 7.14,
+          "text": "وكنت وكان هالشي وايد مضايقني.",
+          "en": "And I was, this really bothered me a lot."
+        },
+        {
+          "id": 2,
+          "start": 8.51,
+          "end": 10.16,
+          "text": "وايد وايد كان مضايقني هالشي.",
+          "en": "This bothered me so, so much."
+        }
+      ]
+    },
+    {
+      "id": "mixat-test-01490",
+      "duration": 9.59,
+      "captions": {
+        "model_id": "CohereLabs/cohere-transcribe-2.0",
+        "model_name": "version 0",
+        "written_on": "2026-12-12"
+      },
+      "segments": [
+        {
+          "id": 0,
+          "start": 0.51,
+          "end": 2.45,
+          "text": "وأنا أقول هالشي عن تجربة شخصية،",
+          "en": "And I say this from personal experience,"
+        },
+        {
+          "id": 1,
+          "start": 3.48,
+          "end": 6.51,
+          "text": "وايد صعب، ما بقدر إني أنا أتشافى وأنا",
+          "en": "It's very hard. I can't heal while"
+        },
+        {
+          "id": 2,
+          "start": 7.26,
+          "end": 9.32,
+          "text": "ااا أجابل الناس اللي أذوني.",
+          "en": "uh, facing the people who hurt me."
+        }
+      ]
+    },
+    {
+      "id": "mixat-test-00767",
+      "duration": 10.39,
+      "captions": {
+        "model_id": "CohereLabs/cohere-transcribe-2.0",
+        "model_name": "version 0",
+        "written_on": "2026-12-12"
+      },
+      "segments": [
+        {
+          "id": 0,
+          "start": 1.03,
+          "end": 3.61,
+          "text": "المهم، جمعنا كل هالمعلومات وروحنا.",
+          "en": "Anyway, we gathered all this information and went."
+        },
+        {
+          "id": 1,
+          "start": 3.73,
+          "end": 5.32,
+          "text": "أنا هاك اليوم قلت this is it،",
+          "en": "That day I said, \"This is it,\""
+        },
+        {
+          "id": 2,
+          "start": 5.32,
+          "end": 6.94,
+          "text": "I'm done، ما أبغى أفكر زيادة.",
+          "en": "I'm done; I don't want to think about it anymore."
+        },
+        {
+          "id": 3,
+          "start": 6.94,
+          "end": 10.16,
+          "text": "الجامعة الأمريكية اللي في الشارقة هيا بنا. أوكي، نسجل.",
+          "en": "The American University in Sharjah, let's go. Okay, let's enroll."
+        }
+      ]
+    }
+  ]
+}

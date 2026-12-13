@@ -1,0 +1,41 @@
+.badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: var(--size-hit-min);
+  height: var(--size-hit-min);
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.onDark {
+  color: var(--color-white);
+}
+
+.onLight {
+  color: var(--color-black);
+}
+
+.count {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.ghost {
+  position: fixed;
+  z-index: var(--layer-toast);
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--color-heritage-glow);
+  color: var(--color-black);
+  font-family: var(--font-readex-pro), var(--font-sans);
+  font-size: 22px;
+  line-height: 36px;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
