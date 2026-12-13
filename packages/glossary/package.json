@@ -2,13 +2,17 @@
   "name": "@rawi/glossary",
   "version": "0.1.0",
   "private": true,
-  "description": "Al Dhafra heritage glossary used by the web app and the eval package",
+  "description": "Al Dhafra heritage glossary, with the places and recurring events it points to, used by the web app and the eval package",
   "exports": {
     ".": "./glossary.json",
-    "./schema": "./glossary.schema.json"
+    "./schema": "./glossary.schema.json",
+    "./events": "./events.json",
+    "./events-schema": "./events.schema.json"
   },
   "files": [
     "glossary.json",
-    "glossary.schema.json"
+    "glossary.schema.json",
+    "events.json",
+    "events.schema.json"
   ]
 }

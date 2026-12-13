@@ -132,6 +132,17 @@ Checked on 11 December 2026.
 | The glossary has 138 entries, 131 verified and 7 needing review. The method and limits are in `packages/glossary/VERIFICATION.md`. | `packages/glossary/evidence.json` |
 | 93 of the 138 entries are marked `distinctive` and 45 are not. The flag is a judgement, not a fact from a source, and no native speaker has checked it. The rule and the closest calls are in `packages/glossary/VERIFICATION.md`. | `packages/glossary/glossary.json` |
 
+### Al Dhafra events for the Word passport (13 December 2026)
+
+| Fact | Source |
+| --- | --- |
+| Abu Dhabi Media Office announcements give the dates and place of each edition of the Al Dhafra festivals, and every one has an Arabic version at the same address with `/ar/` in place of `/en/`. `packages/glossary/events.json` quotes 40 passages from them for 25 editions of 9 events, all from 2024 on. | Fetched 167 event articles in both languages from the cloud sandbox |
+| The Media Office events calendar at `/en/abu-dhabi-events/?month=M&year=Y` is served as plain HTML and goes back only to late 2023. For four editions it gives other dates than the articles, so the articles are used. The four are listed in `packages/glossary/VERIFICATION.md`. | Read every month from 2019 to 2027 |
+| `visitabudhabi.ae` allows automated reading in its `robots.txt` and serves event pages as plain HTML, but only for current events. The Liwa International Festival page shows the 11 December 2026 to 2 January 2027 edition. | Fetched the English and Arabic pages |
+| `wam.ae` article pages are built in the browser. A plain download returns only the site title, and headless Chromium shows the full text. The glossary script cannot re-read them, so WAM is not quoted. | Plain fetch and Playwright on five articles |
+| `aldhafrafestival.ae` and `liwadatefestival.ae` show only a "Coming Soon" page. No website of the Abu Dhabi Heritage Authority was found: `aha.gov.ae`, `abudhabiheritage.ae` and `torath.gov.ae` did not answer. | Connection attempts |
+| Every glossary entry now has a place, and 118 of the 138 have at least one event with dated months. No field that the heritage score reads changed, so the benchmark heritage numbers stay as they are. | `packages/glossary/tests/test_events.py` and a comparison of `glossary.json` with `main` |
+
 ### CI
 
 | Fact | Source |

@@ -109,3 +109,75 @@ def test_check_reports_a_page_that_cannot_be_opened(script, monkeypatch):
     assert problems == [
         "could not open https://example.com/page: <urlopen error no route>"
     ]
+
+
+def test_check_reads_the_visit_evidence(script, monkeypatch):
+    monkeypatch.setattr(script, "fetch", lambda url, cache: script.html_to_text(PAGE))
+    with_visit = record("naham", "النهام يغني", "https://example.com/page")
+    with_visit["visit_evidence"] = [
+        {"source_url": "https://example.com/page", "quote": "a cloak worn by women"}
+    ]
+    problems = script.check(GLOSSARY, [with_visit], None)
+    assert len(problems) == 1
+    assert problems[0].startswith("naham: quote not found")
+
+
+EVENTS = {
+    "places": [
+        {
+            "id": "sample-place",
+            "name_ar": "السفينة",
+            "spelling_seen_at": "https://example.com/page",
+        },
+        {
+            "id": "other-place",
+            "name_ar": "مكان آخر",
+            "spelling_seen_at": "https://example.com/page",
+        },
+    ],
+    "events": [
+        {
+            "id": "sample-event",
+            "name_ar": "الثريد",
+            "name_ar_seen_at": "https://example.com/page",
+            "link": "https://example.com/page",
+            "link_ar": None,
+            "editions": [
+                {
+                    "label": "1st edition",
+                    "evidence": [
+                        {
+                            "source_url": "https://example.com/page",
+                            "quote": "a cloak worn by men",
+                        },
+                        {
+                            "source_url": "https://example.com/page",
+                            "quote": "a cloak worn by women",
+                        },
+                    ],
+                }
+            ],
+        }
+    ],
+}
+
+
+def test_check_events_reports_missing_quotes_and_names(script, monkeypatch):
+    monkeypatch.setattr(script, "fetch", lambda url, cache: script.html_to_text(PAGE))
+    problems = script.check_events(EVENTS, None)
+    assert problems == [
+        "place other-place: Arabic name not found on https://example.com/page",
+        "event sample-event, 1st edition: quote not found on "
+        "https://example.com/page: a cloak worn by women",
+    ]
+
+
+def test_check_events_reports_a_link_that_cannot_be_opened(script, monkeypatch):
+    def refuse(url, cache):
+        raise urllib.error.URLError("no route")
+
+    monkeypatch.setattr(script, "fetch", refuse)
+    problems = script.check_events(EVENTS, None)
+    assert problems == [
+        "could not open https://example.com/page: <urlopen error no route>"
+    ]
