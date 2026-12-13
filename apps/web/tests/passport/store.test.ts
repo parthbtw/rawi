@@ -70,6 +70,12 @@ describe("collect", () => {
     expect(gahwa.sources).toEqual(["clip", "majlis"]);
   });
 
+  it("lists each place a word was heard once", () => {
+    collect(["gahwa"], "clip", MORNING);
+    collect(["gahwa"], "clip", EVENING);
+    expect(getPassport().words[0]).toMatchObject({ times: 2, sources: ["clip"] });
+  });
+
   it("does nothing for an empty or unknown list", () => {
     const listener = vi.fn();
     const stop = subscribe(listener);
@@ -107,7 +113,11 @@ describe("storage", () => {
 
   it.each([
     ["not json at all", "{"],
-    ["another version", JSON.stringify({ version: 2, words: [] })],
+    [
+      "another version",
+      JSON.stringify({ version: 2, words: [heardOnce("saqr", MORNING, "clip")] }),
+    ],
+    ["no version", JSON.stringify({ words: [heardOnce("saqr", MORNING, "clip")] })],
     ["no list of words", JSON.stringify({ version: 1, words: "saqr" })],
   ])("treats %s as an empty passport", (_label, raw) => {
     window.localStorage.setItem(STORAGE_KEY, raw);
@@ -164,6 +174,19 @@ describe("storage", () => {
     expect(hasWord("saqr")).toBe(true);
   });
 
+  it("still collects when reading localStorage fails", () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, words: [heardOnce("gahwa", MORNING, "clip")] }),
+    );
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("refused", "SecurityError");
+    });
+    expect(getPassport().words).toEqual([]);
+    expect(collect(["saqr"], "clip", MORNING)).toEqual(["saqr"]);
+    expect(hasWord("saqr")).toBe(true);
+  });
+
   it("still collects when localStorage is full", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("full", "QuotaExceededError");
@@ -186,6 +209,19 @@ describe("subscribe", () => {
     expect(getPassport()).toBe(first);
     collect(["saqr"], "clip", MORNING);
     expect(getPassport()).not.toBe(first);
+  });
+
+  it("listens for other tabs only while someone is subscribed", () => {
+    const add = vi.spyOn(window, "addEventListener");
+    const remove = vi.spyOn(window, "removeEventListener");
+    const stopFirst = subscribe(() => undefined);
+    const stopSecond = subscribe(() => undefined);
+    expect(add.mock.calls.filter(([type]) => type === "storage")).toHaveLength(1);
+    stopFirst();
+    expect(remove.mock.calls.filter(([type]) => type === "storage")).toHaveLength(0);
+    stopSecond();
+    expect(remove.mock.calls.filter(([type]) => type === "storage")).toHaveLength(1);
+    expect(remove.mock.calls[0][1]).toBe(add.mock.calls.find(([type]) => type === "storage")?.[1]);
   });
 
   it("tells listeners about new words and stops when asked", () => {
