@@ -1,0 +1,140 @@
+.screen {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--color-black);
+}
+
+.top {
+  position: relative;
+  /* The gradient runs on under the sheet's rounded corners. */
+  padding-bottom: 46px;
+  margin-bottom: -15px;
+  color: var(--color-white);
+  isolation: isolate;
+}
+
+.topContent {
+  position: relative;
+  z-index: 1;
+  padding-top: max(calc(var(--safe-top) - 4.75px), 8px);
+}
+
+.search {
+  padding-inline: var(--space-page-margin);
+}
+
+.tabs {
+  margin-top: 18.5px;
+  padding-inline: var(--space-page-margin);
+}
+
+.tabs > div {
+  margin-inline: calc(var(--space-page-margin) * -1);
+  padding-inline: var(--space-page-margin);
+}
+
+.big {
+  margin: 17px 0 0;
+  padding-inline: 19px;
+  color: var(--color-white);
+}
+
+.cards {
+  margin-top: 14.25px;
+  padding-inline: var(--space-page-margin);
+}
+
+.tiles {
+  margin-top: 30.5px;
+}
+
+.sheet {
+  z-index: 2;
+  min-height: 60vh;
+}
+
+.viewAll {
+  color: var(--color-ink-soft);
+  font-size: var(--type-link-size);
+  line-height: var(--type-link-line);
+  font-weight: var(--type-link-weight);
+  text-decoration: none;
+  padding: 12px 0;
+}
+
+.pillSpace {
+  height: 110px;
+}
+
+.cancel {
+  min-width: var(--size-hit-min);
+  min-height: var(--size-hit-min);
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-white);
+  font: inherit;
+  font-size: var(--type-link-size);
+  font-weight: var(--type-link-weight);
+  cursor: pointer;
+}
+
+.panel {
+  min-height: 40vh;
+}
+
+.placeSheet {
+  padding-bottom: max(calc(var(--safe-bottom) + 8px), 20px);
+}
+
+.placeTitle {
+  margin: 4px var(--space-page-margin) 6px;
+}
+
+/* Rows arrive one after another: each rises a little and fades in. */
+.rows li {
+  animation: row-in var(--duration-rows) var(--ease-rise) both;
+}
+
+.rows li:nth-child(2) {
+  animation-delay: calc(1 * var(--duration-stagger));
+}
+
+.rows li:nth-child(3) {
+  animation-delay: calc(2 * var(--duration-stagger));
+}
+
+.rows li:nth-child(4) {
+  animation-delay: calc(3 * var(--duration-stagger));
+}
+
+.rows li:nth-child(5) {
+  animation-delay: calc(4 * var(--duration-stagger));
+}
+
+.rows li:nth-child(6) {
+  animation-delay: calc(5 * var(--duration-stagger));
+}
+
+.rows li:nth-child(n + 7) {
+  animation-delay: calc(6 * var(--duration-stagger));
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(80px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rows li {
+    animation-name: row-fade;
+  }
+}
+
+@keyframes row-fade {
+  from {
+    opacity: 0;
+  }
+}

@@ -26,16 +26,3 @@
   font-weight: 600;
 }
 
-.ghost {
-  position: fixed;
-  z-index: var(--layer-toast);
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--color-heritage-glow);
-  color: var(--color-black);
-  font-family: var(--font-readex-pro), var(--font-sans);
-  font-size: 22px;
-  line-height: 36px;
-  pointer-events: none;
-  will-change: transform, opacity;
-}

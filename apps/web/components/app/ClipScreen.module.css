@@ -1,0 +1,165 @@
+.screen {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--color-black);
+}
+
+.top {
+  position: relative;
+  padding-bottom: 46px;
+  margin-bottom: -15px;
+  color: var(--color-white);
+  isolation: isolate;
+}
+
+.topContent {
+  position: relative;
+  z-index: 1;
+  padding-top: max(calc(var(--safe-top) - 4.75px), 8px);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 8px;
+}
+
+.hero {
+  padding: 10px var(--space-page-margin) 0;
+}
+
+.mark {
+  margin-bottom: 16px;
+  color: var(--color-white);
+}
+
+.title {
+  margin: 0;
+}
+
+.intro {
+  max-width: 346px;
+  margin: 8px 0 0;
+  color: rgb(255 255 255 / 0.8);
+  font-size: var(--type-body-long-size);
+  line-height: var(--type-body-long-line);
+  text-wrap: pretty;
+}
+
+.intro:lang(ar) {
+  line-height: 25px;
+}
+
+.sheet {
+  position: relative;
+  z-index: 2;
+  min-height: 60vh;
+}
+
+.note {
+  margin: -4px var(--space-page-margin) 4px;
+  color: var(--color-ink-soft);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.note:lang(ar) {
+  line-height: 20px;
+}
+
+.credit {
+  margin: 10px var(--space-page-margin) 0;
+  color: var(--color-ink-soft);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.credit a {
+  color: var(--color-black);
+  font-weight: 500;
+  text-underline-offset: 2px;
+}
+
+.own {
+  margin-top: 26px;
+  border-top: 1px solid var(--color-outline);
+}
+
+.upload {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0 var(--space-page-margin);
+  padding: 16px;
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.upload:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.uploadBusy {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.uploadTitle {
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.uploadHint {
+  color: var(--color-ink-muted);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.uploadHint:lang(ar) {
+  line-height: 20px;
+}
+
+.uploadButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-hit-min);
+  margin-top: 10px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  background: var(--color-black);
+  color: var(--color-white);
+  font-size: var(--type-body-size);
+  font-weight: 600;
+}
+
+/* The real file input covers the card, so a tap anywhere on it opens the
+   picker and assistive technology finds a labelled file field. */
+.file {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.status,
+.progress,
+.error {
+  margin-top: 12px;
+}
+
+.status:empty,
+.progress:empty {
+  display: none;
+}
+
+.end {
+  height: calc(max(var(--safe-bottom), 16px) + 40px);
+}

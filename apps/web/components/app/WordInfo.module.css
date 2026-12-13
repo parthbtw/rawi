@@ -44,30 +44,10 @@
   line-height: 16px;
 }
 
-.infoTitle {
-  margin: 0 0 4px;
-  padding-inline: var(--space-page-margin);
-  font-size: var(--type-title-2-size);
-  line-height: var(--type-title-2-line);
-  font-weight: var(--type-title-2-weight);
-}
 
-.months {
-  white-space: nowrap;
-}
 
-.event {
-  font-weight: 400;
-}
 
-.none {
-  color: var(--color-ink-soft);
-  font-weight: 400;
-}
 
-.heard {
-  color: var(--color-heritage);
-}
 
 .note {
   margin: 10px var(--space-page-margin) 0;

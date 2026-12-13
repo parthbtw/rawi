@@ -1,14 +1,15 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { type InfoRow, InfoRows } from "@/components/ui";
 import type { GlossaryTerm } from "@/lib/glossary/terms";
 import { getPassport, getServerPassport, subscribe } from "@/lib/passport/store";
 import { formatMonths, visitFor } from "@/lib/passport/visit";
 import { useLanguage } from "@/i18n/LanguageProvider";
-import { InfoList, InfoRow } from "./InfoRow";
 import styles from "./WordInfo.module.css";
 
-function hostOf(url: string): string {
+/** The host name of a link, shown as the source of a word. */
+export function hostOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
@@ -41,12 +42,26 @@ export function WordInfo({ term, level = 2 }: WordInfoProps) {
   const place = visit?.place;
   const Heading = level === 1 ? "h1" : "h2";
   const categories: Record<string, string> = t.categories;
-  const months = event ? formatMonths(event.months, lang === "ar" ? "ar-AE" : "en-AE") : null;
-  const eventName = event ? (lang === "ar" ? event.nameAr : event.name) : null;
-  const eventLink = event ? (lang === "ar" && event.linkAr ? event.linkAr : event.link) : null;
+
+  const rows: InfoRow[] = [
+    { label: t.word.howToSay, value: term.transliteration, valueLang: "en", copy: true },
+    { label: t.word.meaning, value: term.explanation_en, valueLang: "en" },
+    { label: t.word.alDhafra, value: term.al_dhafra_connection, valueLang: "en" },
+  ];
+  if (place) rows.push({ label: t.word.place, value: lang === "ar" ? place.nameAr : place.name });
+  if (event) {
+    const months = formatMonths(event.months, lang === "ar" ? "ar-AE" : "en-AE");
+    const name = lang === "ar" ? event.nameAr : event.name;
+    const link = lang === "ar" && event.linkAr ? event.linkAr : event.link;
+    rows.push({ label: t.word.timeOfYear, value: `${months}: ${name}`, href: link });
+  } else {
+    rows.push({ label: t.word.timeOfYear, value: t.word.noTime });
+  }
+  rows.push({ label: t.word.source, value: hostOf(term.source_url), valueLang: "en", href: term.source_url });
+  rows.push({ label: t.word.passport, value: heard ? t.word.heard : t.word.notHeard });
 
   return (
-    <article className={styles.word} aria-label={term.transliteration}>
+    <article className={styles.word} aria-label={term.transliteration} data-testid="term-card" data-term={term.id}>
       <header className={styles.head}>
         <Heading className={styles.arabic} lang="ar" dir="rtl">
           {term.term}
@@ -56,56 +71,7 @@ export function WordInfo({ term, level = 2 }: WordInfoProps) {
         </p>
         <p className={styles.category}>{categories[term.category] ?? term.category}</p>
       </header>
-      <h3 className={styles.infoTitle}>{t.word.info}</h3>
-      <InfoList>
-        <InfoRow
-          label={t.word.howToSay}
-          copyText={term.transliteration}
-          copyLabel={t.word.copy}
-          copiedLabel={t.common.copied}
-          valueLang="en"
-          valueDir="ltr"
-        >
-          {term.transliteration}
-        </InfoRow>
-        <InfoRow label={t.word.meaning} valueLang="en" valueDir="ltr" valueTestId="term-explanation">
-          {term.explanation_en}
-        </InfoRow>
-        <InfoRow label={t.word.alDhafra} valueLang="en" valueDir="ltr">
-          {term.al_dhafra_connection}
-        </InfoRow>
-        {place ? (
-          <InfoRow label={t.word.place} valueLang={lang}>
-            {lang === "ar" ? place.nameAr : place.name}
-          </InfoRow>
-        ) : null}
-        <InfoRow label={t.word.timeOfYear}>
-          {event && eventLink ? (
-            <>
-              <span className={styles.months}>{months}</span>{" "}
-              <a href={eventLink} target="_blank" rel="noreferrer noopener" className={styles.event}>
-                {eventName}
-              </a>
-            </>
-          ) : (
-            <span className={styles.none}>{t.word.noTime}</span>
-          )}
-        </InfoRow>
-        <InfoRow label={t.word.source}>
-          <a
-            href={term.source_url}
-            target="_blank"
-            rel="noreferrer noopener"
-            aria-label={t.word.sourceOf.replace("{publisher}", hostOf(term.source_url))}
-            dir="ltr"
-          >
-            {hostOf(term.source_url)}
-          </a>
-        </InfoRow>
-        <InfoRow label={t.word.passport}>
-          <span className={heard ? styles.heard : styles.none}>{heard ? t.word.heard : t.word.notHeard}</span>
-        </InfoRow>
-      </InfoList>
+      <InfoRows title={t.word.info} rows={rows} />
       {term.status !== "verified" ? <p className={styles.note}>{t.word.checking}</p> : null}
       {lang === "ar" ? <p className={styles.note}>{t.word.englishOnly}</p> : null}
     </article>
