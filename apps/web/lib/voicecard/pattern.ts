@@ -199,17 +199,25 @@ export class PatternBuilder {
     return { start: first * frame, end: (last + 1) * frame };
   }
 
-  pattern(): WovenPattern {
+  // Steps 2 and 3 before smoothing: the RMS loudness of each of the 60
+  // columns. Null when there is no sound, or less than one sample a column.
+  columnLoudness(): number[] | null {
     const range = this.soundRange();
-    if (range === null) return flatPattern();
+    if (range === null) return null;
     const width = Math.floor((range.end - range.start) / COLUMN_COUNT);
-    if (width < 1) return flatPattern();
+    if (width < 1) return null;
     const loudness: number[] = [];
     for (let column = 0; column < COLUMN_COUNT; column++) {
       const from = range.start + column * width;
       const energy = this.prefix[from + width] - this.prefix[from];
       loudness.push(Math.sqrt(energy / width));
     }
+    return loudness;
+  }
+
+  pattern(): WovenPattern {
+    const loudness = this.columnLoudness();
+    if (loudness === null) return flatPattern();
     return { version: PATTERN_VERSION, columns: columnsFromLoudness(loudness) };
   }
 }
@@ -253,11 +261,14 @@ export type PatternColours = {
   background: string | null;
 };
 
-// Colours Parth read from the reference: navy, deep and light blues, black
-// and white. The design tokens replace these names once they exist; until
-// then the hex values stand in.
+// The blues, navy, black and white of the design, by their token names in
+// app/design-tokens.css: the background is --color-blue-900 (navy). The
+// rings, from the outside in, are --color-white, --color-blue-800,
+// --color-blue-200, --color-black, --color-blue-300 and --color-blue-700.
+// No ring has the background's colour, and rings that touch always differ
+// in lightness, also where the colours repeat in a tall diamond.
 export const DEFAULT_PATTERN_COLOURS: PatternColours = {
-  rings: ["#FFFFFF", "#014687", "#A3CFE6", "#000000", "#5190BE", "#010038"],
+  rings: ["#FFFFFF", "#014687", "#A3CFE6", "#000000", "#7EB4D4", "#1D68A2"],
   thread: "#FFFFFF",
   dashes: "#A3CFE6",
   background: "#010038",

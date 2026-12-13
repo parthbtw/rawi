@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   BAND_ROWS,
   COLUMN_COUNT,
+  DEFAULT_PATTERN_COLOURS,
   MAX_PEAK_HEIGHT,
+  MAX_SAMPLES,
   PEAK_MIN_GAP,
   PatternBuilder,
   columnsFromLoudness,
@@ -57,6 +59,34 @@ const STORY = [
   { at: 5.3, seconds: 1.0, level: 7000 },
 ];
 
+// A square wave in steps: every sample is +level or -level, so the RMS
+// loudness of any stretch of one step is exactly its level. Each step is a
+// number of 20 ms frames.
+function steps(parts: [frames: number, level: number][]): Int16Array {
+  const total = parts.reduce((sum, [frames]) => sum + frames * FRAME, 0);
+  const samples = new Int16Array(total);
+  let at = 0;
+  for (const [frames, level] of parts) {
+    for (let i = 0; i < frames * FRAME; i++) samples[at + i] = i % 2 === 0 ? level : -level;
+    at += frames * FRAME;
+  }
+  return samples;
+}
+
+// Step 6 of the recipe: each column is as high as the tallest peak minus
+// its distance to that peak. Peaks are [column, height].
+function diamonds(peaks: [number, number][]): number[] {
+  return Array.from({ length: COLUMN_COUNT }, (_, column) =>
+    Math.max(0, ...peaks.map(([at, height]) => height - Math.abs(column - at))),
+  );
+}
+
+function loudnessRow(values: Record<number, number>): number[] {
+  const row = new Array<number>(COLUMN_COUNT).fill(0);
+  for (const [column, value] of Object.entries(values)) row[Number(column)] = value;
+  return row;
+}
+
 function padded(samples: Int16Array, framesBefore: number, framesAfter: number): Int16Array {
   const out = new Int16Array(samples.length + (framesBefore + framesAfter) * FRAME);
   out.set(samples, framesBefore * FRAME);
@@ -99,6 +129,20 @@ describe("woven pattern: same recording, same pattern", () => {
         offset += size;
       }
       expect(builder.pattern()).toEqual(whole);
+    }
+  });
+
+  it("keeps every sample when the audio arrives in pieces", () => {
+    const whole = new PatternBuilder(RATE).append(recording);
+    for (const size of [1, 2, 3, 7, 319, 320, 321, 4096, 16001]) {
+      const builder = new PatternBuilder(RATE);
+      for (let offset = 0; offset < recording.length; offset += size) {
+        builder.append(recording.subarray(offset, offset + size));
+      }
+      expect(builder.samples, `pieces of ${size}`).toBe(recording.length);
+      expect(builder.soundRange(), `pieces of ${size}`).toEqual(whole.soundRange());
+      expect(builder.columnLoudness(), `pieces of ${size}`).toEqual(whole.columnLoudness());
+      expect(builder.pattern(), `pieces of ${size}`).toEqual(whole.pattern());
     }
   });
 
@@ -209,6 +253,147 @@ describe("woven pattern: the recipe", () => {
 
   it("refuses a sample rate it cannot use", () => {
     expect(() => new PatternBuilder(0)).toThrow(RangeError);
+    expect(() => new PatternBuilder(999)).toThrow(RangeError);
+    expect(() => new PatternBuilder(192001)).toThrow(RangeError);
+  });
+
+  it("refuses audio longer than it can add up exactly", () => {
+    expect(() => new PatternBuilder(RATE).append(new Int16Array(MAX_SAMPLES + 1))).toThrow(
+      RangeError,
+    );
+    const builder = new PatternBuilder(RATE).append(new Int16Array(10));
+    expect(() => builder.append(new Int16Array(MAX_SAMPLES - 9))).toThrow(RangeError);
+    expect(builder.samples).toBe(10);
+  });
+});
+
+describe("woven pattern: the recipe's numbers", () => {
+  it("cuts the silence where the smoothed loudness falls under a tenth of the loudest", () => {
+    // 10 silent frames, 50 at 10000, 50 at exactly a tenth of that, 10 silent.
+    const samples = steps([
+      [10, 0],
+      [50, 10000],
+      [50, 1000],
+      [10, 0],
+    ]);
+    // Each frame's loudness is averaged with 2 frames on each side, and a
+    // frame is sound at 1000 or more. Frame 8 averages one loud frame:
+    // 10000 / 5 = 2000. Frame 107 is 1000. Frame 108 has a silent frame in
+    // its window: 4 * 1000 / 5 = 800.
+    expect(new PatternBuilder(RATE).append(samples).soundRange()).toEqual({
+      start: 8 * FRAME,
+      end: 108 * FRAME,
+    });
+  });
+
+  it("never counts sound under the floor of 164 as speech, even in a quiet recording", () => {
+    // The loudest is 1000, so a tenth is 100 and the floor decides.
+    const under = steps([
+      [10, 0],
+      [50, 1000],
+      [50, 150],
+      [10, 0],
+    ]);
+    // Frame 61 averages 1000 + 4 * 150 = 320; frame 62 is 150.
+    expect(new PatternBuilder(RATE).append(under).soundRange()).toEqual({
+      start: 8 * FRAME,
+      end: 62 * FRAME,
+    });
+    const over = steps([
+      [10, 0],
+      [50, 1000],
+      [50, 200],
+      [10, 0],
+    ]);
+    // Frame 107 is 200; frame 108 averages 4 * 200 / 5 = 160.
+    expect(new PatternBuilder(RATE).append(over).soundRange()).toEqual({
+      start: 8 * FRAME,
+      end: 108 * FRAME,
+    });
+  });
+
+  it("measures the loudness of each of the 60 columns exactly", () => {
+    // One frame (320 samples) a column, each louder than the last.
+    const levels = Array.from({ length: COLUMN_COUNT }, (_, column) => 1000 + 100 * column);
+    const builder = new PatternBuilder(RATE).append(steps(levels.map((level) => [1, level])));
+    expect(builder.soundRange()).toEqual({ start: 0, end: COLUMN_COUNT * FRAME });
+    expect(builder.columnLoudness()).toEqual(levels);
+    expect(new PatternBuilder(RATE).append(new Int16Array(RATE)).columnLoudness()).toBeNull();
+  });
+
+  it("keeps two peaks exactly 6 columns apart, and only the louder of two 5 apart", () => {
+    // Smoothed with weights 1, 2, 1: column 10 is 50 and column 16 is 40.
+    // The threshold is 0.12 * 50 = 6, so column 16 is
+    // 2 + round(6 * (40 - 6) / (50 - 6)) = 7 high.
+    expect(columnsFromLoudness(loudnessRow({ 10: 100, 16: 80 }))).toEqual(
+      diamonds([
+        [10, 8],
+        [16, 7],
+      ]),
+    );
+    // Column 15 is too close to column 10. Its right shoulder, column 16
+    // (smoothed 20), is 6 away: 2 + round(6 * (20 - 6) / 44) = 4 high.
+    expect(columnsFromLoudness(loudnessRow({ 10: 100, 15: 80 }))).toEqual(
+      diamonds([
+        [10, 8],
+        [16, 4],
+      ]),
+    );
+  });
+
+  it("makes a peak of a column above 12 % of the loudest, and none at 12 % or 11 %", () => {
+    // Two blocks of 5 columns. Smoothed, the middle of a block keeps its
+    // value, so the loudest is 100 and the threshold is 0.12 * 100 = 12.
+    const blocks = (quiet: number) => {
+      const row: Record<number, number> = {};
+      for (let column = 5; column <= 9; column++) row[column] = 100;
+      for (let column = 30; column <= 34; column++) row[column] = quiet;
+      return loudnessRow(row);
+    };
+    // Equal loudness goes to the column further left: 6 and 31.
+    expect(columnsFromLoudness(blocks(12.5))).toEqual(
+      diamonds([
+        [6, 8],
+        [31, 2],
+      ]),
+    );
+    expect(columnsFromLoudness(blocks(12))).toEqual(diamonds([[6, 8]]));
+    expect(columnsFromLoudness(blocks(11))).toEqual(diamonds([[6, 8]]));
+    // Height grows with loudness: 2 + round(6 * (56 - 12) / (100 - 12)) = 5.
+    expect(columnsFromLoudness(blocks(56))).toEqual(
+      diamonds([
+        [6, 8],
+        [31, 5],
+      ]),
+    );
+  });
+
+  it("smooths each column with its neighbours before it chooses peaks", () => {
+    // Alone, column 20 is the loudest. Smoothed, it is 50 while the middle
+    // of the three columns at 60 stays 60, so the wide sound is the tallest.
+    // Column 20: 2 + round(6 * (50 - 7.2) / (60 - 7.2)) = 7.
+    expect(columnsFromLoudness(loudnessRow({ 20: 100, 40: 60, 41: 60, 42: 60 }))).toEqual(
+      diamonds([
+        [41, 8],
+        [20, 7],
+      ]),
+    );
+  });
+
+  it("smooths the first and last columns with the one neighbour they have", () => {
+    // Column 1: (2 * 100 + 20 + 0) / 4 = 55. Column 0: (2 * 20 + 100) / 3.
+    // Both ends: 2 + round(6 * (55 - 12) / (100 - 12)) = 5.
+    expect(columnsFromLoudness(loudnessRow({ 0: 20, 1: 100, 30: 200, 58: 100, 59: 20 }))).toEqual(
+      diamonds([
+        [30, 8],
+        [1, 5],
+        [58, 5],
+      ]),
+    );
+  });
+
+  it("gives equal loudness to the column further left", () => {
+    expect(columnsFromLoudness(loudnessRow({ 10: 100, 13: 100 }))).toEqual(diamonds([[10, 8]]));
   });
 });
 
@@ -235,6 +420,61 @@ describe("woven pattern: drawing", () => {
     expect(svg).not.toContain("NaN");
   });
 
+  it("paints every cell of the band in its ring's colour, and nothing else", () => {
+    const pattern = wovenPattern(burstyRecording(7, STORY, 7), RATE);
+    const svg = patternSvg(pattern);
+    // 60 columns of 4 units; 2 rows for the top dashes, 15 band rows and 2
+    // rows for the bottom dashes.
+    expect(svg).toContain('viewBox="0 0 240 76"');
+    const cell = 4;
+    const centreY = 2 * cell + (MAX_PEAK_HEIGHT - 1) * cell;
+    const painted = new Map<string, string>();
+    for (const rect of rectsOf(svg)) {
+      if (rect.height !== cell) continue;
+      const row = (rect.y - centreY) / cell;
+      for (let x = rect.x; x < rect.x + rect.width; x += cell) {
+        const key = `${x / cell},${row}`;
+        expect(painted.has(key), key).toBe(false);
+        painted.set(key, rect.fill);
+      }
+    }
+    const { rings } = DEFAULT_PATTERN_COLOURS;
+    const expected = new Map(
+      patternCells(pattern).map((c) => [`${c.column},${c.row}`, rings[c.ring % rings.length]]),
+    );
+    expect(painted).toEqual(expected);
+    // The tallest diamond reaches the deepest ring, so the colours wrap.
+    expect(Math.max(...patternCells(pattern).map((c) => c.ring))).toBe(MAX_PEAK_HEIGHT - 1);
+  });
+
+  it("draws the thread through the middle and a border of small dashes above and below", () => {
+    const rects = rectsOf(patternSvg(flatPattern()));
+    // The background is the full size; the thread is a third of a row high.
+    const thread = rects.filter((rect) => rect.width === 240 && rect.height < 4);
+    expect(thread).toHaveLength(1);
+    expect(thread[0].y).toBeCloseTo(36 + 4 / 3, 3);
+    expect(thread[0].height).toBeCloseTo(4 / 3, 3);
+    const dashes = rects.filter((rect) => rect.height === 2);
+    expect(dashes.map((rect) => rect.y)).toEqual([
+      ...new Array<number>(30).fill(2),
+      ...new Array<number>(30).fill(72),
+    ]);
+    expect(dashes.slice(0, 30).map((rect) => rect.x)).toEqual(
+      Array.from({ length: 30 }, (_, i) => i * 8 + 2),
+    );
+    expect(dashes.every((rect) => rect.width === 4)).toBe(true);
+  });
+
+  it("uses ring colours that stand out from the background and from each other", () => {
+    const { rings, background } = DEFAULT_PATTERN_COLOURS;
+    expect(rings).not.toContain(background);
+    expect(contrast(rings[0], background as string)).toBeGreaterThan(3);
+    for (let i = 0; i < rings.length; i++) {
+      const next = rings[(i + 1) % rings.length];
+      expect(contrast(rings[i], next), `${rings[i]} next to ${next}`).toBeGreaterThan(2.5);
+    }
+  });
+
   it("draws only the thread and the dashes for silence", () => {
     const svg = patternSvg(flatPattern());
     const rects = svg.match(/<rect /g) ?? [];
@@ -257,6 +497,9 @@ describe("isWovenPattern", () => {
     expect(isWovenPattern({ version: 1, columns: [1, 2, 3] })).toBe(false);
     expect(isWovenPattern({ version: 1, columns: new Array(60).fill(9) })).toBe(false);
     expect(isWovenPattern({ version: 1, columns: new Array(60).fill(1.5) })).toBe(false);
+    expect(isWovenPattern({ version: 1, columns: [-1, ...new Array(59).fill(0)] })).toBe(false);
+    expect(isWovenPattern({ version: 1, columns: ["1", ...new Array(59).fill(0)] })).toBe(false);
+    expect(isWovenPattern({ version: 1, columns: new Array(61).fill(0) })).toBe(false);
     expect(isWovenPattern(null)).toBe(false);
   });
 });
@@ -269,6 +512,37 @@ describe("floatToInt16", () => {
     ]);
   });
 });
+
+type Rect = { x: number; y: number; width: number; height: number; fill: string };
+
+// The rectangles of an SVG the pattern drew, with their numbers read back.
+function rectsOf(svg: string): Rect[] {
+  return [...svg.matchAll(/<rect ([^>]*)\/>/g)].map((match) => {
+    const attributes = Object.fromEntries(
+      [...match[1].matchAll(/([a-z]+)="([^"]*)"/g)].map(([, name, value]) => [name, value]),
+    );
+    return {
+      x: Number(attributes.x ?? 0),
+      y: Number(attributes.y ?? 0),
+      width: Number(attributes.width),
+      height: Number(attributes.height),
+      fill: attributes.fill,
+    };
+  });
+}
+
+// The WCAG contrast ratio of two colours written #RRGGBB.
+function contrast(a: string, b: string): number {
+  const luminance = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((at) => {
+      const value = parseInt(hex.slice(at, at + 2), 16) / 255;
+      return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
 
 function encodeStereo(left: Int16Array, right: Int16Array): Uint8Array {
   const frames = left.length;
