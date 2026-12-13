@@ -97,11 +97,19 @@ Both kinds of captions are translated by the app's own translation route,
 POST /api/translate on the production address, which is what turns every
 caption line of the app into English. One request per clip and kind, each
 with that clip's whole transcript as one line, so neither kind's English can
-borrow from the other's. That is 20 requests, run once
-(`tools/translate_batch.mjs`), after Parth approves the batch file. The
-English is then frozen in `captions.json`. The only changes after that are
-mechanical and the same for both kinds: an em dash becomes a comma and curly
-quotes become straight ones. No line is edited by hand.
+borrow from the other's. The study needs 20 requests. The batch in
+`batch.json` holds 36, so one yes covers any answer to the model question:
+the ten clips and the two reserves, each with the general model, version 0
+and Rawi. It is about 4,400 Arabic characters, well under one US cent. It
+runs once (`tools/captions.mjs translate`), about 21 seconds apart so it
+stays inside the route's limit for one visitor, after Parth approves it.
+The English is then frozen in `captions.json`. The only changes after that
+are mechanical and the same for every kind: an em dash becomes a comma,
+curly quotes become straight ones and spaces are made single. No line is
+edited by hand.
+
+The practice clip uses the English the clip page already shows for
+heritage-2 (from `lib/translate/seed.json`), so it needs no request.
 
 ## How the result is counted (fixed)
 

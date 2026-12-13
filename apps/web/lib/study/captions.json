@@ -1,0 +1,200 @@
+{
+ "about": "Captions of the listener study clips: each model's saved transcript of the whole clip and its English line from one batch of the app's translation route. Made by lib/study/tools/captions.mjs.",
+ "sources": {
+  "openai-gpt-transcribe": {
+   "modelId": "gpt-transcribe",
+   "revision": null,
+   "run": "Bake-off run of 10 and 11 December 2026",
+   "file": "MyDrive/rawi/bakeoff/mixat_test/openai-gpt-transcribe/transcripts.jsonl"
+  },
+  "cohere-transcribe-2": {
+   "modelId": "CohereLabs/cohere-transcribe-2.0",
+   "revision": null,
+   "run": "Bake-off run of 10 and 11 December 2026",
+   "file": "MyDrive/rawi/bakeoff/mixat_test/cohere-transcribe-2/transcripts.jsonl"
+  },
+  "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
+   "modelId": "parthbtw/rawi-emirati-asr",
+   "revision": "13b28de7bbe81c08aad6e7defa603227b963b16f",
+   "run": "Final test scoring of 13 December 2026",
+   "file": "MyDrive/rawi/bakeoff/mixat_test/ft--parthbtw--rawi-emirati-asr--13b28de7bbe8/transcripts.jsonl"
+  }
+ },
+ "clips": {
+  "mixat-test-01191": {
+   "openai-gpt-transcribe": {
+    "arabic": "هو مع الممارسة بنقدر نوصله. في أيام بكون متطرفة في الأنوثة، وفي أيام بكون متطرفة في الذكورة، ولكن اللي عليّ أني أكون واعية بهالتغيير.",
+    "english": null
+   },
+   "cohere-transcribe-2": {
+    "arabic": "وهو مع الممارسة بنقدر نوصله. في أيام بكون متطرفة في الأنوثة، وفي أيام بكون متطرفة في الذكورة، ولكن اللي علي إني أكون واعية بهالتغيير.",
+    "english": null
+   },
+   "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
+    "arabic": "وهو مع الممارسه بنقدر نوصله، في أيام بكون متطرفه في الأنوثه، وفي أيام بكون متطرفه في الذكوره، ولكن اللي علي إني أكون واعيه بها التغيير.",
+    "english": null
+   }
+  },
+  "mixat-test-00017": {
+   "openai-gpt-transcribe": {
+    "arabic": "وأنا ما بصدق الناس. أنا أقرأ، أتثقف، وبعدين لازم إني أنا أرجع لنفسي وأختلي بنفسي وأتفكر وأتدبر وأتأمل.",
+    "english": null
+   },
+   "cohere-transcribe-2": {
+    "arabic": "وأنا ما بصدق الناس. أنا أقرأ أثقف. وبعدين لازم إني أنا أرجع لنفسي وأختلي بنفسي وأتفكر وأتدبر وأتأمل.",
+    "english": null
+   },
+   "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
+    "arabic": "وأنا ما بصدق الناس، أنا أجرا أثقف، وبعدين لازم إني أنا أرجع لنفسي وأختلي بنفسي وأتفكر وأتدبر وأتأمل.",
+    "english": null
+   }
+  },
+  "mixat-test-00163": {
+   "openai-gpt-transcribe": {
+    "arabic": "فإذن الطرق اللي أنا أقدر أحصل فيها على هاي الطاقة، طاقة المال أو المال بشكل عام، لا محدودة، ما تخلص.",
+    "english": null
+   },
+   "cohere-transcribe-2": {
+    "arabic": "فإذا الطرق اللي أنا أقدر أحصل فيها على هاي الطاقة، طاقة المال أو المال بشكل عام، لا محدودة، ما تخلص.",
+    "english": null
+   },
+   "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
+    "arabic": "فإذا الطرق إلي أنا أقدر أحصل فيها على هاي الطاقه، طاقه المال، أو المال بشكل عام، لا محدوده ما تخلص.",
+    "english": null
+   }
+  },
+  "mixat-test-01370": {
+   "openai-gpt-transcribe": {
+    "arabic": "حميت نفسي من أي إساءة، من أي أذية أنا ممكن أحصلها من... يا ناس يقربوا لي أو ناس هم أهلي، أو حتى الغرباء اللي بتعرف عليهم في هاي الحياة.",
+    "english": null
+   },
+   "cohere-transcribe-2": {
+    "arabic": "حميت نفسي من أي إساءة من أي ااا أذية أنا ممكن أحصلها من من يا ناس يقربوا لي أو ناس هم أهلي أو حتى الغرباء اللي بتعرف عليهم في هالحياة",
+    "english": null
+   },
+   "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
+    "arabic": "حميت نفسي من أي إساءه، من أي أذيه أنا ممكن أحصلها من- من يا أنا ناس يجربولي أو ناس هم أهلي، أو حتى الغرباء اللي بتعرف عليهم في هالحياه.",
+    "english": null
+   }
+  },
+  "mixat-test-00164": {
+   "openai-gpt-transcribe": {
+    "arabic": "مستحيل أنا في يوم من الأيام حد كان بيقولي حصة، أنتِ لو تتكلمين بيجيك مبلغ. كيف يعني؟ كيف أنا أتكلم ويجيني مبلغ؟ مستحيل.",
+    "english": null
+   },
+   "cohere-transcribe-2": {
+    "arabic": "مستحيل أنا في يوم من الأيام حد كان بيقول لي حصة، أنت لو تتكلمين ااا بيجيك مبلغ. كيف يعني؟ كيف أنا أتكلم ويجيني مبلغ؟ مستحيل",
+    "english": null
+   },
+   "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
+    "arabic": "مستحيل أنا في يوم من الأيام حد كان بيقولي حصه، إنتي لو تتكلمين بييج مبلغ، كيف يعني؟ كيف أنا أتكلم وييني مبلغ؟ مستحيل.",
+    "english": null
+   }
+  },
+  "mixat-test-00137": {
+   "openai-gpt-transcribe": {
+    "arabic": "الله يحبني، يحبني عشان شي خذبوية. الله يحبني عشان شي حط مصيبة فوق راسي. الله يحبني عشان شي طحت في أكبر فخ مثلاً.",
+    "english": null
+   },
+   "cohere-transcribe-2": {
+    "arabic": "الله يحبني، يحبني عشان شي خذ أبويا. الله يحبني عشان شي حط مصيبة فوق راسي. الله يحبني عشان شي طحت في أكبر فخ مثلا.",
+    "english": null
+   },
+   "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
+    "arabic": "الله يحبني يحبني عشان جي خذ أبويا، الله يحبني عشان جي حط مصيبه فوق راسي، الله يحبني عشان جي طحت في أكبر فخ مثلًا.",
+    "english": null
+   }
+  },
+  "mixat-test-00668": {
+   "openai-gpt-transcribe": {
+    "arabic": "وبلا شك، عشان أنا أطلع من هالشي بحتاج حد يطلعني منها، مستحيل أنا ما بقدر أطلع نفسي منها. إلا طبعاً لو أنا وعيت كفاية وفهمت كفاية، فدائماً أنا أقول لكم.",
+    "english": null
+   },
+   "cohere-transcribe-2": {
+    "arabic": "وطب بلا شك عشان أنا أطلع من هالشيء بحتاج حد يطلعني منه مستحيل أنا ما بقدر أطلع نفسي منه إلا طبعا لو أنا وعيت كفاية وفهمت كفاية فدائما أقول لكم",
+    "english": null
+   },
+   "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
+    "arabic": "وطب بلا شك عشان أنا أطلع من هالشي بحتاج حد يطلعني منه مستحيل أنا ما بقدر أطلع نفسي منه إلا طبعًا لو أنا وعيت كفايه وفهمت كفايه فدايمًا أقولكم",
+    "english": null
+   }
+  },
+  "mixat-test-00994": {
+   "openai-gpt-transcribe": {
+    "arabic": "صياع، زعل، ضيق، فترة طويلة، أنا ما أدري شو استوابي. وهالأشياء إلها حقها نفس ما قلنا، مهم إن ما نطول فيها، ليش؟ لأنها تخرب، تضيع وقتي.",
+    "english": null
+   },
+   "cohere-transcribe-2": {
+    "arabic": "صياح زعل ضيق فترة طويلة أنا ما أدري شو استوابي وهالأشياء إلها حقها نفس ما قلنا مهم إن ما نطول فيها ليش لأنها تخرب تضيع وقتي",
+    "english": null
+   },
+   "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
+    "arabic": "صياح، زعل، ضيق، فتره طويله أنا ما ادري شو استوي وهالأشيا إلها حقها نفس ما قولنا، المهم إن ما نطول فيها ليش؟ لأنها تخرب تضيع وقتي.",
+    "english": null
+   }
+  },
+  "mixat-test-00943": {
+   "openai-gpt-transcribe": {
+    "arabic": "نفس ما نقول، أو يوم راحة. كل شيء حولنا في هذا العالم وفي هذا الكون يوازن نفسه. بعد الليل يجينا نهار، بعد الصيف يجينا شتاء. منو إحنا ما نتبع.",
+    "english": null
+   },
+   "cohere-transcribe-2": {
+    "arabic": "نفس ما نقول أو يوم ااا راحة. كل شي حولنا في هذا العالم وفي هذا الكون يوازن نفسه. بعد الليل يجينا نهار، بعد الصيف يجينا شتاء. منو نحن ما نتبع",
+    "english": null
+   },
+   "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
+    "arabic": "نفس ما نقول أو يوم راحه، كل شي حولنا في هذا العالم، في هذا الكون يوازن نفسه، بعد الليل يينا نهار، بعد الصيف يينا شتا، منو نحن ما نتبع؟",
+    "english": null
+   }
+  },
+  "mixat-test-00087": {
+   "openai-gpt-transcribe": {
+    "arabic": "اتقربت لنفسي، ويوم أنا أتقرب لنفسي هو نفسني أنا أتقرب من ربي. فأنا بدون ما أسوي هذا الشغل اللي هو أستشعر الصلاة.",
+    "english": null
+   },
+   "cohere-transcribe-2": {
+    "arabic": "تقربت لنفسي، ويوم أنا أتقرب لنفسي، هو نفس إني أنا أتقرب من ربي. فأنا بدون ما أسوي هذا الشغل اللي هو أستشعر الص ال الصلاة.",
+    "english": null
+   },
+   "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
+    "arabic": "اتجربت لنفسي، ويوم أنا اتجرب لنفسي هو نفس إني أنا اتجرب من ربي، فأنا بدون ما اسوي هذا الشغل اللي هو استشعر الصلاه.",
+    "english": null
+   }
+  },
+  "mixat-test-00870": {
+   "openai-gpt-transcribe": {
+    "arabic": "أشكر ربي، أشعر بالامتنان، أستأنس الله اليوم بيكون وايد حلو، بسوي واحد اثنين ثلاث. ربي ويايا، تحصنت، دعيت، سميت، يلا الحين ببدأ يومي.",
+    "english": null
+   },
+   "cohere-transcribe-2": {
+    "arabic": "أشكر ربي، أشعر بالامتنان، أستانس الله اليوم بيكون وايد حلو، بسوي واحد اثنين ثلاث، ربي وياي، تحصنت، دعيت، سميت، يلا الحين ببدأ يومي.",
+    "english": null
+   },
+   "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
+    "arabic": "أشكر ربي أشعر بالامتنان أستانس الله اليوم بيكون وايد حلو بسوي واحد اثنين ثلاث ربي ويايا تحصنت دعيت سميت يلا الحين ببدأ يومي",
+    "english": null
+   }
+  },
+  "mixat-test-01214": {
+   "openai-gpt-transcribe": {
+    "arabic": "أحتاج كيف في أنا بسعى وبشتغل وبكد، كيف؟ أحتاج الذكورة، ولكن على كل شيء أسويه فيه ذكورة، أسوي ثلاثة، ثلاث أشياء بأنوثة.",
+    "english": null
+   },
+   "cohere-transcribe-2": {
+    "arabic": "أحتاج كيف عيال أنا بسعى وبشتغل وبكد كيف أحتاج الذكورة ولكن على كل شيء أسويه فيه ذكورة أسوي ثلاثة ثلاث أشياء أنوثة",
+    "english": null
+   },
+   "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
+    "arabic": "أحتاج كيف عيل أنا بسعى و بشتغل و بكد كيف؟ أحتاج الذكوره و لكن على كل شي أسويه فيه ذكوره أسوي ثلاثه ثلاث أشياء أنوثه.",
+    "english": null
+   }
+  }
+ },
+ "translation": null,
+ "practice": {
+  "clip": "heritage-2",
+  "arabic": "العريس لبس البشت يوم عرسه. الصالونة مع العيش غدانا اليوم. الكنعد من أغلى الأسماك في السوق.",
+  "english": "The groom wore the bisht on his wedding day. Saloona with rice is our lunch today. Kingfish is one of the most expensive fish at the market.",
+  "source": "The saved captions of the clip page"
+ }
+}
