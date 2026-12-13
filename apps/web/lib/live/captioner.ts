@@ -185,6 +185,10 @@ export type LiveOptions = {
   transport?: SpeechTransport;
   // Keep the session audio for getRecording() (for example a Voice card).
   keepAudio?: boolean;
+  // Keep only this many seconds from the start of the session, for example
+  // 60 for a Voice card made from Listen. Left out: the session limit, at
+  // most MAX_KEPT_AUDIO_SECONDS (10 minutes).
+  keepSeconds?: number;
   // Stop by itself after this many seconds of audio. Left out, 30 minutes
   // (SESSION_LIMIT_SECONDS); null for no limit.
   maxSeconds?: number | null;
@@ -771,8 +775,11 @@ export class LiveCaptioner {
 
   private keep(samples: Float32Array): void {
     if (!this.options.keepAudio) return;
-    const max = this.limit(this.options.maxSeconds, SESSION_LIMIT_SECONDS);
-    const limit = Math.min(max ?? MAX_KEPT_AUDIO_SECONDS, MAX_KEPT_AUDIO_SECONDS) * SAMPLE_RATE;
+    const max =
+      this.options.keepSeconds !== undefined && this.options.keepSeconds > 0
+        ? this.options.keepSeconds
+        : this.limit(this.options.maxSeconds, SESSION_LIMIT_SECONDS);
+    const limit = Math.round(Math.min(max ?? MAX_KEPT_AUDIO_SECONDS, MAX_KEPT_AUDIO_SECONDS) * SAMPLE_RATE);
     const room = limit - this.recordedSamples;
     if (room <= 0) return;
     const part = samples.length > room ? samples.subarray(0, room) : samples;
