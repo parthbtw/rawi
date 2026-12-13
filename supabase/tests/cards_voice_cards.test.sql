@@ -1,0 +1,175 @@
+-- Checks of supabase/migrations/20261214010000_cards_voice_cards.sql with
+-- pgTAP. Run against a database that has every migration applied, for
+-- example with `supabase test db`, or with psql as shown in
+-- apps/web/lib/voicecard/README.md. Everything runs in one transaction
+-- that is rolled back.
+
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+
+select plan(27);
+
+select has_table('public', 'voice_cards', 'the voice_cards table exists');
+select is(
+  (select relrowsecurity from pg_class where oid = 'public.voice_cards'::regclass),
+  true,
+  'row level security is on'
+);
+select is(
+  (select count(*)::int from pg_policies where tablename = 'voice_cards'),
+  0,
+  'the table has no policies'
+);
+select ok(
+  not has_table_privilege('anon', 'public.voice_cards', 'select')
+    and not has_table_privilege('anon', 'public.voice_cards', 'insert')
+    and not has_table_privilege('authenticated', 'public.voice_cards', 'select')
+    and not has_table_privilege('authenticated', 'public.voice_cards', 'delete'),
+  'the public roles have no grants on the table'
+);
+select ok(
+  has_table_privilege('service_role', 'public.voice_cards', 'select')
+    and has_table_privilege('service_role', 'public.voice_cards', 'insert')
+    and has_table_privilege('service_role', 'public.voice_cards', 'update')
+    and has_table_privilege('service_role', 'public.voice_cards', 'delete'),
+  'the server role can read and write the table'
+);
+
+select results_eq(
+  $$ select public, file_size_limit, allowed_mime_types
+     from storage.buckets where id = 'voice-cards' $$,
+  $$ values (false, 2097152::bigint, array['audio/wav']) $$,
+  'the voice-cards bucket is private, 2 MiB, WAV only'
+);
+select is(
+  (select count(*)::int from pg_policies
+   where schemaname = 'storage' and tablename = 'objects'
+     and (qual like '%voice-cards%' or with_check like '%voice-cards%')),
+  0,
+  'no storage policy opens the voice-cards bucket'
+);
+
+-- A helper that inserts one valid uploading card with some fields changed.
+-- Only the named columns are inserted, so the others take their defaults,
+-- and a field set to null is inserted as null.
+create function pg_temp.card(overrides jsonb default '{}'::jsonb) returns uuid
+language plpgsql as $fn$
+declare
+  new_id uuid := coalesce((overrides ->> 'id')::uuid, gen_random_uuid());
+  fields jsonb := jsonb_build_object(
+    'id', new_id,
+    'consent_given', true,
+    'consent_version', '2026-12-14.1',
+    'consent_language', 'ar',
+    'owner_token_hash', encode(sha256(convert_to(new_id::text, 'UTF8')), 'hex'),
+    'speaker_name', 'Test speaker',
+    'place', 'Test place',
+    'whatsapp', null,
+    'model_id', 'parthbtw/rawi-emirati-asr',
+    'lines', '[{"id":0,"start":0.1,"end":2.4,"text_ar":"x"}]'::jsonb,
+    'audio_path', 'cards/' || new_id::text || '.wav'
+  ) || overrides;
+  columns text := (select string_agg(quote_ident(key), ', ') from jsonb_object_keys(fields) as key);
+begin
+  execute format(
+    'insert into public.voice_cards (%s) select %s from jsonb_populate_record(null::public.voice_cards, $1)',
+    columns, columns
+  ) using fields;
+  return new_id;
+end
+$fn$;
+
+select lives_ok($$ select pg_temp.card() $$, 'a card with consent can be stored');
+select is(
+  (select status from public.voice_cards limit 1),
+  'uploading',
+  'a new card starts as uploading'
+);
+
+-- Consent comes first: no row without it.
+select throws_ok(
+  $$ select pg_temp.card('{"consent_given": false}') $$,
+  '23514', null, 'consent_given false is refused'
+);
+select throws_ok(
+  $$ select pg_temp.card('{"consent_given": null}') $$,
+  '23502', null, 'a missing consent is refused'
+);
+select throws_ok(
+  $$ select pg_temp.card('{"consent_version": null}') $$,
+  '23502', null, 'a missing consent version is refused'
+);
+select throws_ok(
+  $$ select pg_temp.card('{"consent_language": "fr"}') $$,
+  '23514', null, 'a consent language other than ar or en is refused'
+);
+
+select throws_ok(
+  $$ select pg_temp.card('{"speaker_name": "   "}') $$,
+  '23514', null, 'a blank name is refused'
+);
+select throws_ok(
+  $$ select pg_temp.card('{"owner_token_hash": "not-a-hash"}') $$,
+  '23514', null, 'an owner token hash that is not 64 hex digits is refused'
+);
+select throws_ok(
+  $$ select pg_temp.card('{"whatsapp": "+971501234567"}') $$,
+  '23514', null, 'a WhatsApp number with a plus sign is refused'
+);
+select lives_ok(
+  $$ select pg_temp.card('{"whatsapp": "971501234567"}') $$,
+  'a WhatsApp number in international digits is stored'
+);
+select throws_ok(
+  $$ select pg_temp.card('{"audio_path": "cards/other.wav"}') $$,
+  '23514', null, 'the audio path must be cards/{id}.wav'
+);
+select throws_ok(
+  $$ select pg_temp.card('{"lines": []}') $$,
+  '23514', null, 'a card needs at least one line'
+);
+select throws_ok(
+  $$ select pg_temp.card('{"lines": {"id": 0}}') $$,
+  '23514', null, 'lines must be an array'
+);
+select throws_ok(
+  $$ select pg_temp.card('{"status": "published"}') $$,
+  '23514', null, 'a card cannot be published without published_at'
+);
+select throws_ok(
+  $$ select pg_temp.card(jsonb_build_object('status', 'published', 'published_at', now())) $$,
+  '23514', null, 'a card cannot be published without its audio size, length and pattern'
+);
+select lives_ok(
+  $$ select pg_temp.card(jsonb_build_object(
+       'status', 'published', 'published_at', now(), 'audio_bytes', 320044,
+       'duration', 10.0, 'pattern', '{"version": 1, "columns": []}'::jsonb)) $$,
+  'a complete card can be published'
+);
+select throws_ok(
+  $$ select pg_temp.card('{"duration": 61}') $$,
+  '23514', null, 'a recording longer than 60.5 seconds is refused'
+);
+select throws_ok(
+  $$ select pg_temp.card('{"audio_bytes": 2097153}') $$,
+  '23514', null, 'audio larger than the bucket limit is refused'
+);
+
+-- The public roles cannot reach the rows even through a mistaken grant
+-- path: switch to anon and try.
+set local role anon;
+select throws_ok(
+  $$ select count(*) from public.voice_cards $$,
+  '42501', null, 'anon cannot read cards'
+);
+reset role;
+
+select is(
+  (select count(*)::int from public.voice_cards),
+  3,
+  'only the valid cards were stored'
+);
+
+select * from finish();
+rollback;
