@@ -175,7 +175,27 @@ def test_a_checkpoint_is_scored_under_a_key_with_its_revision(tmp_path, capsys):
     [
         (_checkpoint(revision="main"), "must be the full 40 character commit ID"),
         (_checkpoint(revision=REVISION[:12]), "must be the full 40 character"),
-        (_checkpoint()[:4], "needs all three of"),
+        (
+            _checkpoint()[:4],
+            "needs all three of --checkpoint-repo, --checkpoint-revision and "
+            "--checkpoint-kind. Missing: --checkpoint-kind (the line "
+            "CHECKPOINT_KIND in the notebook)",
+        ),
+        (
+            _checkpoint(revision=""),
+            "Missing: --checkpoint-revision (the line CHECKPOINT_REVISION in "
+            "the notebook)",
+        ),
+        (
+            ["--checkpoint-revision", "  ", "--checkpoint-kind", "fake"],
+            "Missing: --checkpoint-repo (the line CHECKPOINT_REPO in the "
+            "notebook), --checkpoint-revision (the line CHECKPOINT_REVISION in "
+            "the notebook)",
+        ),
+        (
+            ["--checkpoint-repo", "", *_checkpoint()[2:]],
+            "Missing: --checkpoint-repo (the line CHECKPOINT_REPO in the notebook)",
+        ),
         (["--checkpoint-label", "Rawi"], "--checkpoint-label needs"),
     ],
 )

@@ -72,15 +72,27 @@ def _terms(path: Path) -> list[GlossaryTerm]:
 
 def _checkpoint(args: argparse.Namespace) -> ModelSpec | None:
     """The fine-tuned checkpoint named on the command line, if one was."""
-    given = (args.checkpoint_repo, args.checkpoint_revision, args.checkpoint_kind)
-    if not any(given):
+    given = {
+        "--checkpoint-repo": args.checkpoint_repo,
+        "--checkpoint-revision": args.checkpoint_revision,
+        "--checkpoint-kind": args.checkpoint_kind,
+    }
+    if not any(given.values()):
         if args.checkpoint_label:
             raise ValueError("--checkpoint-label needs --checkpoint-repo")
         return None
-    if not all(given):
+    missing = [flag for flag, value in given.items() if not (value or "").strip()]
+    if missing:
+        # The notebook writes each of the three as a line in capitals, so the
+        # message names that line too.
+        lines = ", ".join(
+            f"{flag} (the line {flag.strip('-').replace('-', '_').upper()} "
+            "in the notebook)"
+            for flag in missing
+        )
         raise ValueError(
             "a checkpoint needs all three of --checkpoint-repo, "
-            "--checkpoint-revision and --checkpoint-kind"
+            f"--checkpoint-revision and --checkpoint-kind. Missing: {lines}"
         )
     return checkpoint_spec(
         args.checkpoint_repo,

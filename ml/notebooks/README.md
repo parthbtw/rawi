@@ -168,7 +168,8 @@ native speaker. The table says so.
 2. In the notebook cell under "My model", set `CHECKPOINT_REPO` to the repo,
    written as `owner/name`, and `CHECKPOINT_REVISION` to the full commit ID.
    Set `CHECKPOINT_KIND` to `cohere_asr_v2` for a checkpoint of Cohere
-   Transcribe 2.0, or `whisper` for a checkpoint of Whisper.
+   Transcribe 2.0, or `whisper` for a checkpoint of Whisper. If one of the
+   three lines is left empty, the cell stops and names the empty line.
 3. The `HF_TOKEN` secret must be able to read the checkpoint repo. A token
    of type "Read" on the account that owns the repo is enough.
 4. Leave `DATASETS` as `"heritage_test"`. The notebook refuses a
