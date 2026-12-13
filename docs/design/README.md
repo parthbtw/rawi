@@ -26,7 +26,7 @@ after that.
 
 ## Commands
 
-Run these from `apps/web`.
+Run these from the repo root (or from `apps/web`).
 
 ```bash
 pnpm design:build   # tokens.ts to app/design-tokens.css and docs/design/tokens.json
