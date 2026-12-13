@@ -23,8 +23,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to right, rgb(255 255 255 / var(--grid-line-ground)) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / var(--grid-line-ground)) 1px, transparent 1px);
+    linear-gradient(to right, var(--grid-line-ground) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line-ground) 1px, transparent 1px);
   background-size: calc(var(--grid-size) * 2) calc(var(--grid-size) * 2);
 }
 

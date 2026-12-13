@@ -161,6 +161,7 @@
   --duration-caption-word-gap: 60ms;
   --duration-heritage-fly: 700ms;
   --duration-key-pop: 160ms;
+  --duration-caret-blink: 1060ms;
   --duration-shake: 400ms;
   --duration-breathe: 1600ms;
   --duration-drift: 24000ms;

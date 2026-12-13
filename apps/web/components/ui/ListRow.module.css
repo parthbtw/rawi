@@ -32,10 +32,12 @@
 
 /* Rows arrive one after another when a list first shows: each rises from
    below, fast and then slow, and later rows start slower. The delay stops
-   growing at the eighth row, so a long list never keeps a reader waiting. */
+   growing at the eighth row, so a long list never keeps a reader waiting.
+   The fill is backwards only: once a row has arrived it is no longer a
+   stacking context, so touch areas that reach past a row stay on top. */
 .item {
   display: block;
-  animation: list-row-in var(--duration-rows) var(--ease-rise) both;
+  animation: list-row-in var(--duration-rows) var(--ease-rise) backwards;
   animation-delay: calc(var(--row, 0) * var(--duration-stagger));
 }
 
@@ -87,7 +89,7 @@
 /* The content stays, the travel goes. */
 @media (prefers-reduced-motion: reduce) {
   .item {
-    animation: list-row-fade var(--duration-quick) linear both;
+    animation: list-row-fade var(--duration-quick) linear backwards;
     animation-delay: 0ms;
   }
 }
