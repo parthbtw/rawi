@@ -112,7 +112,7 @@ export function parseWav(bytes: Uint8Array): WavAudio {
 }
 
 // Writes mono 16 bit PCM samples as a WAV file with the plain 44 byte header.
-export function encodeWav(samples: Int16Array, sampleRate: number): Uint8Array {
+export function encodeWav(samples: Int16Array, sampleRate: number): Uint8Array<ArrayBuffer> {
   const dataBytes = samples.length * 2;
   const bytes = new Uint8Array(44 + dataBytes);
   const view = new DataView(bytes.buffer);
