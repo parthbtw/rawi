@@ -171,7 +171,9 @@ Docker. In the cloud sandbox, start Docker with `sudo dockerd &` first.
    node apps/web/lib/majlis/tools/openai-stand-in.mjs &
    ```
 
-4. Build and start the web app with those settings:
+4. Build and start the web app with those settings. The build bakes in
+   the `NEXT_PUBLIC_` values, and every start of the local copy makes new
+   keys, so build again after restarting it:
 
    ```bash
    cd apps/web
