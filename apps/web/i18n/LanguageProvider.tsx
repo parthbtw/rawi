@@ -65,7 +65,9 @@ export const LANGUAGE_BOOT_SCRIPT = `(function(){try{var d=document.documentElem
  * still prerenders.
  */
 function DocumentLanguage({ lang }: { lang: Lang }) {
-  const pathname = usePathname();
+  // Outside the app router (tests, other tools) there is no path from Next,
+  // so the browser's own address stands in.
+  const pathname = usePathname() ?? (typeof window === "undefined" ? "/" : window.location.pathname);
   const pageLang: Lang = isEnglishOnly(pathname) ? "en" : lang;
   useEffect(() => {
     const root = document.documentElement;

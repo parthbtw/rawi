@@ -1,0 +1,217 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  Button,
+  CaptionLine,
+  CaptionList,
+  CardCarousel,
+  CodeField,
+  DragSheet,
+  ErrorState,
+  formatNumber,
+  InfoRows,
+  Keypad,
+  LoadingState,
+  QrCode,
+  Segmented,
+  Tabs,
+} from "@/components/ui";
+import { findTermSpans } from "@/lib/glossary/match";
+
+afterEach(cleanup);
+
+describe("RollingNumber formats", () => {
+  it("groups thousands and writes times as minutes and seconds", () => {
+    expect(formatNumber(1234)).toBe("1,234");
+    expect(formatNumber(7)).toBe("7");
+    expect(formatNumber(42, "time")).toBe("0:42");
+    expect(formatNumber(125, "time")).toBe("2:05");
+  });
+});
+
+describe("CaptionLine", () => {
+  const text = "قدموا لنا تمر الخلاص ويا القهوة.";
+  const marks = findTermSpans(text).map((s) => ({ start: s.start, end: s.end, id: s.termId }));
+
+  it("marks heritage words and stops the mark before a full stop", () => {
+    const { container } = render(<CaptionLine text={text} final marks={marks} animate={false} />);
+    const marked = [...container.querySelectorAll("mark")].map((m) => m.textContent);
+    expect(marked).toContain("القهوة");
+    expect(marked.every((word) => !word?.endsWith("."))).toBe(true);
+    // The words still read as one line of text.
+    expect(container.querySelector("p[lang='ar']")?.textContent?.startsWith(text)).toBe(true);
+  });
+
+  it("makes heritage words buttons when they open the word sheet", () => {
+    const onMarkClick = vi.fn();
+    render(<CaptionLine text={text} final marks={marks} animate={false} onMarkClick={onMarkClick} />);
+    fireEvent.click(screen.getByRole("button", { name: "القهوة" }));
+    expect(onMarkClick).toHaveBeenCalledWith("gahwa", expect.any(HTMLElement));
+  });
+
+  it("reads the last final line once in a live region", () => {
+    render(
+      <CaptionList label="Captions" announce={text}>
+        <CaptionLine text={text} final animate={false} />
+      </CaptionList>,
+    );
+    expect(screen.getByRole("region", { name: "Captions" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe(text);
+  });
+
+  it("keeps the translation's place while it loads and says when it failed", () => {
+    const { container, rerender } = render(<CaptionLine text={text} final translationState="pending" animate={false} />);
+    expect(container.querySelectorAll("p")).toHaveLength(2);
+    rerender(<CaptionLine text={text} final translationState="failed" animate={false} />);
+    expect(screen.getByText("This line could not be translated.")).toBeTruthy();
+  });
+});
+
+describe("Keypad and CodeField", () => {
+  it("types digits from a hardware keyboard, but not with a modifier key", () => {
+    const onDigit = vi.fn();
+    render(<Keypad onDigit={onDigit} onDelete={() => undefined} />);
+    fireEvent.keyDown(window, { key: "5" });
+    fireEvent.keyDown(window, { key: "1", ctrlKey: true });
+    expect(onDigit).toHaveBeenCalledTimes(1);
+    expect(onDigit).toHaveBeenCalledWith("5");
+  });
+
+  it("leaves typing to a code field that takes it, so no digit is typed twice", () => {
+    const onDigit = vi.fn();
+    const onChange = vi.fn();
+    render(
+      <>
+        <CodeField value="" label="Room code" onChange={onChange} />
+        <Keypad onDigit={onDigit} onDelete={() => undefined} />
+      </>,
+    );
+    const field = screen.getByLabelText("Room code");
+    field.focus();
+    fireEvent.keyDown(field, { key: "5" });
+    expect(onDigit).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "5" } });
+    expect(onChange).toHaveBeenCalledWith("5");
+  });
+
+  it("does nothing while disabled", () => {
+    const onDigit = vi.fn();
+    render(<Keypad onDigit={onDigit} onDelete={() => undefined} disabled />);
+    fireEvent.keyDown(window, { key: "5" });
+    expect(onDigit).not.toHaveBeenCalled();
+    expect((screen.getAllByRole("button")[0] as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("tells screen readers about a wrong code", () => {
+    render(<CodeField value="418021" state="wrong" label="Room code" message="Wrong code. Try again." />);
+    expect(screen.getByRole("alert").textContent).toBe("Wrong code. Try again.");
+    expect(screen.getByLabelText("Room code").getAttribute("aria-invalid")).toBe("true");
+  });
+});
+
+describe("controls", () => {
+  it("blocks presses while a button is loading", () => {
+    const onClick = vi.fn();
+    render(
+      <Button variant="dark" loading onClick={onClick}>
+        Publish
+      </Button>,
+    );
+    const button = screen.getByRole("button");
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("moves the language switch with the arrow keys, mirrored in Arabic", () => {
+    const onChange = vi.fn();
+    const options = [
+      { value: "en", label: "English" },
+      { value: "ar", label: "Arabic" },
+    ];
+    const { rerender } = render(<Segmented label="App language" options={options} value="en" onChange={onChange} />);
+    fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith("ar");
+    document.documentElement.dir = "rtl";
+    rerender(<Segmented label="App language" options={options} value="en" onChange={onChange} />);
+    fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowLeft" });
+    expect(onChange).toHaveBeenLastCalledWith("ar");
+    document.documentElement.removeAttribute("dir");
+  });
+
+  it("moves between tabs with the arrow keys, Home and End", () => {
+    const onChange = vi.fn();
+    const items = [
+      { id: "words", label: "Words", count: 3, icon: "word" as const },
+      { id: "stories", label: "Stories", count: 1, icon: "story" as const },
+      { id: "places", label: "Places", count: 2, icon: "place" as const },
+    ];
+    render(<Tabs label="Home" items={items} value="words" onChange={onChange} />);
+    const list = screen.getByRole("tablist");
+    fireEvent.keyDown(list, { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith("stories");
+    fireEvent.keyDown(list, { key: "End" });
+    expect(onChange).toHaveBeenLastCalledWith("places");
+    fireEvent.keyDown(list, { key: "Home" });
+    expect(onChange).toHaveBeenLastCalledWith("words");
+    const selected = screen.getByRole("tab", { selected: true });
+    expect(selected.getAttribute("aria-controls")).toBe("tab-panel-words");
+  });
+
+  it("closes a sheet with Escape", () => {
+    const onClose = vi.fn();
+    render(
+      <DragSheet open onClose={onClose} label="Word info">
+        <p>Inside</p>
+      </DragSheet>,
+    );
+    act(() => {
+      fireEvent.keyDown(document, { key: "Escape" });
+    });
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("steps the carousel with the arrow keys and says where it is", () => {
+    const onIndexChange = vi.fn();
+    render(
+      <CardCarousel index={0} onIndexChange={onIndexChange} label="Your Voice cards">
+        {[<p key="a">A</p>, <p key="b">B</p>, <p key="c">C</p>]}
+      </CardCarousel>,
+    );
+    fireEvent.keyDown(screen.getByRole("group"), { key: "ArrowRight" });
+    expect(onIndexChange).toHaveBeenCalledWith(1);
+    expect(screen.getByText("1 of 3")).toBeTruthy();
+  });
+});
+
+describe("content", () => {
+  it("holds a loading value's place and names an empty one", () => {
+    render(<InfoRows rows={[{ label: "Place" }, { label: "Time of year", value: "" }]} emptyValue="No dated event yet" />);
+    expect(screen.getByText("Loading")).toBeTruthy();
+    expect(screen.getByText("No dated event yet")).toBeTruthy();
+  });
+
+  it("says loading and failure out loud, without a spinner", () => {
+    const { container } = render(
+      <>
+        <LoadingState label="Loading your cards" />
+        <ErrorState title="Could not load" text="Check your connection." />
+      </>,
+    );
+    expect(screen.getByRole("status").textContent).toContain("Loading your cards");
+    expect(screen.getByRole("alert").textContent).toContain("Could not load");
+    // The breathing mark is the loading state; it is hidden from screen readers.
+    expect(container.querySelector("[role='status'] svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("draws a QR code with its quiet zone and one square per dark module", () => {
+    const modules = [
+      [true, false, true],
+      [false, true, false],
+      [true, true, false],
+    ];
+    const { container } = render(<QrCode code={{ size: 3, modules }} label="QR code" />);
+    expect(container.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 11 11");
+    const squares = [...container.querySelectorAll("path")].map((p) => (p.getAttribute("d")?.match(/M/g) ?? []).length);
+    expect(squares.reduce((a, b) => a + b, 0)).toBe(5);
+  });
+});

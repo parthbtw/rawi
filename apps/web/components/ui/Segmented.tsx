@@ -36,6 +36,11 @@ export function Segmented({ label, options, value, onChange, tone = "onLight" }:
       setLine({ x: ar.left - rr.left, w: ar.width });
     };
     measure();
+    // Older browsers without ResizeObserver still follow window resizes.
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     return () => observer.disconnect();
