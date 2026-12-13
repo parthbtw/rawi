@@ -140,8 +140,9 @@ export function encodeWav(samples: Int16Array, sampleRate: number): Uint8Array<A
 
 // Turns samples from the Web Audio API (numbers from -1 to 1) into 16 bit
 // integers: clipped, scaled by 32767 and rounded to the nearest whole
-// number. The card recorder uses this before it writes the WAV file, so a
-// pattern drawn live from the same numbers matches the published one.
+// number. The card recorder itself uploads the WAV the live captions engine
+// writes, and both the live pattern and the published one are woven from
+// that file's integers, so they always match.
 export function floatToInt16(samples: Float32Array): Int16Array {
   const out = new Int16Array(samples.length);
   for (let i = 0; i < samples.length; i++) {
