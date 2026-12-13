@@ -1,5 +1,6 @@
 import { findTermSpans } from "@/lib/glossary/match";
-import { costMicroUsd, maxOutputTokens, reserveMicroUsd } from "@/lib/majlis/cost";
+import { linesBudget, questionBudget } from "@/lib/majlis/budget";
+import { costMicroUsd } from "@/lib/majlis/cost";
 import {
   bearerToken,
   clientAddress,
@@ -227,7 +228,10 @@ export function parseIncomingLines(
     }
     if (seen.has(seq)) return bad("Every line needs its own seq.");
     if (typeof ar !== "string" || ar.trim() === "") return bad("Every line needs Arabic text.");
-    if (charCount(ar.trim()) > MAX_LINE_CHARS) {
+    // Stored, cached and sent for translation as one text: trimmed, with
+    // single spaces.
+    const text = textKey(ar);
+    if (charCount(text) > MAX_LINE_CHARS) {
       return {
         ok: false,
         response: errorResponse(
@@ -246,7 +250,7 @@ export function parseIncomingLines(
       return bad("start and end must be seconds from 0, or null.");
     }
     seen.add(seq);
-    lines.push({ seq, ar: ar.trim(), src: src ?? "mic", start: startS, end: endS });
+    lines.push({ seq, ar: text, src: src ?? "mic", start: startS, end: endS });
   }
   return { ok: true, lines };
 }
@@ -484,12 +488,18 @@ export function createMajlisHandlers(deps: MajlisDeps) {
     if (!parsed.ok) return parsed.response;
     const lines = parsed.lines;
 
-    const keys = lines.map((line) => textKey(line.ar));
-    const chars = keys.reduce((sum, key) => sum + charCount(key), 0);
+    // Each line's text is its cache key (see parseIncomingLines). The
+    // reservation covers a call with every line in every reading language;
+    // the call made below sends no more than that.
+    const keys = lines.map((line) => line.ar);
     const reserve =
       deps.translator === null
         ? 0
-        : reserveMicroUsd(model, chars, maxOutputTokens(chars, READING_LANGUAGES.length));
+        : linesBudget(
+            model,
+            keys,
+            READING_LANGUAGES.map((language) => language.code),
+          ).reserve;
 
     const begin = await store.beginLines({
       roomId,
@@ -508,12 +518,12 @@ export function createMajlisHandlers(deps: MajlisDeps) {
     const gapMs = begin.gap_ms ?? MIN_GAP_MS;
     const existingSeqs = new Set(begin.existing.map((line) => line.seq));
     const fresh = lines.filter((line) => !existingSeqs.has(line.seq));
-    const langs = begin.langs;
+    const langs = translationLanguages(begin.langs);
 
     // Translations: the cache first (clip lines played before), then one
     // call for everything still missing.
     const translations = fresh.map((line) => {
-      const cached = begin.cached[textKey(line.ar)] ?? {};
+      const cached = begin.cached[line.ar] ?? {};
       const tr: Record<string, string> = {};
       for (const lang of langs) {
         if (cached[lang]) tr[lang] = cached[lang];
@@ -528,21 +538,23 @@ export function createMajlisHandlers(deps: MajlisDeps) {
     let actual = 0;
     const freshCache: FreshTranslation[] = [];
     if (needing.length > 0) {
+      const needLangs = langs.filter((lang) =>
+        needing.some((index) => !translations[index][lang]),
+      );
+      const texts = needing.map((index) => fresh[index].ar);
+      const budget = linesBudget(model, texts, needLangs);
       if (deps.translator === null) {
         reason = "unavailable";
-      } else if (begin.reserved <= 0) {
+      } else if (begin.reserved <= 0 || budget.reserve > begin.reserved) {
+        // No budget was left. The reservation counts every line in every
+        // reading language, so whenever it was made it covers this call.
         reason = "budget";
       } else {
-        const needLangs = langs.filter((lang) =>
-          needing.some((index) => !translations[index][lang]),
-        );
-        const texts = needing.map((index) => fresh[index].ar);
-        const needChars = texts.reduce((sum, text) => sum + charCount(text), 0);
         try {
           const result = await deps.translator.translateLines({
             lines: texts,
             languages: needLangs,
-            maxOutputTokens: maxOutputTokens(needChars, needLangs.length),
+            maxOutputTokens: budget.maxOutputTokens,
             timeoutMs: LINE_TRANSLATE_TIMEOUT_MS,
           });
           actual = cost(result.usage, begin.reserved);
@@ -552,7 +564,7 @@ export function createMajlisHandlers(deps: MajlisDeps) {
               if (!text || translations[index][lang]) continue;
               translations[index][lang] = text;
               if (fresh[index].src === "clip") {
-                freshCache.push({ text_key: textKey(fresh[index].ar), lang, text_out: text });
+                freshCache.push({ text_key: fresh[index].ar, lang, text_out: text });
               }
             }
           });
@@ -679,9 +691,9 @@ export function createMajlisHandlers(deps: MajlisDeps) {
       if (!done.ok) return failure(done);
       return nothing("unavailable");
     }
-    const chars = todo.reduce((sum, line) => sum + charCount(line.ar), 0);
-    const outputCap = maxOutputTokens(chars, 1);
-    const reserve = reserveMicroUsd(model, chars, outputCap);
+    const texts = todo.map((line) => line.ar);
+    const budget = linesBudget(model, texts, [lang]);
+    const reserve = budget.reserve;
     const reserved = await store.reserve({ roomId, amount: reserve, dayCap: deps.dayCapMicroUsd });
     if (!reserved) {
       const done = await finish([], 0, 0);
@@ -694,15 +706,15 @@ export function createMajlisHandlers(deps: MajlisDeps) {
     let reason: TranslateShortfall | null = null;
     try {
       const result = await deps.translator.translateLines({
-        lines: todo.map((line) => line.ar),
+        lines: texts,
         languages: [lang],
-        maxOutputTokens: outputCap,
+        maxOutputTokens: budget.maxOutputTokens,
         timeoutMs: BATCH_TRANSLATE_TIMEOUT_MS,
       });
       spent = cost(result.usage, reserve);
-      const texts = result.translations[lang] ?? [];
+      const translated = result.translations[lang] ?? [];
       items = todo
-        .map((line, index) => ({ seq: line.seq, text_out: texts[index] ?? "" }))
+        .map((line, index) => ({ seq: line.seq, text_out: translated[index] ?? "" }))
         .filter((item) => item.text_out !== "");
     } catch (error) {
       deps.log?.(`majlis backfill: ${error instanceof Error ? error.message : "unknown error"}`);
@@ -783,9 +795,8 @@ export function createMajlisHandlers(deps: MajlisDeps) {
     if (deps.translator === null) return answer([], "unavailable");
 
     const needLangs = langs.filter((lang) => need.some((key) => !has(key, lang, [])));
-    const chars = need.reduce((sum, key) => sum + charCount(key), 0);
-    const outputCap = maxOutputTokens(chars, needLangs.length);
-    const reserve = reserveMicroUsd(model, chars, outputCap);
+    const budget = linesBudget(model, need, needLangs);
+    const reserve = budget.reserve;
     const reserved = await store.reserve({ roomId, amount: reserve, dayCap: deps.dayCapMicroUsd });
     if (!reserved) return answer([], "budget");
 
@@ -796,7 +807,7 @@ export function createMajlisHandlers(deps: MajlisDeps) {
       const result = await deps.translator.translateLines({
         lines: need,
         languages: needLangs,
-        maxOutputTokens: outputCap,
+        maxOutputTokens: budget.maxOutputTokens,
         timeoutMs: BATCH_TRANSLATE_TIMEOUT_MS,
       });
       spent = cost(result.usage, reserve);
@@ -837,8 +848,8 @@ export function createMajlisHandlers(deps: MajlisDeps) {
     if (chars > MAX_QUESTION_CHARS) {
       return invalid(`A question can have at most ${MAX_QUESTION_CHARS} characters.`);
     }
-    const outputCap = maxOutputTokens(chars, 1);
-    const reserve = deps.translator === null ? 0 : reserveMicroUsd(model, chars, outputCap);
+    const budget = deps.translator === null ? null : questionBudget(model, question, lang);
+    const reserve = budget?.reserve ?? 0;
     const reader = readerId.toLowerCase();
     const begin = await store.beginQuestion({
       roomId,
@@ -852,12 +863,12 @@ export function createMajlisHandlers(deps: MajlisDeps) {
 
     let arabic: string | null = null;
     let spent = 0;
-    if (deps.translator !== null && begin.reserved > 0) {
+    if (deps.translator !== null && budget !== null && begin.reserved > 0) {
       try {
         const result = await deps.translator.translateQuestion({
           text: question,
           language: lang,
-          maxOutputTokens: outputCap,
+          maxOutputTokens: budget.maxOutputTokens,
           timeoutMs: LINE_TRANSLATE_TIMEOUT_MS,
         });
         arabic = result.arabic === "" ? null : result.arabic;

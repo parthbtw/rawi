@@ -81,7 +81,7 @@ function languageName(code: string): string {
 
 // One required list of strings per language code. Built per call because
 // the languages in use change while a room runs.
-function linesFormat(languages: string[]) {
+function linesFormat(languages: readonly string[]) {
   const properties: Record<string, unknown> = {};
   for (const code of languages) {
     properties[code] = { type: "array", items: { type: "string" } };
@@ -110,6 +110,34 @@ const QUESTION_FORMAT = {
     additionalProperties: false,
   },
 } as const;
+
+// The text a call sends: its instructions, its input and the format of
+// its answer. Built in one place, so the server reserves the cost of
+// exactly what the call sends (see budget.ts).
+export type CallText = {
+  instructions: string;
+  input: string;
+  format: Record<string, unknown>;
+};
+
+export function linesCallText(lines: readonly string[], languages: readonly string[]): CallText {
+  return {
+    instructions: LINE_INSTRUCTIONS,
+    input: JSON.stringify({
+      languages: languages.map((code) => ({ code, name: languageName(code) })),
+      lines,
+    }),
+    format: linesFormat(languages),
+  };
+}
+
+export function questionCallText(text: string, language: string): CallText {
+  return {
+    instructions: QUESTION_INSTRUCTIONS,
+    input: JSON.stringify({ language: languageName(language), question: text }),
+    format: QUESTION_FORMAT,
+  };
+}
 
 // Pulls the text out of a Responses API answer.
 export function outputText(payload: unknown): string | null {
@@ -212,15 +240,12 @@ export function createOpenAIMajlisTranslator(options: OpenAIMajlisOptions): Majl
       if (request.lines.length === 0 || request.languages.length === 0) {
         return { translations: {}, usage: { inputTokens: 0, outputTokens: 0 } };
       }
-      const input = {
-        languages: request.languages.map((code) => ({ code, name: languageName(code) })),
-        lines: request.lines,
-      };
+      const sent = linesCallText(request.lines, request.languages);
       const { data, usage } = await call(
         {
-          instructions: LINE_INSTRUCTIONS,
-          input: JSON.stringify(input),
-          text: { format: linesFormat(request.languages) },
+          instructions: sent.instructions,
+          input: sent.input,
+          text: { format: sent.format },
           max_output_tokens: request.maxOutputTokens,
         },
         request.timeoutMs,
@@ -241,12 +266,12 @@ export function createOpenAIMajlisTranslator(options: OpenAIMajlisOptions): Majl
     },
 
     async translateQuestion(request) {
-      const input = { language: languageName(request.language), question: request.text };
+      const sent = questionCallText(request.text, request.language);
       const { data, usage } = await call(
         {
-          instructions: QUESTION_INSTRUCTIONS,
-          input: JSON.stringify(input),
-          text: { format: QUESTION_FORMAT },
+          instructions: sent.instructions,
+          input: sent.input,
+          text: { format: sent.format },
           max_output_tokens: request.maxOutputTokens,
         },
         request.timeoutMs,

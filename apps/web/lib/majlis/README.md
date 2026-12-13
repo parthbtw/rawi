@@ -102,11 +102,17 @@ every line after the last one it holds.
 
 ## Spending and limits
 
-- Every translation call first reserves its worst case in the database,
-  then settles to what OpenAI reports it used. A room stops translating at
-  0.50 US dollars and all rooms together at 2 US dollars a day. Lines still
-  arrive in Arabic. Change the caps with `RAWI_MAJLIS_ROOM_CAP_USD` (at
-  most 5) and `RAWI_MAJLIS_DAY_CAP_USD` (at most 20).
+- Every translation call first reserves the most it can cost in the
+  database, then settles to what OpenAI reports it used. The most is worked
+  out from exactly the text the call sends (`budget.ts`): at most one token
+  per UTF-8 byte of its instructions, input and answer format, plus an
+  allowance for OpenAI's framing, and its `max_output_tokens`. A room stops
+  translating at 0.50 US dollars and all rooms together at 0.75 US dollars
+  a day. Lines still arrive in Arabic. Change the caps with
+  `RAWI_MAJLIS_ROOM_CAP_USD` (at most 5) and `RAWI_MAJLIS_DAY_CAP_USD` (at
+  most 20).
+- The server trims each line and turns every run of spaces into one space.
+  That text is what it stores, caches and sends for translation.
 - Translations of a recorded clip's lines are kept in the server's store,
   so playing the clip again costs nothing. Preparing a clip keeps them for
   another 24 hours.

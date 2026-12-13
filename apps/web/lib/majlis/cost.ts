@@ -8,33 +8,38 @@
 
 type Price = { input: number; output: number };
 
+// US dollars per million tokens, as OpenAI lists them.
 const PRICES: Record<string, Price> = {
   "gpt-6-luna": { input: 0.1, output: 0.5 },
 };
 
 const UNKNOWN_MODEL: Price = { input: 2, output: 10 };
 
-// Regional processing adds 10 percent where it applies; keep a margin.
-const MARGIN = 1.1;
+// Regional processing adds 10 percent where it applies; keep a margin of
+// 10 percent, written in tenths.
+const MARGIN_TENTHS = 11;
 
 export function priceOf(model: string): Price {
   return PRICES[model] ?? UNKNOWN_MODEL;
 }
 
+// One US dollar per million tokens is one millionth of a dollar per token.
+// Worked in whole numbers, so a price is never rounded up by a stray digit.
 export function costMicroUsd(model: string, inputTokens: number, outputTokens: number): number {
   const price = priceOf(model);
-  const raw = Math.max(0, inputTokens) * price.input + Math.max(0, outputTokens) * price.output;
-  return Math.ceil(raw * MARGIN);
+  const perMillionIn = Math.round(price.input * 1_000_000);
+  const perMillionOut = Math.round(price.output * 1_000_000);
+  const units =
+    (Math.max(0, inputTokens) * perMillionIn + Math.max(0, outputTokens) * perMillionOut) *
+    MARGIN_TENTHS;
+  return Math.ceil(units / 10_000_000);
 }
 
 // Tokens are counted only after a call, so the server reserves the most a
-// call can cost before it starts: the prompt, the lines at one token per
-// character (Arabic takes fewer), and the output cap of the call.
+// call can cost before it starts (budget.ts). This allowance covers what
+// OpenAI adds around the text a call sends: the message framing and the
+// answer format as OpenAI renders it.
 export const PROMPT_TOKENS = 400;
-
-export function reserveMicroUsd(model: string, inputChars: number, maxOutputTokens: number): number {
-  return costMicroUsd(model, PROMPT_TOKENS + inputChars, maxOutputTokens);
-}
 
 // The output cap of a call translating `chars` characters into `languages`
 // languages. Generous, because a cut answer cannot be used at all.

@@ -73,11 +73,12 @@ export const QUESTIONS_PER_ROOM = 200;
 // Request bodies.
 export const MAX_BODY_BYTES = 64 * 1024;
 
-// Translation spending, in millionths of a US dollar. The server stops
-// translating a room at its cap and all rooms at the day cap. Both can be
-// set with RAWI_MAJLIS_ROOM_CAP_USD and RAWI_MAJLIS_DAY_CAP_USD.
+// Translation spending, in US dollars. The server stops translating a room
+// at its cap and all rooms at the day cap. Both can be set with
+// RAWI_MAJLIS_ROOM_CAP_USD and RAWI_MAJLIS_DAY_CAP_USD. The day cap is kept
+// low, so a small monthly limit on the OpenAI key outlasts several busy days.
 export const DEFAULT_ROOM_CAP_USD = 0.5;
-export const DEFAULT_DAY_CAP_USD = 2;
+export const DEFAULT_DAY_CAP_USD = 0.75;
 
 // How long one translation call may take. A live line waits for it, so the
 // limit is short; the line is sent in Arabic alone when it passes.

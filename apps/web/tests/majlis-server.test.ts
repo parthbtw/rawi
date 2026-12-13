@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi, type Mock } from "vitest";
-import { costMicroUsd, maxOutputTokens, reserveMicroUsd } from "@/lib/majlis/cost";
+import { linesBudget, questionBudget } from "@/lib/majlis/budget";
+import { costMicroUsd, maxOutputTokens, PROMPT_TOKENS } from "@/lib/majlis/cost";
 import {
   coverage,
   createMajlisHandlers,
@@ -16,17 +19,29 @@ import {
 } from "@/lib/majlis/languages";
 import {
   BACKFILL_LINES,
+  DEFAULT_DAY_CAP_USD,
+  DEFAULT_ROOM_CAP_USD,
+  MAX_BODY_BYTES,
   MAX_LINES_PER_REQUEST,
   MAX_QUESTION_CHARS,
   ROOMS_PER_ADDRESS,
 } from "@/lib/majlis/limits";
 import {
+  bearerToken,
+  clientAddress,
+  isCrossSite,
+  readJson,
+} from "@/lib/majlis/http";
+import {
+  type CallText,
   createOpenAIMajlisTranslator,
+  linesCallText,
   MajlisTranslatorError,
+  questionCallText,
   type MajlisTranslator,
 } from "@/lib/majlis/openai";
 import { capFromEnv } from "@/lib/majlis/server";
-import type { MajlisStore } from "@/lib/majlis/store";
+import { createStore, type MajlisStore } from "@/lib/majlis/store";
 import { createSupabaseServer, SupabaseError } from "@/lib/majlis/supabase";
 import type { MajlisLine, MajlisRoom } from "@/lib/majlis/types";
 import { FixedWindowLimiter } from "@/lib/translate/rateLimit";
@@ -215,13 +230,23 @@ describe("Majlis ids and costs", () => {
     for (const code of codes) expect(code).toMatch(/^[0-9]{6}$/);
   });
 
-  it("prices calls with a margin and reserves the most a call can cost", () => {
+  it("prices input and output tokens apart, with a margin, rounding up", () => {
     // gpt-6-luna: 0.10 USD in and 0.50 USD out per million tokens, plus 10 percent.
     expect(costMicroUsd("gpt-6-luna", 1000, 1000)).toBe(Math.ceil((100 + 500) * 1.1));
+    expect(costMicroUsd("gpt-6-luna", 1_000_000, 0)).toBe(110_000);
+    expect(costMicroUsd("gpt-6-luna", 0, 1_000_000)).toBe(550_000);
+    expect(costMicroUsd("gpt-6-luna", 1, 0)).toBe(1);
     expect(costMicroUsd("unknown-model", 1000, 0)).toBeGreaterThan(costMicroUsd("gpt-6-luna", 1000, 0));
-    const reserve = reserveMicroUsd("gpt-6-luna", 200, maxOutputTokens(200, 3));
-    expect(reserve).toBeGreaterThanOrEqual(costMicroUsd("gpt-6-luna", 600, maxOutputTokens(200, 3)));
+    // The output cap: 300 tokens, plus 2.5 per character in each language.
+    expect(maxOutputTokens(100, 1)).toBe(550);
+    expect(maxOutputTokens(100, 3)).toBe(1050);
+    expect(maxOutputTokens(0, 0)).toBe(300);
     expect(maxOutputTokens(100_000, 3)).toBe(16_000);
+  });
+
+  it("caps a room at 0.50 US dollars and all rooms at 0.75 US dollars a day", () => {
+    expect(DEFAULT_ROOM_CAP_USD).toBe(0.5);
+    expect(DEFAULT_DAY_CAP_USD).toBe(0.75);
   });
 
   it("reads spending caps from the environment only when they are sensible", () => {
@@ -819,5 +844,623 @@ describe("Majlis Supabase calls", () => {
     await expect(failure).rejects.toThrow("Broadcast answered 500.");
     const [url] = fetchImpl.mock.calls[0] as unknown as [string];
     expect(url).toBe(`https://ref.supabase.co/realtime/v1/api/broadcast/${TOPIC}/events/lines?private=true`);
+  });
+});
+
+// The most a call can cost, worked out here apart from budget.ts: one token
+// per UTF-8 byte of everything the call sends, the framing allowance, and
+// every output token the call allows.
+function worstCase(sent: CallText, maxOutput: number): number {
+  const bytes = (text: string) => new TextEncoder().encode(text).length;
+  const input =
+    PROMPT_TOKENS + bytes(sent.instructions) + bytes(sent.input) + bytes(JSON.stringify(sent.format));
+  return costMicroUsd("gpt-6-luna", input, maxOutput);
+}
+
+const characters = (texts: readonly string[]) => texts.reduce((sum, text) => sum + [...text].length, 0);
+
+type LinesCall = { lines: string[]; languages: string[]; maxOutputTokens: number };
+type QuestionCall = { text: string; language: string; maxOutputTokens: number };
+
+// A model that always writes up to its cap and reads the most it can.
+function greedyTranslator(usage: "full" | "none" = "full") {
+  const linesCalls: LinesCall[] = [];
+  const questionCalls: QuestionCall[] = [];
+  const translator = fakeTranslator({
+    translateLines: vi.fn(async (request: LinesCall) => {
+      linesCalls.push(request);
+      return {
+        translations: Object.fromEntries(
+          request.languages.map((lang) => [lang, request.lines.map(() => "x")]),
+        ),
+        usage:
+          usage === "none"
+            ? null
+            : {
+                inputTokens: PROMPT_TOKENS + new TextEncoder().encode(linesCallText(request.lines, request.languages).input).length,
+                outputTokens: request.maxOutputTokens,
+              },
+      };
+    }) as never,
+    translateQuestion: vi.fn(async (request: QuestionCall) => {
+      questionCalls.push(request);
+      return { arabic: "سؤال", usage: usage === "none" ? null : { inputTokens: 900, outputTokens: request.maxOutputTokens } };
+    }) as never,
+  });
+  return { translator, linesCalls, questionCalls };
+}
+
+// A database stand-in that reserves whatever it is asked for.
+function reservingStore(langs: string[] = ["en", "hi", "ur"]) {
+  return fakeStore({
+    beginLines: vi.fn(async (args: { reserve: number }) => ({
+      ok: true,
+      topic: TOPIC,
+      existing: [],
+      langs,
+      cached: {},
+      missing: true,
+      reserved: args.reserve,
+      phones: 1,
+      gap_ms: 400,
+    })),
+    beginQuestion: vi.fn(async (args: { reserve: number }) => ({ ok: true, reserved: args.reserve })),
+  });
+}
+
+describe("Majlis spending: every call is covered by its reservation", () => {
+  const send = (lines: unknown[]) => post(`/api/majlis/rooms/${ROOM_ID}/lines`, { lines }, host);
+  const ALL = READING_LANGUAGES.map((language) => language.code);
+
+  it("bounds a call by one token per byte of all it sends, and its output cap", () => {
+    const lines = ["العريس لبس البشت", "غدانا اليوم"];
+    const budget = linesBudget("gpt-6-luna", lines, ALL);
+    expect(budget.maxOutputTokens).toBe(maxOutputTokens(characters(lines), 3));
+    expect(budget.reserve).toBe(worstCase(linesCallText(lines, ALL), budget.maxOutputTokens));
+    // Never less than one token per character with the framing allowance.
+    expect(budget.reserve).toBeGreaterThanOrEqual(
+      costMicroUsd("gpt-6-luna", PROMPT_TOKENS + characters(lines), budget.maxOutputTokens),
+    );
+    const question = questionBudget("gpt-6-luna", "What is a bisht?", "en");
+    expect(question.maxOutputTokens).toBe(maxOutputTokens(16, 1));
+    expect(question.reserve).toBe(
+      worstCase(questionCallText("What is a bisht?", "en"), question.maxOutputTokens),
+    );
+  });
+
+  it.each([
+    ["mostly spaces", "مرحبا" + " ".repeat(988) + "بكم"],
+    ["Arabic letters", "ب".repeat(996)],
+    ["characters outside the basic plane", "\u{1F319}".repeat(996)],
+    ["quotes and backslashes", '"\\'.repeat(498)],
+  ])("reserves for five full lines of %s at least what their call may cost", async (_name, text) => {
+    const store = reservingStore();
+    const greedy = greedyTranslator();
+    const { handlers } = setup({ store, translator: greedy.translator });
+    const lines = Array.from({ length: 5 }, (_, seq) => ({ seq, ar: `${seq} ${text}` }));
+    const response = await handlers.sendLines(send(lines), ROOM_ID);
+    expect(response.status).toBe(200);
+    const reserve = (store.beginLines.mock.calls[0][0] as { reserve: number }).reserve;
+    const call = greedy.linesCalls[0];
+    expect(reserve).toBeGreaterThanOrEqual(
+      worstCase(linesCallText(call.lines, call.languages), call.maxOutputTokens),
+    );
+    expect(reserve).toBeGreaterThanOrEqual(
+      costMicroUsd("gpt-6-luna", PROMPT_TOKENS + characters(call.lines), call.maxOutputTokens),
+    );
+    const commit = store.commitLines.mock.calls[0][0] as { reserved: number; actual: number };
+    expect(commit.reserved).toBe(reserve);
+    expect(commit.actual).toBeLessThanOrEqual(reserve);
+  });
+
+  it("reserves for every reading language before it knows which are in use", async () => {
+    const store = reservingStore(["en"]);
+    const greedy = greedyTranslator();
+    const { handlers } = setup({ store, translator: greedy.translator });
+    const texts = ["أول سطر في المجلس", "ثاني سطر"];
+    await handlers.sendLines(send(texts.map((ar, seq) => ({ seq, ar }))), ROOM_ID);
+    const reserve = (store.beginLines.mock.calls[0][0] as { reserve: number }).reserve;
+    expect(greedy.linesCalls[0].languages).toEqual(["en"]);
+    expect(reserve).toBeGreaterThanOrEqual(
+      worstCase(linesCallText(texts, ALL), maxOutputTokens(characters(texts), ALL.length)),
+    );
+  });
+
+  it("stores, caches and translates a line with single spaces", () => {
+    const parsed = parseIncomingLines({ lines: [{ seq: 0, ar: "  مرحبا   بكم \n" }] });
+    expect(parsed.ok && parsed.lines[0].ar).toBe("مرحبا بكم");
+    // 600 characters outside the basic plane are 1200 UTF-16 units.
+    const wide = parseIncomingLines({ lines: [{ seq: 0, ar: "\u{1F319}".repeat(600) }] });
+    expect(wide.ok).toBe(true);
+  });
+
+  it("sends lines in Arabic alone, and charges nothing, when the reservation would not cover the call", async () => {
+    const store = fakeStore({
+      beginLines: vi.fn(async () => ({
+        ok: true,
+        topic: TOPIC,
+        existing: [],
+        langs: ["en"],
+        cached: {},
+        missing: true,
+        reserved: 1,
+        phones: 1,
+        gap_ms: 400,
+      })),
+    });
+    const { handlers, translator } = setup({ store });
+    const body = await (await handlers.sendLines(send([{ seq: 0, ar: "نص" }]), ROOM_ID)).json();
+    expect(body.reason).toBe("budget");
+    expect(translator!.translateLines).not.toHaveBeenCalled();
+    expect(store.commitLines.mock.calls[0][0]).toMatchObject({ reserved: 1, actual: 0 });
+  });
+
+  it("gives back a reservation even when every line was stored before", async () => {
+    const store = fakeStore({
+      beginLines: vi.fn(async () => ({
+        ok: true,
+        topic: TOPIC,
+        existing: [line(0, "نص", { en: "Text" })],
+        langs: ["en"],
+        cached: {},
+        missing: true,
+        reserved: 500,
+        phones: 1,
+        gap_ms: 400,
+      })),
+    });
+    const { handlers, translator } = setup({ store });
+    await handlers.sendLines(send([{ seq: 0, ar: "نص" }]), ROOM_ID);
+    expect(translator!.translateLines).not.toHaveBeenCalled();
+    expect(store.commitLines.mock.calls[0][0]).toMatchObject({ lines: [], reserved: 500, actual: 0 });
+  });
+
+  it("keeps cached translations over the model's, and reports lines the model left out", async () => {
+    const store = fakeStore({
+      beginLines: vi.fn(async () => ({
+        ok: true,
+        topic: TOPIC,
+        existing: [],
+        langs: ["en", "ur"],
+        cached: { "سطر محفوظ": { en: "Cached" } },
+        missing: true,
+        reserved: 50_000,
+        phones: 1,
+        gap_ms: 400,
+      })),
+    });
+    const translator = fakeTranslator({
+      translateLines: vi.fn(async (request: LinesCall) => ({
+        translations: {
+          en: request.lines.map(() => "Model"),
+          ur: request.lines.map((_, index) => (index === 0 ? "اردو" : "")),
+        },
+        usage: { inputTokens: 10, outputTokens: 10 },
+      })) as never,
+    });
+    const { handlers } = setup({ store, translator });
+    const body = await (
+      await handlers.sendLines(
+        send([
+          { seq: 0, ar: "سطر محفوظ", src: "clip" },
+          { seq: 1, ar: "سطر جديد" },
+        ]),
+        ROOM_ID,
+      )
+    ).json();
+    expect(body.lines[0].tr).toEqual({ en: "Cached", ur: "اردو" });
+    expect(body.lines[1].tr).toEqual({ en: "Model" });
+    expect(body.translated).toBe("partial");
+    expect(body.reason).toBe("failed");
+  });
+
+  it("backfill reserves what its call may cost, under the day cap, and charges what it used", async () => {
+    const store = fakeStore({
+      beginBackfill: vi.fn(async () => ({
+        ok: true,
+        todo: [
+          { seq: 0, ar: "أول سطر" },
+          { seq: 1, ar: "ثاني سطر طويل قليلا" },
+        ],
+      })),
+    });
+    const greedy = greedyTranslator();
+    const { handlers } = setup({ store, translator: greedy.translator });
+    await handlers.backfill(
+      post(`/api/majlis/rooms/${ROOM_ID}/backfill`, { reader_id: READER_ID, lang: "hi" }),
+      ROOM_ID,
+    );
+    const reserve = store.reserve.mock.calls[0][0] as { amount: number; dayCap: number };
+    const call = greedy.linesCalls[0];
+    expect(call.lines).toEqual(["أول سطر", "ثاني سطر طويل قليلا"]);
+    expect(reserve.amount).toBeGreaterThanOrEqual(
+      worstCase(linesCallText(call.lines, call.languages), call.maxOutputTokens),
+    );
+    expect(reserve.dayCap).toBe(2_000_000);
+    const settled = store.addTranslations.mock.calls[0][0] as { reserved: number; actual: number };
+    expect(settled.reserved).toBe(reserve.amount);
+    expect(settled.actual).toBeGreaterThan(0);
+    expect(settled.actual).toBeLessThanOrEqual(reserve.amount);
+  });
+
+  it("prepare reserves what its call may cost, under the day cap", async () => {
+    const store = fakeStore();
+    const greedy = greedyTranslator();
+    const { handlers } = setup({ store, translator: greedy.translator });
+    await handlers.prepare(
+      post(`/api/majlis/rooms/${ROOM_ID}/prepare`, { lines: ["سطر أول", "سطر ثاني"] }, host),
+      ROOM_ID,
+    );
+    const reserve = store.reserve.mock.calls[0][0] as { amount: number; dayCap: number };
+    const call = greedy.linesCalls[0];
+    expect(call.languages).toEqual(ALL);
+    expect(reserve.amount).toBeGreaterThanOrEqual(
+      worstCase(linesCallText(call.lines, call.languages), call.maxOutputTokens),
+    );
+    expect(reserve.dayCap).toBe(2_000_000);
+    const put = store.cachePut.mock.calls[0][0] as { reserved: number; actual: number };
+    expect(put.reserved).toBe(reserve.amount);
+    expect(put.actual).toBeLessThanOrEqual(reserve.amount);
+    expect(put.actual).toBeGreaterThan(0);
+  });
+
+  it("a question reserves what its call may cost, under the day cap", async () => {
+    const store = reservingStore();
+    const greedy = greedyTranslator();
+    const { handlers } = setup({ store, translator: greedy.translator });
+    const text = "ما هو البشت؟ ".repeat(14).trim();
+    await handlers.ask(
+      post(`/api/majlis/rooms/${ROOM_ID}/questions`, { reader_id: READER_ID, lang: "ur", text }),
+      ROOM_ID,
+    );
+    const begin = store.beginQuestion.mock.calls[0][0] as { reserve: number; dayCap: number };
+    const call = greedy.questionCalls[0];
+    expect(begin.reserve).toBeGreaterThan(0);
+    expect(begin.reserve).toBeGreaterThanOrEqual(
+      worstCase(questionCallText(call.text, call.language), call.maxOutputTokens),
+    );
+    expect(begin.dayCap).toBe(2_000_000);
+  });
+
+  it("charges the whole reservation when an answer does not say what it used", async () => {
+    const lines = reservingStore();
+    const greedy = greedyTranslator("none");
+    const one = setup({ store: lines, translator: greedy.translator });
+    await one.handlers.sendLines(send([{ seq: 0, ar: "نص" }]), ROOM_ID);
+    const commit = lines.commitLines.mock.calls[0][0] as { reserved: number; actual: number };
+    expect(commit.actual).toBe(commit.reserved);
+
+    const backfillStore = fakeStore({
+      beginBackfill: vi.fn(async () => ({ ok: true, todo: [{ seq: 0, ar: "أول" }] })),
+    });
+    const two = setup({ store: backfillStore, translator: greedyTranslator("none").translator });
+    await two.handlers.backfill(
+      post(`/api/majlis/rooms/${ROOM_ID}/backfill`, { reader_id: READER_ID, lang: "en" }),
+      ROOM_ID,
+    );
+    const settled = backfillStore.addTranslations.mock.calls[0][0] as { reserved: number; actual: number };
+    expect(settled.reserved).toBeGreaterThan(0);
+    expect(settled.actual).toBe(settled.reserved);
+
+    const prepareStore = fakeStore();
+    const three = setup({ store: prepareStore, translator: greedyTranslator("none").translator });
+    await three.handlers.prepare(
+      post(`/api/majlis/rooms/${ROOM_ID}/prepare`, { lines: ["سطر"] }, host),
+      ROOM_ID,
+    );
+    const put = prepareStore.cachePut.mock.calls[0][0] as { reserved: number; actual: number };
+    expect(put.reserved).toBeGreaterThan(0);
+    expect(put.actual).toBe(put.reserved);
+
+    const questionStore = reservingStore();
+    const four = setup({ store: questionStore, translator: greedyTranslator("none").translator });
+    await four.handlers.ask(
+      post(`/api/majlis/rooms/${ROOM_ID}/questions`, { reader_id: READER_ID, lang: "en", text: "Why?" }),
+      ROOM_ID,
+    );
+    const asked = questionStore.commitQuestion.mock.calls[0][0] as { reserved: number; actual: number };
+    expect(asked.reserved).toBeGreaterThan(0);
+    expect(asked.actual).toBe(asked.reserved);
+  });
+
+  it("charges the whole reservation when a backfill, prepare or question call fails", async () => {
+    const failing = () =>
+      fakeTranslator({
+        translateLines: vi.fn(async () => {
+          throw new MajlisTranslatorError("timeout");
+        }),
+        translateQuestion: vi.fn(async () => {
+          throw new MajlisTranslatorError("timeout");
+        }),
+      });
+
+    const backfillStore = fakeStore({
+      beginBackfill: vi.fn(async () => ({ ok: true, todo: [{ seq: 0, ar: "أول" }] })),
+    });
+    const one = setup({ store: backfillStore, translator: failing() });
+    const backfill = await (
+      await one.handlers.backfill(
+        post(`/api/majlis/rooms/${ROOM_ID}/backfill`, { reader_id: READER_ID, lang: "en" }),
+        ROOM_ID,
+      )
+    ).json();
+    expect(backfill).toMatchObject({ reason: "failed", remaining: false });
+    const settled = backfillStore.addTranslations.mock.calls[0][0] as { reserved: number; actual: number };
+    expect(settled.reserved).toBeGreaterThan(0);
+    expect(settled.actual).toBe(settled.reserved);
+
+    const prepareStore = fakeStore();
+    const two = setup({ store: prepareStore, translator: failing() });
+    const prepared = await (
+      await two.handlers.prepare(post(`/api/majlis/rooms/${ROOM_ID}/prepare`, { lines: ["سطر"] }, host), ROOM_ID)
+    ).json();
+    expect(prepared.reason).toBe("failed");
+    const put = prepareStore.cachePut.mock.calls[0][0] as { reserved: number; actual: number };
+    expect(put.reserved).toBeGreaterThan(0);
+    expect(put.actual).toBe(put.reserved);
+
+    const questionStore = reservingStore();
+    const three = setup({ store: questionStore, translator: failing() });
+    const asked = await three.handlers.ask(
+      post(`/api/majlis/rooms/${ROOM_ID}/questions`, { reader_id: READER_ID, lang: "en", text: "Why?" }),
+      ROOM_ID,
+    );
+    expect(asked.status).toBe(201);
+    const committed = questionStore.commitQuestion.mock.calls[0][0] as { reserved: number; actual: number; textAr: unknown };
+    expect(committed.textAr).toBeNull();
+    expect(committed.reserved).toBeGreaterThan(0);
+    expect(committed.actual).toBe(committed.reserved);
+  });
+});
+
+describe("Majlis guards", () => {
+  const evil = { origin: "https://evil.example" };
+
+  it("refuses calls from pages on other sites on every route that spends or changes a room", async () => {
+    const { handlers, store, translator } = setup();
+    const answers = [
+      await handlers.createRoom(post("/api/majlis/rooms", { title: null }, evil)),
+      await handlers.join(post("/api/majlis/join", { code: "123456", lang: "en" }, evil)),
+      await handlers.sendLines(
+        post(`/api/majlis/rooms/${ROOM_ID}/lines`, { lines: [{ seq: 0, ar: "نص" }] }, { ...host, ...evil }),
+        ROOM_ID,
+      ),
+      await handlers.touch(
+        post(`/api/majlis/rooms/${ROOM_ID}/readers`, { reader_id: READER_ID, lang: "en" }, evil),
+        ROOM_ID,
+      ),
+      await handlers.backfill(
+        post(`/api/majlis/rooms/${ROOM_ID}/backfill`, { reader_id: READER_ID, lang: "en" }, evil),
+        ROOM_ID,
+      ),
+      await handlers.prepare(
+        post(`/api/majlis/rooms/${ROOM_ID}/prepare`, { lines: ["سطر"] }, { ...host, ...evil }),
+        ROOM_ID,
+      ),
+      await handlers.ask(
+        post(`/api/majlis/rooms/${ROOM_ID}/questions`, { reader_id: READER_ID, lang: "en", text: "Why?" }, evil),
+        ROOM_ID,
+      ),
+      await handlers.decide(
+        post(`/api/majlis/rooms/${ROOM_ID}/questions/${QUESTION_ID}`, { decision: "approved" }, { ...host, ...evil }),
+        ROOM_ID,
+        QUESTION_ID,
+      ),
+      await handlers.hostAction(
+        post(`/api/majlis/rooms/${ROOM_ID}/host`, { action: "end" }, { ...host, ...evil }),
+        ROOM_ID,
+      ),
+    ];
+    for (const answer of answers) expect(answer.status).toBe(403);
+    for (const call of Object.values(store!)) expect(call).not.toHaveBeenCalled();
+    expect(translator!.translateLines).not.toHaveBeenCalled();
+    expect(translator!.translateQuestion).not.toHaveBeenCalled();
+
+    // The site's own pages pass.
+    const own = await handlers.ask(
+      post(
+        `/api/majlis/rooms/${ROOM_ID}/questions`,
+        { reader_id: READER_ID, lang: "en", text: "Why?" },
+        { origin: "https://rawi.example", host: "rawi.example" },
+      ),
+      ROOM_ID,
+    );
+    expect(own.status).toBe(201);
+  });
+
+  it("keeps host data out of the CDN, and lets the CDN keep public reads for a second", async () => {
+    const { handlers } = setup();
+    const hostView = await handlers.hostView(get(`/api/majlis/rooms/${ROOM_ID}/host`, host), ROOM_ID);
+    expect(hostView.status).toBe(200);
+    expect(hostView.headers.get("Vercel-CDN-Cache-Control")).toBeNull();
+    expect(hostView.headers.get("Cache-Control")).toBe("no-store");
+    const room = await handlers.room(get(`/api/majlis/rooms/${ROOM_ID}`), ROOM_ID);
+    expect(room.headers.get("Vercel-CDN-Cache-Control")).toBe("max-age=1");
+    expect(room.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("prepare refuses a wrong host token before it reads the cache or spends", async () => {
+    const store = fakeStore({ hostView: vi.fn(async () => ({ ok: false, error: "forbidden" })) });
+    const { handlers, translator } = setup({ store });
+    const response = await handlers.prepare(
+      post(`/api/majlis/rooms/${ROOM_ID}/prepare`, { lines: ["سطر"] }, { authorization: `Bearer ${"B".repeat(43)}` }),
+      ROOM_ID,
+    );
+    expect(response.status).toBe(403);
+    expect(store.hostView.mock.calls[0][0]).toMatchObject({ hostHash: hashToken("B".repeat(43)) });
+    expect(store.cacheGet).not.toHaveBeenCalled();
+    expect(store.reserve).not.toHaveBeenCalled();
+    expect(translator!.translateLines).not.toHaveBeenCalled();
+  });
+
+  it("checks read requests before asking the database", async () => {
+    const { handlers, store } = setup();
+    expect((await handlers.room(get("/api/majlis/rooms/not-a-room"), "not-a-room")).status).toBe(404);
+    expect(store!.roomPublic).not.toHaveBeenCalled();
+    const lines = (query: string) =>
+      handlers.linesAfter(get(`/api/majlis/rooms/${ROOM_ID}/lines?${query}`), ROOM_ID);
+    expect((await lines("after=-2")).status).toBe(400);
+    expect((await lines("after=-1&limit=101")).status).toBe(400);
+    expect((await lines("after=-1&limit=100")).status).toBe(200);
+  });
+
+  it("keeps one reader id per phone whatever its letter case", async () => {
+    const { handlers, store } = setup();
+    const body = await (
+      await handlers.join(
+        post("/api/majlis/join", { code: "123456", lang: "en", reader_id: READER_ID.toUpperCase() }),
+      )
+    ).json();
+    expect(body.reader_id).toBe(READER_ID);
+    expect(store!.join.mock.calls[0][0]).toMatchObject({ readerId: READER_ID });
+  });
+
+  it("tells phones when the room opens again, and a question only when it was just approved", async () => {
+    const reopened = setup({
+      store: fakeStore({ hostAction: vi.fn(async () => ({ ok: true, room: room({ status: "open" }) })) }),
+    });
+    await reopened.handlers.hostAction(
+      post(`/api/majlis/rooms/${ROOM_ID}/host`, { action: "reopen" }, host),
+      ROOM_ID,
+    );
+    expect(reopened.broadcast).toHaveBeenCalledWith(TOPIC, "state", { v: 1, status: "open" });
+
+    const again = setup({
+      store: fakeStore({
+        decideQuestion: vi.fn(async () => ({
+          ok: true,
+          changed: false,
+          topic: TOPIC,
+          question: { id: QUESTION_ID, lang: "en", text: "x", ar: "س", status: "approved", decided_at: "" },
+        })),
+      }),
+    });
+    await again.handlers.decide(
+      post(`/api/majlis/rooms/${ROOM_ID}/questions/${QUESTION_ID}`, { decision: "approved" }, host),
+      ROOM_ID,
+      QUESTION_ID,
+    );
+    expect(again.broadcast).not.toHaveBeenCalled();
+  });
+
+  it("limits prepare batches and line numbers", async () => {
+    const { handlers } = setup();
+    const many = Array.from({ length: 21 }, (_, i) => `سطر ${i}`);
+    const response = await handlers.prepare(
+      post(`/api/majlis/rooms/${ROOM_ID}/prepare`, { lines: many }, host),
+      ROOM_ID,
+    );
+    expect(response.status).toBe(413);
+    expect(parseIncomingLines({ lines: [{ seq: 99_999, ar: "نص" }] }).ok).toBe(true);
+    expect(parseIncomingLines({ lines: [{ seq: 100_000, ar: "نص" }] }).ok).toBe(false);
+    expect(parseIncomingLines({ lines: [{ seq: 0, ar: "نص", start: -0.5, end: 1 }] }).ok).toBe(false);
+  });
+});
+
+describe("Majlis HTTP helpers", () => {
+  it("takes the caller's address from the first forwarded address", () => {
+    const request = new Request("https://rawi.example/", {
+      headers: { "x-forwarded-for": "198.51.100.7, 10.0.0.2" },
+    });
+    expect(clientAddress(request)).toBe("198.51.100.7");
+  });
+
+  it("compares the origin with the forwarded host", () => {
+    const behindProxy = new Request("https://internal/", {
+      headers: { origin: "https://rawi.example", "x-forwarded-host": "rawi.example", host: "internal" },
+    });
+    expect(isCrossSite(behindProxy)).toBe(false);
+    const other = new Request("https://internal/", {
+      headers: { origin: "https://evil.example", "x-forwarded-host": "rawi.example" },
+    });
+    expect(isCrossSite(other)).toBe(true);
+  });
+
+  it("takes only a real host token from the Authorization header", () => {
+    const token = (value: string) => bearerToken(new Request("https://rawi.example/", { headers: { authorization: value } }));
+    expect(token(`Bearer ${TOKEN}`)).toBe(TOKEN);
+    expect(token("Bearer short")).toBeNull();
+    expect(token(`Basic ${TOKEN}`)).toBeNull();
+  });
+
+  it("reads JSON bodies only, and none larger than the limit", async () => {
+    const body = (init: RequestInit) => readJson(new Request("https://rawi.example/", { method: "POST", ...init }));
+    expect((await body({ body: "{}", headers: { "content-type": "text/plain" } })).ok).toBe(false);
+    const declared = await body({
+      body: "{}",
+      headers: { "content-type": "application/json", "content-length": String(MAX_BODY_BYTES + 1) },
+    });
+    expect(declared.ok || declared.response.status).toBe(413);
+    // No length declared: the body is counted as it is read.
+    const big = JSON.stringify({ text: "a".repeat(MAX_BODY_BYTES) });
+    const streamed = await body({ body: big, headers: { "content-type": "application/json" } });
+    expect(streamed.ok || streamed.response.status).toBe(413);
+    const fine = await body({ body: '{"a":1}', headers: { "content-type": "application/json" } });
+    expect(fine.ok && fine.data).toEqual({ a: 1 });
+  });
+});
+
+describe("Majlis store", () => {
+  const migration = readFileSync(
+    join(__dirname, "..", "..", "..", "supabase", "migrations", "20261214020000_majlis.sql"),
+    "utf8",
+  );
+
+  // The parameter names of a database function, from the migration.
+  function parameters(name: string): string[] {
+    const match = new RegExp(`create function public\\.${name}\\(([^)]*)\\)`).exec(migration);
+    if (match === null) throw new Error(`${name} is not in the migration`);
+    return [...match[1].matchAll(/\b(p_[a-z_]+)\b/g)].map((found) => found[1]).sort();
+  }
+
+  const snake = (name: string) => name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+
+  // Every argument gets a value no other argument has, so a value that lands
+  // under the wrong parameter is caught.
+  const calls: Record<string, Record<string, unknown>> = {
+    createRoom: { codes: ["111111"], topic: "t", hostHash: "h", title: "x", stageLangs: ["en"], capMicroUsd: 1, maxRoomsPerDay: 2 },
+    join: { code: "222222", readerId: "r", lang: "en", backfill: 3, windowS: 4, maxReaders: 5 },
+    touchReader: { roomId: "a", readerId: "r", lang: "hi", windowS: 6 },
+    roomPublic: { roomId: "a", windowS: 7 },
+    linesAfter: { roomId: "a", after: 8, limit: 9, windowS: 10 },
+    beginLines: {
+      roomId: "a",
+      hostHash: "h",
+      seqs: [1],
+      textKeys: ["k"],
+      reserve: 11,
+      dayCap: 12,
+      maxLines: 13,
+      windowS: 14,
+      minGapMs: 15,
+      msgsPerS: 16,
+    },
+    commitLines: { roomId: "a", lines: [], fresh: [], reserved: 17, actual: 18 },
+    reserve: { roomId: "a", amount: 19, dayCap: 20 },
+    beginBackfill: { roomId: "a", readerId: "r", lang: "ur", limit: 21, claimS: 22 },
+    addTranslations: { roomId: "a", lang: "ur", items: [], reserved: 23, actual: 24 },
+    cacheGet: { textKeys: ["k"], langs: ["en"] },
+    cachePut: { roomId: "a", items: [], reserved: 25, actual: 26 },
+    hostView: { roomId: "a", hostHash: "h", windowS: 27 },
+    hostAction: { roomId: "a", hostHash: "h", action: "end" },
+    beginQuestion: { roomId: "a", readerId: "r", maxPerReader: 28, maxPerRoom: 29, reserve: 30, dayCap: 31 },
+    commitQuestion: { roomId: "a", readerId: "r", lang: "en", text: "q", textAr: "س", reserved: 32, actual: 33 },
+    decideQuestion: { roomId: "a", hostHash: "h", questionId: "q", decision: "approved" },
+  };
+
+  it("calls every database function with the parameters the migration declares", async () => {
+    const rpc = vi.fn(async () => ({}));
+    const store = createStore({ rpc } as never);
+    expect(Object.keys(calls).sort()).toEqual(Object.keys(store).sort());
+    for (const [method, args] of Object.entries(calls)) {
+      rpc.mockClear();
+      await (store as unknown as Record<string, (input: unknown) => Promise<unknown>>)[method](args);
+      const [name, sent] = rpc.mock.calls[0] as unknown as [string, Record<string, unknown>];
+      expect(name).toBe(`majlis_${snake(method)}`);
+      expect(Object.keys(sent).sort()).toEqual(parameters(name));
+      for (const [key, value] of Object.entries(args)) {
+        expect(sent[`p_${snake(key)}`], `${method}.${key}`).toEqual(value);
+      }
+    }
   });
 });
