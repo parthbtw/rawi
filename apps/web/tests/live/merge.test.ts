@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeShared, sameWord } from "@/lib/live/merge";
+import { mergeShared, sameWord, splitAtTime } from "@/lib/live/merge";
 
 const shared = { beforeSeconds: 12, afterSeconds: 6, sharedSeconds: 0.6 };
 
@@ -115,5 +115,46 @@ describe("sameWord", () => {
     expect(sameWord("في", "فى")).toBe(false);
     expect(sameWord("الرطب", "البحر")).toBe(false);
     expect(sameWord("", "")).toBe(false);
+  });
+});
+
+describe("splitAtTime", () => {
+  // Five words of five letters: each takes a fifth of a 6 s line, 1.2 s.
+  const line = "كتبوا سمعنا ركضوا جلسوا دخلوا";
+
+  it("places words by their letters and splits after the last one that ends in time", () => {
+    const split = splitAtTime(line, 10, 16, 13.7);
+    expect(split).toMatchObject({ first: "كتبوا سمعنا ركضوا", second: "جلسوا دخلوا" });
+    expect(split.time).toBeCloseTo(13.6, 9);
+    const earlier = splitAtTime(line, 10, 16, 13.5);
+    expect(earlier).toMatchObject({ first: "كتبوا سمعنا", second: "ركضوا جلسوا دخلوا" });
+    expect(earlier.time).toBeCloseTo(12.4, 9);
+  });
+
+  it("gives longer words more of the time", () => {
+    // Weights 3, 6 and 9 of 18 (letters, plus one for the gap after each).
+    const split = splitAtTime("يا والله واشترينا", 0, 6, 1.5);
+    expect(split).toMatchObject({ first: "يا", second: "والله واشترينا" });
+    expect(split.time).toBeCloseTo(1, 9);
+    expect(splitAtTime("يا والله واشترينا", 0, 6, 3.5).time).toBeCloseTo(3, 9);
+  });
+
+  it("keeps the last words in the second part however late the moment", () => {
+    expect(splitAtTime(line, 0, 6, 100, 2)).toMatchObject({
+      first: "كتبوا سمعنا ركضوا",
+      second: "جلسوا دخلوا",
+    });
+    expect(splitAtTime("كلمة", 0, 1, 100, 1)).toEqual({ first: "", second: "كلمة", time: 0 });
+  });
+
+  it("shows nothing when the moment comes before the first word ends", () => {
+    expect(splitAtTime(line, 10, 16, 10.5)).toEqual({ first: "", second: line, time: 10 });
+  });
+
+  it("keeps punctuation with its word", () => {
+    expect(splitAtTime("تعال هنا ، يا ولدي", 0, 5, 2.7, 1)).toMatchObject({
+      first: "تعال هنا ،",
+      second: "يا ولدي",
+    });
   });
 });

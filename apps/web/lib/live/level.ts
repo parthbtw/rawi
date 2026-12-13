@@ -21,20 +21,38 @@ export function powerToDb(power: number): number {
 // until someone speaks, as it does in a quiet room.
 const START_DB = 3;
 const RANGE_DB = 30;
-// Per 20 ms frame: rise fast so a syllable shows at once, fall slowly so
-// the meter does not flicker between syllables.
-const ATTACK = 0.6;
-const RELEASE = 0.12;
+
+// How fast a meter follows, per 20 ms frame: the share of the gap to the
+// new value it closes when the voice gets louder (attack) or quieter
+// (release).
+export type MeterSpeed = { attack: number; release: number };
+
+// The voice meter: rises at once with a syllable and falls slowly enough
+// not to flicker between syllables (about 30 ms up, 160 ms down).
+export const METER_SPEED: MeterSpeed = { attack: 0.6, release: 0.12 };
+// The glow of a living gradient: follows the voice over phrases rather
+// than syllables (about 150 ms up, 650 ms down).
+export const GLOW_SPEED: MeterSpeed = { attack: 0.12, release: 0.03 };
+
+// The voice above the room, from 0 to 1, before smoothing.
+export function aboveRoom(frameDb: number, roomDb: number): number {
+  return Math.max(0, Math.min(1, (frameDb - roomDb - START_DB) / RANGE_DB));
+}
 
 export class LevelMeter {
+  private readonly speed: MeterSpeed;
   private value = 0;
   private db = SILENCE_DB;
+
+  constructor(speed: MeterSpeed = METER_SPEED) {
+    this.speed = speed;
+  }
 
   // Takes the level of one frame and the room level, returns the meter.
   update(frameDb: number, noiseFloorDb: number): number {
     this.db = frameDb;
-    const target = Math.max(0, Math.min(1, (frameDb - noiseFloorDb - START_DB) / RANGE_DB));
-    const rate = target > this.value ? ATTACK : RELEASE;
+    const target = aboveRoom(frameDb, noiseFloorDb);
+    const rate = target > this.value ? this.speed.attack : this.speed.release;
     this.value += (target - this.value) * rate;
     if (this.value < 1e-4) this.value = 0;
     return this.value;

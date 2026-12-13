@@ -154,3 +154,43 @@ function estimateWords(count: number, seconds: number, span: number): number {
   if (seconds <= 0 || count <= 1) return 0;
   return Math.min(count - 1, Math.round((count / seconds) * span));
 }
+
+export type TimeSplit = {
+  // The words estimated to end by the moment, and the words after them.
+  first: string;
+  second: string;
+  // Estimated end of the first part: the line's start when it is empty.
+  time: number;
+};
+
+// Splits a caption line that runs from `start` to `end` (seconds) at the
+// moment `at`. The service gives no word times, so each word is placed by
+// its share of the line's letters, plus one for the gap after it. At least
+// `keepLast` words stay in the second part.
+export function splitAtTime(
+  text: string,
+  start: number,
+  end: number,
+  at: number,
+  keepLast = 1,
+): TimeSplit {
+  const list = words(text);
+  const weights = list.map((word) => Math.max(1, word.key.length) + 1);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  const span = Math.max(0, end - start);
+  let count = 0;
+  let time = start;
+  let sum = 0;
+  for (let i = 0; i < list.length - keepLast; i += 1) {
+    sum += weights[i];
+    const wordEnd = start + (span * sum) / total;
+    if (wordEnd > at + 1e-9) break;
+    count = i + 1;
+    time = wordEnd;
+  }
+  return {
+    first: list.slice(0, count).map((w) => w.text).join(" "),
+    second: list.slice(count).map((w) => w.text).join(" "),
+    time,
+  };
+}

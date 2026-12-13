@@ -6,9 +6,9 @@
 // (cuts at pauses) -> 16 kHz mono WAV -> PieceSender (POST /transcribe,
 // in order, with retries) -> lines with times from the start of listening.
 
-import { PhraseCutter, type CutReason, type Piece } from "@/lib/live/cutter";
-import { LevelMeter } from "@/lib/live/level";
-import { mergeShared } from "@/lib/live/merge";
+import { PhraseCutter, type CutReason, type FrameInfo, type Piece } from "@/lib/live/cutter";
+import { GLOW_SPEED, LevelMeter, SILENCE_DB } from "@/lib/live/level";
+import { mergeShared, splitAtTime } from "@/lib/live/merge";
 import { EMPTY_SUMMARY, summarise, type DelaySummary, type PieceReport } from "@/lib/live/metrics";
 import { Resampler } from "@/lib/live/resample";
 import { PieceSender, type JobResult, type ServiceStatus } from "@/lib/live/sender";
@@ -49,6 +49,35 @@ export type LiveState =
   | "stopped"
   | "error";
 
+// What is happening now, in one word, for the logo and the status line.
+// Worked out from `state`, `service`, `phrase` and `pending`; see
+// activityOf below for the order in which they count.
+export type LiveActivity =
+  // Nothing runs and the speech model has not been asked for.
+  | "off"
+  // Nothing runs, and the speech model answered: it is awake.
+  | "ready"
+  // The speech model is waking (it can take minutes after a long rest).
+  // Before a session, after warmUp(); in a session, while nobody speaks.
+  | "waking"
+  // Asking for the microphone, or loading the clip.
+  | "starting"
+  // Listening. Nobody speaks and no caption is on its way.
+  | "listening"
+  // Someone speaks now.
+  | "hearing"
+  // Nobody speaks; captions are on their way.
+  | "captioning"
+  // The system stopped the audio (screen locked, a call). `needsTap` says
+  // whether a tap on resume() is needed.
+  | "paused"
+  // The speech service cannot be reached now (`service` says why). Audio is
+  // kept and captioned once it answers again, for up to 10 minutes.
+  | "no_connection"
+  // Stopped; the last captions are on their way.
+  | "finishing"
+  | "error";
+
 export type LiveLine = {
   // Counts from 0 in the session.
   id: number;
@@ -61,6 +90,30 @@ export type LiveLine = {
   // Arabic exactly as the model wrote it, apart from words heard twice at a
   // cut without a pause (see merge.ts).
   text: string;
+  // When the line arrived, in performance.now() time. Lines of one piece
+  // arrive together. A screen reveals their words from this moment (see
+  // reveal.ts), and shows a line that arrived long ago at once.
+  arrivedAt: number;
+};
+
+// The loudness of one 20 ms frame of audio, for the voice meter and the
+// gradient. Sent to onLoudness listeners about 50 times a second.
+export type LoudnessFrame = {
+  // The voice above the room, smoothed for a meter: 0 is the room, 1 is a
+  // loud voice (30 dB above it). Rises at once, falls over about 160 ms.
+  level: number;
+  // The same, followed slowly (about 150 ms up, 650 ms down), for the glow
+  // of a living gradient.
+  glow: number;
+  // Root mean square of the frame (samples from -1 to 1), not smoothed and
+  // not measured against the room. For a meter that maps loudness itself,
+  // such as the logo's setLoudness.
+  rms: number;
+  // Loudness of the frame and of the room, in dB against full scale.
+  db: number;
+  roomDb: number;
+  // A phrase is open: someone is speaking, or pausing inside a phrase.
+  speaking: boolean;
 };
 
 export type PendingPhrase = {
@@ -79,10 +132,15 @@ export type MissedPhrase = {
 
 export type LiveSnapshot = {
   state: LiveState;
+  // What is happening now, in one word, for the logo and the status line.
+  activity: LiveActivity;
   error: LiveErrorCode | null;
   source: SourceRequest["kind"] | null;
   // The speech service: waking, ready, offline, unreachable, unavailable.
   service: ServiceStatus;
+  // When `service` last changed, in performance.now() time. A screen can
+  // say more once a wake runs long ("this can take a minute").
+  serviceSince: number | null;
   modelId: string | null;
   // The phrase being spoken now: someone talks and it has not been cut yet.
   phrase: { start: number } | null;
@@ -133,6 +191,13 @@ export type LiveOptions = {
 
 const MAX_REPORTS = 200;
 const WATCHDOG_MS = 500;
+// At a cut without a pause, the last line of the piece before is shown up
+// to the words that end this long before the audio the next piece also
+// heard. The words after it wait for the next piece (see onResult).
+const HOLD_MARGIN_SECONDS = 0.3;
+// At least this many words of that line wait, so a split never shows a
+// word the next piece will show again.
+const MIN_HELD_WORDS = 2;
 
 type PieceInfo = {
   start: number;
@@ -144,13 +209,56 @@ type PieceInfo = {
   cutAt: number;
 };
 
-type HeldLine = Omit<LiveLine, "id">;
+// A line before it is shown. `rest` marks the words left over after the
+// first part of a line was shown; they join the next piece's first line.
+type DraftLine = Omit<LiveLine, "id" | "arrivedAt"> & { rest?: boolean };
+
+const SILENT_FRAME: LoudnessFrame = {
+  level: 0,
+  glow: 0,
+  rms: 0,
+  db: SILENCE_DB,
+  roomDb: SILENCE_DB,
+  speaking: false,
+};
+
+// The order in which things count, most important first: a problem with
+// the session, then someone speaking (the logo follows the voice), then
+// the speech service, then captions on their way.
+export function activityOf(
+  snapshot: Pick<LiveSnapshot, "state" | "service" | "phrase" | "pending">,
+): LiveActivity {
+  const { state, service } = snapshot;
+  const down = service === "offline" || service === "unreachable" || service === "unavailable";
+  switch (state) {
+    case "error":
+      return "error";
+    case "starting":
+      return "starting";
+    case "interrupted":
+      return "paused";
+    case "stopping":
+      return "finishing";
+    case "listening":
+      if (snapshot.phrase !== null) return "hearing";
+      if (down) return "no_connection";
+      if (service === "waking") return "waking";
+      return snapshot.pending.length > 0 ? "captioning" : "listening";
+    case "idle":
+    case "stopped":
+      if (service === "waking") return "waking";
+      if (service === "ready") return "ready";
+      return down ? "no_connection" : "off";
+  }
+}
 
 const INITIAL: LiveSnapshot = {
   state: "idle",
+  activity: "off",
   error: null,
   source: null,
   service: "idle",
+  serviceSince: null,
   modelId: null,
   phrase: null,
   pending: [],
@@ -165,6 +273,10 @@ const INITIAL: LiveSnapshot = {
   captureKind: null,
 };
 
+function joinWords(first: string, second: string): string {
+  return [first, second].filter((part) => part !== "").join(" ");
+}
+
 function defaultSource(request: SourceRequest): AudioSource {
   return request.kind === "clip"
     ? createClipSource(request.audio, { playAloud: request.playAloud })
@@ -177,9 +289,12 @@ export class LiveCaptioner {
   private readonly transport: SpeechTransport | null;
   private readonly makeSource: (request: SourceRequest) => AudioSource;
   private readonly meter = new LevelMeter();
+  private readonly glow = new LevelMeter(GLOW_SPEED);
   private readonly wakeLock: ScreenWakeLock;
   private readonly listeners = new Set<() => void>();
   private readonly lineListeners = new Set<(line: LiveLine) => void>();
+  private readonly loudnessListeners = new Set<(frame: LoudnessFrame) => void>();
+  private loudness: LoudnessFrame = SILENT_FRAME;
   private snapshot: LiveSnapshot = INITIAL;
 
   private generation = 0;
@@ -190,7 +305,7 @@ export class LiveCaptioner {
   private resampler: Resampler | null = null;
   private anchors: { sample: number; at: number }[] = [];
   private infos = new Map<number, PieceInfo>();
-  private held: HeldLine | null = null;
+  private held: DraftLine | null = null;
   private reports: PieceReport[] = [];
   private nextLineId = 0;
   private lastChunkAt = 0;
@@ -201,6 +316,8 @@ export class LiveCaptioner {
   private resumeTimer: ReturnType<typeof setTimeout> | null = null;
   private stopping: Promise<LiveResult> | null = null;
   private listeningToPage = false;
+  private warming: AbortController | null = null;
+  private staleTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: LiveOptions) {
     this.options = options;
@@ -230,15 +347,24 @@ export class LiveCaptioner {
     return () => this.lineListeners.delete(listener);
   }
 
-  // How loud the voice is right now, from 0 (the room) to 1, for the voice
-  // meter and the gradient. Cheap: read it in requestAnimationFrame.
-  getLevel(): number {
-    return this.snapshot.state === "listening" ? this.meter.level : 0;
+  // Calls `listener` with the loudness of every 20 ms frame while audio
+  // flows, and once with a silent frame when it stops (pause or stop), so
+  // meters come to rest. For the voice meter and the gradient: write to the
+  // page directly from here, not through React state.
+  onLoudness(listener: (frame: LoudnessFrame) => void): () => void {
+    this.loudnessListeners.add(listener);
+    return () => this.loudnessListeners.delete(listener);
   }
 
-  // The same in dB against full scale, and the room level.
-  getLevelDb(): { level: number; room: number } {
-    return { level: this.meter.levelDb, room: this.cutter.noiseFloorDb };
+  // The latest loudness frame. Cheap: read it in requestAnimationFrame.
+  getLoudness(): LoudnessFrame {
+    return this.loudness;
+  }
+
+  // How loud the voice is right now, from 0 (the room) to 1: the `level`
+  // of the latest frame.
+  getLevel(): number {
+    return this.loudness.level;
   }
 
   // Seconds of audio heard in this session.
@@ -258,13 +384,43 @@ export class LiveCaptioner {
     return wavBlob(all, SAMPLE_RATE);
   }
 
+  // Wakes the speech model before anyone taps Start, for example when the
+  // Listen screen opens: a sleeping model can take minutes. Asks GET /health
+  // until the model answers, and shows the answer in `service` and
+  // `activity`. Does nothing while a session runs, which asks on its own.
+  // Asks once: it never keeps the model awake by itself.
+  warmUp(): void {
+    if (this.transport === null || this.warming !== null || this.sessionRuns()) return;
+    const transport = this.transport;
+    const controller = new AbortController();
+    this.warming = controller;
+    this.clearStaleTimer();
+    if (this.snapshot.service !== "ready") this.update({ service: "waking" });
+    transport.health(controller.signal).then(
+      (outcome) => {
+        if (this.warming !== controller) return;
+        this.warming = null;
+        if (this.sessionRuns()) return;
+        if (outcome.ok) {
+          this.update({ service: "ready", modelId: outcome.health.model_id });
+          this.armStaleTimer();
+        } else if (outcome.reason === "timeout") {
+          // Still waking; the wake goes on in the service. Ask again.
+          this.warmUp();
+        } else {
+          this.update({ service: outcome.reason === "unavailable" ? "unavailable" : "unreachable" });
+        }
+      },
+      () => {
+        if (this.warming === controller) this.warming = null;
+      },
+    );
+  }
+
   // Starts a new session. Call it straight from a tap handler: the audio
   // context is made before the first await, as iPhone Safari requires.
   start(request: SourceRequest = { kind: "microphone" }): Promise<void> {
-    const state = this.snapshot.state;
-    if (state === "starting" || state === "listening" || state === "interrupted" || state === "stopping") {
-      return Promise.resolve();
-    }
+    if (this.sessionRuns()) return Promise.resolve();
     this.reset();
     this.request = request;
     if (this.transport === null) {
@@ -284,6 +440,8 @@ export class LiveCaptioner {
       return Promise.resolve();
     }
     this.source = source;
+    this.stopWarmUp();
+    this.clearStaleTimer();
     this.sender = this.newSender(this.transport);
     this.update({ ...INITIAL, state: "starting", source: request.kind });
     // Wake the model now; it can take a while.
@@ -326,19 +484,72 @@ export class LiveCaptioner {
     this.held = null;
     const state = this.snapshot.state;
     if (state === "idle" || state === "stopped" || state === "error") return;
-    this.update({ state: "stopped", pending: [], phrase: null, endedBy: "stop", needsTap: false });
+    this.update({
+      state: "stopped",
+      pending: [],
+      phrase: null,
+      endedBy: "stop",
+      needsTap: false,
+      ...this.serviceAfterSession(),
+    });
   }
 
   // Releases the microphone, the screen lock and every timer. The engine
   // can start again afterwards (React runs effects twice in development).
   dispose(): void {
+    this.stopWarmUp();
+    this.clearStaleTimer();
     this.cancel();
   }
 
   // ---- internals ----
 
+  private sessionRuns(): boolean {
+    const state = this.snapshot.state;
+    return (
+      state === "starting" || state === "listening" || state === "interrupted" || state === "stopping"
+    );
+  }
+
+  private stopWarmUp(): void {
+    this.warming?.abort();
+    this.warming = null;
+  }
+
+  // Once nothing has asked the model for a while it may be asleep again,
+  // so "ready" turns back into "idle" (activity "off") rather than promise
+  // captions at once. The next session or warmUp() asks again.
+  private armStaleTimer(): void {
+    this.clearStaleTimer();
+    const idleMs =
+      this.options.sender?.idleBeforeRecheckMs ?? DEFAULT_SENDER_SETTINGS.idleBeforeRecheckMs;
+    this.staleTimer = setTimeout(() => {
+      this.staleTimer = null;
+      if (!this.sessionRuns() && this.snapshot.service === "ready") this.update({ service: "idle" });
+    }, idleMs);
+  }
+
+  private clearStaleTimer(): void {
+    if (this.staleTimer) clearTimeout(this.staleTimer);
+    this.staleTimer = null;
+  }
+
+  // When a session ends, nothing asks the service any more. An awake model
+  // stays "ready" for a while; any other state is out of date at once.
+  private serviceAfterSession(): Partial<LiveSnapshot> {
+    if (this.snapshot.service === "ready") {
+      this.armStaleTimer();
+      return {};
+    }
+    return { service: "idle" };
+  }
+
   private update(patch: Partial<LiveSnapshot>): void {
-    this.snapshot = { ...this.snapshot, ...patch };
+    const previous = this.snapshot;
+    const next = { ...previous, ...patch };
+    if (next.service !== previous.service) next.serviceSince = this.now();
+    next.activity = activityOf(next);
+    this.snapshot = next;
     for (const listener of this.listeners) listener();
   }
 
@@ -346,10 +557,34 @@ export class LiveCaptioner {
     return new PhraseCutter(
       {
         piece: (piece) => this.onPiece(piece),
-        frame: (frame) => this.meter.update(frame.db, frame.floorDb),
+        frame: (frame) => this.onFrame(frame),
       },
       this.options.cutter,
     );
+  }
+
+  private onFrame(frame: FrameInfo): void {
+    this.emitLoudness({
+      level: this.meter.update(frame.db, frame.floorDb),
+      glow: this.glow.update(frame.db, frame.floorDb),
+      rms: 10 ** (frame.db / 20),
+      db: frame.db,
+      roomDb: frame.floorDb,
+      speaking: frame.inPhrase,
+    });
+  }
+
+  // Lets the meters fall to rest when audio stops arriving.
+  private quiet(): void {
+    this.meter.reset();
+    this.glow.reset();
+    if (this.loudness === SILENT_FRAME) return;
+    this.emitLoudness(SILENT_FRAME);
+  }
+
+  private emitLoudness(frame: LoudnessFrame): void {
+    this.loudness = frame;
+    for (const listener of this.loudnessListeners) listener(frame);
   }
 
   private newSender(transport: SpeechTransport): PieceSender {
@@ -391,7 +626,7 @@ export class LiveCaptioner {
     this.recording = [];
     this.recordedSamples = 0;
     this.stopping = null;
-    this.meter.reset();
+    this.quiet();
   }
 
   private teardown(): void {
@@ -402,12 +637,18 @@ export class LiveCaptioner {
     this.source = null;
     source?.stop();
     this.sender?.close();
-    this.meter.reset();
+    this.quiet();
   }
 
   private fail(code: LiveErrorCode): void {
     this.teardown();
-    this.update({ state: "error", error: code, phrase: null, needsTap: false });
+    this.update({
+      state: "error",
+      error: code,
+      phrase: null,
+      needsTap: false,
+      ...this.serviceAfterSession(),
+    });
   }
 
   private async attach(source: AudioSource): Promise<void> {
@@ -572,9 +813,9 @@ export class LiveCaptioner {
       this.update({ pending });
       return;
     }
-    const shown: HeldLine[] = [];
+    const shown: DraftLine[] = [];
     if (result.ok) {
-      let lines: HeldLine[] = result.segments
+      let lines: DraftLine[] = result.segments
         .map((segment) => ({
           piece: index,
           start: Math.min(info.end, Math.max(info.start, info.start + segment.start)),
@@ -593,15 +834,43 @@ export class LiveCaptioner {
             afterSeconds: lines[0].end - lines[0].start,
             sharedSeconds: info.sharedBefore / 2 / SAMPLE_RATE,
           });
-          held.text = merged.before;
-          lines[0] = { ...lines[0], text: merged.after };
+          if (held.rest) {
+            // The first part of the held line is on screen already. Its
+            // last words open this piece's first line, so no line is left
+            // with two or three words of its own.
+            lines[0] = {
+              ...lines[0],
+              start: Math.min(held.start, lines[0].start),
+              text: joinWords(merged.before, merged.after),
+            };
+            held.text = "";
+          } else {
+            held.text = merged.before;
+            lines[0] = { ...lines[0], text: merged.after };
+          }
           lines = lines.filter((line) => line.text !== "");
         }
         if (held.text !== "") shown.push(held);
       }
       if (info.sharedAfter > 0 && lines.length > 0) {
-        // Its last line waits for the next piece, which heard its end too.
-        this.held = lines.pop() ?? null;
+        // The next piece heard the end of this one too, so the last line
+        // waits for it. Only its last words wait: those that may lie in the
+        // shared audio. The words before them are shown now.
+        const last = lines.pop() as DraftLine;
+        const sharedFrom = info.end - info.sharedAfter / SAMPLE_RATE;
+        const split = splitAtTime(
+          last.text,
+          last.start,
+          last.end,
+          sharedFrom - HOLD_MARGIN_SECONDS,
+          MIN_HELD_WORDS,
+        );
+        if (split.first !== "") {
+          lines.push({ ...last, end: split.time, text: split.first });
+          this.held = { ...last, start: split.time, text: split.second, rest: true };
+        } else {
+          this.held = last;
+        }
       }
       shown.push(...lines);
     } else {
@@ -639,8 +908,16 @@ export class LiveCaptioner {
     this.publish(shown, { pending, missed, pieces: [...this.reports], delay: summarise(this.reports) });
   }
 
-  private publish(lines: HeldLine[], patch: Partial<LiveSnapshot> = {}): void {
-    const added = lines.map((line) => ({ ...line, id: this.nextLineId++ }));
+  private publish(lines: DraftLine[], patch: Partial<LiveSnapshot> = {}): void {
+    const arrivedAt = this.now();
+    const added: LiveLine[] = lines.map((line) => ({
+      id: this.nextLineId++,
+      piece: line.piece,
+      start: line.start,
+      end: line.end,
+      text: line.text,
+      arrivedAt,
+    }));
     this.update({
       ...patch,
       lines: added.length > 0 ? [...this.snapshot.lines, ...added] : this.snapshot.lines,
@@ -659,7 +936,7 @@ export class LiveCaptioner {
     if (state !== "listening") return;
     // The phrase cut off by the interruption is sent as it is.
     this.endStretch();
-    this.meter.reset();
+    this.quiet();
     this.update({ state: "interrupted", needsTap: final, phrase: null });
     if (!final) this.armResumeCheck();
   }
@@ -729,7 +1006,7 @@ export class LiveCaptioner {
       this.source = null;
       source?.stop();
       this.endStretch();
-      this.meter.reset();
+      this.quiet();
       this.update({ state: "stopping", endedBy, phrase: null, needsTap: false });
       await this.sender?.drain(STOP_DEADLINE_MS);
       if (generation !== this.generation) return this.result();
@@ -739,7 +1016,7 @@ export class LiveCaptioner {
         this.publish([held]);
       }
       this.sender?.close();
-      this.update({ state: "stopped", pending: [] });
+      this.update({ state: "stopped", pending: [], ...this.serviceAfterSession() });
       return this.result();
     })();
     return this.stopping;

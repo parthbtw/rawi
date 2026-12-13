@@ -2,6 +2,10 @@
 // (Safari 16.4 and later; on iPhone, also in a web app added to the Home
 // Screen from iOS 18.4). The browser drops the lock whenever the page is
 // hidden, so it is asked for again each time the page comes back.
+//
+// Safari has wanted a tap to grant the lock: asked for when the page came
+// back from the Home Screen, it said no (WebKit bug 255363). So a refused
+// lock is asked for again at the next tap or key press on the page.
 
 export type WakeLockState =
   | "off"
@@ -20,6 +24,10 @@ type Sentinel = {
 
 type WakeLockApi = { request(type: "screen"): Promise<Sentinel> };
 
+// Events that count as the person using the page, so a browser that wants
+// a tap for the lock grants it inside them.
+const TAP_EVENTS = ["pointerup", "click", "keydown"] as const;
+
 function api(): WakeLockApi | null {
   if (typeof navigator === "undefined") return null;
   const wakeLock = (navigator as unknown as { wakeLock?: WakeLockApi }).wakeLock;
@@ -29,6 +37,7 @@ function api(): WakeLockApi | null {
 export class ScreenWakeLock {
   private sentinel: Sentinel | null = null;
   private wanted = false;
+  private waitingForTap = false;
   private current: WakeLockState = "off";
   private readonly onChange: (state: WakeLockState) => void;
 
@@ -51,6 +60,7 @@ export class ScreenWakeLock {
 
   disable(): void {
     this.wanted = false;
+    this.stopWaitingForTap();
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", this.onVisibility);
     }
@@ -72,6 +82,27 @@ export class ScreenWakeLock {
     }
   };
 
+  private readonly onTap = () => {
+    this.stopWaitingForTap();
+    if (this.wanted && this.sentinel === null) void this.request();
+  };
+
+  private waitForTap(): void {
+    if (this.waitingForTap || typeof document === "undefined") return;
+    this.waitingForTap = true;
+    for (const type of TAP_EVENTS) {
+      document.addEventListener(type, this.onTap, { capture: true, passive: true });
+    }
+  }
+
+  private stopWaitingForTap(): void {
+    if (!this.waitingForTap) return;
+    this.waitingForTap = false;
+    for (const type of TAP_EVENTS) {
+      document.removeEventListener(type, this.onTap, { capture: true });
+    }
+  }
+
   private async request(): Promise<void> {
     const wakeLock = api();
     if (wakeLock === null) {
@@ -88,12 +119,21 @@ export class ScreenWakeLock {
       this.sentinel = sentinel;
       sentinel.addEventListener("release", () => {
         if (this.sentinel === sentinel) this.sentinel = null;
-        // Hidden pages lose the lock; it comes back with the page.
-        if (this.wanted) this.set("off");
+        if (!this.wanted) return;
+        this.set("off");
+        // Hidden pages lose the lock; it comes back with the page. A lock
+        // the system took back from a page in view comes back at a tap.
+        if (typeof document !== "undefined" && document.visibilityState === "visible") {
+          this.waitForTap();
+        }
       });
       this.set("on");
     } catch {
+      if (!this.wanted) return;
       this.set("refused");
+      // Low power mode says no until it is turned off; a browser that
+      // wanted a tap says yes inside one. Either way, ask at the next tap.
+      this.waitForTap();
     }
   }
 }

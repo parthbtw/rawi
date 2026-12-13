@@ -65,12 +65,23 @@ test("the check page captions the microphone phrase by phrase and shows the dela
   const requests = watchRequests(page);
   await page.goto("/listen/check");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
+  await expect(page.getByTestId("live-permission")).toHaveAttribute("data-permission", "granted");
+
+  // The Listen screen wakes the model as it opens; here a button does it.
+  await expect(page.getByTestId("live-activity")).toHaveAttribute("data-activity", "off");
+  await page.getByRole("button", { name: "Wake the speech model" }).click();
+  await expect(page.getByTestId("live-activity")).toHaveAttribute("data-activity", "ready");
+  await expect(page.getByTestId("live-service")).toHaveAttribute("data-service", "ready");
 
   await page.getByLabel("Turn off the browser's voice processing").check();
   await page.getByRole("button", { name: "Start listening" }).click();
   await expect(page.getByTestId("live-state")).toHaveAttribute("data-state", "listening");
   await expect(page.getByTestId("live-service")).toHaveAttribute("data-service", "ready");
   await expect(page.getByText("Audio capture: worklet")).toBeVisible();
+  // Someone speaks within the first seconds of the fake microphone.
+  await expect(page.getByTestId("live-activity")).toHaveAttribute("data-activity", "hearing", {
+    timeout: 10_000,
+  });
 
   // A phrase is captioned after its pause, and the next ones follow.
   await expect(page.getByTestId("live-line").first()).toHaveText(FIRST_SENTENCE, {

@@ -2,16 +2,31 @@
 
 export {
   LiveCaptioner,
+  activityOf,
   createLiveCaptioner,
+  type LiveActivity,
   type LiveLine,
   type LiveOptions,
   type LiveResult,
   type LiveSnapshot,
   type LiveState,
+  type LoudnessFrame,
   type MissedPhrase,
   type PendingPhrase,
 } from "@/lib/live/captioner";
 export type { DelaySummary, PieceReport } from "@/lib/live/metrics";
+export {
+  microphonePermission,
+  watchMicrophonePermission,
+  type MicrophonePermission,
+} from "@/lib/live/permission";
+export {
+  CaptionReveal,
+  DEFAULT_REVEAL,
+  captionWords,
+  type RevealLine,
+  type RevealTiming,
+} from "@/lib/live/reveal";
 export type { ServiceStatus } from "@/lib/live/sender";
 export type { HealthOutcome, SpeechTransport, TranscribeOutcome } from "@/lib/live/service";
 export { httpTransport } from "@/lib/live/service";
@@ -28,4 +43,4 @@ export {
   type SourceRequest,
 } from "@/lib/live/sources/types";
 export type { WakeLockState } from "@/lib/live/wakeLock";
-export { useLiveCaptioner, useLiveSnapshot } from "@/lib/live/useLiveCaptioner";
+export { useLiveCaptioner, useLiveSnapshot, useLoudness } from "@/lib/live/useLiveCaptioner";

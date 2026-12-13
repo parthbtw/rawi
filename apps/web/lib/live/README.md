@@ -16,6 +16,12 @@ lines, one phrase at a time, using the speech service's existing
 4. It places each caption line in session time and hands it out once.
    A line never changes after it is handed out.
 
+Around that it gives a screen what it needs to look alive: a loudness feed
+for the voice meter and the gradient, one word for what is happening now
+(for the logo as loader), the arrival time of every line and a plan for
+revealing its words (`reveal.ts`), and the microphone permission before the
+first tap (`permission.ts`).
+
 Every number it runs on is in `tuning.ts`, with the reason for it.
 
 ## Use it from a screen
@@ -24,23 +30,20 @@ Every number it runs on is in `tuning.ts`, with the reason for it.
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useLiveCaptioner, useLiveSnapshot } from "@/lib/live";
+import { useLiveCaptioner, useLiveSnapshot, useLoudness } from "@/lib/live";
 
 export function LiveCaptions({ asrUrl }: { asrUrl: string | null }) {
   const live = useLiveCaptioner({ asrUrl });
   const snapshot = useLiveSnapshot(live);
   const meter = useRef<HTMLMeterElement>(null);
 
-  // The voice level changes every 20 ms: read it once per frame.
-  useEffect(() => {
-    let frame = 0;
-    const tick = () => {
-      if (meter.current) meter.current.value = live.getLevel();
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [live]);
+  // A sleeping model can take minutes: start waking it as the screen opens.
+  useEffect(() => live.warmUp(), [live]);
+
+  // Loudness comes 50 times a second: write it to the page, not to state.
+  useLoudness(live, (frame) => {
+    if (meter.current) meter.current.value = frame.level;
+  });
 
   return (
     <>
@@ -48,6 +51,7 @@ export function LiveCaptions({ asrUrl }: { asrUrl: string | null }) {
       <button onClick={() => void live.start()}>Start</button>
       <button onClick={() => void live.stop()}>Stop</button>
       <meter ref={meter} min={0} max={1} />
+      <p>{snapshot.activity}</p>
       <ol>
         {snapshot.lines.map((line) => (
           <li key={line.id} dir="rtl" lang="ar">
@@ -68,11 +72,12 @@ Rules for callers:
 
 - Call `start()` and `resume()` straight from the tap handler, before any
   `await`. The audio context is made inside that call.
-- Keep the voice level out of React state. Read `getLevel()` in
-  `requestAnimationFrame` for the voice meter, the logo and the gradient.
-- `start()` asks `GET /health` first, which wakes a sleeping model. Nothing
-  else in the engine calls the service, so the model wakes only when
-  someone starts listening.
+- Keep the loudness out of React state. Take it from `useLoudness` (or
+  `onLoudness`), or read `getLoudness()` in `requestAnimationFrame`.
+- Only two calls wake the model: `warmUp()`, which a screen calls as it
+  opens (Listen, starting a Majlis, a Voice card), and `start()`, which asks
+  `GET /health` first. Nothing in the engine keeps the model awake by
+  itself.
 - One engine per screen. `useLiveCaptioner` releases the microphone, the
   screen lock and every timer on unmount.
 
@@ -94,13 +99,15 @@ Methods:
 
 | Method | What it does |
 | --- | --- |
+| `warmUp()` | Asks `GET /health` before any session, so a sleeping model starts waking as the screen opens. Shows the answer in `service` and `activity`. Asks once; does nothing while a session runs. After 4.5 minutes without a session, `ready` turns back to `idle` because the model may be asleep again. |
 | `start(request?)` | Starts a session. `{ kind: "microphone", options? }` (the default) or `{ kind: "clip", audio, playAloud? }`, where `audio` is a `Blob` or `ArrayBuffer`. |
 | `stop()` | Stops listening, sends the open phrase and resolves with `{ lines, seconds, audio }` once the last captions are in (at most 3 minutes, for a model that is still waking). |
 | `resume()` | After an interruption that needs a tap (`snapshot.needsTap`). |
 | `cancel()` | Stops at once and drops captions still on their way. |
 | `onLine(listener)` | Calls `listener` once per new final line, in order. Returns an unsubscribe function. A Majlis host sends lines to the room from here. |
-| `getLevel()` | Voice level from 0 (the room) to 1. 0 when not listening. |
-| `getLevelDb()` | The same as `{ level, room }` in dB against full scale. |
+| `onLoudness(listener)` | Calls `listener` with a `LoudnessFrame` every 20 ms while audio flows, and once with a silent frame when it stops (pause or stop). Returns an unsubscribe function. `useLoudness(live, listener)` does the same in a component. |
+| `getLoudness()` | The latest `LoudnessFrame`. |
+| `getLevel()` | The `level` of the latest frame: 0 (the room) to 1. |
 | `getElapsed()` | Seconds of audio heard in this session. |
 | `getRecording()` | The session WAV when `keepAudio` is on, else `null`. |
 | `subscribe`, `getSnapshot` | For `useSyncExternalStore`; `useLiveSnapshot` wraps them. |
@@ -111,12 +118,14 @@ compare it:
 | Field | Meaning |
 | --- | --- |
 | `state` | `idle`, `starting`, `listening`, `interrupted`, `stopping`, `stopped` or `error`. |
+| `activity` | What is happening now, in one word (see below). |
 | `error` | Why `start()` failed: `permission_denied`, `no_microphone`, `microphone_busy`, `insecure_context`, `unsupported`, `audio_failed`, `clip_unreadable` or `no_service`. The check page has wording for each. |
 | `service` | `idle`, `waking` (the model is waking, can take minutes), `ready`, `offline`, `unreachable` or `unavailable`. |
+| `serviceSince` | When `service` last changed, in `performance.now()` time, so a screen can say more once a wake runs long. |
 | `modelId` | The model the service reports. |
 | `phrase` | `{ start }` while someone is talking and the phrase is not cut yet, so a screen can show that Rawi is listening. |
 | `pending` | Phrases cut and waiting for captions, with `waiting`, `sending` or `retrying`. |
-| `lines` | Final lines `{ id, piece, start, end, text }`. Times are seconds of session audio (time while the phone paused the microphone is not counted). |
+| `lines` | Final lines `{ id, piece, start, end, text, arrivedAt }`. `start` and `end` are seconds of session audio (time while the phone paused the microphone is not counted). `arrivedAt` is when the line arrived, in `performance.now()` time; lines of one piece share it. |
 | `missed` | Phrases whose words were given up, with the reason. |
 | `pieces`, `delay` | Per phrase timings and their summary (see below). |
 | `wakeLock` | `on`, `off`, `unsupported` or `refused`. |
@@ -124,6 +133,83 @@ compare it:
 | `needsTap` | The audio stopped and only a tap on `resume()` can start it again. |
 | `endedBy` | `stop`, `clip_end` or `max_length`. |
 | `captureKind` | `worklet`, or `script` on browsers without AudioWorklet. |
+
+## Activity: the logo and the status line
+
+`snapshot.activity` sums up `state`, `service`, `phrase` and `pending` in
+one word. A problem with the session comes first, then someone speaking
+(so the logo follows the voice even while the model wakes or the
+connection is away), then the speech service, then captions on their way.
+
+| Activity | When | The logo, as suggested |
+| --- | --- | --- |
+| `off` | No session, and the model was not asked for (or not for 4.5 minutes). | Still and open. |
+| `ready` | No session, and the model answered. | Still and open. |
+| `waking` | The model is waking: after `warmUp()`, or in a session while nobody speaks. | Loading. |
+| `starting` | Asking for the microphone, or loading the clip. | Loading. |
+| `listening` | Listening; nobody speaks and no caption is on its way. | Voice meter (flat in silence). |
+| `hearing` | Someone speaks now. | Voice meter. |
+| `captioning` | Nobody speaks; captions are on their way. | Loading, until the caption lands. |
+| `paused` | The phone stopped the audio. `needsTap` says if a tap is needed. | Folded. |
+| `no_connection` | The service cannot be reached (`service` says why). Audio is kept and captioned when it answers, for up to 10 minutes of audio. | Folded. |
+| `finishing` | Stopped; the last captions are on their way. | Loading. |
+| `error` | `start()` failed; `error` says why. | Folded. |
+
+The words for each are under `listen.*` in the interface strings.
+
+## Loudness: the voice meter and the gradient
+
+Every 20 ms frame gives a `LoudnessFrame`:
+
+| Field | Meaning | For |
+| --- | --- | --- |
+| `level` | The voice above the room, 0 (the room) to 1 (30 dB above it). Rises at once, falls over about 160 ms. | A voice meter that ignores a noisy room. |
+| `glow` | The same, followed slowly (about 150 ms up, 650 ms down). | The glow of the living gradient. |
+| `rms` | Root mean square of the frame, samples from -1 to 1, not smoothed. | The logo: `markRef.current?.setLoudness(frame.rms)`. The mark smooths and maps -55 to -12 dB itself. |
+| `db`, `roomDb` | The frame and the room in dB against full scale. | Readouts. |
+| `speaking` | A phrase is open. | Showing that Rawi is listening. |
+
+The mark maps absolute loudness, so in a loud room it moves without
+speech. If that shows on a phone, drive it with
+`setAngle(45 * frame.level)` instead, which follows the voice above the
+room.
+
+## Captions that appear word after word
+
+Lines arrive one phrase at a time, usually 0.5 to 2.5 seconds after the
+phrase ends. `CaptionReveal` (in `reveal.ts`) plans when each word of a
+line starts to go from blurred to sharp, from the design tokens
+`motion.captionWord` (180 ms) and `motion.captionWordGap` (60 ms):
+
+- the words of a line follow one another a gap apart, and lines that
+  arrive together follow one another in order;
+- after a burst (the model woke up, or the connection came back) no line
+  waits more than 600 ms to begin;
+- a line that arrived long ago (a screen opened later) is sharp at once.
+
+Lay each line out with its full text from the first frame and change only
+opacity and blur, so a final line never moves or changes size. Split the
+words with `captionWords(text)`, as the plan does. With reduced motion,
+keep the timing and drop the blur.
+
+`snapshot.phrase` (someone is speaking) and `snapshot.pending` (phrases on
+their way, with their audio times) are there for a placeholder before the
+words arrive, such as a blurred line that holds the place.
+
+At a cut without a pause (a phrase longer than 12 seconds), the words of
+the piece before are shown as soon as it comes back, except its last two to
+four words: those may lie in the 1.2 seconds both pieces heard, so they
+wait and open the next piece's first line. Before, the whole last line of
+the piece waited for the next piece, up to 7 seconds of speech.
+
+## Microphone permission before the first tap
+
+`microphonePermission()` answers `granted`, `prompt`, `denied` or
+`unknown`; `watchMicrophonePermission(listener)` also tells every change.
+Safari 16, Chrome 64 and Firefox 132 answer. iPhone Safari asks again
+after a reload, and a Home Screen web app can ask again after the screen
+was locked, so `prompt` there is normal. `denied` is the one to explain
+before anyone taps (the check page has the iPhone steps).
 
 ## Builds without the speech service
 
@@ -138,13 +224,15 @@ it.
 
 ## For the Majlis host and the Voice card
 
-- Majlis host: start the microphone, send each line from `onLine` to the
-  room, show `snapshot.service` and `snapshot.phrase` to the host. The
+- Majlis host: call `warmUp()` when the host opens the room, start the
+  microphone, send each line from `onLine` to the room, show
+  `snapshot.activity` to the host. The
   demo day backup is the same engine with `{ kind: "clip", audio }`: the
   clip plays in real time and goes through the same cutting and sending,
   and `endedBy` becomes `clip_end` at its end.
-- Voice card: `useLiveCaptioner({ asrUrl, keepAudio: true, maxSeconds: 60 })`.
-  `stop()` (or the 60 second limit) gives the lines and a 16 kHz mono WAV.
+- Voice card: `useLiveCaptioner({ asrUrl, keepAudio: true, maxSeconds: 60 })`,
+  with `warmUp()` when the recorder opens. `stop()` (or the 60 second
+  limit) gives the lines and a 16 kHz mono WAV.
 
 ## Delay from the end of a phrase to its caption
 
@@ -165,7 +253,9 @@ phone on `/listen/check`.
 
 - The screen is kept on with the Screen Wake Lock API: Safari 16.4 and
   later, and in a web app added to the Home Screen from iOS 18.4. The lock
-  is asked for again whenever the page comes back into view.
+  is asked for again whenever the page comes back into view. Safari has
+  refused that request outside a tap (WebKit bug 255363), so a refused or
+  lost lock is asked for again at the next tap on the page.
 - When the screen locks or a call comes in, iPhone Safari stops the
   microphone. The engine sends the phrase that was cut off, shows
   `interrupted`, waits two seconds for the audio to come back by itself

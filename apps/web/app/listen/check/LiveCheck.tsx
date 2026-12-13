@@ -9,9 +9,12 @@ import {
   savedCaptionsTransport,
   useLiveCaptioner,
   useLiveSnapshot,
+  watchMicrophonePermission,
+  type LiveActivity,
   type LiveErrorCode,
   type LiveSnapshot,
   type MicrophoneOptions,
+  type MicrophonePermission,
   type PieceReport,
   type ServiceStatus,
   type WakeLockState,
@@ -19,7 +22,7 @@ import {
 
 const ERRORS: Record<LiveErrorCode, string> = {
   permission_denied:
-    "The microphone is blocked for this site. On iPhone: tap aA in the address bar, then Website Settings, then set Microphone to Allow. Then reload this page.",
+    "The microphone is blocked for this site. On iPhone: tap the Page Menu button at the left of the address bar, tap More, and under Website Settings set Microphone to Allow. Or open Settings, then Apps, then Safari, then Microphone. Then reload this page.",
   no_microphone: "No microphone was found on this device.",
   microphone_busy: "Another app or a call is using the microphone. End it and try again.",
   insecure_context: "The microphone works only on an https address.",
@@ -48,11 +51,33 @@ const STATE: Record<LiveSnapshot["state"], string> = {
   error: "Could not start",
 };
 
+const ACTIVITY: Record<LiveActivity, string> = {
+  off: "off",
+  ready: "ready: the model is awake",
+  waking: "waking the model",
+  starting: "starting",
+  listening: "listening, quiet",
+  hearing: "hearing someone speak",
+  captioning: "captioning",
+  paused: "paused by the phone",
+  no_connection: "no connection to the speech service",
+  finishing: "finishing the last captions",
+  error: "error",
+};
+
+const PERMISSION: Record<MicrophonePermission, string> = {
+  granted: "allowed",
+  prompt: "the browser will ask",
+  denied: "blocked for this site",
+  unknown: "unknown in this browser",
+};
+
 const WAKE_LOCK: Record<WakeLockState, string | null> = {
   off: null,
   on: "The screen stays on while listening.",
   unsupported: "This browser cannot keep the screen on. Touch the screen now and then.",
-  refused: "The browser did not keep the screen on (low power mode?). Touch the screen now and then.",
+  refused:
+    "The browser did not keep the screen on (low power mode?). It asks again at your next tap; until then, touch the screen now and then.",
 };
 
 const PROCESSING_OFF: MicrophoneOptions = {
@@ -146,21 +171,34 @@ function LiveSession({ asrUrl, saved, onSavedChange }: LiveSessionProps) {
   const [clip, setClip] = useState<File | null>(null);
   const [playAloud, setPlayAloud] = useState(true);
   const [copied, setCopied] = useState<string | null>(null);
+  const [permission, setPermission] = useState<MicrophonePermission | null>(null);
   const meterRef = useRef<HTMLMeterElement>(null);
+  const glowRef = useRef<HTMLMeterElement>(null);
   const levelRef = useRef<HTMLSpanElement>(null);
   const timeRef = useRef<HTMLSpanElement>(null);
+  const wakingRef = useRef<HTMLSpanElement>(null);
 
-  // The voice level and the session time change every few milliseconds,
-  // so they are written straight to the page once per animation frame.
+  useEffect(() => watchMicrophonePermission(setPermission), []);
+
+  // The loudness and the clocks change every few milliseconds, so they are
+  // written straight to the page once per animation frame.
   useEffect(() => {
     let frame = 0;
     const tick = () => {
-      if (meterRef.current) meterRef.current.value = captioner.getLevel();
+      const loudness = captioner.getLoudness();
+      if (meterRef.current) meterRef.current.value = loudness.level;
+      if (glowRef.current) glowRef.current.value = loudness.glow;
       if (levelRef.current) {
-        const { level, room } = captioner.getLevelDb();
-        levelRef.current.textContent = `voice ${level.toFixed(0)} dB, room ${room.toFixed(0)} dB`;
+        levelRef.current.textContent = `voice ${loudness.db.toFixed(0)} dB, room ${loudness.roomDb.toFixed(0)} dB`;
       }
       if (timeRef.current) timeRef.current.textContent = clock(captioner.getElapsed());
+      if (wakingRef.current) {
+        const { service, serviceSince } = captioner.getSnapshot();
+        wakingRef.current.textContent =
+          service === "waking" && serviceSince !== null
+            ? ` for ${clock((performance.now() - serviceSince) / 1000)}`
+            : "";
+      }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -253,7 +291,18 @@ function LiveSession({ asrUrl, saved, onSavedChange }: LiveSessionProps) {
               Tap to keep listening
             </button>
           ) : null}
+          <button
+            type="button"
+            className="min-h-11 border px-3 disabled:opacity-50"
+            onClick={() => captioner.warmUp()}
+            disabled={busy || snapshot.service === "waking"}
+          >
+            Wake the speech model
+          </button>
         </div>
+        <p className="text-sm" data-testid="live-permission" data-permission={permission ?? ""}>
+          Microphone permission: {permission === null ? "checking" : PERMISSION[permission]}
+        </p>
         <label className="mt-2 block">
           Or caption a recorded clip as if it were the microphone:
           <input
@@ -295,6 +344,10 @@ function LiveSession({ asrUrl, saved, onSavedChange }: LiveSessionProps) {
           </span>
           {" · "}
           <span ref={timeRef}>0:00</span>
+          {" · "}
+          <span data-testid="live-activity" data-activity={snapshot.activity}>
+            {ACTIVITY[snapshot.activity]}
+          </span>
         </p>
         {snapshot.error ? (
           <p role="alert" className="font-bold" data-testid="live-error">
@@ -303,6 +356,7 @@ function LiveSession({ asrUrl, saved, onSavedChange }: LiveSessionProps) {
         ) : null}
         <p data-testid="live-service" data-service={snapshot.service}>
           Speech service: {SERVICE[snapshot.service]}
+          <span ref={wakingRef} />
           {snapshot.modelId === SAVED_CAPTIONS_MODEL_ID
             ? " (saved captions, not the speech model)"
             : snapshot.modelId
@@ -313,6 +367,10 @@ function LiveSession({ asrUrl, saved, onSavedChange }: LiveSessionProps) {
           Voice
           <meter ref={meterRef} min={0} max={1} low={0.2} high={0.8} value={0} className="w-40" />
           <span ref={levelRef} className="text-xs" />
+        </label>
+        <label className="flex items-center gap-2">
+          Glow
+          <meter ref={glowRef} min={0} max={1} value={0} className="w-40" />
         </label>
         <p data-testid="live-speaking">
           {snapshot.phrase
