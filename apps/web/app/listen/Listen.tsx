@@ -7,7 +7,6 @@
 // (components/ui); this file puts them together.
 
 import {
-  type CSSProperties,
   useEffect,
   useEffectEvent,
   useReducer,
@@ -78,6 +77,9 @@ const GLOW_LEAD_MS = 300;
 const ENGLISH_CHAR_PX = 8.6;
 // Banners shown at once; the rest wait their turn.
 const MAX_BANNERS = 2;
+// A warm model answers within a second; only a longer wake gets its banner,
+// so a quick answer never flashes one.
+export const WAKING_BANNER_MS = 1200;
 
 type StatusKey = keyof Strings["listen"]["status"];
 
@@ -195,6 +197,17 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
     if (markState === "folded") markRef.current?.setAngle(0);
   }, [markState]);
 
+  // The waking banner waits a moment, then shows for the rest of the wake.
+  const wakingSince = snapshot.service === "waking" ? snapshot.serviceSince : null;
+  const [longWake, setLongWake] = useState<number | null>(null);
+  useEffect(() => {
+    if (wakingSince === null) return;
+    const wait = Math.max(0, wakingSince + WAKING_BANNER_MS - performance.now());
+    const timer = setTimeout(() => setLongWake(wakingSince), wait);
+    return () => clearTimeout(timer);
+  }, [wakingSince]);
+  const wakingLong = wakingSince !== null && longWake === wakingSince;
+
   // The clock in the sheet header.
   const tick = useEffectEvent(() => setElapsed(Math.floor(captioner.getElapsed())));
   useEffect(() => {
@@ -305,8 +318,9 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
   const health = session.translations.health;
   const shownWords = Math.max(0, passport.words.length - flying);
   const cardReady = card !== null && card.session === session.id && snapshot.state === "stopped";
-  const notes = notesFor({ t, plural, snapshot, saved, running, health, cardReady, elapsed });
-  const showPermissionHint = permission === "prompt" && !running && snapshot.lines.length === 0;
+  const notes = notesFor({ t, plural, snapshot, saved, running, health, cardReady, elapsed, wakingLong });
+  const showPermissionHint =
+    permission === "prompt" && !running && snapshot.lines.length === 0 && snapshot.error === null;
   const heard = running && (snapshot.phrase !== null || snapshot.pending.length > 0);
   const failed = snapshot.error !== null && items.length === 0;
   const lastLine = snapshot.lines.at(-1);
@@ -441,21 +455,15 @@ function Line({ session, line, saved, english, health, reserve }: LineProps) {
   // Before the line is handled the passport has not changed yet, so the
   // words it lacks are the ones this line brings.
   const fresh = saved ? [] : (session.newWordsOf(line.id) ?? termIdsOf(marks).filter((id) => !hasWord(id)));
-  const state = englishStateOf(english, health);
-  const lines = state === "pending" ? reserve : 1;
   return (
-    <div
-      className={styles.line}
-      data-listen-line={`${session.id}-${line.id}`}
-      data-testid="listen-line"
-      style={{ "--english-lines": lines } as CSSProperties}
-    >
+    <div className={styles.line} data-listen-line={`${session.id}-${line.id}`} data-testid="listen-line">
       <CaptionLine
         text={line.text}
         final
         translation={english?.status === "done" ? english.text : undefined}
         translationLang="en"
-        translationState={state}
+        translationState={englishStateOf(english, health)}
+        translationLines={reserve}
         marks={marks}
         freshMarks={fresh}
       />
@@ -472,10 +480,13 @@ type NotesInput = {
   health: TranslationHealth;
   cardReady: boolean;
   elapsed: number;
+  // The model has been waking for longer than WAKING_BANNER_MS.
+  wakingLong: boolean;
 };
 
 // The banners over the controls, most important first.
-export function notesFor({ t, plural, snapshot, saved, running, health, cardReady, elapsed }: NotesInput): Note[] {
+export function notesFor(input: NotesInput): Note[] {
+  const { t, plural, snapshot, saved, running, health, cardReady, elapsed, wakingLong } = input;
   const notes: Note[] = [];
   const minutes = (seconds: number) => Math.round(seconds / 60);
   if (snapshot.error !== null && snapshot.lines.length > 0) {
@@ -489,7 +500,7 @@ export function notesFor({ t, plural, snapshot, saved, running, health, cardRead
       text: running ? t.listen.hint.noConnectionListening : t.listen.hint.noConnectionIdle,
     });
   }
-  if (snapshot.service === "waking" && snapshot.error === null) {
+  if (wakingLong && snapshot.service === "waking" && snapshot.error === null) {
     notes.push({ key: "waking", tone: "waking", text: t.listen.hint.waking });
   }
   if (saved) notes.push({ key: "saved", tone: "info", text: t.listen.hint.savedCaptions });

@@ -17,8 +17,9 @@
   position: relative;
   flex: none;
   /* The sheet starts 253 pt below the safe area and its rounded corners
-     sit on the last 15 pt of the gradient. */
-  height: calc(var(--safe-top) + 268px);
+     sit on the last 15 pt of the gradient. Short phones keep the same share
+     of the screen, so the captions keep their room. */
+  height: calc(var(--safe-top) + min(268px, 32dvh));
   color: var(--color-white);
   isolation: isolate;
 }
@@ -160,10 +161,8 @@
   line-height: var(--type-small-line);
 }
 
-/* Until its English arrives, a line keeps the room the English will take,
-   so the line never grows and the lines after it never move. */
-.line p:not([lang="ar"]) {
-  min-height: calc(var(--english-lines, 1) * var(--type-caption-translation-line));
+.line {
+  flex: none;
 }
 
 .heard {
