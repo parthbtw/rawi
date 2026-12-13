@@ -26,6 +26,9 @@ export const ar: Strings = {
     exampleComputerVoice: "مثال، بصوت حاسوبي",
     savedCaptions: "نص محفوظ",
     empty: "لا يوجد شيء هنا بعد.",
+    syntheticSpeech: "كلام مُركّب بالحاسوب",
+    realSpeechMixat: "كلام حقيقي، من مجموعة Mixat",
+    chosenExamples: "أمثلة مختارة تخطئ فيها نماذج الكلام العامة، وليست عينة من الدقة المعتادة.",
   },
   language: {
     english: "الإنجليزية",
@@ -58,6 +61,7 @@ export const ar: Strings = {
     passportTile: "الجواز",
     moreTile: "المزيد",
     viewAll: "عرض الكل",
+    region: "الظفرة",
     heritageWords: {
       zero: "لا توجد كلمات تراثية",
       one: "كلمة تراثية واحدة",
@@ -79,6 +83,24 @@ export const ar: Strings = {
     },
     agree: "أوافق. انشر بطاقتي.",
     keepPrivateLink: "احتفظ بهذا الرابط الخاص. أي شخص لديه هذا الرابط يستطيع حذف بطاقتك.",
+  },
+  sampleTitles: {
+    "heritage-2": "عرس وغداء وسوق السمك",
+    "mixat-test-00564": "حصلوا على منحة كاملة",
+    "mixat-test-00565": "بلا منحة، دفعنا كل درهم",
+    "mixat-test-01490": "أن تتعافى قرب من جرحوك",
+    "mixat-test-00767": "يوم سجّلنا في الجامعة",
+  },
+  placeNames: {
+    liwa: "ليوا",
+    dalma: "دلما",
+    alSila: "السلع",
+    madinatZayed: "مدينة زايد",
+    moreeb: "مرعب",
+    ghayathi: "غياثي",
+    alMirfa: "المرفأ",
+    qasrAlSarab: "قصر السراب",
+    sirBaniYas: "صير بني ياس",
   },
   pill: {
     navigation: "التنقل الرئيسي",

@@ -35,6 +35,9 @@ export const en = {
     exampleComputerVoice: "Example, computer voice",
     savedCaptions: "Saved captions",
     empty: "Nothing here yet.",
+    syntheticSpeech: "Synthetic speech",
+    realSpeechMixat: "Real speech, from Mixat",
+    chosenExamples: "Chosen examples where general speech models go wrong, not a sample of typical accuracy.",
   },
   language: {
     english: "English",
@@ -45,7 +48,7 @@ export const en = {
   },
   welcome: {
     menu: "Menu",
-    headline: "Al Dhafra's voices, understood.",
+    headline: "Al Dhafra’s voices, understood.",
     sentence: "Rawi writes down Emirati speech as it is spoken, translates each line and explains the heritage words.",
     start: "Start listening",
     join: "Join a Majlis",
@@ -67,6 +70,7 @@ export const en = {
     passportTile: "Passport",
     moreTile: "More",
     viewAll: "View all",
+    region: "Al Dhafra",
     heritageWords: {
       zero: "No heritage words",
       one: "1 heritage word",
@@ -87,6 +91,26 @@ export const en = {
     },
     agree: "I agree. Publish my card.",
     keepPrivateLink: "Keep this private link. Anyone who has it can delete your card.",
+  },
+  // Titles of the built-in sample clips, by clip id (lib/clip/samples.ts).
+  sampleTitles: {
+    "heritage-2": "A wedding, lunch and the fish market",
+    "mixat-test-00564": "They got a full scholarship",
+    "mixat-test-00565": "No scholarship, every dirham paid",
+    "mixat-test-01490": "Healing near the people who hurt you",
+    "mixat-test-00767": "The day we signed up for university",
+  },
+  // Al Dhafra places named in the glossary notes.
+  placeNames: {
+    liwa: "Liwa",
+    dalma: "Dalma",
+    alSila: "Al Sila",
+    madinatZayed: "Madinat Zayed",
+    moreeb: "Moreeb",
+    ghayathi: "Ghayathi",
+    alMirfa: "Al Mirfa",
+    qasrAlSarab: "Qasr Al Sarab",
+    sirBaniYas: "Sir Bani Yas",
   },
   pill: {
     navigation: "Main",

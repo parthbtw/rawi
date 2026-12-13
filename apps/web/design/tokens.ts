@@ -62,10 +62,13 @@ export const gradient = {
   welcome: t(
     [
       "radial-gradient(110% 58% at 50% 0%, rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%)",
-      "radial-gradient(140% 34% at 50% 52%, rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%)",
-      "linear-gradient(180deg, #A9F1F3 0%, #C4EDF4 20%, #BEE0F0 36%, #A8BDDC 47%, #9C9ECB 55%, #5E5299 61%, #4B3C98 66%, #1F2F5D 73%, #01111E 80%, #00000A 92%, #000000 100%)",
+      "radial-gradient(140% 20% at 50% 40%, rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%)",
+      // The pale stops are measured from the top. The fold is measured from
+      // the bottom, so white text there keeps at least 4.5:1 on any screen
+      // height, and the pale stops give way on short screens.
+      "linear-gradient(180deg, #A9F1F3 0%, #C4EDF4 20%, #BEE0F0 min(34%, calc(100% - 560px)), #A8BDDC min(45%, calc(100% - 480px)), #9C9ECB calc(100% - 427px), #5E5299 calc(100% - 382px), #4B3C98 calc(100% - 342px), #1F2F5D calc(100% - 287px), #01111E calc(100% - 227px), #00000A calc(100% - 112px), #000000 100%)",
     ].join(", "),
-    "Welcome: pale cyan top, violet fold, near black bottom",
+    "Welcome: pale cyan top, violet fold, near black bottom. The fold is fixed in points above the bottom edge",
   ),
   homeTop: t(
     [

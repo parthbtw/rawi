@@ -1,0 +1,73 @@
+.pill {
+  position: fixed;
+  left: 50%;
+  bottom: max(33px, var(--safe-bottom));
+  z-index: var(--layer-pill);
+  display: flex;
+  align-items: center;
+  width: var(--size-pill);
+  height: var(--size-pill-height);
+  padding: 4.5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-white);
+  box-shadow: var(--shadow-pill);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+}
+
+.item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 35px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-black);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-quick) var(--ease-standard),
+    transform var(--duration-press) var(--ease-press);
+}
+
+/* Each item's touch target reaches the pill's full 44 px height. */
+.item::before {
+  content: "";
+  position: absolute;
+  inset: -4.5px 0;
+}
+
+.home {
+  width: 41px;
+}
+
+.mark {
+  flex: 1;
+}
+
+.more {
+  width: 46px;
+}
+
+.current {
+  background: #eef2f8;
+}
+
+.item:active {
+  transform: scale(0.94);
+}
+
+.divider {
+  width: 1.5px;
+  height: 20.5px;
+  border-radius: 1px;
+  background: var(--color-outline);
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item:active {
+    transform: none;
+  }
+}

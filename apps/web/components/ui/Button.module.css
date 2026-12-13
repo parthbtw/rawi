@@ -1,0 +1,117 @@
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--size-control);
+  min-width: var(--size-hit-min);
+  padding-inline: 24px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--type-button-size);
+  line-height: var(--type-button-line);
+  font-weight: var(--type-button-weight);
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition:
+    transform var(--duration-press) var(--ease-press),
+    background-color var(--duration-quick) var(--ease-standard),
+    opacity var(--duration-quick) var(--ease-standard);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(var(--scale-press));
+}
+
+.block {
+  display: flex;
+  width: 100%;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.light {
+  background: var(--color-white);
+  color: var(--color-black);
+}
+
+.light:active:not(:disabled) {
+  background: #e6ebf3;
+}
+
+.dark {
+  background: var(--color-black);
+  color: var(--color-white);
+}
+
+.dark:active:not(:disabled) {
+  background: #23232b;
+}
+
+.textLight,
+.textDark {
+  background: transparent;
+  padding-inline: 12px;
+}
+
+.textLight {
+  color: var(--color-white);
+}
+
+.textDark {
+  color: var(--color-black);
+}
+
+.textLight:active:not(:disabled),
+.textDark:active:not(:disabled) {
+  opacity: 0.6;
+}
+
+.button:disabled {
+  cursor: default;
+}
+
+.button:disabled:not(.loading) {
+  opacity: var(--opacity-disabled);
+}
+
+.loading .label {
+  visibility: hidden;
+}
+
+.spinnerless {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.markDark {
+  color: var(--color-black);
+}
+
+.markLight {
+  color: var(--color-white);
+}
+
+.textLight .markDark {
+  color: var(--color-white);
+}
+
+.textDark .markLight {
+  color: var(--color-black);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:active:not(:disabled) {
+    transform: none;
+  }
+}
