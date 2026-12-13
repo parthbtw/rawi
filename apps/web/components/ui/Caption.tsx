@@ -182,11 +182,18 @@ export function CaptionList({ children, announce, className, label }: CaptionLis
     const onScroll = () => {
       atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
     };
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const observer = new ResizeObserver(() => {
-      if (atBottom) box.scrollTo({ top: box.scrollHeight, behavior: reduce.matches ? "auto" : "smooth" });
-    });
-    observer.observe(inner);
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const follow = () => {
+      if (atBottom) box.scrollTo({ top: box.scrollHeight, behavior: reduce?.matches ? "auto" : "smooth" });
+    };
+    // Older browsers without ResizeObserver follow new lines instead.
+    const observer =
+      typeof ResizeObserver === "undefined" ? new MutationObserver(follow) : new ResizeObserver(follow);
+    if (observer instanceof MutationObserver) {
+      observer.observe(inner, { childList: true, subtree: true, characterData: true });
+    } else {
+      observer.observe(inner);
+    }
     box.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       observer.disconnect();
