@@ -11,7 +11,10 @@ It runs one of two kinds of model, chosen by `RAWI_MODEL_ID`:
   placeholder sentences. They are not a transcript of the audio.
 - A real speech model from Hugging Face, loaded on a Modal GPU at one exact
   commit. Version 0 of Rawi is `CohereLabs/cohere-transcribe-2.0`, the
-  unchanged winner of the bake-off in `docs/benchmark.md`.
+  unchanged winner of the bake-off in `docs/benchmark.md`. Since
+  13 December 2026 the live service runs the fine-tuned model
+  `parthbtw/rawi-emirati-asr`, a private fine-tune of version 0 chosen by
+  the rule in `ml/train/SELECTION.md`.
 
 ## Settings
 
@@ -213,7 +216,7 @@ What the cut does not do:
   clips) the second sentence came back the same. At the level of the noise
   one of two clips lost the last words of its sentence. At 3 dB under the
   noise one clip lost its last words and the other lost the whole sentence
-  in 2 of 3 noise draws, and at 6 dB under it lost the whole sentence.
+  in 2 of 3 tries, and at 6 dB under it lost the whole sentence.
   Without the cut version 0 wrote every one of these sentences, with some
   wrong words at the two lowest levels. The checkpoint was not tried on
   these clips. They are Mixat test clips used for playback, so the 4 dB
@@ -221,6 +224,30 @@ What the cut does not do:
 - It does not make a model hear better. A faint sentence shortly before a
   loud one was written correctly by version 0 and wrongly or not at all by
   the checkpoint, with and without the cut.
+
+### The fine-tuned model in the service
+
+The frozen fine-tuned model (`parthbtw/rawi-emirati-asr` at revision
+`13b28de7bbe81c08aad6e7defa603227b963b16f`) was sent the same generated
+clips on the test copy on 13 December 2026, before it went live, and again
+on the live service after the switch. It was trained with pauses, which
+the trial checkpoint above was not.
+
+| Check | Version 0 with the cut | Fine-tuned model, test copy | Fine-tuned model, live |
+| --- | --- | --- | --- |
+| Lines outside their sentence, 101 clips | 0 | 0 | 0 |
+| Quiet sentence after a wait of 30 or 60 seconds, 8 clips right | 8 | 8 | 8 |
+| Sentence in strong noise after such a wait, 8 clips right | 8 | 8 | 8 |
+| The same sentences after a wait of 2 to 10 seconds, 24 clips right | 24 | 24 | 24 |
+| One sentence followed by 60 seconds of silence | 1.9 s | 1.9 s | not sent |
+| Eight 300 second clips at once, each ending in 19 seconds of silence | all in 48 to 64 s | all in 50 s | not sent |
+| Ten clips with sounds but no speech (noise bursts, tones, claps, rumble), words written | 0 | 0 | not sent |
+
+The line timing stays `words`: fine-tuning did not disturb the word times.
+The fine-tuned model wrote the faint sentences that the trial checkpoint
+garbled. These clips are read sentences of standard Arabic over generated
+noise, so the table shows that the model is safe to run in the service. It
+does not show how well it hears Emirati speech; `docs/benchmark.md` does.
 
 The voice detection is a plain loudness check, not a trained detector. It
 works when speech is clearly louder than the room. Whisper models can
@@ -410,16 +437,16 @@ This is a deliberate step. Nothing switches the model on its own.
 2. Set these repository variables (click **New repository variable**, or
    the pencil icon to change one):
 
-   | Name | Value for version 0 |
-   | --- | --- |
-   | `RAWI_MODEL_ID` | `CohereLabs/cohere-transcribe-2.0` |
-   | `RAWI_MODEL_REVISION` | `e317dfd3fbb332e2478a9d8f6672a5a73731ce6b` |
-   | `RAWI_ALLOWED_ORIGINS` | the web app's addresses, comma separated |
+   | Name | Value for the fine-tuned model (live since 13 December 2026) | Value for version 0 |
+   | --- | --- | --- |
+   | `RAWI_MODEL_ID` | `parthbtw/rawi-emirati-asr` | `CohereLabs/cohere-transcribe-2.0` |
+   | `RAWI_MODEL_REVISION` | `13b28de7bbe81c08aad6e7defa603227b963b16f` | `e317dfd3fbb332e2478a9d8f6672a5a73731ce6b` |
+   | `RAWI_ALLOWED_ORIGINS` | the web app's addresses, comma separated | the same |
 
 3. Open https://github.com/parthbtw/rawi/actions/workflows/deploy-asr.yml
 4. Click **Run workflow**. Leave the branch on `main` and the target on
-   `live`. Leave the two model boxes empty. Click the green **Run workflow**
-   button.
+   `live`. Leave the other four boxes empty. Click the green **Run
+   workflow** button.
 5. Wait for the green tick. The first deploy of a model takes about 3 to
    5 minutes, because Modal builds an image with the weights in it. Open
    the run and read the summary: it shows the model id and revision the
@@ -431,6 +458,17 @@ This is a deliberate step. Nothing switches the model on its own.
 To swap to another model later, change `RAWI_MODEL_ID` and
 `RAWI_MODEL_REVISION` and run the workflow again. To go back to the stub,
 delete `RAWI_MODEL_ID` (or set it to `stub`) and run the workflow.
+
+To go back from the fine-tuned model to version 0, set the two variables to
+the values in the last column and run the workflow again. Modal keeps the
+image of a model it has built, so going back does not download the weights
+again. Both directions were tried on the test copy on 13 December 2026
+before the live switch: each model loaded its own weights, and no image was
+built a second time.
+
+The fine-tuned model sits in a private repo. The token in the Modal secret
+`rawi-hf` is of type **Read**, which reads every private repo of the
+account that made it. A **Fine-grained** token would have to list the repo.
 
 To find a model's commit id: open its page on Hugging Face, click **Files
 and versions**, then **History**, and copy the full id of the newest commit.
@@ -518,6 +556,13 @@ as a caller sees them, upload included.
 | 30 second clip, warm | 1.7 seconds |
 | 300 second clip, warm | 5.6 seconds |
 | 8 clips of 300 seconds sent at the same moment, warm | The last answer came after 51 seconds |
+
+The fine-tuned model is as fast. Measured on 13 December 2026, on the
+test copy and on the live service: a 30 second clip took 1.8 to 2.0
+seconds warm, the 300 second clip 5.7 to 8.3 seconds, eight 300 second
+clips sent at the same moment were all answered within 50 seconds, the
+first answer after a deploy came after about 30 seconds, and one wake from
+sleep took 17 seconds.
 
 Three things to know:
 
