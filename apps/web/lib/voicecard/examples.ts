@@ -32,6 +32,12 @@ export function exampleAudioFile(id: string): string | null {
   return EXAMPLES.find((card) => card.id === id)?.file ?? null;
 }
 
+// The day an example card's captions were saved from the live speech
+// service (YYYY-MM-DD), or null. The card says "saved captions" with it.
+export function exampleCaptionsSavedOn(id: string): string | null {
+  return EXAMPLES.find((card) => card.id === id)?.captions_saved_on ?? null;
+}
+
 function uniqueTerms(text: string): string[] {
   return [...new Set(findTermSpans(text).map((span) => span.termId))];
 }

@@ -45,6 +45,10 @@ export type CardDeps = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+export type CardLookup =
+  | { found: true; card: PublicCard }
+  | { found: false; reason: "not_found" | "unavailable" | "failed" };
+
 function noStore(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -369,13 +373,36 @@ export function createCardHandlers(deps: CardDeps) {
     }
   }
 
+  // A card as anyone may read it, for the card route and the card page.
+  // Reads the database or the built in examples, never the speech service.
+  async function findCard(id: string): Promise<CardLookup> {
+    if (isExampleCardId(id)) {
+      const card = exampleCard(id, deps.samplesBaseUrl);
+      return card === null ? { found: false, reason: "not_found" } : { found: true, card };
+    }
+    if (!isCardId(id)) return { found: false, reason: "not_found" };
+    const store = deps.store;
+    if (store === null) return { found: false, reason: "unavailable" };
+    try {
+      const row = await store.findPublished(id);
+      return row === null
+        ? { found: false, reason: "not_found" }
+        : { found: true, card: toPublicCard(row) };
+    } catch (error) {
+      log(`reading a card failed: ${message(error)}`);
+      return { found: false, reason: "failed" };
+    }
+  }
+
   // GET /api/cards/{id}
   async function read(_request: Request, id: string): Promise<Response> {
-    if (isExampleCardId(id)) return noStore(exampleCard(id, deps.samplesBaseUrl));
-    if (!isCardId(id)) return notFound();
-    const store = deps.store;
-    if (store === null) return unavailable();
-    return readPublished(store, id);
+    const lookup = await findCard(id);
+    if (lookup.found) return noStore(lookup.card);
+    if (lookup.reason === "unavailable") return unavailable();
+    if (lookup.reason === "failed") {
+      return errorResponse(502, "database_failed", "Rawi could not read the card. Try again.");
+    }
+    return notFound();
   }
 
   // GET /api/cards/{id}/audio: a short lived link to the recording.
@@ -446,5 +473,5 @@ export function createCardHandlers(deps: CardDeps) {
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   }
 
-  return { create, publish, read, audio, remove };
+  return { create, publish, read, audio, remove, findCard };
 }

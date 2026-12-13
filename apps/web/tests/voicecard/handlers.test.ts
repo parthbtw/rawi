@@ -842,6 +842,24 @@ describe("GET /api/cards/{id}", () => {
   });
 });
 
+describe("findCard, for the card page", () => {
+  it("finds published cards and examples, and says why it found nothing", async () => {
+    const t = setup();
+    const { card, published } = await publishedCard(t);
+    expect(await t.handlers.findCard(card.id)).toEqual({ found: true, card: published });
+    const example = await t.handlers.findCard("example-heritage-2");
+    expect(example.found && example.card.example).toBe(true);
+    expect(await t.handlers.findCard("example-nothing")).toEqual({ found: false, reason: "not_found" });
+    const uploading = await createCard(t);
+    expect(await t.handlers.findCard(uploading.id)).toEqual({ found: false, reason: "not_found" });
+    t.failures.findPublished = new Error("down");
+    expect(await t.handlers.findCard(card.id)).toEqual({ found: false, reason: "failed" });
+    const none = setup({ store: false });
+    expect(await none.handlers.findCard(card.id)).toEqual({ found: false, reason: "unavailable" });
+    expect((await none.handlers.findCard("example-heritage-2")).found).toBe(true);
+  });
+});
+
 describe("GET /api/cards/{id}/audio", () => {
   it("sends the browser to a short lived link for a published card only", async () => {
     const t = setup();
