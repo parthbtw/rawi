@@ -814,4 +814,10 @@ def test_the_heritage_gate_in_the_code_is_the_one_in_the_document():
         "clips, so the gate stops a model getting worse and does not measure "
         "how much better it is."
     ) in text
-    assert "The heritage test set is never used to choose." in text
+    assert (
+        "For the unchanged Cohere Transcribe 2.0 model that count is 63 of 108, "
+        "so a checkpoint needs 63 or more. The heritage test set is never used "
+        "to choose."
+    ) in text
+    # The line shown when nobody passes names both gates.
+    assert "passes the pause gate and the heritage gate" in stages.NO_WINNER

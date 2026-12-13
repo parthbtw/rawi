@@ -211,6 +211,9 @@ def test_the_winner_is_pushed_whole_to_the_root_of_the_winner_repo(pipeline):
     assert [json.loads(line)["revision"] for line in commits] == [record["revision"]]
     assert json.loads(commits[0])["path"] == ""
     assert json.loads((pipeline.drive / stages.WINNER).read_text()) == record
+    # The record says the winner passed the heritage gate, and by how much.
+    assert record["heritage_gate"] == chosen["heritage_gate"]
+    assert record["heritage_gate"]["passed"] is True
 
     base = BASES[record["base"]]
     config = json.loads((repo / "config.json").read_text())

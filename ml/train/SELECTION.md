@@ -303,6 +303,27 @@ How the gate is read, so that nothing is left to judgment:
 - The selection table shows the verdict of both gates in its last column,
   with the count that failed and the count of the unchanged model.
 
+What happened next, on 13 December 2026. Parth compared the last two runs
+and pushed the winner from the selection code on main, before the code of
+the gate was merged. He checked that the gate and the rule pick the same
+checkpoint, and the numbers bear it out:
+
+- Without the gate the leader was the run at learning rate 5e-6 without
+  heritage clips (19.14, 55 terms). The run with heritage clips at
+  learning rate 3e-6, step 568 (19.265, 88 terms), was within 0.5 points
+  and wrote more terms, so the near tie rule picked it.
+- With the gate the run at 19.14 is not a candidate (55 is under 63). The
+  candidates are the three runs with heritage clips: learning rate 3e-6
+  (19.265, 88 terms), learning rate 5e-6 (20.095, 94 terms) and 1e-5
+  (22.145, 100 terms). The leader is the run at 19.265 and no other
+  candidate is within 0.5 points, so the selection score picks it alone.
+
+Both readings give the same winner: pauses on, heritage on, learning rate
+3e-6, step 568, pushed to `parthbtw/rawi-emirati-asr` at revision
+`13b28de7bbe81c08aad6e7defa603227b963b16f`. Its model card and
+`winner.json` were written before the gate was in the code, so they name
+the near tie rule as what decided and do not mention the gate.
+
 ## What is scored
 
 - The two dev slices are held out of training in every run. Their clip ids
