@@ -92,6 +92,26 @@ test("the check page captions the microphone phrase by phrase and shows the dela
   expect(requests.translate).toEqual([]);
 });
 
+test("saved captions stand in for the speech service on builds it does not answer", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["microphone"]);
+  const requests = watchRequests(page);
+  await page.goto("/listen/check");
+  await page.getByLabel("Turn off the browser's voice processing").check();
+  await page.getByLabel("Use saved captions instead of the speech service").check();
+  await expect(page.getByTestId("live-saved-note")).toBeVisible();
+  await page.getByRole("button", { name: "Start listening" }).click();
+  await expect(page.getByTestId("live-service")).toContainText("saved captions");
+  await expect(page.getByTestId("live-line").first()).toHaveText(FIRST_SENTENCE, {
+    timeout: 20_000,
+  });
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.getByTestId("live-state")).toHaveAttribute("data-state", "stopped");
+  expect(requests.transcribe).toEqual([]);
+});
+
 test("a recorded clip can stand in for the microphone and ends by itself", async ({ page }) => {
   await page.goto("/listen/check");
   await page.getByLabel("Or caption a recorded clip").setInputFiles({

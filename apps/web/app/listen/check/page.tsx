@@ -16,6 +16,10 @@ function publicSetting(value: string | undefined): string | null {
 }
 
 export default function LiveCheckPage() {
+  const asrUrl = publicSetting(process.env.NEXT_PUBLIC_ASR_URL);
+  // Vercel sets this on its builds. Preview builds are not on the speech
+  // service's list of allowed addresses.
+  const preview = process.env.NEXT_PUBLIC_VERCEL_ENV === "preview";
   return (
     <main className="mx-auto max-w-2xl p-4">
       <h1 className="text-2xl font-bold">Live captions check</h1>
@@ -23,7 +27,7 @@ export default function LiveCheckPage() {
         A test page for live captions. It records the microphone, cuts the speech at pauses,
         captions each phrase and shows how long each caption took after the phrase ended.
       </p>
-      <LiveCheck asrUrl={publicSetting(process.env.NEXT_PUBLIC_ASR_URL)} />
+      <LiveCheck asrUrl={asrUrl} savedByDefault={preview || asrUrl === null} />
     </main>
   );
 }

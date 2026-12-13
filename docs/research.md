@@ -217,6 +217,7 @@ the text to speech voices are recorded by the thread that owns `ml/heritage`.
 | `AbortSignal.any()` works from Chrome 116, Firefox 124 and Safari 17.4 (also on iPhone). The clip page and the live engine use it. | web-features `abortsignal-any`, read 13 December 2026 |
 | `navigator.audioSession` and its `type` (`auto`, `playback`, `transient`, `transient-solo`, `ambient`, `play-and-record`) exist only in Safari, from 16.4. | web-features `audio-session`; W3C Audio Session draft |
 | The engine's resampler keeps 200 Hz to 6 kHz within 0.001 dB and removes 9.5 kHz and above by more than 84 dB, from 22.05, 44.1, 48 and 96 kHz input. It turns 60 seconds of 44.1 kHz audio into 16 kHz in about 0.35 seconds of sandbox CPU. | `apps/web/tests/live/resample.test.ts` and a timing run in the sandbox |
+| On Vercel, a Next.js app can read `NEXT_PUBLIC_VERCEL_ENV` at build and run time on production and preview deployments; its value is `production`, `preview` or `development`. Vercel adds the prefix itself, but not for local development. | Vercel docs, "Framework environment variables", read 13 December 2026 |
 | Headless Chromium plays a WAV file as the microphone with `--use-file-for-fake-audio-capture`, and loads the engine's AudioWorklet from a Blob URL. With the stub speech service on the same machine, `/listen/check` shows each phrase's caption 0.49 to 0.56 seconds after the phrase ends, of which about 0.5 seconds is the pause the engine waits for. | `apps/web/e2e/live.spec.ts`, Playwright 1.63 in the sandbox |
 
 ## Not verified yet

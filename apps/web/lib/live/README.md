@@ -125,6 +125,17 @@ compare it:
 | `endedBy` | `stop`, `clip_end` or `max_length`. |
 | `captureKind` | `worklet`, or `script` on browsers without AudioWorklet. |
 
+## Builds without the speech service
+
+Preview builds are not on the speech service's list of allowed addresses,
+and tests must never call it. Pass `transport: savedCaptionsTransport()`
+instead: the microphone, the cutting and the timing run for real, and every
+phrase is answered with the stub service's placeholder sentences after
+about 0.9 seconds, with the model name `saved-captions`. `/listen/check`
+starts this way on preview builds (Vercel sets `NEXT_PUBLIC_VERCEL_ENV` to
+`preview` there) and when no service address is set, and has a switch for
+it.
+
 ## For the Majlis host and the Voice card
 
 - Majlis host: start the microphone, send each line from `onLine` to the

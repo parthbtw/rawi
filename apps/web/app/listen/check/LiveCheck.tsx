@@ -5,6 +5,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  SAVED_CAPTIONS_MODEL_ID,
+  savedCaptionsTransport,
   useLiveCaptioner,
   useLiveSnapshot,
   type LiveErrorCode,
@@ -110,8 +112,35 @@ function PieceRow({ piece }: { piece: PieceReport }) {
   );
 }
 
-export function LiveCheck({ asrUrl }: { asrUrl: string | null }) {
-  const captioner = useLiveCaptioner({ asrUrl });
+type LiveCheckProps = {
+  asrUrl: string | null;
+  // Start with saved captions: on preview builds, which the speech service
+  // does not answer, and where no service address is set.
+  savedByDefault: boolean;
+};
+
+export function LiveCheck({ asrUrl, savedByDefault }: LiveCheckProps) {
+  const [saved, setSaved] = useState(savedByDefault);
+  // A new engine for each choice: an engine reads its options once.
+  return (
+    <LiveSession
+      key={saved ? "saved" : "service"}
+      asrUrl={asrUrl}
+      saved={saved}
+      onSavedChange={setSaved}
+    />
+  );
+}
+
+type LiveSessionProps = {
+  asrUrl: string | null;
+  saved: boolean;
+  onSavedChange(saved: boolean): void;
+};
+
+function LiveSession({ asrUrl, saved, onSavedChange }: LiveSessionProps) {
+  const [transport] = useState(() => (saved ? savedCaptionsTransport() : undefined));
+  const captioner = useLiveCaptioner({ asrUrl, transport });
   const snapshot = useLiveSnapshot(captioner);
   const [processingOff, setProcessingOff] = useState(false);
   const [clip, setClip] = useState<File | null>(null);
@@ -182,6 +211,22 @@ export function LiveCheck({ asrUrl }: { asrUrl: string | null }) {
           />
           Turn off the browser&apos;s voice processing (echo, noise and volume)
         </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={saved}
+            disabled={busy}
+            onChange={(event) => onSavedChange(event.target.checked)}
+          />
+          Use saved captions instead of the speech service
+        </label>
+        {saved ? (
+          <p className="text-sm" data-testid="live-saved-note">
+            Saved captions: the microphone, the cutting and the timing are real, but every phrase
+            gets placeholder sentences, not what was said. Preview builds start this way because
+            the speech service does not answer them.
+          </p>
+        ) : null}
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -258,7 +303,11 @@ export function LiveCheck({ asrUrl }: { asrUrl: string | null }) {
         ) : null}
         <p data-testid="live-service" data-service={snapshot.service}>
           Speech service: {SERVICE[snapshot.service]}
-          {snapshot.modelId ? ` (${snapshot.modelId})` : ""}
+          {snapshot.modelId === SAVED_CAPTIONS_MODEL_ID
+            ? " (saved captions, not the speech model)"
+            : snapshot.modelId
+              ? ` (${snapshot.modelId})`
+              : ""}
         </p>
         <label className="flex items-center gap-2">
           Voice

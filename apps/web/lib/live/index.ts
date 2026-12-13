@@ -16,6 +16,11 @@ export type { ServiceStatus } from "@/lib/live/sender";
 export type { HealthOutcome, SpeechTransport, TranscribeOutcome } from "@/lib/live/service";
 export { httpTransport } from "@/lib/live/service";
 export {
+  PLACEHOLDER_LINES,
+  SAVED_CAPTIONS_MODEL_ID,
+  savedCaptionsTransport,
+} from "@/lib/live/savedCaptions";
+export {
   LiveError,
   type AudioSource,
   type LiveErrorCode,
