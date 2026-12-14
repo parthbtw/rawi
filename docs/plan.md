@@ -272,7 +272,7 @@ changed.
 - The translate route and the Voice card's English use the web app's
   OpenAI key (`OPENAI_API_KEY`), which has a monthly spending limit in
   OpenAI. At up to 1 US dollar a day for the route alone, that limit must
-  stay high enough to last through Liwa. Parth raises it himself (his
-  decision of 14 December). The Majlis has its own key and its own caps.
+  stay high enough to last through Liwa. Parth raises it himself. The
+  Majlis has its own key and its own caps.
 - The Arabic interface text and the heritage test sentences have not been
   checked by a native speaker.
