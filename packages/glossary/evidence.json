@@ -19,6 +19,7 @@
         "quote": "The third stage will take place in Madinat Zayed"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -37,6 +38,7 @@
         "quote": "These prizes will be distributed across the Majahim, Asayel, Asayel hybrids, and Wadh categories."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -55,6 +57,7 @@
         "quote": "These prizes will be distributed across the Majahim, Asayel, Asayel hybrids, and Wadh categories."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -73,6 +76,7 @@
         "quote": "organised by the Abu Dhabi Heritage Authority in Madinat Zayed in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -91,6 +95,7 @@
         "quote": "nine for the Asayel crossbreds category in the Mafroodah, Haqqah, and Laqiyah age groups"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -109,6 +114,7 @@
         "quote": "These prizes will be distributed across the Majahim, Asayel, Asayel hybrids, and Wadh categories."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -127,6 +133,7 @@
         "quote": "nine for the Asayel crossbreds category in the Mafroodah, Haqqah, and Laqiyah age groups"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -143,6 +150,12 @@
       {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
         "quote": "nine for the Asayel crossbreds category in the Mafroodah, Haqqah, and Laqiyah age groups"
+      }
+    ],
+    "visit_evidence": [
+      {
+        "source_url": "https://www.mediaoffice.abudhabi/en/sport/hamdan-bin-zayed-attends-3rd-al-dhafra-camel-racing-festival-and-honours-winners-of-romooz-races/",
+        "quote": "has attended the 3rd Al Dhafra Camel Racing Festival, where His Highness witnessed the Haqayeq category race"
       }
     ],
     "review_note": ""
@@ -163,6 +176,12 @@
         "quote": "nine for the Asayel crossbreds category in the Mafroodah, Haqqah, and Laqiyah age groups"
       }
     ],
+    "visit_evidence": [
+      {
+        "source_url": "https://www.mediaoffice.abudhabi/en/sport/hamdan-bin-zayed-attends-3rd-al-dhafra-camel-racing-festival-and-honours-winners-of-romooz-races/",
+        "quote": "Haqayeq, Luqaya, and Eydha, with 24 major trophies awarded, eight in each category."
+      }
+    ],
     "review_note": ""
   },
   {
@@ -179,6 +198,16 @@
       {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
         "quote": "the 20th edition of the Al Dhafra Festival will be held as part of the Camel Mazayna Season in the Emirate of Abu Dhabi"
+      }
+    ],
+    "visit_evidence": [
+      {
+        "source_url": "https://www.mediaoffice.abudhabi/en/sport/hamdan-bin-zayed-attends-3rd-al-dhafra-camel-racing-festival-and-honours-winners-of-romooz-races/",
+        "quote": "Haqayeq, Luqaya, and Eydha, with 24 major trophies awarded, eight in each category."
+      },
+      {
+        "source_url": "https://www.mediaoffice.abudhabi/ar/sport/hamdan-bin-zayed-attends-final-day-of-4th-al-dhafra-camel-racing-festival-and-honours-winners-of-romooz-races/",
+        "quote": "منافسات فئة \"الإيذاع\"، التي أقيمت في ميدان الظفرة بمنطقة الظفرة، ضمن فعاليات اليوم الختامي من مهرجان الظفرة الرابع لسباقات الهجن"
       }
     ],
     "review_note": "The source lists Yedaa' beside Thanaya and Hool, which are plural forms. It may be the plural of jadhaa, the same age class. An Arabic speaker should decide whether to merge the two entries."
@@ -199,6 +228,7 @@
         "quote": "three additional rounds for the Asayel crossbreds category in the Jada'ah, Thaniyah, and Hayel age groups"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -217,6 +247,7 @@
         "quote": "three additional rounds for the Asayel crossbreds category in the Jada'ah, Thaniyah, and Hayel age groups"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -235,6 +266,7 @@
         "quote": "three additional rounds for the Asayel crossbreds category in the Jada'ah, Thaniyah, and Hayel age groups"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -253,6 +285,7 @@
         "quote": "this support has reinforced the role of camels in the UAE's culture and heritage"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -275,6 +308,7 @@
         "quote": "the Al Dhafra Festival Finale will host an extensive programme of accompanying heritage competitions, including falconry competitions, camel milking competitions, Saktoun rifle shooting, Insaf Al Qa'oud (young camel tackling challenge)"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -293,6 +327,7 @@
         "quote": "this support has reinforced the role of camels in the UAE's culture and heritage"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -311,6 +346,7 @@
         "quote": "has attended the final day of the fourth Al Dhafra Camel Racing Festival at Al Dhafra Racetrack"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -329,6 +365,7 @@
         "quote": "has attended the final day of the fourth Al Dhafra Camel Racing Festival at Al Dhafra Racetrack"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -347,6 +384,7 @@
         "quote": "the Al Dhafra Festival Finale will host an extensive programme of accompanying heritage competitions, including falconry competitions, camel milking competitions, Saktoun rifle shooting, Insaf Al Qa'oud (young camel tackling challenge)"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -365,6 +403,7 @@
         "quote": "the Al Dhafra Festival Finale will host an extensive programme of accompanying heritage competitions, including falconry competitions, camel milking competitions, Saktoun rifle shooting, Insaf Al Qa'oud (young camel tackling challenge)"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -383,6 +422,7 @@
         "quote": "has attended the final day of the fourth Al Dhafra Camel Racing Festival at Al Dhafra Racetrack"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -401,6 +441,7 @@
         "quote": "has attended the final day of the fourth Al Dhafra Camel Racing Festival at Al Dhafra Racetrack"
       }
     ],
+    "visit_evidence": [],
     "review_note": "The Arabic spelling was not found on any Arabic page that was checked. The English term comes from the source."
   },
   {
@@ -419,6 +460,7 @@
         "quote": "this support has reinforced the role of camels in the UAE's culture and heritage"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -437,6 +479,7 @@
         "quote": "the Al Dhafra Festival Finale will host an extensive programme of accompanying heritage competitions, including falconry competitions, camel milking competitions, Saktoun rifle shooting, Insaf Al Qa'oud (young camel tackling challenge)"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -455,6 +498,7 @@
         "quote": "culminate in the fifth leg with the prestigious Elite Rounds (Al Romooz)"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -473,6 +517,7 @@
         "quote": "Falcon Mazayna, Arabian Saluki Mazayna, Al Naeem Sheep Mazayna, Shillat Al Dhafra contest, tea competitions, among others, held at the Al Dhafra Traditional Market throughout the final stage"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -491,6 +536,7 @@
         "quote": "the Al Dhafra Festival Finale will host an extensive programme of accompanying heritage competitions, including falconry competitions, camel milking competitions, Saktoun rifle shooting, Insaf Al Qa'oud (young camel tackling challenge)"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -509,6 +555,7 @@
         "quote": "organised by the Abu Dhabi Heritage Authority in Madinat Zayed in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -531,6 +578,7 @@
         "quote": "the 22nd Liwa Dates Festival will launch in the city of Liwa, Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -549,6 +597,7 @@
         "quote": "the fifth edition of the Al Dhafra Dates Festival in Madinat Zayed, Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -567,6 +616,7 @@
         "quote": "on Dalma Island in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -585,6 +635,7 @@
         "quote": "along the waterfront of Sila City in Abu Dhabi's Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -611,6 +662,7 @@
         "quote": "Held around Tal Moreeb, the UAE's tallest dune at more than 300 metres"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -629,6 +681,7 @@
         "quote": "programmes focusing on poetry and folk heritage"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -647,6 +700,7 @@
         "quote": "Falcon Mazayna, Arabian Saluki Mazayna, Al Naeem Sheep Mazayna, Shillat Al Dhafra contest, tea competitions, among others, held at the Al Dhafra Traditional Market throughout the final stage"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -669,6 +723,7 @@
         "quote": "Visitors will be able to explore a heritage village and a traditional market featuring stalls selling heritage products, traditional handicrafts and Emirati cuisine."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -687,6 +742,7 @@
         "quote": "the Heritage Village, inspired by a traditional Emirati neighbourhood (Al Fareej), will offer demonstrations and hands-on activities introducing families and younger generations to traditional Emirati life, customs and practices"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -709,6 +765,7 @@
         "quote": "the 22nd Liwa Dates Festival will launch in the city of Liwa, Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -731,6 +788,7 @@
         "quote": "the 22nd Liwa Dates Festival will launch in the city of Liwa, Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -757,6 +815,7 @@
         "quote": "the 22nd Liwa Dates Festival will launch in the city of Liwa, Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -775,6 +834,7 @@
         "quote": "the fifth edition of the Al Dhafra Dates Festival in Madinat Zayed, Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -797,6 +857,7 @@
         "quote": "the 22nd Liwa Dates Festival will launch in the city of Liwa, Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -819,6 +880,7 @@
         "quote": "وأشهرها الدباس"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -841,6 +903,7 @@
         "quote": "the 22nd Liwa Dates Festival will launch in the city of Liwa, Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -863,6 +926,7 @@
         "quote": "seven date beauty contests: Al Dhafra Elite, Fardh, Zamli, Dabbas, Boumaan, Khalas and Shishi"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -885,6 +949,7 @@
         "quote": "seven date beauty contests: Al Dhafra Elite, Fardh, Zamli, Dabbas, Boumaan, Khalas and Shishi"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -907,6 +972,7 @@
         "quote": "seven date beauty contests: Al Dhafra Elite, Fardh, Zamli, Dabbas, Boumaan, Khalas and Shishi"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -929,6 +995,7 @@
         "quote": "seven date beauty contests: Al Dhafra Elite, Fardh, Zamli, Dabbas, Boumaan, Khalas and Shishi"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -947,6 +1014,7 @@
         "quote": "in addition to a best rutab basket competition and a palm trunk art competition"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -965,6 +1033,7 @@
         "quote": "Additional competitions included Largest Date Bunch, Kharayef Al Bayt (Home Harvest), Liwa Elite Rutab and Al Dhafra Elite Rutab categories."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -983,6 +1052,7 @@
         "quote": "The Rutab Market featured 97 retail outlets offering fresh rutab, date palm offshoots, and other agricultural products, while the Heritage Souq included 68 stalls."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1001,6 +1071,7 @@
         "quote": "Additional competitions included Largest Date Bunch, Kharayef Al Bayt (Home Harvest), Liwa Elite Rutab and Al Dhafra Elite Rutab categories."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1019,6 +1090,7 @@
         "quote": "the Handicrafts Pavilion presented 14 sections showcasing traditional and contemporary products crafted from date palm materials"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1037,6 +1109,7 @@
         "quote": "the Handicrafts Pavilion presented 14 sections showcasing traditional and contemporary products crafted from date palm materials"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1057,6 +1130,12 @@
       {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
         "quote": "Falcon Mazayna, Arabian Saluki Mazayna, Al Naeem Sheep Mazayna, Shillat Al Dhafra contest, tea competitions, among others, held at the Al Dhafra Traditional Market throughout the final stage"
+      }
+    ],
+    "visit_evidence": [
+      {
+        "source_url": "https://visitabudhabi.ae/en/events/liwa-international-festival",
+        "quote": "Each year, the festival’s falconry and pigeon hunting competitions celebrate skills passed down through generations"
       }
     ],
     "review_note": ""
@@ -1081,6 +1160,7 @@
         "quote": "beach volleyball and a falconry championship"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1099,6 +1179,7 @@
         "quote": "Visitors can learn about falconry at the Falconry Tent through live displays and demonstrations covering the raising, training and care of falcons, and the tools used in the practice."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1115,6 +1196,12 @@
       {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
         "quote": "the Al Dhafra Festival Finale will host an extensive programme of accompanying heritage competitions, including falconry competitions, camel milking competitions, Saktoun rifle shooting, Insaf Al Qa'oud (young camel tackling challenge)"
+      }
+    ],
+    "visit_evidence": [
+      {
+        "source_url": "https://visitabudhabi.ae/en/events/liwa-international-festival",
+        "quote": "Each year, the festival’s falconry and pigeon hunting competitions celebrate skills passed down through generations"
       }
     ],
     "review_note": ""
@@ -1135,6 +1222,7 @@
         "quote": "Visitors can learn about falconry at the Falconry Tent through live displays and demonstrations covering the raising, training and care of falcons, and the tools used in the practice."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1153,6 +1241,7 @@
         "quote": "Visitors can learn about falconry at the Falconry Tent through live displays and demonstrations covering the raising, training and care of falcons, and the tools used in the practice."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1175,6 +1264,7 @@
         "quote": "the Al Dhafra Festival Finale will host an extensive programme of accompanying heritage competitions, including falconry competitions, camel milking competitions, Saktoun rifle shooting, Insaf Al Qa'oud (young camel tackling challenge)"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1201,6 +1291,7 @@
         "quote": "Young visitors can also take part in workshops to make model falcon hoods."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1219,6 +1310,7 @@
         "quote": "Visitors can learn about falconry at the Falconry Tent through live displays and demonstrations covering the raising, training and care of falcons, and the tools used in the practice."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1237,6 +1329,7 @@
         "quote": "Falcon Mazayna, Arabian Saluki Mazayna, Al Naeem Sheep Mazayna, Shillat Al Dhafra contest, tea competitions, among others, held at the Al Dhafra Traditional Market throughout the final stage"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1259,6 +1352,7 @@
         "quote": "Falcon Mazayna, Arabian Saluki Mazayna, Al Naeem Sheep Mazayna, Shillat Al Dhafra contest, tea competitions, among others, held at the Al Dhafra Traditional Market throughout the final stage"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1289,6 +1383,7 @@
         "quote": "has launched the inaugural Outstanding Poet of Al Dhafra initiative, a programme that aims to discover and support emerging poetic talent among young people"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1315,6 +1410,7 @@
         "quote": "programmes focusing on poetry and folk heritage"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1333,6 +1429,7 @@
         "quote": "Falcon Mazayna, Arabian Saluki Mazayna, Al Naeem Sheep Mazayna, Shillat Al Dhafra contest, tea competitions, among others, held at the Al Dhafra Traditional Market throughout the final stage"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1359,6 +1456,7 @@
         "quote": "has attended the final day of the fourth Al Dhafra Camel Racing Festival at Al Dhafra Racetrack"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1385,6 +1483,7 @@
         "quote": "traditional folk troupes captivated audiences with live cultural performances"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1415,6 +1514,7 @@
         "quote": "traditional folk troupes captivated audiences with live cultural performances"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1441,6 +1541,7 @@
         "quote": "through a traditional souq, folk performances, and a range of heritage competitions and activities. These include competitions for Best Traditional Attire, Best Dessert, Cooking, and Hadad (falconry), alongside traditional games."
       }
     ],
+    "visit_evidence": [],
     "review_note": "The source says Al Razeef was inscribed by UNESCO in 2015, which is the listing of Al-Razfa. It may be the same art as razfa. An Arabic speaker should decide whether to merge the two entries."
   },
   {
@@ -1467,6 +1568,7 @@
         "quote": "through a traditional souq, folk performances, and a range of heritage competitions and activities. These include competitions for Best Traditional Attire, Best Dessert, Cooking, and Hadad (falconry), alongside traditional games."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1497,6 +1599,7 @@
         "quote": "Visitors will be able to explore a heritage village and a traditional market featuring stalls selling heritage products, traditional handicrafts and Emirati cuisine."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1523,6 +1626,7 @@
         "quote": "Visitors will be able to explore a heritage village and a traditional market featuring stalls selling heritage products, traditional handicrafts and Emirati cuisine."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1557,6 +1661,7 @@
         "quote": "at Liwa desert in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1583,6 +1688,7 @@
         "quote": "through a traditional souq, folk performances, and a range of heritage competitions and activities. These include competitions for Best Traditional Attire, Best Dessert, Cooking, and Hadad (falconry), alongside traditional games."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1609,6 +1715,7 @@
         "quote": "through a traditional souq, folk performances, and a range of heritage competitions and activities. These include competitions for Best Traditional Attire, Best Dessert, Cooking, and Hadad (falconry), alongside traditional games."
       }
     ],
+    "visit_evidence": [],
     "review_note": "The only Arabic page that showed this spelling describes a different garment with the same name."
   },
   {
@@ -1639,6 +1746,7 @@
         "quote": "through a traditional souq, folk performances, and a range of heritage competitions and activities. These include competitions for Best Traditional Attire, Best Dessert, Cooking, and Hadad (falconry), alongside traditional games."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1665,6 +1773,7 @@
         "quote": "through a traditional souq, folk performances, and a range of heritage competitions and activities. These include competitions for Best Traditional Attire, Best Dessert, Cooking, and Hadad (falconry), alongside traditional games."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1691,6 +1800,7 @@
         "quote": "through a traditional souq, folk performances, and a range of heritage competitions and activities. These include competitions for Best Traditional Attire, Best Dessert, Cooking, and Hadad (falconry), alongside traditional games."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1717,6 +1827,7 @@
         "quote": "سباق دلما التاريخي للمسافات الطويلة للمحامل الشراعية"
       }
     ],
+    "visit_evidence": [],
     "review_note": "The meaning comes from matching the English and Arabic versions of one sentence. No page defines the word."
   },
   {
@@ -1743,6 +1854,12 @@
         "quote": "Originally a bedouin settlement"
       }
     ],
+    "visit_evidence": [
+      {
+        "source_url": "https://en.wikipedia.org/wiki/Ghayathi",
+        "quote": "Ghayāthī (Arabic: غياثي) is a town in the Al Dhafra region of the Emirate of Abu Dhabi."
+      }
+    ],
     "review_note": ""
   },
   {
@@ -1763,6 +1880,12 @@
       {
         "source_url": "https://ar.wikipedia.org/wiki/واحة_ليوا",
         "quote": "والسدر والسلم والغاف"
+      }
+    ],
+    "visit_evidence": [
+      {
+        "source_url": "https://ar.wikipedia.org/wiki/واحة_ليوا",
+        "quote": "أما غابات الوضيحي التي تعتبر من أبرز غابات قطاع مدينة زايد في المنطقة الغربية"
       }
     ],
     "review_note": ""
@@ -1787,6 +1910,12 @@
         "quote": "والسدر والسلم والغاف"
       }
     ],
+    "visit_evidence": [
+      {
+        "source_url": "https://ar.wikipedia.org/wiki/واحة_ليوا",
+        "quote": "أما غابات الوضيحي التي تعتبر من أبرز غابات قطاع مدينة زايد في المنطقة الغربية"
+      }
+    ],
     "review_note": ""
   },
   {
@@ -1809,6 +1938,7 @@
         "quote": "A falaj in Qasr Al Sarab, Liwa Oasis."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1833,6 +1963,12 @@
       {
         "source_url": "https://en.wikipedia.org/wiki/Moreeb_Dune",
         "quote": "is a large sized sand dune located in proximity of Liwa Oasis at the Empty Quarter desert in the United Arab Emirates"
+      }
+    ],
+    "visit_evidence": [
+      {
+        "source_url": "https://visitabudhabi.ae/en/events/liwa-international-festival",
+        "quote": "The Liwa International Festival, held in the world-renowned Empty Quarter, is an annual hub of desert motorsport, music, family-friendly entertainment and Emirati heritage"
       }
     ],
     "review_note": ""
@@ -1865,6 +2001,7 @@
         "quote": "is a large sized sand dune located in proximity of Liwa Oasis at the Empty Quarter desert in the United Arab Emirates"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1887,6 +2024,7 @@
         "quote": "Held around Tal Moreeb, the UAE's tallest dune at more than 300 metres"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1907,6 +2045,12 @@
       {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-mansour-bin-zayed-22nd-liwa-dates-festival-to-take-place-in-al-dhafra-region/",
         "quote": "the 22nd Liwa Dates Festival will launch in the city of Liwa, Al Dhafra Region"
+      }
+    ],
+    "visit_evidence": [
+      {
+        "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+        "quote": "Liwa International Festival 2027 (Liwa 2027) will take place from 11 December 2026 to 2 January 2027 at Liwa desert in Al Dhafra Region"
       }
     ],
     "review_note": ""
@@ -1931,6 +2075,7 @@
         "quote": "العاصمة مدينة زايد"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -1961,6 +2106,12 @@
         "quote": "organised by the Abu Dhabi Heritage Authority in Madinat Zayed in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [
+      {
+        "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-dhafra-book-festival-to-take-place/",
+        "quote": "The festival is set to take place from January 19 to 25, 2026, at the Public Park in Madinat Zayed in Al Dhafra Region."
+      }
+    ],
     "review_note": ""
   },
   {
@@ -1983,6 +2134,7 @@
         "quote": "is a town in the Al Dhafra region of the Emirate of Abu Dhabi"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2009,6 +2161,7 @@
         "quote": "Traditionally, men from Liwa (Bani Yas tribe)"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2031,6 +2184,7 @@
         "quote": "the 22nd Liwa Dates Festival will launch in the city of Liwa, Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2053,6 +2207,7 @@
         "quote": "the 22nd Liwa Dates Festival will launch in the city of Liwa, Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": "The source uses the name but does not explain the word mahadir. Reading it as settlements is an inference."
   },
   {
@@ -2075,6 +2230,7 @@
         "quote": "at Liwa desert in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2095,6 +2251,12 @@
       {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
         "quote": "at Liwa desert in Al Dhafra Region"
+      }
+    ],
+    "visit_evidence": [
+      {
+        "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-15th-al-dhafra-water-festival-to-take-place-in-abu-dhabi/",
+        "quote": "traditional games such as Karrabi, Dahroy, Shaa, and Mutareh"
       }
     ],
     "review_note": ""
@@ -2123,6 +2285,7 @@
         "quote": "For centuries, Dalma Island was noted for providing a marketplace for the pearl trade."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2145,6 +2308,7 @@
         "quote": "For centuries, Dalma Island was noted for providing a marketplace for the pearl trade."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2167,6 +2331,7 @@
         "quote": "For centuries, Dalma Island was noted for providing a marketplace for the pearl trade."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2189,6 +2354,7 @@
         "quote": "For centuries, Dalma Island was noted for providing a marketplace for the pearl trade."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2211,6 +2377,7 @@
         "quote": "For centuries, Dalma Island was noted for providing a marketplace for the pearl trade."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2233,6 +2400,7 @@
         "quote": "For centuries, Dalma Island was noted for providing a marketplace for the pearl trade."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2255,6 +2423,7 @@
         "quote": "Municipal Region Al Dhafra"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2277,6 +2446,7 @@
         "quote": "For centuries, Dalma Island was noted for providing a marketplace for the pearl trade."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2299,6 +2469,7 @@
         "quote": "For centuries, Dalma Island was noted for providing a marketplace for the pearl trade."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2325,6 +2496,7 @@
         "quote": "Ruwais (pop. 15,511) Ghayathi (pop. 14,022) Liwa (pop. 20,192) Al Mirfa (pop. 14,503)"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2355,6 +2527,7 @@
         "quote": "on Dalma Island in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2381,6 +2554,7 @@
         "quote": "on Dalma Island in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2411,6 +2585,7 @@
         "quote": "on Dalma Island in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2437,6 +2612,7 @@
         "quote": "on Dalma Island in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2463,6 +2639,7 @@
         "quote": "سباق دلما التاريخي للمسافات الطويلة للمحامل الشراعية"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2487,6 +2664,12 @@
       {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-sila-marine-festival-to-take-place-in-al-dhafra-region/",
         "quote": "along the waterfront of Sila City in Abu Dhabi's Al Dhafra Region"
+      }
+    ],
+    "visit_evidence": [
+      {
+        "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-16th-al-dhafra-maritime-festival-to-take-place/",
+        "quote": "Al Dhafra maritime rowing race (40ft), Tafrees (pole boat) traditional race, kitesurfing competitions, Al Mugheirah traditional rowing race"
       }
     ],
     "review_note": ""
@@ -2515,6 +2698,7 @@
         "quote": "بطولات الظفرة الكبرى لصيد الكنعد"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2545,6 +2729,7 @@
         "quote": "بطولات الظفرة الكبرى لصيد الكنعد"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2571,6 +2756,7 @@
         "quote": "on Dalma Island in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2597,6 +2783,7 @@
         "quote": "«جزيرة صير بني ياس» التي جعل منها الشيخ زايد بن سلطان آل نهيان محمية طبيعية"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2623,6 +2810,7 @@
         "quote": "at Liwa desert in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2645,6 +2833,7 @@
         "quote": "at Liwa desert in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2667,6 +2856,7 @@
         "quote": "at Liwa desert in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2693,6 +2883,7 @@
         "quote": "at Liwa desert in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2719,6 +2910,7 @@
         "quote": "a traditional cooking competition and a best dessert competition"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2741,6 +2933,7 @@
         "quote": "through a traditional souq, folk performances, and a range of heritage competitions and activities. These include competitions for Best Traditional Attire, Best Dessert, Cooking, and Hadad (falconry), alongside traditional games."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2763,6 +2956,7 @@
         "quote": "a traditional cooking competition and a best dessert competition"
       }
     ],
+    "visit_evidence": [],
     "review_note": "The Arabic spelling was found only in a list of page titles, not in a sentence about the bread."
   },
   {
@@ -2789,6 +2983,7 @@
         "quote": "a traditional cooking competition and a best dessert competition"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2815,6 +3010,7 @@
         "quote": "a traditional cooking competition and a best dessert competition"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2841,6 +3037,7 @@
         "quote": "a traditional cooking competition and a best dessert competition"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2867,6 +3064,7 @@
         "quote": "a traditional cooking competition and a best dessert competition"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2889,6 +3087,7 @@
         "quote": "through a traditional souq, folk performances, and a range of heritage competitions and activities. These include competitions for Best Traditional Attire, Best Dessert, Cooking, and Hadad (falconry), alongside traditional games."
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2919,6 +3118,7 @@
         "quote": "a traditional cooking competition and a best dessert competition"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2941,6 +3141,7 @@
         "quote": "Additional contests will feature Naeem sheep beauty, dates and their packaging, shooting, cooking, sour milk, Ansif al-Qaoud (camel sitting), best traditional dress"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2967,6 +3168,7 @@
         "quote": "a traditional cooking competition and a best dessert competition"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -2993,6 +3195,7 @@
         "quote": "a traditional cooking competition and a best dessert competition"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -3015,6 +3218,7 @@
         "quote": "the fifth edition of the Al Dhafra Dates Festival in Madinat Zayed, Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -3037,6 +3241,7 @@
         "quote": "the Al Dhafra Festival Finale will host an extensive programme of accompanying heritage competitions, including falconry competitions, camel milking competitions, Saktoun rifle shooting, Insaf Al Qa'oud (young camel tackling challenge)"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -3067,6 +3272,7 @@
         "quote": "at Liwa desert in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   },
   {
@@ -3097,6 +3303,7 @@
         "quote": "at Liwa desert in Al Dhafra Region"
       }
     ],
+    "visit_evidence": [],
     "review_note": ""
   }
 ]
