@@ -14,6 +14,13 @@ export {
   type MissedPhrase,
   type PendingPhrase,
 } from "@/lib/live/captioner";
+export {
+  handOverRecording,
+  hasRecording,
+  takeRecording,
+  type HeardLine,
+  type HeardRecording,
+} from "@/lib/live/handoff";
 export type { DelaySummary, PieceReport } from "@/lib/live/metrics";
 export {
   microphonePermission,
