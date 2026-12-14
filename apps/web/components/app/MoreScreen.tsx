@@ -3,7 +3,6 @@
 import {
   Band,
   CaptionLine,
-  ChoiceGroup,
   FloatingPill,
   IconButton,
   ListGroup,
@@ -87,7 +86,7 @@ export function MoreScreen() {
           {t.language.textSize}
         </h2>
         <p className={styles.hint}>{t.more.textSizeHint}</p>
-        <ChoiceGroup
+        <Segmented
           label={t.language.textSize}
           options={[
             { value: "normal", label: t.more.sizeNormal },
