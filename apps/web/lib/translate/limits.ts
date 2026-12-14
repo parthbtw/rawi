@@ -8,11 +8,11 @@ export const MAX_CHARS_PER_REQUEST = 6000;
 export const MAX_BODY_BYTES = 32 * 1024;
 
 // One visitor (by IP address): requests that reach OpenAI.
-export const VISITOR_LIMIT = 30;
+export const VISITOR_LIMIT = 200;
 export const VISITOR_WINDOW_MS = 10 * 60 * 1000;
 
 // Everyone together: requests that reach OpenAI.
-export const GLOBAL_LIMIT = 300;
+export const GLOBAL_LIMIT = 1500;
 export const GLOBAL_WINDOW_MS = 60 * 60 * 1000;
 
 // The answer OpenAI may write for one request, in tokens.
