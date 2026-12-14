@@ -8,8 +8,6 @@ export const ENGLISH_ONLY_PATHS: readonly string[] = [
   "/clip",
   "/story",
   "/stage",
-  "/study",
-  "/results",
 ];
 
 /** True for a listed path and every path below it; "/" matches only itself. */
