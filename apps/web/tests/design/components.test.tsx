@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { createRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  Backdrop,
   Button,
   CaptionLine,
   CaptionList,
@@ -34,6 +35,27 @@ describe("motion read in script", () => {
       const source = readFileSync(join(__dirname, "..", "..", file), "utf8");
       expect(source).not.toMatch(/parseFloat\(getComputedStyle/);
     }
+  });
+});
+
+describe("Backdrop", () => {
+  it("gives only the Welcome ground its streaks and its darker and lighter grain", () => {
+    const parts = (gradient: "welcome" | "homeTop") => {
+      const { container } = render(<Backdrop gradient={gradient} grain="dark" grid="dark" alive />);
+      const root = container.firstElementChild as HTMLElement;
+      const base = root.querySelector('[class*="base"]') as HTMLElement;
+      const grain = root.querySelector('[class*="grain"]') as HTMLElement;
+      const found = {
+        streaks: base.querySelector('[class*="streaks"]') !== null,
+        grainFold: /grainFold/.test(grain.className),
+        grainDark: /(^|\s)\S*dark\S*/.test(grain.className),
+        grid: root.querySelector('[class*="gridDark"]') !== null,
+      };
+      cleanup();
+      return found;
+    };
+    expect(parts("welcome")).toEqual({ streaks: true, grainFold: true, grainDark: true, grid: true });
+    expect(parts("homeTop")).toEqual({ streaks: false, grainFold: false, grainDark: true, grid: true });
   });
 });
 
@@ -458,5 +480,33 @@ describe("content", () => {
     expect(rule(".oneLineText")).toMatch(/text-overflow: ellipsis;/);
     expect(rule(".oneLine .link")).toMatch(/display: block;/);
     expect(rule(".flush")).toMatch(/padding-inline: 0;/);
+  });
+});
+
+describe("SearchRow and ListRow styles", () => {
+  const cssOf = (name: string) => readFileSync(join(__dirname, "..", "..", "components/ui", name), "utf8");
+
+  it("open the search field only for its own focus, so an icon beside it takes a tap", () => {
+    const css = cssOf("SearchField.module.css");
+    // An icon link in the row takes focus on press. With :focus-within the
+    // icons slid away and stopped taking pointers under the finger.
+    expect(css).not.toMatch(/\.row:focus-within/);
+    for (const part of [".bg", ".input", ".actions"]) {
+      expect(css).toContain(`.row:has(.input:focus) ${part} {`);
+    }
+    expect(css).toContain('[dir="rtl"] .row:has(.input:focus) .actions {');
+  });
+
+  it("let a long row title take two lines, and keep the subtitle on one", () => {
+    const css = cssOf("ListRow.module.css");
+    // Every block whose selector list ends with this selector, joined.
+    const rule = (selector: string) =>
+      [...css.matchAll(new RegExp(`(?:^|\\n)${selector.replace(/[.]/g, "\\.")} \\{([^}]*)\\}`, "g"))].map((m) => m[1]).join("\n");
+    expect(rule(".title")).toMatch(/display: -webkit-box;/);
+    expect(rule(".title")).toMatch(/-webkit-box-orient: vertical;/);
+    expect(rule(".title")).toMatch(/-webkit-line-clamp: 2;/);
+    expect(rule(".title")).not.toMatch(/white-space: nowrap/);
+    expect(rule(".subtitle")).toMatch(/white-space: nowrap;/);
+    expect(rule(".text")).toMatch(/padding-block: 6px;/);
   });
 });

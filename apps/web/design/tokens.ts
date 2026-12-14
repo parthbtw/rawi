@@ -62,39 +62,159 @@ export const color = {
 } as const;
 
 // ---------------------------------------------------------------------------
+// The Welcome ground. Its fold sits around the headline: a sharp edge just
+// under the headline, with violet rising around the two lines, unevenly, and
+// pale blue with light streaks above. Everything from the fold down is
+// placed in points above the bottom edge of the ground, because the text is
+// placed from the bottom too. While the ground drifts it reaches 2 percent
+// below the screen, 17 points on an 852 point phone, and these numbers
+// include that. The pale top fills whatever height is left.
+//
+// The headline keeps 4.5:1, grain included: the ground behind it stays at a
+// relative luminance of 0.17 or less up to 356 points, above the highest
+// headline (Arabic on two lines on a narrow phone) with the drift at either
+// end.
+// Each layer is written twice from the lists below: with calc() for every
+// browser that reads it, and plain, in points from the bottom as the ground
+// falls on an 852 point screen, for one that does not.
+// ---------------------------------------------------------------------------
+
+/** The pale top ends this many points above the bottom of the ground. */
+const PALE_END = 469;
+
+type FoldLight = {
+  /** Width as a percentage of the ground, and height in points. */
+  size: [string, number];
+  /** Centre across the ground. */
+  x: string;
+  /** Centre in points above the bottom of the ground. */
+  above: number;
+  stops: string;
+};
+
+// Top first. The edge shades and the dark below the edge lie over the
+// violet, so the edge stays sharp and rises a little at both sides.
+const foldShades: FoldLight[] = [
+  { size: ["14%", 40], x: "0%", above: 266, stops: "rgba(16,20,80,0.7) 0%, rgba(16,20,80,0) 100%" },
+  { size: ["12%", 44], x: "100%", above: 270, stops: "rgba(10,20,100,0.65) 0%, rgba(10,20,100,0) 100%" },
+];
+
+/** Below the edge: navy to black, as [colour, points above the bottom]. */
+const foldDark: Array<[string, number]> = [
+  ["rgba(42,42,132,0)", 264],
+  ["#2A2A84", 254],
+  ["#1A2672", 242],
+  ["#142364", 226],
+  ["#10204A", 212],
+  ["#0D1D3E", 187],
+  ["#0B1A36", 167],
+  ["#020D1B", 99],
+  ["#000409", 57],
+  ["#000000", 0],
+];
+
+// Under the dark: the rim of light along the edge, the violet dome around the
+// headline, a muted violet glow climbing the left side, deeper blue on the
+// right, and the brighter haze where the streaks gather above the headline.
+const foldLights: FoldLight[] = [
+  { size: ["58%", 28], x: "40%", above: 260, stops: "rgba(96,62,196,0.55) 0%, rgba(96,62,196,0) 100%" },
+  { size: ["76%", 110], x: "42%", above: 262, stops: "rgba(84,66,172,0.35) 0%, rgba(84,66,172,0) 100%" },
+  { size: ["28%", 170], x: "0%", above: 300, stops: "rgba(122,104,176,0.42) 0%, rgba(122,104,176,0) 100%" },
+  { size: ["42%", 190], x: "100%", above: 330, stops: "rgba(34,74,158,0.42) 0%, rgba(34,74,158,0) 100%" },
+  { size: ["50%", 96], x: "45%", above: 440, stops: "rgba(226,236,250,0.38) 0%, rgba(226,236,250,0) 100%" },
+];
+
+/** The pale top, as [colour, share of the pale height from the top]. */
+const paleTop: Array<[string, number]> = [
+  ["#A9F1F3", 0],
+  ["#C4EDF4", 0.45],
+  ["#C2E6F1", 0.8],
+  ["#B6D7EA", 1],
+];
+
+/** From the end of the pale top down to the edge: [colour, points above the bottom]. */
+const foldStops: Array<[string, number]> = [
+  ["#A9C5E1", 440],
+  ["#98B0D6", 415],
+  ["#8597C8", 392],
+  ["#6F7BB7", 372],
+  ["#626DAB", 356],
+  ["#5D65A6", 330],
+  ["#5A5DA6", 300],
+  ["#504CA0", 280],
+  ["#483C98", 264],
+  ["#3F318F", 254],
+  ["#3B2C8C", 240],
+];
+
+// The two pale lights of the top half: a bright one behind the mark, and a
+// haze band under it. They are placed by the pale height, so a short screen
+// gets them higher, with no hard edge.
+const paleLights: Array<{ size: [string, string]; at: number; lift: string; stops: string; plainHeight: number }> = [
+  { size: ["110%", "58%"], at: 1.2, lift: " - 58%", stops: "rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%", plainHeight: 494 },
+  { size: ["140%", "20%"], at: 0.8, lift: "", stops: "rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%", plainHeight: 170 },
+];
+
+const PLAIN_HEIGHT = 852;
+const paleSpace = `(100% - ${PALE_END}px)`;
+const plainPale = PLAIN_HEIGHT - PALE_END;
+
+function welcomeLayers(plain: boolean): string {
+  const light = (l: FoldLight) =>
+    plain
+      ? `radial-gradient(${l.size[0]} ${l.size[1]}px at left ${l.x} bottom ${l.above}px, ${l.stops})`
+      : `radial-gradient(${l.size[0]} ${l.size[1]}px at ${l.x} calc(100% - ${l.above}px), ${l.stops})`;
+  const dark = plain
+    ? `linear-gradient(to top, ${[...foldDark].reverse().map(([c, b]) => `${c} ${b}px`).join(", ")})`
+    : `linear-gradient(180deg, ${foldDark.map(([c, b]) => (b === 0 ? `${c} 100%` : `${c} calc(100% - ${b}px)`)).join(", ")})`;
+  const pale = paleLights.map((l) => {
+    if (plain) {
+      // The centre as it falls on an 852 point screen, from the bottom.
+      const fromTop = plainPale * l.at - (l.lift ? (PLAIN_HEIGHT * 58) / 100 : 0);
+      return `radial-gradient(${l.size[0]} ${l.plainHeight}px at left 50% bottom ${Math.round(PLAIN_HEIGHT - fromTop)}px, ${l.stops})`;
+    }
+    return `radial-gradient(${l.size[0]} ${l.size[1]} at 50% calc(${paleSpace} * ${l.at}${l.lift}), ${l.stops})`;
+  });
+  const base = plain
+    ? `linear-gradient(to top, ${[...foldStops].reverse().map(([c, b]) => `${c} ${b}px`).join(", ")}, ${[...paleTop]
+        .reverse()
+        .map(([c, k]) => `${c} ${Math.round(PLAIN_HEIGHT - plainPale * k)}px`)
+        .join(", ")})`
+    : `linear-gradient(180deg, ${paleTop
+        .map(([c, k]) => (k === 0 ? `${c} 0%` : k === 1 ? `${c} calc(100% - ${PALE_END}px)` : `${c} calc(${paleSpace} * ${k})`))
+        .join(", ")}, ${foldStops.map(([c, b]) => `${c} calc(100% - ${b}px)`).join(", ")})`;
+  return [...foldShades.map(light), dark, ...foldLights.map(light), ...pale, base].join(", ");
+}
+
+// ---------------------------------------------------------------------------
 // Gradients (CSS images). Layers are listed top first.
 // ---------------------------------------------------------------------------
 export const gradient = {
   welcome: t(
-    [
-      // The fold is measured from the bottom, so white text there keeps at
-      // least 4.5:1 on any screen height. The pale lights and the pale stops
-      // are placed by the space above the fold (100% - 427px), so a short
-      // screen (a small iPhone in Safari with its bars showing) gets a
-      // shorter pale top with no hard edge, and no pale light reaches the
-      // headline. At 852 points tall everything falls where the design has
-      // it. Browsers do not take calc() with a percentage as the size of a
-      // radial gradient, so the lights move instead of shrinking: the first
-      // keeps its lower edge at 1.163 times the space above the fold.
-      "radial-gradient(110% 58% at 50% calc((100% - 427px) * 1.163 - 58%), rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%)",
-      "radial-gradient(140% 20% at 50% calc((100% - 427px) * 0.8), rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%)",
-      "linear-gradient(180deg, #A9F1F3 0%, #C4EDF4 calc((100% - 427px) * 0.4), #BEE0F0 calc((100% - 427px) * 0.682), #A8BDDC calc((100% - 427px) * 0.875), #9C9ECB calc(100% - 427px), #5E5299 calc(100% - 382px), #4B3C98 calc(100% - 342px), #1F2F5D calc(100% - 287px), #01111E calc(100% - 227px), #00000A calc(100% - 112px), #000000 100%)",
-    ].join(", "),
-    "Welcome: pale cyan top, violet fold, near black bottom. The fold is fixed in points above the bottom edge",
+    welcomeLayers(false),
+    "Welcome: pale cyan top, a violet fold around the headline with a sharp edge under it, navy to black below. Placed in points above the bottom edge",
   ),
   welcomePlain: t(
+    welcomeLayers(true),
+    "Welcome without calc(), for a browser that cannot read calc() inside a gradient: the same layers in points from the bottom edge, as they fall on an 852 point screen",
+  ),
+  welcomeStreaks: t(
     [
-      // Everything is measured in points from the bottom edge, as the
-      // welcome gradient falls on an 852 point screen: the lights by edge
-      // offsets and the stops by a gradient drawn to the top. The fold under
-      // the white text is the same as in welcome on every screen height; a
-      // shorter screen loses some of the pale top and a taller one gets
-      // more of its palest colour.
-      "radial-gradient(110% 494px at left 50% bottom 852px, rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%)",
-      "radial-gradient(140% 170px at left 50% bottom 512px, rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%)",
-      "linear-gradient(to top, #000000 0px, #00000A 112px, #01111E 227px, #1F2F5D 287px, #4B3C98 342px, #5E5299 382px, #9C9ECB 427px, #A8BDDC 480px, #BEE0F0 562px, #C4EDF4 682px, #A9F1F3 852px)",
-    ].join(", "),
-    "Welcome without calc(), for a browser that cannot read calc() inside a gradient: the same gradient measured in points from the bottom edge, as it falls on an 852 point screen",
+      "linear-gradient(111deg",
+      "rgba(240,248,255,0) 31.6%, rgba(240,248,255,0.12) 33.4%, rgba(240,248,255,0) 35.2%",
+      "rgba(240,248,255,0) 35.8%, rgba(240,248,255,0.07) 37.0%, rgba(240,248,255,0) 38.2%",
+      "rgba(240,248,255,0) 39.2%, rgba(240,248,255,0.13) 41.4%, rgba(240,248,255,0) 43.6%",
+      "rgba(240,248,255,0) 43.6%, rgba(240,248,255,0.05) 44.6%, rgba(240,248,255,0) 45.6%",
+      "rgba(240,248,255,0) 46.8%, rgba(240,248,255,0.1) 48.6%, rgba(240,248,255,0) 50.4%",
+      "rgba(240,248,255,0) 51.8%, rgba(240,248,255,0.05) 53.2%, rgba(240,248,255,0) 54.6%",
+      "rgba(240,248,255,0) 56.2%, rgba(240,248,255,0.05) 58.2%, rgba(240,248,255,0) 60.2%",
+      "rgba(240,248,255,0) 62.0%, rgba(240,248,255,0.04) 63.4%, rgba(240,248,255,0) 64.8%",
+    ].join(", ") + ")",
+    "Light streaks on Welcome between the mark and the headline, tilted like light from the upper right, strongest on the left",
+  ),
+  welcomeStreaksMask: t(
+    "linear-gradient(to top, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 350px, rgba(0,0,0,0.35) 390px, rgba(0,0,0,0.75) 450px, #000000 500px, #000000 580px, rgba(0,0,0,0.5) 640px, rgba(0,0,0,0) 720px)",
+    "Where the Welcome streaks show: from just above the headline up to the mark, in points above the bottom of the ground",
   ),
   homeTop: t(
     [
@@ -145,12 +265,22 @@ export const grain = {
   tile: t("180px", "Size of one grain tile"),
   opacityLight: t("0.07", "Grain strength on pale gradients"),
   opacityDark: t("0.12", "Grain strength on dark gradients"),
+  opacityFold: t("0.42", "Strength of the Welcome grain, specks darker and lighter than middle grey"),
   blend: t("soft-light", "Blend mode of the grain layer"),
 } as const;
 
 export const grid = {
-  size: t("24px", "Cell size of the thin grid lines"),
-  lineDark: t("rgba(255,255,255,0.05)", "Grid line on the dark part of Welcome and on black"),
+  size: t("24px", "Cell size of the stage ground's grid, which draws a line every two cells"),
+  fine: t("6.6667px", "Cell size of the very fine grid on Welcome: 20 pixels on a 3x phone screen"),
+  lineFine: t(
+    "rgba(0,0,12,0.3)",
+    "Line of the very fine grid: dark, so it shows most in the middle tones of the fold and fades into the black",
+  ),
+  lineFineWidth: t("0.5px", "Width of a line of the very fine grid: one pixel on a 2x screen"),
+  foldMask: t(
+    "linear-gradient(to top, #000000 0px, #000000 252px, rgba(0,0,0,0.3) 322px, rgba(0,0,0,0.2) 342px, rgba(0,0,0,0.1) 402px, rgba(0,0,0,0.05) 442px, rgba(0,0,0,0) 540px)",
+    "Where the fine grid shows on Welcome: faint in the pale blue, stronger through the fold, full below the edge. Points above the bottom edge of the screen",
+  ),
   lineGround: t("rgba(255,255,255,0.18)", "Grid line on the stage ground"),
   bandOpacity: t("0.42", "Opacity of the mark bands on the stage ground"),
 } as const;
@@ -248,7 +378,10 @@ export const size = {
   field: t("36px", "Height of the search field (its touch target is 44)"),
   icon: t("17px", "Interface icons"),
   tabIcon: t("28px", "Round icons in the Home tabs"),
-  tile: t("100px", "Width of an action tile"),
+  tile: t(
+    "clamp(100px, calc((100vw - var(--space-page-margin) - 3 * var(--space-tile-gap)) / 3.555), 116px)",
+    "Width of an action tile: 100 px on phones up to 390 points wide, growing on wider ones up to 116 px, so the fourth tile always runs off the right edge. From 390 points up, a little under half of it is past the edge",
+  ),
   tileHeight: t("84px", "Height of an action tile"),
   tileIcon: t("21px", "Black icon square inside an action tile"),
   rowIcon: t("36px", "Icon tile in a list row"),
