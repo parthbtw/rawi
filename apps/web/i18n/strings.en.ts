@@ -54,6 +54,77 @@ export const en = {
     start: "Start listening",
     join: "Join a Majlis",
   },
+  listen: {
+    title: "Listen",
+    backHome: "Back to home",
+    timer: "Time listened",
+    captions: "Captions",
+    status: {
+      off: "Ready to listen",
+      ready: "Ready",
+      waking: "Waking the speech model",
+      starting: "Starting the microphone",
+      listening: "Listening",
+      paused: "Paused by the phone",
+      noConnection: "No connection",
+      finishing: "Finishing the last captions",
+      stopped: "Stopped",
+      error: "Could not start",
+    },
+    hint: {
+      idle: "Speak in Emirati Arabic. Captions appear here phrase by phrase, with English under each line.",
+      privacy:
+        "Your voice goes to Rawi's speech model to write the captions, and the words go to a translation service for the English lines. Rawi stores no recording unless you make a Voice card.",
+      permissionPrompt: "Your phone will ask to use the microphone.",
+      waking: "The first wake can take a few minutes. You can start now: captions follow once it is awake.",
+      noConnectionListening: "Keep talking. Captions follow when the connection is back.",
+      noConnectionIdle: "Rawi cannot reach the speech model right now. Check the connection and try again.",
+      paused: "The phone paused the microphone. Listening goes on by itself when it can.",
+      savedCaptions:
+        "Saved captions: this build cannot reach the speech model, so every phrase shows a placeholder sentence, not what was said.",
+      englishUnavailable: "English lines are not available right now.",
+      englishLimited: "English lines are paused for a moment and follow soon.",
+      englishOffline: "English lines follow when the connection is back.",
+      missed: "Some words here could not be captioned.",
+      screenOnRefused: "The phone did not keep the screen on. It asks again at your next tap.",
+      screenOnUnsupported: "This browser cannot keep the screen on. Touch the screen now and then.",
+      noSignal: "The microphone sends only silence. Check that no other app is using it.",
+      cardFirstMinute: "A Voice card holds one minute, so it keeps the first minute of this session.",
+    },
+    ended: {
+      noSpeech: {
+        one: "Stopped after 1 minute without speech.",
+        other: "Stopped after {n} minutes without speech.",
+      } satisfies Plural,
+      maxLength: {
+        one: "Stopped at the 1 minute limit for one session.",
+        other: "Stopped at the {n} minute limit for one session.",
+      } satisfies Plural,
+    },
+    errors: {
+      permission_denied: "The microphone is blocked for this site.",
+      no_microphone: "No microphone was found on this device.",
+      microphone_busy: "Another app or a call is using the microphone. End it and try again.",
+      insecure_context: "The microphone works only on an https address.",
+      unsupported: "This browser cannot record audio here. Try Safari or Chrome.",
+      audio_failed: "The audio could not start. Reload the page and try again.",
+      clip_unreadable: "This browser cannot play that file. Try a WAV, MP3 or M4A file.",
+      no_service: "This build has no speech service address.",
+    },
+    // More help under an error, where there is some.
+    errorHelp: {
+      permission_denied:
+        "On iPhone: tap the Page Menu button at the left of the address bar, tap More, and under Website Settings set Microphone to Allow. Or open Settings, then Apps, then Safari, then Microphone. Then reload this page.",
+    },
+    actions: {
+      start: "Start listening",
+      stop: "Stop",
+      keepListening: "Tap to keep listening",
+      saveCard: "Save as Voice card",
+      startAgain: "Start again",
+      tryAgain: "Try again",
+    },
+  },
   home: {
     search: "Search words and stories",
     joinMajlis: "Join a Majlis",
