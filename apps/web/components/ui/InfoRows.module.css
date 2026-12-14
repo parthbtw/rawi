@@ -62,6 +62,24 @@
   inset: calc((100% - var(--size-hit-min)) / 2) -4px;
 }
 
+/* A long value, such as a link, on one line that ends in an ellipsis. The
+   ellipsis sits on an inner box, so a link's touch area is not clipped. */
+.oneLineText {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.oneLine .link {
+  display: block;
+}
+
+/* Rows inside a card that has its own padding. */
+.flush {
+  padding-inline: 0;
+}
+
 .empty {
   color: var(--color-ink-soft);
   font-weight: 400;

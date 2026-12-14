@@ -633,9 +633,12 @@ export const en = {
     code: "Code",
     goTo: "Or go to {address}",
     copyJoinLink: "Copy the join link",
+    // Labels of the link rows, with a copy button at the end.
+    joinLink: "Join link",
     openStage: "Open the big screen",
     stageHint: "Open it on the laptop that is connected to the projector, then make it full screen.",
     copyStageLink: "Copy the big screen link",
+    stageLink: "Big screen link",
     source: "Captions from",
     microphone: "Microphone",
     recordedClip: "Recorded clip",
