@@ -1067,6 +1067,26 @@ describe("Majlis room feed, lines on their way when the phone joined", () => {
     setup.feed.stop();
   });
 
+  it("gets such a line that came by poll, on a phone with no live connection, with one paid request", async () => {
+    const setup = feedSetup({
+      lang: "hi",
+      offline: true,
+      lines: [line(0, { hi: "शून्य" })],
+      serverLines: [line(0, { hi: "शून्य" })],
+    });
+    const server = serveEarlierLines(setup, 1_000);
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(server.answers).toEqual([]);
+
+    // Stored without Hindi; this phone only hears of it by polling.
+    setup.serverLines.push(line(1));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(hindiOf(setup)).toEqual(["शून्य", "hi 1"]);
+    expect(server.answers).toEqual([{ lang: "hi", busy: false, seqs: [1] }]);
+    setup.feed.stop();
+  });
+
   it("runs once more when such a line comes while a catch up is going", async () => {
     const setup = feedSetup({ lang: "hi", lines: [line(0)], serverLines: [line(0)] });
     const server = serveEarlierLines(setup, 2_000);
