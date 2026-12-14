@@ -276,6 +276,7 @@ export const en = {
     categoryProgress: "{n} of {total}",
     categoryEmpty: "No words yet",
     stillToFind: "Still to find",
+    newStamps: "New since your last visit",
     counterLabel: {
       zero: "Word passport, no words yet",
       one: "Word passport, 1 word",

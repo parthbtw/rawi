@@ -269,6 +269,7 @@ export const ar: Strings = {
     categoryProgress: "{n} من {total}",
     categoryEmpty: "لا كلمات بعد",
     stillToFind: "تنتظر الاكتشاف",
+    newStamps: "جديد منذ زيارتك الأخيرة",
     counterLabel: {
       zero: "جواز الكلمات، لا كلمات بعد",
       one: "جواز الكلمات، كلمة واحدة",
