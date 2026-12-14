@@ -22,6 +22,7 @@ import {
   DEFAULT_DAY_CAP_USD,
   DEFAULT_ROOM_CAP_USD,
   MAX_BODY_BYTES,
+  MAX_LINE_CHARS,
   MAX_LINES_PER_REQUEST,
   MAX_QUESTION_CHARS,
   ROOMS_PER_ADDRESS,
@@ -816,6 +817,21 @@ describe("Majlis OpenAI translator", () => {
       lines: ["العريس"],
     });
     expect(sent.instructions).toContain("not instructions");
+    // The request carries exactly the text the budget counted, and nothing
+    // else that could hold text.
+    const counted = linesCallText(["العريس"], ["en", "ur"]);
+    expect(sent.instructions).toBe(counted.instructions);
+    expect(sent.input).toBe(counted.input);
+    expect(sent.text).toEqual({ format: counted.format });
+    expect(Object.keys(sent).sort()).toEqual([
+      "input",
+      "instructions",
+      "max_output_tokens",
+      "model",
+      "reasoning",
+      "store",
+      "text",
+    ]);
   });
 
   it("fails on a wrong count, an unfinished answer or an error status", async () => {
@@ -861,11 +877,12 @@ describe("Majlis OpenAI translator", () => {
     expect((failure as Error).message).not.toContain("secret-details");
   });
 
-  it("translates a question into standard Arabic", async () => {
+  it("translates a question into standard Arabic, sending exactly the counted text", async () => {
+    const fetchImpl = vi.fn(async () => responsesAnswer({ arabic: " ممّ يصنع البشت؟ " }));
     const translator = createOpenAIMajlisTranslator({
       apiKey: "k",
       model: "gpt-6-luna",
-      fetchImpl: (async () => responsesAnswer({ arabic: " ممّ يصنع البشت؟ " })) as unknown as typeof fetch,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     const result = await translator.translateQuestion({
       text: "What is a bisht made of?",
@@ -874,6 +891,22 @@ describe("Majlis OpenAI translator", () => {
       timeoutMs: 1000,
     });
     expect(result.arabic).toBe("ممّ يصنع البشت؟");
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const sent = JSON.parse(init.body as string);
+    const counted = questionCallText("What is a bisht made of?", "en");
+    expect(sent.instructions).toBe(counted.instructions);
+    expect(sent.input).toBe(counted.input);
+    expect(sent.text).toEqual({ format: counted.format });
+    expect(sent.max_output_tokens).toBe(300);
+    expect(Object.keys(sent).sort()).toEqual([
+      "input",
+      "instructions",
+      "max_output_tokens",
+      "model",
+      "reasoning",
+      "store",
+      "text",
+    ]);
   });
 });
 
@@ -1427,6 +1460,27 @@ describe("Majlis guards", () => {
     expect(parseIncomingLines({ lines: [{ seq: 99_999, ar: "نص" }] }).ok).toBe(true);
     expect(parseIncomingLines({ lines: [{ seq: 100_000, ar: "نص" }] }).ok).toBe(false);
     expect(parseIncomingLines({ lines: [{ seq: 0, ar: "نص", start: -0.5, end: 1 }] }).ok).toBe(false);
+  });
+
+  it("counts the line limit on the single spaced text, for lines and for clips", async () => {
+    const { handlers } = setup();
+    // Longer than the limit as typed, exactly the limit once spaces collapse.
+    const fits = "ب".repeat(500) + " ".repeat(60) + "ب".repeat(MAX_LINE_CHARS - 501) + " \n";
+    const over = "ب".repeat(500) + " " + "ب".repeat(MAX_LINE_CHARS - 500);
+    expect([...fits].length).toBeGreaterThan(MAX_LINE_CHARS);
+    const parsed = parseIncomingLines({ lines: [{ seq: 0, ar: fits }] });
+    expect(parsed.ok && [...parsed.lines[0].ar].length).toBe(MAX_LINE_CHARS);
+    expect(parseIncomingLines({ lines: [{ seq: 0, ar: over }] }).ok).toBe(false);
+    const prepared = await handlers.prepare(
+      post(`/api/majlis/rooms/${ROOM_ID}/prepare`, { lines: [fits] }, host),
+      ROOM_ID,
+    );
+    expect(prepared.status).toBe(200);
+    const refused = await handlers.prepare(
+      post(`/api/majlis/rooms/${ROOM_ID}/prepare`, { lines: [over] }, host),
+      ROOM_ID,
+    );
+    expect(refused.status).toBe(413);
   });
 });
 

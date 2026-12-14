@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(89);
+select plan(95);
 
 -- Access: only the web app's server reaches Majlis data.
 
@@ -376,6 +376,9 @@ select is(
   2,
   'clip translations are kept for the room that made them'
 );
+update public.majlis_translation_cache
+set used_at = now() - interval '5 hours'
+where room_id = (select id from v_room3) and text_key = 'سطر مقطع';
 select public.majlis_commit_lines(
   (select id from v_room3), '[]',
   '[{"text_key": "سطر مقطع", "lang": "en", "text_out": "A clip line, again"}]', 0, 0
@@ -385,6 +388,12 @@ select is(
    where room_id = (select id from v_room3) and text_key = 'سطر مقطع' and lang = 'en'),
   'A clip line, again',
   'a newer clip translation replaces the room''s older one'
+);
+select is(
+  (select used_at from public.majlis_translation_cache
+   where room_id = (select id from v_room3) and text_key = 'سطر مقطع' and lang = 'en'),
+  now(),
+  'a newer clip translation counts as a fresh use'
 );
 create temp table t_spent3 as
 select spent_micro_usd as before from public.majlis_rooms where id = (select id from v_room3);
@@ -399,6 +408,12 @@ select is(
   25::bigint,
   'preparing a clip settles its call to what it cost'
 );
+select is(
+  (select count(*)::int from public.majlis_translation_cache
+   where room_id = (select id from v_room3) and pinned),
+  0,
+  'clip translations a host makes are never pinned'
+);
 insert into public.majlis_translation_cache (room_id, text_key, lang, text_out, pinned, used_at)
 values (null, 'تحية الضيوف', 'en', 'Greeting the guests', true, now()),
        (null, 'ترحيب قديم', 'en', 'An old welcome', true, now() - interval '30 days');
@@ -406,6 +421,26 @@ select is(
   public.majlis_cache_get((select room1 from v_ids), array['سطر مقطع', 'تحية الضيوف'], array['en']),
   '{"تحية الضيوف": {"en": "Greeting the guests"}}'::jsonb,
   'a room finds shared pinned translations but never another room''s'
+);
+-- The third room has its own row for a line that also has a shared one.
+-- The second room has rows the third must never see or touch, one of them
+-- for that same line.
+insert into public.majlis_translation_cache (room_id, text_key, lang, text_out, used_at)
+values ((select id from v_room3), 'تحية الضيوف', 'en', 'The room''s own greeting', now()),
+       ((select room2 from v_ids), 'تحية الضيوف', 'en', 'Another room''s greeting',
+        now() - interval '10 hours'),
+       ((select room2 from v_ids), 'سطر غرفة أخرى', 'en', 'Another room''s line',
+        now() - interval '10 hours');
+select is(
+  public.majlis_cache_get((select id from v_room3), array['تحية الضيوف', 'سطر غرفة أخرى'], array['en']),
+  '{"تحية الضيوف": {"en": "Greeting the guests"}}'::jsonb,
+  'a shared pinned translation wins over the room''s own'
+);
+select ok(
+  (select max(used_at) from public.majlis_translation_cache
+   where room_id = (select room2 from v_ids))
+    < now() - interval '9 hours',
+  'looking up a room''s translations touches no other room''s rows'
 );
 
 -- Caps, limits and states, on the third room.
@@ -476,6 +511,21 @@ select is(
   (select (b ->> 'reserved')::bigint from t_begin3),
   0::bigint,
   'a clip line already translated for its room reserves nothing'
+);
+update public.majlis_rooms set last_line_at = null where id = (select id from v_room3);
+create temp table t_begin3b as
+select public.majlis_begin_lines(
+  (select id from v_room3), repeat('d', 64), array[7], array['سطر غرفة أخرى', 'تحية الضيوف'],
+  0, 1000000000, 4000, 150, 400, 1
+) as b;
+select ok(
+  not ((select b -> 'cached' from t_begin3b) ? 'سطر غرفة أخرى'),
+  'sending lines never uses another room''s clip translation'
+);
+select is(
+  (select b -> 'cached' -> 'تحية الضيوف' ->> 'en' from t_begin3b),
+  'Greeting the guests',
+  'sending lines uses a shared pinned translation, before the room''s own'
 );
 
 update public.majlis_rooms set last_line_at = null where id = (select id from v_room3);
