@@ -66,7 +66,7 @@ type HomeScreenProps = {
 };
 
 export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenProps = {}) {
-  const { t, plural, lang } = useLanguage();
+  const { t, plural, number, lang } = useLanguage();
   const online = useOnline();
   const passport = usePassport();
   const cards = useOwnedCards();
@@ -90,6 +90,9 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenPr
     { id: "places", label: t.home.places, count: counts.places, icon: "place", tone: "places" },
   ];
   const title = { words: t.home.words, stories: t.home.stories, places: t.home.places }[tab];
+  // What the big number counts, said under it, as on the design's Home.
+  const countWords = { words: t.home.countWords, stories: t.home.countStories, places: t.home.countPlaces }[tab];
+  const counted = plural(countWords, counts[tab]);
   const viewAll = tab === "stories" ? hrefOf("clip") : hrefOf("search");
 
   const tiles: { id: ScreenId; icon: IconName; label: string }[] = [
@@ -180,7 +183,11 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenPr
               <Tabs label={t.home.tabs} items={items} value={tab} onChange={(id) => setTab(id as TabId)} idPrefix="home" />
             </div>
             <p className={`type-number-xl ${styles.big}`}>
-              <RollingNumber key={tab} value={counts[tab]} label={`${counts[tab]} ${title}`} />
+              <RollingNumber key={tab} value={counts[tab]} label={`${number(counts[tab])} ${counted}`} />
+            </p>
+            {/* What the number counts. It is read aloud with the number above. */}
+            <p className={`type-body ${styles.counted}`} aria-hidden="true">
+              {counted}
             </p>
             {cardHref ? (
               <div className={styles.cards}>

@@ -187,3 +187,28 @@ describe("a word opened from Home", () => {
     }
   });
 });
+
+describe("Home's big number", () => {
+  it("says under it what it counts on each tab, and is read aloud with those words", () => {
+    const { container } = inLanguage(<HomeScreen />);
+    const said = () => container.querySelector('[class*="counted"]');
+    // Stories is the open tab at first.
+    expect(said()?.textContent).toBe("stories to listen to");
+    expect(said()?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText(`${STORIES.length} stories to listen to`)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("tab")[0]);
+    expect(said()?.textContent).toBe("heritage words explained");
+    fireEvent.click(screen.getAllByRole("tab")[2]);
+    expect(said()?.textContent).toBe("places in Al Dhafra");
+  });
+
+  it("says it in Arabic too", () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, "ar");
+    try {
+      const { container } = inLanguage(<HomeScreen />);
+      expect(container.querySelector('[class*="counted"]')?.textContent).toBe("قصص للاستماع");
+    } finally {
+      window.localStorage.removeItem(LANG_STORAGE_KEY);
+    }
+  });
+});
