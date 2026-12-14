@@ -1,12 +1,12 @@
 // English under each Listen caption line, from POST /api/translate.
 //
-// The route lets one address make 30 requests that reach OpenAI in 10
-// minutes (lib/translate/limits.ts). Listen finishes a line every few
-// seconds, so a request per line would use that up in about two minutes,
-// and /clip on the same phone shares it. So lines wait in a queue, one
-// request goes at a time, and a small budget refills slowly: the first
-// lines are translated at once, later ones in batches. Every number is
-// here and easy to change once the route gives Listen more room.
+// The route lets one address make 200 requests that reach OpenAI in 10
+// minutes (lib/translate/limits.ts). One person talking normally finishes
+// a phrase every 3 to 5 seconds, so Listen asks for each phrase's English
+// as soon as the phrase is final: one request at a time, from a budget of
+// 20 that refills by one every 3.6 seconds. Only a long burst of fast
+// speech can empty it, and then waiting lines go together in the next
+// request, at most one refill later. Every number is here.
 
 import {
   MAX_CHARS_PER_LINE,
@@ -16,9 +16,10 @@ import {
 import type { TranslateErrorCode, TranslateLine } from "@/lib/translate/types";
 
 // Requests that may go at once, then one more every REFILL_MS: at most
-// 4 + 24 = 28 in 10 minutes, under the route's 30.
-export const TRANSLATE_BURST = 4;
-export const TRANSLATE_REFILL_MS = 25_000;
+// 20 + 166 = 186 in 10 minutes, under the route's 200, which leaves room
+// for a /clip session on the same phone (about 13 requests).
+export const TRANSLATE_BURST = 20;
+export const TRANSLATE_REFILL_MS = 3_600;
 // Waits after a refused or failed request. A 429 says how long itself.
 export const RATE_LIMIT_WAIT_MS = 60_000;
 export const OFFLINE_WAIT_MS = [5_000, 10_000, 20_000, 40_000, 60_000];
