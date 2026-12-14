@@ -1,0 +1,37 @@
+.screen {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--color-black);
+}
+
+.top {
+  position: relative;
+  padding-bottom: 38px;
+  margin-bottom: -15px;
+  color: var(--color-white);
+  isolation: isolate;
+}
+
+.topContent {
+  position: relative;
+  z-index: 1;
+  padding: max(calc(var(--safe-top) - 4.75px), 8px) var(--space-page-margin) 0;
+}
+
+.sheet {
+  position: relative;
+  z-index: 2;
+  min-height: calc(100dvh - 80px);
+}
+
+.hint {
+  padding-top: 24px;
+}
+
+.placeSheet {
+  padding-bottom: max(calc(var(--safe-bottom) + 8px), 20px);
+}
+
+.placeTitle {
+  margin: 4px var(--space-page-margin) 6px;
+}

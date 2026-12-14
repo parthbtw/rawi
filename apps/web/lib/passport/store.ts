@@ -198,6 +198,23 @@ export function collect(
   return added;
 }
 
+// Whether this browser lets Rawi keep the words between visits. Some
+// browsers refuse storage, for example with all site data blocked.
+export function canKeepWords(): boolean {
+  const place = storage();
+  if (place === null) {
+    return false;
+  }
+  const probe = `${STORAGE_KEY}.probe`;
+  try {
+    place.setItem(probe, "1");
+    place.removeItem(probe);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function hasWord(id: string): boolean {
   return getPassport().words.some((word) => word.id === id);
 }
@@ -208,10 +225,44 @@ export function clearPassport(): void {
   currentRaw = null;
   try {
     storage()?.removeItem(STORAGE_KEY);
+    // A word heard again after emptying is pressed in as new.
+    storage()?.removeItem(SEEN_KEY);
   } catch {
     // Nothing to remove.
   }
   notify();
+}
+
+// The ids of the words the visitor has already seen in the passport, kept
+// apart from the words so the store's own record stays as it is. Words not
+// in it are pressed in as new stamps when the passport opens.
+export const SEEN_KEY = "rawi.passport.seen.v1";
+
+export function getSeenIds(): Set<string> {
+  try {
+    const raw = storage()?.getItem(SEEN_KEY) ?? null;
+    const value: unknown = raw === null ? [] : JSON.parse(raw);
+    return new Set(Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+// Remembers that the visitor has seen these words in the passport.
+export function markSeen(ids: readonly string[]): void {
+  const seen = getSeenIds();
+  const before = seen.size;
+  for (const id of ids) {
+    seen.add(id);
+  }
+  if (seen.size === before) {
+    return;
+  }
+  try {
+    storage()?.setItem(SEEN_KEY, JSON.stringify([...seen]));
+  } catch {
+    // Without storage every word stays new; nothing else changes.
+  }
 }
 
 function onStorage(event: StorageEvent): void {

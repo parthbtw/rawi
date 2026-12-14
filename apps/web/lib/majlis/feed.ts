@@ -2,7 +2,7 @@ import { MajlisApiError, type MajlisApi } from "@/lib/majlis/client";
 import { isTranslationLanguage } from "@/lib/majlis/languages";
 import { BACKFILL_CLAIM_S, PAGE_LINES, READER_HEARTBEAT_MS } from "@/lib/majlis/limits";
 import type { LiveStatus, RoomConnection, RoomHandlers } from "@/lib/majlis/realtime";
-import type { MajlisLine, MajlisRoomStatus, PublicQuestion } from "@/lib/majlis/types";
+import type { MajlisLine, MajlisRoom, MajlisRoomStatus, PublicQuestion } from "@/lib/majlis/types";
 
 // What a phone or the stage shows of a room, kept up to date from the live
 // connection, with polling while that connection is down and a slow check
@@ -42,6 +42,9 @@ const BUSY_RECHECK_FLOOR_MS = 500;
 // so for this long the phone catches up lines that arrive without its
 // language.
 export const LATE_LINES_MS = 60_000;
+// A membership update with no answer after this long stops holding up the
+// next one (see touchInTurn).
+export const TOUCH_WAIT_MS = 10_000;
 // And at most this many times. A host has one request going at a time, so
 // one is usually enough; the second covers a failed one. After that, or
 // later, a line without the language is one the server could not translate
@@ -61,6 +64,8 @@ export type FeedState = {
   phones: number;
   questions: PublicQuestion[];
   lang: string;
+  // Earlier lines are being translated into the language just picked.
+  catchingUp: boolean;
 };
 
 export type Timers = {
@@ -89,7 +94,7 @@ export type FeedOptions = {
   connect: ((handlers: RoomHandlers) => RoomConnection) | null;
   onChange: (state: FeedState) => void;
   // Called once per line, when it first arrives.
-  onArrival?: (seq: number, source: ArrivalSource) => void;
+  onArrival?: (seq: number, source: ArrivalSource, line: MajlisLine) => void;
   timers?: Timers;
   // For tests: a number from 0 up to 1, used to spread polls.
   random?: () => number;
@@ -122,6 +127,7 @@ export class RoomFeed {
   private stopped = false;
   // Languages with a catch up going: one run per language at a time.
   private readonly backfilling = new Set<string>();
+  private catchingUp = false;
   private everLive = false;
   // The phone may have been away: the page was in the background, or the
   // network or the live connection was down. The server translates a line
@@ -137,6 +143,9 @@ export class RoomFeed {
   // A late line arrived while a catch up was going, which may have taken
   // its lines before that one was stored: one more run once it ends.
   private lateRunWaiting = false;
+  // Membership updates (a new language, the heartbeat, a return) wait here
+  // for the one before them.
+  private touchQueue: Promise<void> = Promise.resolve();
   private readonly timers: Timers;
   private readonly random: () => number;
 
@@ -271,7 +280,7 @@ export class RoomFeed {
     this.emit();
     if (this.options.readerId !== null) {
       try {
-        const answer = await this.options.api.touch(this.options.roomId, this.options.readerId, lang);
+        const answer = await this.touchInTurn(this.options.readerId);
         this.phones = answer.room.phones;
       } catch (error) {
         this.noteFailure(error);
@@ -291,6 +300,7 @@ export class RoomFeed {
         (a.decided_at ?? "").localeCompare(b.decided_at ?? ""),
       ),
       lang: this.lang,
+      catchingUp: this.catchingUp,
     };
   }
 
@@ -309,7 +319,7 @@ export class RoomFeed {
       const merged = mergeLine(old, line);
       this.lines.set(line.seq, merged);
       if (old === undefined) {
-        this.options.onArrival?.(line.seq, source);
+        this.options.onArrival?.(line.seq, source, line);
         if (chaseLate && (source === "live" || source === "poll") && !merged.tr[this.lang]) late = true;
       }
     }
@@ -418,16 +428,36 @@ export class RoomFeed {
     if (added) this.emit();
   }
 
+  // Tells the server the phone is reading, in the language it reads when the
+  // update goes. Updates go one at a time: sent together, a change to Hindi
+  // and then to Urdu could reach the server in the other order and leave it
+  // translating into Hindi. The next update goes once this one is answered,
+  // or once it has waited TOUCH_WAIT_MS, so one lost request holds up
+  // nothing for long.
+  private touchInTurn(readerId: string): Promise<{ room: MajlisRoom }> {
+    const run = this.touchQueue.then(() =>
+      this.options.api.touch(this.options.roomId, readerId, this.lang),
+    );
+    this.touchQueue = this.touchQueue.then(
+      () =>
+        new Promise<void>((resolve) => {
+          const timer = this.timers.setTimeout(resolve, TOUCH_WAIT_MS);
+          const done = () => {
+            this.timers.clearTimeout(timer);
+            resolve();
+          };
+          void run.then(done, done);
+        }),
+    );
+    return run;
+  }
+
   private scheduleHeartbeat(): void {
     if (this.stopped || this.options.readerId === null) return;
     this.heartbeatTimer = this.timers.setTimeout(async () => {
       this.heartbeatTimer = null;
       try {
-        const answer = await this.options.api.touch(
-          this.options.roomId,
-          this.options.readerId as string,
-          this.lang,
-        );
+        const answer = await this.touchInTurn(this.options.readerId as string);
         this.phones = answer.room.phones;
         this.emit();
       } catch (error) {
@@ -443,7 +473,7 @@ export class RoomFeed {
     const readerId = this.options.readerId;
     if (readerId === null || this.stopped) return;
     try {
-      const answer = await this.options.api.touch(this.options.roomId, readerId, this.lang);
+      const answer = await this.touchInTurn(readerId);
       this.phones = answer.room.phones;
       this.emit();
     } catch (error) {
@@ -503,18 +533,37 @@ export class RoomFeed {
   private async backfill(): Promise<void> {
     const readerId = this.options.readerId;
     const lang = this.lang;
-    if (readerId === null || !isTranslationLanguage(lang) || this.backfilling.has(lang)) return;
+    if (readerId === null || !isTranslationLanguage(lang)) {
+      this.setCatchingUp(false);
+      return;
+    }
+    // The run going for this language covers these lines too. The note
+    // shows again if the reader came back to the language while it ran.
+    if (this.backfilling.has(lang)) {
+      this.setCatchingUp(this.lacking().length > 0);
+      return;
+    }
     this.backfilling.add(lang);
+    this.setCatchingUp(this.lacking().length > 0);
     try {
       await this.backfillRounds(readerId, lang);
     } finally {
       this.backfilling.delete(lang);
+      // A run for a language the reader left leaves the note to the run of
+      // the language it reads now.
+      if (lang === this.lang) this.setCatchingUp(false);
       // A late line came while this run was going: one more run for it.
       if (this.lateRunWaiting && lang === this.lang && !this.stopped) {
         this.lateRunWaiting = false;
         if (this.lacking().length > 0) this.catchUpLateLines();
       }
     }
+  }
+
+  private setCatchingUp(value: boolean): void {
+    if (this.catchingUp === value) return;
+    this.catchingUp = value;
+    if (!this.stopped) this.emit();
   }
 
   private async backfillRounds(readerId: string, lang: string): Promise<void> {

@@ -1,0 +1,202 @@
+/* Listen at phone size. Like Home: a black top that deepens into the
+   living gradient, then the white sheet. The mark sits where Home has its
+   big number, as the voice meter. The gradient runs on under the sheet,
+   so only its dark part shows and white text and the white mark keep
+   their contrast. */
+
+.screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--color-black);
+}
+
+.top {
+  position: relative;
+  flex: none;
+  /* The sheet starts 253 pt below the safe area and its rounded corners
+     sit on the last 15 pt of the gradient. Short phones keep the same share
+     of the screen, so the captions keep their room. */
+  height: calc(var(--safe-top) + min(268px, 32dvh));
+  color: var(--color-white);
+  isolation: isolate;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(100% + 110px);
+}
+
+.topRow {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr);
+  align-items: center;
+  /* Icon buttons are 44 pt wide with the icon centred, so the icons line
+     up with the page margin. */
+  padding-top: max(calc(var(--safe-top) - 4.75px), 8px);
+  padding-inline: calc(var(--space-page-margin) - 13.5px);
+}
+
+.title {
+  grid-column: 2;
+  margin: 0;
+  text-align: center;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.title:lang(ar) {
+  line-height: 27px;
+}
+
+.passport {
+  grid-column: 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 13.5px;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--type-body-weight);
+}
+
+.meter {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  top: calc(var(--safe-top) + 52px);
+  bottom: 15px;
+  display: grid;
+  place-items: center;
+  color: var(--color-white);
+}
+
+.sheet {
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  margin-top: -15px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sheetBody {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: 6px var(--space-page-margin) 4px;
+}
+
+.status {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.status:lang(ar) {
+  line-height: 27px;
+}
+
+.timer {
+  flex: none;
+  color: var(--color-ink-soft);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--type-body-weight);
+}
+
+/* The caption list scrolls under the floating controls; the spacer at its
+   end keeps the newest line clear of them. */
+.captions {
+  flex: 1;
+  min-height: 0;
+  padding-inline: var(--space-page-margin);
+  scrollbar-width: none;
+}
+
+.captions::-webkit-scrollbar {
+  display: none;
+}
+
+.spacer {
+  flex: none;
+  height: calc(var(--controls-height, 150px) + 8px);
+}
+
+.empty {
+  padding-top: 10px;
+}
+
+.emptyLead {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--type-body-long-size);
+  line-height: var(--type-body-long-line);
+  font-weight: var(--type-body-long-weight);
+}
+
+.emptyNote {
+  margin: var(--space-12) 0 0;
+  color: var(--color-ink-soft);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.line {
+  flex: none;
+}
+
+.heard {
+  flex: none;
+}
+
+.missed {
+  margin: 0;
+  padding-block: 6px;
+  color: var(--color-ink-soft);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.controls {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: 28px var(--space-page-margin) max(var(--safe-bottom), 16px);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0) 0, var(--color-white) 26px);
+}
+
+.note {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

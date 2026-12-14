@@ -1,5 +1,10 @@
-import { Placeholder } from "@/components/Placeholder";
+import type { Metadata } from "next";
+import { StageStart } from "./_components/StageStart";
+
+export const metadata: Metadata = {
+  title: "Stage",
+};
 
 export default function StagePage() {
-  return <Placeholder title="Stage" purpose="Large captions for a live audience." />;
+  return <StageStart />;
 }
