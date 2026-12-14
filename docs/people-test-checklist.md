@@ -103,9 +103,11 @@ Then say: "In two tasks Rawi listens to your voice. In one of them you can
 publish a short Voice card that anyone with its link can hear. You can use
 a nickname on it, and we can delete it afterwards."
 
-If the tester prefers Arabic buttons, open the menu on the first page, or
-**More** on Home, and set **App language** to Arabic. The tasks stay the
-same.
+If the tester prefers Arabic buttons, open the menu on the first page and
+tap **العربية** at its top, or tap **More** on Home and choose **العربية**
+under **App language**. **English** in the same place switches back. On a
+phone set to Arabic, Rawi already starts in Arabic. The choice stays on
+that phone. The tasks stay the same.
 
 ## What to say
 
