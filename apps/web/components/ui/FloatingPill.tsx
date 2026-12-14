@@ -14,6 +14,13 @@ export type PillRecording = {
   stopLabel: string;
   /** The time as screen readers hear it, such as plural(t.pill.recordingFor, seconds). */
   timerLabel: string;
+  /**
+   * Waiting: between the tap and the microphone opening, and between Stop and
+   * the last captions. The mark folds and unfolds (the loading state, never a
+   * spinner) and Stop does nothing. Stop stays focusable, so a screen reader
+   * keeps its place through a long wait.
+   */
+  busy?: boolean;
 };
 
 type FloatingPillProps = {
@@ -94,12 +101,21 @@ export function FloatingPill({
       {on ? (
         <div className={styles.recorder}>
           <span className={styles.recMark} aria-hidden="true">
-            <Mark width={26} state="meter" decorative ref={meterRef} />
+            {/* One mark for both states, so meterRef stays attached through a wait. */}
+            <Mark width={26} state={recording.busy ? "loading" : "meter"} decorative ref={meterRef} />
           </span>
           <span className={styles.timer}>
             <RollingNumber value={recording.seconds} format="time" rollIn={false} label={recording.timerLabel} />
           </span>
-          <button type="button" className={styles.stop} onClick={recording.onStop} aria-label={recording.stopLabel}>
+          <button
+            type="button"
+            className={styles.stop}
+            onClick={recording.busy ? undefined : recording.onStop}
+            aria-label={recording.stopLabel}
+            aria-disabled={recording.busy || undefined}
+            aria-busy={recording.busy || undefined}
+            data-no-tap-ring={recording.busy ? "" : undefined}
+          >
             <span className={styles.stopSquare} aria-hidden="true" />
           </button>
         </div>

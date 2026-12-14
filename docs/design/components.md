@@ -54,7 +54,7 @@ Every interactive component has the states it can be in, drawn and tested:
 | `QrCode` | A QR code drawn from a matrix | `draw` makes it draw itself. The Voice card thread makes the matrix. |
 | `RollingNumber`, `formatNumber` | Numbers that roll | `integer`, `time` (0:42) or `decimal`. Western digits in both languages. |
 | `CaptionLine`, `CaptionList`, `flyTo` | Live and saved captions | Words arrive blurred to sharp; final lines never move; heritage words are marks or buttons; `translationState` and `translationLines` keep the translation's space. `CaptionList` follows new lines and announces each final line once. |
-| `FloatingPill` | Home, record and more, floating at the bottom | `recording` turns it into the recorder, with the mark as meter and a stop button. |
+| `FloatingPill` | Home, record and more, floating at the bottom | `recording` turns it into the recorder, with the mark as meter and a stop button. `recording.busy` covers a wait (the microphone opening, or the last captions after Stop): the mark folds and unfolds as the loading state, and Stop is dimmed and does nothing. Stop keeps focus through the wait (`aria-disabled`, not `disabled`). |
 | `LivePill` | The live Majlis pill | The mark as meter and the number of phones. |
 | `StageGround`, `StagePanel`, `StageLights`, `LanguageBadge` | The stage screen at 1920 by 1080 | One light per phone, one badge per reading language. |
 | `Keypad`, `CodeField` | The room code keypad and field | Works with a hardware keyboard too. States `typing`, `checking`, `wrong` (shakes, `role="alert"`), `right`. |

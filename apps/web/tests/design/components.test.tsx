@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { createRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Button,
@@ -12,10 +12,12 @@ import {
   CodeField,
   DragSheet,
   ErrorState,
+  FloatingPill,
   formatNumber,
   InfoRows,
   Keypad,
   LoadingState,
+  type MarkHandle,
   QrCode,
   Segmented,
   SheetHost,
@@ -229,6 +231,54 @@ describe("controls", () => {
     rerender(<ChoiceGroup label="Length" look="cards" options={options} value="30" onChange={() => undefined} />);
     expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.getByRole("radiogroup", { name: "Length" }).getAttribute("aria-label")).toBe("Length");
+  });
+
+  it("waits in the recorder with the folding mark, and Stop does nothing until the wait ends", () => {
+    const onStop = vi.fn();
+    const meterRef = createRef<MarkHandle>();
+    const pill = (busy?: boolean) => (
+      <FloatingPill
+        label="Navigation"
+        homeLabel="Home"
+        recordLabel="Record"
+        moreLabel="More"
+        recording={{ seconds: 3, onStop, stopLabel: "Stop recording", timerLabel: "3 seconds", busy }}
+        meterRef={meterRef}
+      />
+    );
+    // The recorder's mark is the one outside the inert navigation.
+    const recorderMark = () =>
+      [...document.querySelectorAll("svg[data-state]")].find((svg) => !svg.closest("[inert]"));
+
+    const { rerender } = render(pill());
+    const stop = screen.getByRole("button", { name: "Stop recording" });
+    const mark = recorderMark();
+    const handle = meterRef.current;
+    expect(mark?.getAttribute("data-state")).toBe("meter");
+    expect(stop.hasAttribute("aria-disabled")).toBe(false);
+    expect(handle).not.toBeNull();
+
+    rerender(pill(true));
+    expect(recorderMark()?.getAttribute("data-state")).toBe("loading");
+    expect(stop.getAttribute("aria-disabled")).toBe("true");
+    expect(stop.getAttribute("aria-busy")).toBe("true");
+    // Not the disabled attribute: Stop keeps focus through a long wait.
+    expect((stop as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(stop);
+    expect(onStop).not.toHaveBeenCalled();
+    // One mark and one button for both states, so the meter stays attached.
+    expect(recorderMark()).toBe(mark);
+    expect(screen.getByRole("button", { name: "Stop recording" })).toBe(stop);
+    expect(meterRef.current).toBe(handle);
+
+    rerender(pill(false));
+    expect(recorderMark()?.getAttribute("data-state")).toBe("meter");
+    expect(stop.hasAttribute("aria-disabled")).toBe(false);
+    fireEvent.click(stop);
+    expect(onStop).toHaveBeenCalledTimes(1);
+
+    const css = readFileSync(join(__dirname, "..", "..", "components/ui/FloatingPill.module.css"), "utf8");
+    expect(css).toMatch(/\.stop\[aria-disabled="true"\] \{[^}]*opacity: var\(--opacity-disabled\);/);
   });
 
   it("moves between tabs with the arrow keys, Home and End", () => {
