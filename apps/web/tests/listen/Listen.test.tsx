@@ -4,7 +4,7 @@ import { en } from "@/i18n/strings.en";
 import { takeRecording } from "@/lib/live/handoff";
 import type { LiveSnapshot } from "@/lib/live";
 import { type AudioSource, LiveError, type SourceEvent, type SourceListener } from "@/lib/live/sources/types";
-import { resetPassportCacheForTests } from "@/lib/passport/store";
+import { getPassport, resetPassportCacheForTests } from "@/lib/passport/store";
 import {
   CARD_ROUTE,
   englishStateOf,
@@ -14,7 +14,7 @@ import {
   statusOf,
   WAKING_BANNER_MS,
 } from "../../app/listen/Listen";
-import type { SendBatch } from "../../app/listen/translation";
+import type { SendBatch, SendResult } from "../../app/listen/translation";
 import { build } from "../live/audio";
 import { answer, FakeService } from "../live/fakeService";
 
@@ -122,7 +122,9 @@ describe("Listen", () => {
     expect(screen.getByTestId("listen-status").textContent).toBe(en.listen.status.waking);
     expect(screen.getByTestId("listen-mark").dataset.state).toBe("loading");
     expect(screen.queryByTestId("listen-note-waking")).toBeNull();
-    await elapse(WAKING_BANNER_MS);
+    await elapse(WAKING_BANNER_MS - 1);
+    expect(screen.queryByTestId("listen-note-waking")).toBeNull();
+    await elapse(1);
     expect(screen.getByTestId("listen-note-waking").textContent).toBe(en.listen.hint.waking);
     await act(async () => service.healthy());
     expect(screen.getByTestId("listen-status").textContent).toBe(en.listen.status.ready);
@@ -156,6 +158,7 @@ describe("Listen", () => {
     await elapse(1_000);
     expect(passport.dataset.count).toBe("1");
     expect(screen.getByText(en.passport.added.replace("{term}", "الظفرة"))).toBeTruthy();
+    expect(getPassport().words.map((word) => [word.id, word.sources])).toEqual([["al-dhafra", ["listen"]]]);
 
     fireEvent.click(screen.getByRole("button", { name: en.listen.actions.stop }));
     await elapse(0);
@@ -216,6 +219,93 @@ describe("Listen", () => {
     // Both lines mark the word; only the first lit it up as new.
     expect(lines[0].querySelectorAll("[data-term-id=liwa]")).toHaveLength(1);
     expect(lines[1].querySelectorAll("[data-term-id=liwa]")).toHaveLength(1);
+  });
+
+  it("asks for a tap when the phone stopped the microphone, and the tap listens again", async () => {
+    const { service, source } = setup();
+    await act(async () => service.healthy());
+    await start(service);
+    const first = source();
+    await play(first, SPEECH);
+    await act(async () => answer(service.transcribeCalls[0], "السلام عليكم ورحمة الله"));
+    await elapse(0);
+
+    // A call or a locked screen ended the microphone for good.
+    await act(async () => first.emit({ type: "interrupted", final: true }));
+    expect(screen.getByTestId("listen-status").textContent).toBe(en.listen.status.paused);
+    expect(screen.queryByRole("button", { name: en.listen.actions.stop })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: en.listen.actions.keepListening }));
+    await elapse(0);
+
+    // The tap opened a new microphone, and captions go on in the same session.
+    const second = source();
+    expect(second).not.toBe(first);
+    expect(screen.getByTestId("listen-status").dataset.state).toBe("listening");
+    expect(screen.queryByRole("button", { name: en.listen.actions.keepListening })).toBeNull();
+    await play(second, SPEECH);
+    expect(service.transcribeCalls).toHaveLength(2);
+    await act(async () => answer(service.transcribeCalls[1], "أنا من أهل الظفرة"));
+    await elapse(0);
+    expect(screen.getAllByTestId("listen-line").map((line) => line.querySelector('p[lang="ar"]')?.textContent)).toEqual([
+      "السلام عليكم ورحمة الله",
+      "أنا من أهل الظفرة",
+    ]);
+  });
+
+  it("drops the English an old session still waits for when Start again begins a new one", async () => {
+    const calls: { signal: AbortSignal; resolve: (result: SendResult) => void }[] = [];
+    const send = vi.fn<SendBatch>(
+      (_lines, signal) =>
+        new Promise<SendResult>((resolve) => {
+          calls.push({ signal, resolve });
+        }),
+    );
+    const { service, source } = setup(send);
+    await act(async () => service.healthy());
+    await start(service);
+    await play(source(), SPEECH);
+    await act(async () => answer(service.transcribeCalls[0], "السلام عليكم"));
+    await elapse(0);
+    await play(source(), SPEECH);
+    await act(async () => answer(service.transcribeCalls[1], "أنا من الظفرة"));
+    await elapse(0);
+    // One request at a time: the second line waits behind the first.
+    expect(send).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: en.listen.actions.stop }));
+    await elapse(0);
+    fireEvent.click(await vi.waitFor(() => screen.getByRole("button", { name: en.listen.actions.startAgain })));
+    await elapse(0);
+    expect(calls[0].signal.aborted).toBe(true);
+
+    // The old request answering late sends nothing more for the old lines.
+    await act(async () => calls[0].resolve({ ok: true, lines: [{ id: 0, text_en: "Peace be upon you" }] }));
+    await elapse(30_000);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again for English as soon as the phone is back online", async () => {
+    const send = vi
+      .fn<SendBatch>()
+      .mockResolvedValueOnce({ ok: false, code: "network" })
+      .mockImplementation(async (lines) => ({
+        ok: true,
+        lines: lines.map((line) => ({ id: line.id, text_en: `English for ${line.id}` })),
+      }));
+    const { service, source } = setup(send);
+    await act(async () => service.healthy());
+    await start(service);
+    await play(source(), SPEECH);
+    await act(async () => answer(service.transcribeCalls[0], "السلام عليكم"));
+    await elapse(0);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("listen-note-english").textContent).toBe(en.listen.hint.englishOffline);
+
+    // Well before the offline wait is over.
+    await act(async () => window.dispatchEvent(new Event("online")));
+    await elapse(0);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(within(screen.getAllByTestId("listen-line")[0]).getByText("English for 0")).toBeTruthy();
   });
 
   it("asks for the English of all the lines of one piece in one request", async () => {
@@ -443,5 +533,17 @@ describe("Listen helpers", () => {
       "Stopped after 2 minutes without speech.",
       en.listen.hint.cardFirstMinute,
     ]);
+    const atOneMinute = notesFor({
+      t: en,
+      plural,
+      snapshot: snapshot({ state: "stopped", activity: "ready" }),
+      saved: false,
+      running: false,
+      health: "working",
+      cardReady: true,
+      elapsed: 60,
+      wakingLong: false,
+    });
+    expect(atOneMinute).toEqual([]);
   });
 });

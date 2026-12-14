@@ -177,6 +177,39 @@ describe("TranslationQueue", () => {
     expect(h.queue.get(0)).toEqual({ status: "done", text: "English 0" });
   });
 
+  it("after a 429 sends one request when the wait ends, in line order, and the next a refill later", async () => {
+    const h = harness();
+    h.queue.add({ id: 0, text: "السلام عليكم" });
+    await h.requests[0].answer({ ok: false, code: "rate_limited", retryAfterMs: 60_000 });
+    // A line that arrives during the wait goes after the refused one.
+    h.queue.add({ id: 1, text: "أنا من الظفرة" });
+    await h.advance(59_999);
+    expect(h.requests).toHaveLength(1);
+    await h.advance(1);
+    expect(h.requests).toHaveLength(2);
+    expect(h.requests[1].lines.map((line) => line.id)).toEqual([0, 1]);
+    await h.requests[1].answer(h.english(h.requests[1].lines));
+
+    // That request spent the whole budget: the next waits a full refill.
+    h.queue.add({ id: 2, text: "كنا نسكن في ليوا" });
+    expect(h.requests).toHaveLength(2);
+    await h.advance(TRANSLATE_REFILL_MS - 1);
+    expect(h.requests).toHaveLength(2);
+    await h.advance(1);
+    expect(h.requests).toHaveLength(3);
+    expect(h.requests[2].lines.map((line) => line.id)).toEqual([2]);
+  });
+
+  it("after a 429 with a short wait still sends at the end of that wait", async () => {
+    const h = harness();
+    h.queue.add({ id: 0, text: "السلام عليكم" });
+    await h.requests[0].answer({ ok: false, code: "rate_limited", retryAfterMs: 5_000 });
+    await h.advance(4_999);
+    expect(h.requests).toHaveLength(1);
+    await h.advance(1);
+    expect(h.requests).toHaveLength(2);
+  });
+
   it("waits a minute after a 429 that names no wait", async () => {
     const h = harness();
     h.queue.add({ id: 0, text: "السلام عليكم" });

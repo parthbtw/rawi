@@ -63,6 +63,26 @@ describe("cardPart", () => {
     expect(part?.seconds).toBe(CARD_SECONDS);
   });
 
+  it("answers null for a file with a WAV's size and fields but not its tags", async () => {
+    const tagged = async (offset: number, tag: string) => {
+      const bytes = new Uint8Array(await recording(2).arrayBuffer());
+      bytes.set([...tag].map((letter) => letter.charCodeAt(0)), offset);
+      return new Blob([bytes]);
+    };
+    expect(await cardPart([heard(0, 0, 1)], await tagged(0, "RIFX"))).toBeNull();
+    expect(await cardPart([heard(0, 0, 1)], await tagged(8, "AVI "))).toBeNull();
+    expect(await cardPart([heard(0, 0, 1)], await tagged(36, "LIST"))).toBeNull();
+    expect(await cardPart([heard(0, 0, 1)], await tagged(44, "abcd"))).not.toBeNull();
+  });
+
+  it("cuts on a whole sample when the card ends between two samples", async () => {
+    // The card ends half a sample after one second.
+    const part = await cardPart([heard(0, 0.1, 0.5 + 1 / 32_000)], recording(3));
+    const dataBytes = (part?.audio.size ?? 0) - 44;
+    expect(dataBytes % 2).toBe(0);
+    expect(Math.abs(dataBytes / 2 - (RATE + 0.5))).toBeLessThanOrEqual(0.5);
+  });
+
   it("answers null when nothing fits or the recording is not a WAV", async () => {
     expect(await cardPart([heard(0, 1, 2)], null)).toBeNull();
     expect(await cardPart([heard(0, 5, 12)], recording(4))).toBeNull();
