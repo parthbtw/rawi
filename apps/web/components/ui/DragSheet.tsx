@@ -144,20 +144,25 @@ export function DragSheet({ open, onClose, label, children, height = "content" }
     setPrevOpen(open);
     setPhase(open ? "open" : phase === "closed" ? "closed" : "closing");
   }
+  // The portal needs the document, so the first render while the page
+  // hydrates draws nothing. The effects below wait for it: a sheet that is
+  // open from the start still takes focus and its place in the host once it
+  // is drawn.
+  const onClient = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
   // Declared before the focus effect on purpose: React runs cleanups in
   // order, so the page stops being inert before focus goes back to it.
   useEffect(() => {
-    if (phase !== "open" || !host) return;
+    if (phase !== "open" || !host || !onClient) return;
     return host.claim(sheetId, layer.current);
-  }, [host, phase, sheetId]);
+  }, [host, phase, sheetId, onClient]);
 
   // A screen often passes a new onClose on every render. Reading it through
   // an effect event keeps the effect below from running again, which would
   // take focus back from a sheet opened on top of this one.
   const closeFromKey = useEffectEvent(() => onClose());
   useEffect(() => {
-    if (phase !== "open") return;
+    if (phase !== "open" || !onClient) return;
     returnFocus.current = document.activeElement as HTMLElement | null;
     sheet.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
@@ -175,7 +180,7 @@ export function DragSheet({ open, onClose, label, children, height = "content" }
         requestAnimationFrame(() => target.focus({ preventScroll: true }));
       }
     };
-  }, [phase]);
+  }, [phase, onClient]);
 
   const finishClose = useCallback(() => {
     setPhase((current) => (current === "closing" ? "closed" : current));
@@ -234,7 +239,6 @@ export function DragSheet({ open, onClose, label, children, height = "content" }
     layer.current?.style.setProperty("--pull", "0");
   };
 
-  const onClient = useSyncExternalStore(subscribeNothing, () => true, () => false);
   if (phase === "closed" || !onClient) return null;
   // Rendered into the body, outside the SheetHost, so the host can be inert.
   return createPortal(

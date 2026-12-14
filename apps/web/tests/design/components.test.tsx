@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createRef, useState } from "react";
+import { hydrateRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Backdrop,
@@ -388,6 +390,40 @@ describe("controls", () => {
     });
     expect(page.inert).toBe(false);
     expect(document.activeElement).toBe(opener);
+  });
+
+  it("gives a sheet that is open from the server render focus and its place in the host", async () => {
+    function OpenFromStart() {
+      const [second, setSecond] = useState(false);
+      return (
+        <SheetHost>
+          <DragSheet open onClose={() => {}} label="Word">
+            <button type="button" onClick={() => setSecond(true)}>
+              More
+            </button>
+          </DragSheet>
+          <DragSheet open={second} onClose={() => setSecond(false)} label="Second">
+            <p>On top</p>
+          </DragSheet>
+        </SheetHost>
+      );
+    }
+    const container = document.createElement("div");
+    // The server draws no sheet: the portal needs the document.
+    container.innerHTML = renderToString(<OpenFromStart />);
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    document.body.appendChild(container);
+    let root: Root | undefined;
+    await act(async () => {
+      root = hydrateRoot(container, <OpenFromStart />);
+    });
+    const word = screen.getByRole("dialog", { name: "Word" });
+    expect(document.activeElement).toBe(word);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    // The host holds the word sheet's layer, so it goes inert under the second.
+    expect((word.parentElement as HTMLElement).inert).toBe(true);
+    act(() => root?.unmount());
+    container.remove();
   });
 
   it("steps the carousel with the arrow keys and says where it is", () => {
