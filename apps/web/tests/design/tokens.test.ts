@@ -27,9 +27,24 @@ describe("design tokens", () => {
     const { welcome, welcomePlain } = tokens.gradient;
     expect(welcome.value).toContain("calc(");
     expect(welcomePlain.value).not.toMatch(/calc\(|min\(|max\(|clamp\(/);
-    // The same colours in the same order.
-    const colours = (value: string) => value.match(/#[0-9A-F]{6}|rgba\([^)]*\)/gi);
-    expect(colours(welcomePlain.value)).toEqual(colours(welcome.value));
+    const layers = (value: string) => value.split(/,\s*(?=(?:radial|linear)-gradient\()/);
+    const colours = (layer: string) => layer.match(/#[0-9A-F]{6}|rgba\([^)]*\)/gi) ?? [];
+    const [fullLight, fullHaze, fullLinear] = layers(welcome.value);
+    const [plainLight, plainHaze, plainLinear] = layers(welcomePlain.value);
+    // The same lights, measured from the bottom edge.
+    expect(colours(plainLight)).toEqual(colours(fullLight));
+    expect(colours(plainHaze)).toEqual(colours(fullHaze));
+    expect(plainLight).toMatch(/ at left 50% bottom \d+px,/);
+    expect(plainHaze).toMatch(/ at left 50% bottom \d+px,/);
+    // The same stops, drawn from the bottom up.
+    expect(plainLinear).toMatch(/^linear-gradient\(to top, /);
+    expect(colours(plainLinear)).toEqual([...colours(fullLinear)].reverse());
+    // The fold under the white text sits the same points above the bottom
+    // edge in both, so the plain version keeps it on every screen height.
+    const fold = [...fullLinear.matchAll(/(#[0-9A-F]{6}) calc\(100% - (\d+)px\)/gi)];
+    const plainStops = new Map([...plainLinear.matchAll(/(#[0-9A-F]{6}) (\d+)px/gi)].map((m) => [m[1], Number(m[2])]));
+    expect(fold).toHaveLength(6);
+    for (const [, colour, points] of fold) expect(plainStops.get(colour)).toBe(Number(points));
     const css = readFileSync(join(web, "components", "ui", "Backdrop.module.css"), "utf8");
     const plain = css.indexOf("background: var(--gradient-welcome-plain);");
     const guard = css.indexOf("@supports (background-image: radial-gradient(10px 10px at 50% calc(100% - 10px)");

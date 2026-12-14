@@ -84,11 +84,17 @@ export const gradient = {
   ),
   welcomePlain: t(
     [
-      "radial-gradient(110% 58% at 50% 0%, rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%)",
-      "radial-gradient(140% 20% at 50% 40%, rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%)",
-      "linear-gradient(180deg, #A9F1F3 0%, #C4EDF4 20%, #BEE0F0 34%, #A8BDDC 44%, #9C9ECB 50%, #5E5299 55%, #4B3C98 60%, #1F2F5D 66%, #01111E 73%, #00000A 87%, #000000 100%)",
+      // Everything is measured in points from the bottom edge, as the
+      // welcome gradient falls on an 852 point screen: the lights by edge
+      // offsets and the stops by a gradient drawn to the top. The fold under
+      // the white text is the same as in welcome on every screen height; a
+      // shorter screen loses some of the pale top and a taller one gets
+      // more of its palest colour.
+      "radial-gradient(110% 494px at left 50% bottom 852px, rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%)",
+      "radial-gradient(140% 170px at left 50% bottom 512px, rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%)",
+      "linear-gradient(to top, #000000 0px, #00000A 112px, #01111E 227px, #1F2F5D 287px, #4B3C98 342px, #5E5299 382px, #9C9ECB 427px, #A8BDDC 480px, #BEE0F0 562px, #C4EDF4 682px, #A9F1F3 852px)",
     ].join(", "),
-    "Welcome without calc(), for a browser that cannot read calc() inside a gradient: the same stops placed for an 852 point screen",
+    "Welcome without calc(), for a browser that cannot read calc() inside a gradient: the same gradient measured in points from the bottom edge, as it falls on an 852 point screen",
   ),
   homeTop: t(
     [
