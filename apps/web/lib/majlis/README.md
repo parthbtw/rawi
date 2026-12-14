@@ -98,7 +98,10 @@ no policy lets anyone send, so only the server (with the secret key) sends.
 | `state` | `{ v: 1, status }`: `open`, `ended` or `deleted` |
 
 A message that misses a phone is not lost: the phone's next poll fetches
-every line after the last one it holds.
+every line after the last one it holds. Approved questions come by message
+only, so a phone or the stage also asks the room for them when it opens,
+each time its live connection comes up and every 15 seconds while it is
+down.
 
 ## Spending and limits
 
@@ -111,6 +114,12 @@ every line after the last one it holds.
   a day. Lines still arrive in Arabic. Change the caps with
   `RAWI_MAJLIS_ROOM_CAP_USD` (at most 5) and `RAWI_MAJLIS_DAY_CAP_USD` (at
   most 20).
+- A day is a UTC day. A call still running at midnight UTC (4 in the
+  morning in the UAE) is reserved on one day and settled on the next, so
+  the new day's total can be low by what that call did not use: about one
+  US cent at most for each call, since the largest call (preparing 20
+  clip lines of 1,000 characters into three languages) reserves 1.3 cents.
+  Each room's own total is exact.
 - The server trims each line and turns every run of spaces into one space.
   That text is what it stores, caches and sends for translation.
 - Translations of a recorded clip's lines are kept in the server's store
