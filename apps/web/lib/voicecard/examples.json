@@ -1,26 +1,26 @@
 {
-  "_about": "Built in example Voice cards. The audio is synthetic speech in the public sample store (NEXT_PUBLIC_SAMPLES_BASE_URL). The captions are what the live speech service wrote for the file. The English lines are the clip page's saved English lines for the same sentences (lib/translate/seed.json). The pattern is the woven pattern of the file, from lib/voicecard/pattern.ts.",
+  "_about": "Built in example Voice cards. The audio is synthetic speech in the public sample store (NEXT_PUBLIC_SAMPLES_BASE_URL). The captions are what the live speech service wrote for the file: the fine-tuned model's answer of 13 December 2026, the same answer that lib/stories/saved.json keeps for the story of that file. The English lines are the clip page's saved English lines for the same sentences (lib/translate/seed.json). The pattern is the woven pattern of the file, from lib/voicecard/pattern.ts.",
   "cards": [
     {
       "id": "example-heritage-2",
       "file": "heritage-2.wav",
       "voice": "Computer voices: Azure text to speech ar-AE-FatimaNeural and ar-AE-HamdanNeural",
-      "model_id": "CohereLabs/cohere-transcribe-2.0",
-      "captions_saved_on": "2026-12-12",
+      "model_id": "parthbtw/rawi-emirati-asr",
+      "captions_saved_on": "2026-12-13",
       "duration": 10.43,
       "pattern": [7, 8, 7, 6, 5, 4, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 3, 4, 5, 4, 3, 2, 1, 1, 2, 1, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 4, 5, 4, 3, 2, 1],
       "lines": [
         {
           "id": 0,
-          "start": 0.14,
-          "end": 2.42,
+          "start": 0.13,
+          "end": 2.4,
           "text_ar": "العريس لبس البشت يوم عرسه.",
           "text_en": "The groom wore the bisht on his wedding day."
         },
         {
           "id": 1,
-          "start": 3.53,
-          "end": 5.96,
+          "start": 3.52,
+          "end": 5.95,
           "text_ar": "الصالونة مع العيش غدانا اليوم.",
           "text_en": "Saloona with rice is our lunch today."
         },

@@ -9,7 +9,7 @@ import {
 } from "@/lib/voicecard/limits";
 import { type WovenPattern, wovenPattern } from "@/lib/voicecard/pattern";
 import type { ConsentLanguage, CreateCardRequest } from "@/lib/voicecard/types";
-import { cleanText, parseCreateRequest } from "@/lib/voicecard/validate";
+import { cleanText, parseCardLines, parseCreateRequest } from "@/lib/voicecard/validate";
 import { WavError, parseWav } from "@/lib/voicecard/wav";
 import { normaliseWhatsAppNumber } from "@/lib/voicecard/whatsapp";
 
@@ -135,16 +135,29 @@ export function toCreateRequest(draft: CardDraft, details: CardDetails): CreateC
     place: details.place,
     whatsapp: details.whatsapp.trim() === "" ? null : details.whatsapp,
     model_id: draft.modelId,
-    lines: draft.lines
-      .filter((line) => cleanText(line.text) !== "")
-      .map((line) => ({
-        id: line.id,
-        start: line.start,
-        end: line.end,
-        text_ar: line.text,
-        model_text_ar: line.modelText,
-      })),
+    lines: requestLines(draft),
   };
+}
+
+// The lines as the card form sends them: the person's fixes, without the
+// lines they emptied.
+function requestLines(draft: CardDraft): CreateCardRequest["lines"] {
+  return draft.lines
+    .filter((line) => cleanText(line.text) !== "")
+    .map((line) => ({
+      id: line.id,
+      start: line.start,
+      end: line.end,
+      text_ar: line.text,
+      model_text_ar: line.modelText,
+    }));
+}
+
+// Whether the lines, as the person fixed them, pass the server's own rules:
+// at least one line keeps its words, and no line, nor the card, is longer
+// than the server takes. Until they do, the maker does not go on.
+export function linesReady(draft: CardDraft): boolean {
+  return parseCardLines(requestLines(draft)).ok;
 }
 
 // What the details form should point out, field by field, with the same

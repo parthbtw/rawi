@@ -18,6 +18,7 @@ import { type CardStore, EMPTY_WAV, type NewCardRow, type PublishedCardRow } fro
 import { hashOwnerToken, newOwnerToken } from "@/lib/voicecard/token";
 import type { CardErrorBody, CreateCardResponse, PublicCard } from "@/lib/voicecard/types";
 import { encodeWav } from "@/lib/voicecard/wav";
+import { prerenderEnded } from "./prerender";
 
 // The card routes run here against an in-memory stand-in for Supabase and a
 // stand-in translator. Nothing in this file may reach the network: no
@@ -1026,9 +1027,19 @@ describe("findCard, for the card page", () => {
     expect(await t.handlers.findCard(uploading.id)).toEqual({ found: false, reason: "not_found" });
     t.failures.findPublished = new Error("down");
     expect(await t.handlers.findCard(card.id)).toEqual({ found: false, reason: "failed" });
+    expect(t.logs.join("\n")).toContain("reading a card failed");
     const none = setup({ store: false });
     expect(await none.handlers.findCard(card.id)).toEqual({ found: false, reason: "unavailable" });
     expect((await none.handlers.findCard("example-heritage-2")).found).toBe(true);
+  });
+
+  it("leaves Next.js's end of a prerender to Next.js, without logging a failed read", async () => {
+    const t = setup();
+    const { card } = await publishedCard(t);
+    const ended = await prerenderEnded();
+    t.failures.findPublished = ended;
+    await expect(t.handlers.findCard(card.id)).rejects.toBe(ended);
+    expect(t.logs).toEqual([]);
   });
 });
 
