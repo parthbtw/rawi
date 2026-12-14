@@ -174,10 +174,16 @@ export function NumberSection() {
   );
 }
 
+/** Made-up Majlis links: what copy gives in full, shown without the scheme. */
+const EXAMPLE_LINKS = [
+  { url: "https://rawi-captions.vercel.app/majlis/join/619462", stage: false },
+  { url: "https://rawi-captions.vercel.app/stage/c3f89372-9ad1-4d5e-a82b-97ef1afe843a", stage: true },
+];
+
 export function InfoSection() {
   const { t } = useLanguage();
   return (
-    <Section id="info" title="Info rows" note="Label on the start side, value after it, copy at the end. A value that is still loading keeps its place.">
+    <Section id="info" title="Info rows" note="Label on the start side, value after it, copy at the end. A value that is still loading keeps its place. A long link stays on one line and copy gives all of it.">
       <Specimen label="Values, a link and copy" wide>
         <InfoRows
           title={t.word.info}
@@ -191,6 +197,20 @@ export function InfoSection() {
       </Specimen>
       <Specimen label="Loading and empty values" wide>
         <InfoRows rows={[{ label: t.word.howToSay }, { label: t.word.place }, { label: t.word.timeOfYear, value: "" }]} emptyValue={t.word.notHeard} />
+      </Specimen>
+      <Specimen label="Long links on one line (oneLine), inside a phone-wide card (flush)" wide>
+        <div className={styles.infoCard}>
+          <InfoRows
+            flush
+            title={t.majlis.invite}
+            rows={EXAMPLE_LINKS.map((link) => ({
+              label: link.stage ? t.majlis.stageLink : t.majlis.joinLink,
+              value: link.url.replace(/^https:\/\//, ""),
+              copy: link.url,
+              oneLine: true,
+            }))}
+          />
+        </div>
       </Specimen>
     </Section>
   );

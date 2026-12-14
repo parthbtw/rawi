@@ -412,4 +412,47 @@ describe("content", () => {
     const squares = [...container.querySelectorAll("path")].map((p) => (p.getAttribute("d")?.match(/M/g) ?? []).length);
     expect(squares.reduce((a, b) => a + b, 0)).toBe(5);
   });
+
+  it("keeps a long link on one line, copies all of it, and sits flush inside a card", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const full = "https://rawi-captions.vercel.app/stage/c3f89372-9ad1-4d5e-a82b-97ef1afe843a";
+    const shown = full.replace("https://", "");
+    const { container } = render(
+      <InfoRows
+        flush
+        rows={[
+          { label: "Big screen link", value: shown, copy: full, oneLine: true },
+          { label: "Source", value: "Abu Dhabi Media Office", href: "https://www.mediaoffice.abudhabi/", oneLine: true },
+          { label: "Place", value: "Madinat Zayed" },
+        ]}
+      />,
+    );
+    const text = screen.getByText(shown);
+    expect(text.className).toMatch(/oneLineText/);
+    expect(text.getAttribute("title")).toBe(shown);
+    // The value keeps its own direction, so a link stays left to right in Arabic.
+    expect(text.closest("dd")?.getAttribute("dir")).toBe("auto");
+    // A link keeps its touch area: the ellipsis box sits inside it.
+    const link = screen.getByRole("link", { name: "Abu Dhabi Media Office" });
+    expect(link.firstElementChild?.className).toMatch(/oneLineText/);
+    // Rows without oneLine are as before.
+    const plain = screen.getByText("Madinat Zayed");
+    expect(plain.tagName).toBe("DD");
+    expect(plain.hasAttribute("dir")).toBe(false);
+    expect(container.querySelector("section")?.className).toMatch(/flush/);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Big screen link/ }));
+    });
+    expect(writeText).toHaveBeenCalledWith(full);
+
+    const css = readFileSync(join(__dirname, "..", "..", "components/ui/InfoRows.module.css"), "utf8");
+    const rule = (selector: string) => new RegExp(`(?:^|\\n)${selector.replace(/[.]/g, "\\.")} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    expect(rule(".oneLineText")).toMatch(/white-space: nowrap;/);
+    expect(rule(".oneLineText")).toMatch(/overflow: hidden;/);
+    expect(rule(".oneLineText")).toMatch(/text-overflow: ellipsis;/);
+    expect(rule(".oneLine .link")).toMatch(/display: block;/);
+    expect(rule(".flush")).toMatch(/padding-inline: 0;/);
+  });
 });
