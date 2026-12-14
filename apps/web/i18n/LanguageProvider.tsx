@@ -32,7 +32,11 @@ export function defaultLang(navigatorLanguage: string | undefined): Lang {
   return (navigatorLanguage ?? "").toLowerCase().startsWith("ar") ? "ar" : "en";
 }
 
+/** A choice made on this page that storage would not keep: it wins until the page closes. */
+let unsaved: Lang | null = null;
+
 function readLang(): Lang {
+  if (unsaved) return unsaved;
   try {
     const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
     if (stored === "en" || stored === "ar") return stored;
@@ -102,8 +106,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     swapInPlace(() => {
       try {
         window.localStorage.setItem(LANG_STORAGE_KEY, next);
+        unsaved = null;
       } catch {
         // Without storage the choice lasts until the page closes.
+        unsaved = next;
       }
       window.dispatchEvent(new Event(CHANGE_EVENT));
     });

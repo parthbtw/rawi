@@ -31,7 +31,7 @@ type TabId = "words" | "stories" | "places";
  * builds the real route from this specimen.
  */
 export function HomeSpecimen() {
-  const { t, plural, lang } = useLanguage();
+  const { t, plural, number, lang } = useLanguage();
   const [tab, setTab] = useState<TabId>("stories");
   const counts: Record<TabId, number> = {
     words: WORDS.length,
@@ -44,6 +44,8 @@ export function HomeSpecimen() {
     { id: "places", label: t.home.places, count: counts.places, icon: "place", tone: "places" },
   ];
   const title = { words: t.home.words, stories: t.home.stories, places: t.home.places }[tab];
+  const countWords = { words: t.home.countWords, stories: t.home.countStories, places: t.home.countPlaces }[tab];
+  const counted = plural(countWords, counts[tab]);
   const titles: Record<string, string> = t.sampleTitles;
   const sampleTitle = (id: string, fallback: string) => titles[id] ?? fallback;
 
@@ -62,7 +64,11 @@ export function HomeSpecimen() {
             <Tabs label={t.home.tabs} items={items} value={tab} onChange={(id) => setTab(id as TabId)} idPrefix="home" />
           </div>
           <p className={`type-number-xl ${styles.big}`}>
-            <RollingNumber key={tab} value={counts[tab]} label={`${counts[tab]} ${title}`} />
+            <RollingNumber key={tab} value={counts[tab]} label={`${number(counts[tab])} ${counted}`} />
+          </p>
+          {/* What the number counts. It is read aloud with the number above. */}
+          <p className={`type-body ${styles.counted}`} aria-hidden="true">
+            {counted}
           </p>
           <div className={styles.cards}>
             <MiniCardRow label={t.home.voiceCards}>
