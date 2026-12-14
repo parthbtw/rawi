@@ -295,13 +295,9 @@ export const ar: Strings = {
     categoryEmpty: "لا كلمات بعد",
     stillToFind: "تنتظر الاكتشاف",
     newStamps: "جديد منذ زيارتك الأخيرة",
+    // One form for every count, so the number shown is always in the name.
     counterLabel: {
-      zero: "جواز الكلمات، لا كلمات بعد",
-      one: "جواز الكلمات، كلمة واحدة",
-      two: "جواز الكلمات، كلمتان",
-      few: "جواز الكلمات، {n} كلمات",
-      many: "جواز الكلمات، {n} كلمة",
-      other: "جواز الكلمات، {n} كلمة",
+      other: "جواز الكلمات، عدد الكلمات: {n}",
     },
     added: "أُضيفت كلمة {term} إلى جوازك",
     empty: {

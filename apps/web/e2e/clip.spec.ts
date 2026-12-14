@@ -202,7 +202,7 @@ test("a heritage word opens its sheet from the glossary, and heard words go to t
 
   // Playing the line collects its heritage word on this phone.
   const counter = page.getByTestId("passport-count");
-  await expect(counter).toHaveAccessibleName(/no words/i);
+  await expect(counter).toHaveAccessibleName("Word passport, 0 words");
   await page.getByTestId("play-button").click();
   await expect(counter).toHaveAccessibleName("Word passport, 1 word");
   // Once it links to the passport, the link is named by what it holds, not
