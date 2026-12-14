@@ -282,8 +282,9 @@ export const en = {
     categoryEmpty: "No words yet",
     stillToFind: "Still to find",
     newStamps: "New since your last visit",
+    // The badge shows only the number, so its name says the number too
+    // (label in name), also when it is 0.
     counterLabel: {
-      zero: "Word passport, no words yet",
       one: "Word passport, 1 word",
       other: "Word passport, {n} words",
     } satisfies Plural,
