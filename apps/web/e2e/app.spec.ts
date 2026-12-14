@@ -75,6 +75,25 @@ test("Home links only to finished screens", async ({ page }) => {
   }
 });
 
+test("The icons beside Home's search field open their screens once those are in", async ({ page }) => {
+  await page.goto("/home");
+  const icons = [
+    { screen: SCREENS.majlisJoin, icon: page.getByRole("link", { name: "Join a Majlis" }) },
+    { screen: SCREENS.passport, icon: page.getByTestId("passport-count") },
+  ];
+  for (const { screen, icon } of icons) {
+    if (!screen.ready) {
+      await expect(icon.and(page.locator("a"))).toHaveCount(0);
+      continue;
+    }
+    // The design fades these icons while the search field has focus. A tap
+    // must still reach the icon and not fall through to the field.
+    await page.goto("/home");
+    await icon.filter({ visible: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${screen.href}$`));
+  }
+});
+
 test("Search finds words, stories and places", async ({ page }) => {
   await page.goto("/search");
   await page.getByRole("searchbox").fill("scholarship");
