@@ -76,6 +76,11 @@ function typeNumber(digits: string) {
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
 }
 
+/** The big number under "Rawi, word error rate" at the top of the results page. */
+function headline(): string | null {
+  return screen.getByText("Rawi, word error rate").nextElementSibling?.textContent ?? null;
+}
+
 /** Plays the clip on screen to its end and gives the three answers. */
 async function hearAndAnswer(choice = 0) {
   await act(async () => {
@@ -230,6 +235,7 @@ describe("the results screen", () => {
   it("shows the benchmark numbers, the weak spot and the synthetic heritage set", () => {
     render(<ResultsScreen sessions={[]} problem={null} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Results");
+    expect(headline()).toBe("11.9%");
     expect(screen.getAllByText("11.9%").length).toBeGreaterThan(0);
     expect(screen.getByText("Version 0: 16.0%")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Where Rawi is weaker" })).toBeTruthy();
@@ -240,10 +246,13 @@ describe("the results screen", () => {
     expect(screen.getByText("22.627 against 30.731")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: /Casablanca/ }));
+    expect(headline()).toBe("22.6%");
     expect(screen.getAllByText("22.6%").length).toBeGreaterThan(0);
     expect(screen.getByText("Version 0: 30.7%")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: /Heritage/ }));
+    expect(headline()).toBe("4.4%");
+    expect(screen.getByText("Version 0: 9.9%")).toBeTruthy();
     expect(screen.getByText("Synthetic speech, not checked by a native speaker")).toBeTruthy();
     expect(screen.getAllByText("181 of 191 terms").length).toBeGreaterThan(0);
   });

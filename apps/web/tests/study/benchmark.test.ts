@@ -12,6 +12,7 @@ import {
   type TestSetId,
   VERSION_0,
 } from "@/lib/study/benchmark";
+import draw from "@/lib/study/draw.json";
 import { GENERAL_MODEL, RAWI_MODEL } from "@/lib/study/settings";
 
 // The results page must show the numbers of docs/benchmark.md exactly. This
@@ -123,3 +124,27 @@ describe("the numbers of the results page", () => {
 function n(value: number): string {
   return value.toLocaleString("en-US");
 }
+
+describe("the study clips on the benchmark page", () => {
+  // Rule 6 of CLAUDE.md: a test clip chosen for playback is listed under
+  // "Playback clips", so the study's draw is listed there too. The bake-off
+  // names a clip mixat_test-NNNNN where the app writes mixat-test-NNNNN.
+  const section = markdown.slice(markdown.indexOf("## Playback clips"), markdown.indexOf("## Raw transcripts"));
+  const listed = (clip: string) => `\`${clip.replace("mixat-test-", "mixat_test-")}\``;
+  const rowOf = (clip: string) => String(draw.ranked.find((entry) => entry.clip === clip)?.row);
+
+  it("lists the ten study clips with their rows, pending Parth's choice", () => {
+    const rows = tableRows(section, "| Clip | Row | Seconds | Where it is played |");
+    expect(rows.map(([clip, row]) => [clip, row])).toEqual(draw.chosen.map((clip) => [listed(clip), rowOf(clip)]));
+    for (const row of rows) expect(row[3]).toBe("Listener study, pending Parth's choice");
+  });
+
+  it("lists the two reserves and the two clips passed over among the clips not played", () => {
+    const rows = tableRows(section, "| Clip | Row | Why it is not played |");
+    const notPlayed = [...draw.reserves, ...draw.passedOver.map((entry) => entry.clip)];
+    expect(notPlayed).toHaveLength(4);
+    for (const clip of notPlayed) {
+      expect(rows.some(([name, row]) => name === listed(clip) && row === rowOf(clip)), clip).toBe(true);
+    }
+  });
+});

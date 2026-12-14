@@ -47,6 +47,12 @@ describe("counting the study", () => {
       [3, 0, 5, "general"],
     ]);
     expect(result.better).toEqual({ rawi: 1, general: 1, same: 1 });
+    // Every answer given counts as answered, right or wrong.
+    expect(result.people.map((p) => [p.answered.rawi, p.answered.general])).toEqual([
+      [5, 5],
+      [5, 5],
+      [5, 5],
+    ]);
   });
 
   it("counts only the first finished session of a number and lists the other", () => {
@@ -55,6 +61,29 @@ describe("counting the study", () => {
     const result = analyse([second, first]);
     expect(result.counted.map((s) => s.id)).toEqual(["session-first"]);
     expect(result.notCounted.map((n) => [n.session.id, n.reason])).toEqual([["session-second", "repeat"]]);
+  });
+
+  it("counts the session that finished first, even when the other one started first", () => {
+    // Person 3 starts, stops after the practice clip and finishes an hour later.
+    // Meanwhile a second session with the same number starts and finishes.
+    const slow = finishedSession(3, () => RIGHT_WITH_RAWI, { id: "session-slow", start: 0, clipsAt: 60 });
+    const quick = finishedSession(3, () => WRONG_WITH_GENERAL, { id: "session-quick", start: 10 });
+    expect(Date.parse(slow.startedAt)).toBeLessThan(Date.parse(quick.startedAt));
+    expect(Date.parse(quick.finishedAt ?? "")).toBeLessThan(Date.parse(slow.finishedAt ?? ""));
+    for (const order of [[slow, quick], [quick, slow]]) {
+      const result = analyse(order);
+      expect(result.counted.map((s) => s.id)).toEqual(["session-quick"]);
+      expect(result.notCounted.map((n) => [n.session.id, n.reason])).toEqual([["session-slow", "repeat"]]);
+    }
+  });
+
+  it("lists the counted sessions by person number, whatever order they finished in", () => {
+    const sessions = [5, 2, 6, 1].map((person, index) =>
+      finishedSession(person, () => RIGHT_WITH_RAWI, { start: index * 20 }),
+    );
+    const result = analyse(sessions);
+    expect(result.counted.map((s) => s.person)).toEqual([1, 2, 5, 6]);
+    expect(result.people.map((p) => p.person)).toEqual([1, 2, 5, 6]);
   });
 
   it("leaves out an unfinished session and says why", () => {

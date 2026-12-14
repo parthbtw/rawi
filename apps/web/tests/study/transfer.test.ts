@@ -75,8 +75,20 @@ describe("the answers file", () => {
     ["a group that does not match the number", (s) => {
       s.group = s.group === "A" ? "B" : "A";
     }],
-    ["an answer before the clip was heard", (s) => {
+    ["a clip passed before it was heard to its end", (s) => {
       s.clips[0].heardToEnd = false;
+    }],
+    ["a clip passed with an answer missing", (s) => {
+      s.clips[0].trust = null;
+    }],
+    ["an answer 1 that is not one of the four answers", (s) => {
+      (s.clips[0] as { gist: number }).gist = 4;
+    }],
+    ["a session id with other characters", (s) => {
+      s.id = "session 3!";
+    }],
+    ["a session id that is too short", (s) => {
+      s.id = "s-3";
     }],
     ["an answer outside the scale", (s) => {
       (s.clips[0] as { trust: number }).trust = 6;
@@ -102,6 +114,24 @@ describe("the answers file", () => {
     const read = readAnswersFile(toText([good, bad]));
     expect(read.ok).toBe(false);
     expect(checkSession(good)).toEqual({ session: good });
+  });
+
+  it("refuses answers given to a clip that was not heard to its end", () => {
+    // An unfinished session, so only the check on hearing can refuse it.
+    const stopped = answerCurrent(
+      startSession({ id: "session-stopped", person: 3, appLanguage: "en", about: NO_ABOUT, now: minutes(0) }),
+      ok,
+      minutes(1),
+    );
+    expect(readAnswersFile(toText([stopped])).ok).toBe(true);
+    const bad = copy(stopped);
+    bad.clips[0].gist = 0;
+    expect(bad.clips[0].heardToEnd).toBe(false);
+    expect(bad.clips[0].answeredAt).toBeNull();
+    expect(readAnswersFile(toText([bad]))).toEqual({
+      ok: false,
+      problem: `This file cannot be used: session session-stopped: ${bad.clips[0].clip} has answers before it was heard.`,
+    });
   });
 
   it("names the file with the date and time", () => {

@@ -96,6 +96,17 @@ describe("who sees what", () => {
     expect(orders.size).toBe(12);
   });
 
+  it("mixes the order of question 1's answers between people", () => {
+    for (const clip of STUDY_CLIPS) {
+      const orders = new Set(PEOPLE.slice(0, 12).map((person) => optionOrderFor(person, clip).join()));
+      expect(orders.size, clip).toBeGreaterThan(1);
+    }
+  });
+
+  it("pins the answer order of person 1, so it never changes under the study", () => {
+    expect(planFor(1).map((p) => p.optionOrder)).toEqual(PERSON_1_ANSWERS);
+  });
+
   it("refuses numbers outside 1 to 99", () => {
     for (const bad of [0, -1, 100, 2.5, Number.NaN]) {
       expect(isPersonNumber(bad)).toBe(false);
@@ -173,4 +184,20 @@ const PERSON_2: string[] = [
   "00137 general",
   "00163 rawi",
   "00087 general",
+];
+
+// Person 1's order of question 1's answers, clip by clip in their order,
+// printed from the plan on 14 December 2026 and never changed after the study
+// starts. Index 0 is the right answer.
+const PERSON_1_ANSWERS: number[][] = [
+  [3, 1, 2, 0],
+  [2, 3, 0, 1],
+  [3, 1, 0, 2],
+  [3, 1, 0, 2],
+  [3, 2, 1, 0],
+  [1, 3, 0, 2],
+  [3, 2, 1, 0],
+  [1, 2, 3, 0],
+  [2, 0, 3, 1],
+  [1, 3, 0, 2],
 ];

@@ -32,14 +32,17 @@ export function answerCurrent(session: Session, pick: Pick, at: string): Session
 
 /**
  * A finished session. pick(clip, kind) gives the answers of each clip; the
- * practice clip is answered wrongly on purpose, since it never counts.
+ * practice clip is answered wrongly on purpose, since it never counts. The
+ * session starts at minute `start` and the ten clips are answered one a
+ * minute from minute `clipsAt`, by default right after the practice clip.
  */
 export function finishedSession(
   person: number,
   pick: (clip: string, kind: string) => Pick,
-  options: { id?: string; start?: number } = {},
+  options: { id?: string; start?: number; clipsAt?: number } = {},
 ): Session {
   const start = options.start ?? 0;
+  const clipsAt = options.clipsAt ?? start + 2;
   let session = startSession({
     id: options.id ?? `session-${person}-${start}`,
     person,
@@ -49,7 +52,7 @@ export function finishedSession(
   });
   session = answerCurrent(session, { gist: 3, understood: 1, trust: 1 }, minutes(start + 1));
   session.clips.forEach((answer, index) => {
-    session = answerCurrent(session, pick(answer.clip, answer.kind), minutes(start + 2 + index));
+    session = answerCurrent(session, pick(answer.clip, answer.kind), minutes(clipsAt + index));
   });
   return session;
 }
