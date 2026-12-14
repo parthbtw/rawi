@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import ListenPage from "@/app/listen/page";
 import ResultsPage from "@/app/results/page";
 import StagePage from "@/app/stage/page";
 import StudyPage from "@/app/study/page";
@@ -19,6 +18,7 @@ const PAGE_FILES: Record<string, string> = {
   "/clip": "(app)/clip/page.tsx",
   "/search": "(app)/search/page.tsx",
   "/more": "(app)/more/page.tsx",
+  "/listen": "listen/page.tsx",
   "/passport": "passport/page.tsx",
 };
 
@@ -49,7 +49,6 @@ describe("app routes", () => {
   });
 
   it.each([
-    ["Listen", ListenPage],
     ["Stage", StagePage],
     ["Study", StudyPage],
     ["Results", ResultsPage],
