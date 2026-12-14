@@ -85,6 +85,13 @@
   isolation: isolate;
 }
 
+/* Only the dark top of the gradient shows behind the header, as on the
+   story player: its pale lower part would take white text under 4.5 to 1. */
+.player .playerGround {
+  bottom: auto;
+  height: 175%;
+}
+
 .playerContent {
   position: relative;
   z-index: 1;

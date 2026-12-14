@@ -1,4 +1,7 @@
+/* min-width 0: inside a grid or flex parent the group never grows past its
+   box to fit a long title, so the value column stays in view. */
 .group {
+  min-width: 0;
   padding-top: 3px;
 }
 

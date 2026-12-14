@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Backdrop, type BackdropGradient, type BackdropHandle, Button, Mark, type MarkHandle, type MarkState } from "@/components/ui";
 import { color, type as typeStyles } from "@/design/tokens";
 import styles from "../Gallery.module.css";
@@ -18,6 +18,16 @@ const GROUNDS: { gradient: BackdropGradient; label: string; alive?: boolean; gri
   { gradient: "card", label: "card" },
   { gradient: "sheetHeader", label: "sheetHeader" },
   { gradient: "ground", label: "ground" },
+];
+
+// Moments of 14 December 2026 in Gulf time (UTC+4). Zayed City that day:
+// sunrise 06:59, sunset 17:41, twilight over by 18:05.
+const MOMENTS: { label: string; at: Date }[] = [
+  { label: "Day, 09:00", at: new Date(Date.UTC(2026, 11, 14, 5, 0)) },
+  { label: "Sunrise, 06:59", at: new Date(Date.UTC(2026, 11, 14, 2, 59)) },
+  { label: "Sunset, 17:40", at: new Date(Date.UTC(2026, 11, 14, 13, 40)) },
+  { label: "Twilight, 17:58", at: new Date(Date.UTC(2026, 11, 14, 13, 58)) },
+  { label: "Night, 19:30", at: new Date(Date.UTC(2026, 11, 14, 15, 30)) },
 ];
 
 function kebab(name: string): string {
@@ -117,23 +127,48 @@ export function TypeSection() {
   );
 }
 
+/**
+ * A ground in a short box, or, for the welcome gradient (whose fold is set in
+ * points above the bottom edge), a 390 by 844 point phone screen at half size.
+ */
+function GroundBox({ phone = false, children }: { phone?: boolean; children: ReactNode }) {
+  if (!phone) return <div className={styles.groundBox}>{children}</div>;
+  return (
+    <div className={styles.phoneGround}>
+      <div className={styles.phoneScreen}>{children}</div>
+    </div>
+  );
+}
+
 export function GroundSection() {
   const alive = useRef<BackdropHandle>(null);
   const [talking, setTalking] = useState(false);
   useDemoVoice(talking, (rms) => alive.current?.setLoudness(rms));
   return (
-    <Section id="grounds" title="Grounds" note="Gradients, grain and grid lines. On Listen and Majlis the welcome ground drifts and brightens with the speaker's loudness.">
+    <Section id="grounds" title="Grounds" note="Gradients, grain and grid lines. On Listen and Majlis the ground drifts, and it swells and brightens with the speaker's loudness. A ground can follow the time of day in Al Dhafra: warm light at sunrise and sunset, deep blue at night.">
       {GROUNDS.map(({ gradient, label, alive: isAlive, grid }) => (
         <Specimen key={gradient} label={label}>
-          <div className={styles.groundBox}>
+          <GroundBox phone={gradient === "welcome"}>
             <Backdrop gradient={gradient} alive={isAlive} grid={grid ?? false} ref={isAlive ? alive : undefined} />
-          </div>
+          </GroundBox>
         </Specimen>
       ))}
       <Specimen label="Loudness on the living ground">
         <Button variant="textDark" onClick={() => setTalking((on) => !on)}>
           {talking ? "Stop the demo voice" : "Start a demo voice (silent)"}
         </Button>
+      </Specimen>
+      {MOMENTS.map(({ label, at }) => (
+        <Specimen key={label} label={`Time of day in Al Dhafra: ${label}`}>
+          <GroundBox phone>
+            <Backdrop gradient="welcome" grid="dark" daylight={at} />
+          </GroundBox>
+        </Specimen>
+      ))}
+      <Specimen label="Time of day in Al Dhafra: now, following the clock">
+        <GroundBox phone>
+          <Backdrop gradient="welcome" grid="dark" daylight />
+        </GroundBox>
       </Specimen>
     </Section>
   );

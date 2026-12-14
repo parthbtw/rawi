@@ -96,7 +96,7 @@ export function MotionStorySpecimen() {
     <main className={styles.storyScreen}>
       <Morph name={STORY}>
         <header className={styles.player}>
-          <Backdrop gradient="homeTop" grain="dark" />
+          <Backdrop gradient="homeTop" grain="dark" className={styles.playerGround} />
           <div className={styles.playerContent}>
             <IconButton name="back" label={t.common.back} href="/gallery/motion" tone="onDark" />
             <p className={styles.playerTitle}>{t.common.example}</p>

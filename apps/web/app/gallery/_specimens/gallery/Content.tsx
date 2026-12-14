@@ -11,6 +11,7 @@ import {
   EmptyState,
   ErrorState,
   flyTo,
+  Icon,
   IconButton,
   InfoRows,
   ListGroup,
@@ -21,6 +22,7 @@ import {
   Pager,
   QrCode,
   RollingNumber,
+  StampPress,
   TallCard,
   TileRow,
 } from "@/components/ui";
@@ -296,6 +298,49 @@ export function QrSection() {
             Draw again
           </Button>
         </div>
+      </Specimen>
+    </Section>
+  );
+}
+
+const STAMPS = [
+  { word: "مزاينة", angle: -4 },
+  { word: "بشت", angle: 3 },
+  { word: "غاف", angle: -2 },
+];
+
+export function StampSection() {
+  const [run, setRun] = useState(0);
+  return (
+    <Section
+      id="stamps"
+      title="Passport stamps"
+      note="A word heard for the first time presses into the passport with a small turn: it comes down large and turned, lands a little squashed at its resting angle and settles. With reduced motion it fades in where it rests."
+    >
+      <Specimen label="Three words pressing in, one after another" wide>
+        <div className={styles.column}>
+          <div className={styles.row}>
+            {STAMPS.map(({ word, angle }, index) => (
+              <StampPress key={`${run}-${word}`} play angle={angle} delay={index * 140}>
+                <span className={styles.stampTile} lang="ar" dir="rtl">
+                  <Icon name="word" size={20} />
+                  {word}
+                </span>
+              </StampPress>
+            ))}
+          </div>
+          <Button variant="textDark" onClick={() => setRun((n) => n + 1)}>
+            Press again
+          </Button>
+        </div>
+      </Specimen>
+      <Specimen label="Already pressed: no motion">
+        <StampPress angle={-4}>
+          <span className={styles.stampTile} lang="ar" dir="rtl">
+            <Icon name="word" size={20} />
+            {"كنعد"}
+          </span>
+        </StampPress>
       </Specimen>
     </Section>
   );

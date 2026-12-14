@@ -168,7 +168,12 @@ export const en = {
     // share. The screens fill {n}, {name}, {url}, {model} and {date}.
     // Making a card
     makeTitle: "Make a Voice card",
-    makeIntro: "Record up to 60 seconds about your craft, your stall or a story. Then check the words and publish.",
+    makeIntro: "Talk about your craft, your stall or a story. Then check the words and publish.",
+    lengthTitle: "Length",
+    lengthOption: {
+      one: "1 second",
+      other: "{n} seconds",
+    } satisfies Plural,
     start: "Start recording",
     stop: "Stop",
     secondsLeft: {
@@ -218,6 +223,12 @@ export const en = {
     privateLinkTitle: "Your private link",
     copyPrivateLink: "Copy the private link",
     // The card page
+    cardInfo: "Card info",
+    infoName: "Name",
+    infoWhatsapp: "WhatsApp",
+    infoPublished: "Published",
+    infoVoice: "Voice",
+    infoLink: "Link",
     play: "Play",
     pause: "Pause",
     showQr: "Show the QR code",
