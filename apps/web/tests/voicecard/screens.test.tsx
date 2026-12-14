@@ -458,6 +458,24 @@ describe("making a card", () => {
     expect(ownedCards(window.localStorage)).toMatchObject([{ id: ID, place: "Liwa", pattern: PERSON.pattern }]);
   });
 
+  it("shows the floating pill only while recording, so it never covers Start", async () => {
+    fakeLive.setRecording(new Blob([encodeWav(new Int16Array(32000), 16000)], { type: "audio/wav" }));
+    inLanguage("en", <CardMaker asrUrl={null} savedCaptions />);
+    // Before recording: the sheet's own Start button, and no pill.
+    expect(screen.queryByRole("navigation", { name: en.pill.navigation })).toBeNull();
+    expect(screen.getAllByRole("button", { name: en.voiceCard.start })).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: en.voiceCard.start }));
+    // While recording: the pill with the time and Stop.
+    const pill = screen.getByRole("navigation", { name: en.pill.navigation });
+    expect(within(pill).getByRole("button", { name: en.pill.stopRecording })).toBeTruthy();
+    await act(async () => {
+      await fakeLive.captioner.stop();
+    });
+    expect(await screen.findByRole("heading", { name: en.voiceCard.checkTitle })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: en.pill.navigation })).toBeNull();
+  });
+
   it("lets the person choose the app language and the length, and stops recording at that length", async () => {
     fakeLive.setRecording(new Blob([encodeWav(new Int16Array(32000), 16000)], { type: "audio/wav" }));
     const starts = fakeLive.captioner.starts;

@@ -447,16 +447,20 @@ function RecordStep({
           ) : null}
         </div>
       </Sheet>
-      <FloatingPill
-        label={t.pill.navigation}
-        homeLabel={t.pill.home}
-        recordLabel={t.voiceCard.start}
-        moreLabel={t.pill.more}
-        onRecord={idle ? onStart : undefined}
-        current={null}
-        recording={recording ? { seconds, onStop, stopLabel: t.pill.stopRecording, timerLabel } : null}
-        meterRef={meterRef}
-      />
+      {/* The pill shows only while recording, with the time, the voice meter
+          and Stop. Before that the sheet has its own close and Start buttons,
+          and on a short screen a pill would cover Start. */}
+      {recording ? (
+        <FloatingPill
+          label={t.pill.navigation}
+          homeLabel={t.pill.home}
+          recordLabel={t.voiceCard.start}
+          moreLabel={t.pill.more}
+          current={null}
+          recording={{ seconds, onStop, stopLabel: t.pill.stopRecording, timerLabel }}
+          meterRef={meterRef}
+        />
+      ) : null}
     </div>
   );
 }
