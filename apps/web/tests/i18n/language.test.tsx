@@ -35,10 +35,13 @@ describe("language", () => {
   });
 
   it("knows which pages are still English only", () => {
-    expect(isEnglishOnly("/")).toBe(true);
-    expect(isEnglishOnly("/clip")).toBe(true);
-    expect(isEnglishOnly("/story/heritage-2")).toBe(true);
+    expect(isEnglishOnly("/listen")).toBe(true);
     expect(isEnglishOnly("/listen/check")).toBe(true);
+    expect(isEnglishOnly("/results")).toBe(true);
+    // Welcome, Clip and the story player take their text from the strings files.
+    expect(isEnglishOnly("/")).toBe(false);
+    expect(isEnglishOnly("/clip")).toBe(false);
+    expect(isEnglishOnly("/story/heritage-2")).toBe(false);
     expect(isEnglishOnly("/gallery")).toBe(false);
     expect(isEnglishOnly("/clipboard")).toBe(false);
     expect(isEnglishOnly("/passport")).toBe(false);
@@ -68,7 +71,7 @@ describe("the boot script", () => {
 
   it("leaves English-only pages left to right", () => {
     window.localStorage.setItem(LANG_STORAGE_KEY, "ar");
-    window.history.replaceState(null, "", "/clip");
+    window.history.replaceState(null, "", "/listen");
     boot();
     expect(document.documentElement.getAttribute("dir")).toBeNull();
     expect(document.documentElement.hasAttribute("data-lang-pending")).toBe(false);
