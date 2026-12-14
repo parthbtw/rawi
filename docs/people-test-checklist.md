@@ -26,8 +26,9 @@ in bold are the app's own English names for its buttons and pages.
 - A second device to host the Majlis: a laptop with Chrome or Safari, or a
   second phone. Keep it charged and keep its Majlis page open for the
   whole session.
-- A recorded clip for the Majlis on that device: an audio file of Emirati
-  Arabic, at most 5 minutes and 25 MB, that may be played to the tester.
+- A recorded clip on that device, for the check before each session and
+  for the Majlis: an audio file of Emirati Arabic, at most 5 minutes and
+  25 MB, that may be played to the tester.
   The app's example clip works. It is a computer voice with heritage
   words. To get it, open
   https://swcqu0frwahfolwl.public.blob.vercel-storage.com/samples/heritage-2.wav
@@ -45,20 +46,22 @@ failure. So keep it awake for the session:
 2. Click **Run workflow**. Leave **warm** on `on` and **target** on `live`.
    Click the green **Run workflow** button. Wait for the green tick, about
    one minute.
-3. On your own phone open https://rawi-captions.vercel.app/clip. Near the
-   top, wait until the page says **Speech model ready:** followed by
+3. On the host device open https://rawi-captions.vercel.app/clip. Under
+   **Your own clip**, tap **Choose an audio file** and choose the clip you
+   saved. Opening the page alone does not show the model; the upload wakes
+   it. Wait until the page says **Speech model ready:** followed by
    `parthbtw/rawi-emirati-asr`, the fine-tuned model that runs on the live
-   service since 13 December 2026. Write it in the table. If it shows
-   `stub`, stop: the captions are placeholders, and the test does not
-   count. If it says **Speech model: no answer yet**, wait one minute and
-   tap **Check again**.
-4. Open https://rawi-captions.vercel.app/listen and tap **Start
-   listening**. Allow the microphone if the phone asks. Say one sentence in
-   Arabic and wait for its caption with an English line under it. If no
-   caption appears within a minute, check that the warm workflow shows a
-   green tick, then try again. Tap **Stop**. If the page says **Saved
-   captions**, you are not on the live address: open the address for
-   testers again.
+   service since 13 December 2026, and the clip's captions appear. Write
+   the model in the table. If it shows `stub`, stop: the captions are
+   placeholders, and the test does not count. If it says **Speech model:
+   no answer yet**, wait one minute and tap **Check again**.
+4. On your own phone open https://rawi-captions.vercel.app/listen and tap
+   **Start listening**. Allow the microphone if the phone asks. Say one
+   sentence in Arabic and wait for its caption with an English line under
+   it. If no caption appears within a minute, check that the warm workflow
+   shows a green tick, then try again. Tap **Stop**. If the page says
+   **Saved captions**, you are not on the live address: open the address
+   for testers again.
 5. On the host device open https://rawi-captions.vercel.app/majlis/new
    (the **Start a Majlis** page). Leave **Line under the Arabic on the big
    screen** on English and tap **Start the Majlis**. Under **Invite the
