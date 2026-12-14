@@ -107,7 +107,7 @@ export function ChoiceGroup({ label, title, options, value, onChange, look = "pi
     );
   }
   return heading ? (
-    <div className={styles.titled}>
+    <div>
       {heading}
       {content}
     </div>
