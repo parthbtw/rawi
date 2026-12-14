@@ -12,7 +12,8 @@
 
 .field {
   position: relative;
-  flex: 1;
+  /* Grows across a row, and keeps its own height in a column. */
+  flex: 1 1 auto;
   min-width: 0;
   height: var(--size-field);
   color: var(--color-white);
