@@ -3,10 +3,7 @@
 // sees an English page mirrored. When a screen moves its text into the
 // strings files, its thread takes the path off this list in the same PR.
 export const ENGLISH_ONLY_PATHS: readonly string[] = [
-  "/",
   "/listen/check",
-  "/clip",
-  "/story",
   "/stage",
   "/study",
   "/results",
