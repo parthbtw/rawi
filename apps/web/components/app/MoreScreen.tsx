@@ -1,9 +1,19 @@
 "use client";
 
-import { Band, CaptionLine, ChoiceGroup, FloatingPill, IconButton, ListGroup, ListRow, Segmented } from "@/components/ui";
+import {
+  Band,
+  CaptionLine,
+  ChoiceGroup,
+  FloatingPill,
+  IconButton,
+  ListGroup,
+  ListRow,
+  Segmented,
+  swapInPlace,
+} from "@/components/ui";
 import { findTermSpans } from "@/lib/glossary/match";
 import { firstReady, hrefOf } from "@/lib/app/screens";
-import { type ReadingLang, type TextSize, useReadingLang, useTextSize } from "@/lib/app/settings";
+import { type ReadingLang, storeReadingLang, type TextSize, useReadingLang, useTextSize } from "@/lib/app/settings";
 import { useBack } from "@/lib/app/navigation";
 import { STORIES } from "@/lib/stories";
 import { type Lang, useLanguage } from "@/i18n/LanguageProvider";
@@ -61,7 +71,13 @@ export function MoreScreen() {
             { value: "ar", label: t.more.arabicOnly },
           ]}
           value={readingLang}
-          onChange={(value) => setReadingLang(value as ReadingLang)}
+          onChange={(value) => {
+            const next = value as ReadingLang;
+            // Kept at once, then the preview's line under the caption
+            // crossfades in place.
+            storeReadingLang(next);
+            swapInPlace(() => setReadingLang(next));
+          }}
         />
         <p className={styles.note}>{t.more.readingNote}</p>
       </section>

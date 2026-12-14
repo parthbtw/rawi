@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo } from "react";
-import { EmptyState, ListGroup, ListRow, SectionHeader } from "@/components/ui";
+import { EmptyState, ListGroup, ListRow, Morph, SectionHeader } from "@/components/ui";
 import { formatTime } from "@/lib/clip/samples";
 import { search } from "@/lib/app/search";
 import { storyHref } from "@/lib/app/screens";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { storyMorphName } from "./StoryScreen";
 import styles from "./SearchResultsList.module.css";
 
 type SearchResultsListProps = {
@@ -65,14 +66,16 @@ export function SearchResultsList({ query, titleId, onWord, onPlace }: SearchRes
       {results.stories.length > 0 ? (
         <ListGroup label={t.home.stories}>
           {results.stories.map((story) => (
-            <ListRow
-              key={story.id}
-              icon="story"
-              title={titles[story.id] ?? story.title}
-              subtitle={t.common.savedCaptions}
-              meta={formatTime(story.duration)}
-              href={storyHref(story.id)}
-            />
+            // The row opens into the story player's header.
+            <Morph key={story.id} name={storyMorphName(story.id)}>
+              <ListRow
+                icon="story"
+                title={titles[story.id] ?? story.title}
+                subtitle={t.common.savedCaptions}
+                meta={formatTime(story.duration)}
+                href={storyHref(story.id)}
+              />
+            </Morph>
           ))}
         </ListGroup>
       ) : null}

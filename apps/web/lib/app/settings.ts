@@ -39,13 +39,27 @@ export function readTextSize(): TextSize {
   return (TEXT_SIZES as readonly string[]).includes(stored ?? "") ? (stored as TextSize) : "normal";
 }
 
-function write(key: string, value: string): void {
+function store(key: string, value: string): void {
   try {
     window.localStorage.setItem(key, value);
   } catch {
     // Without storage the choice lasts until the page closes.
   }
+}
+
+function write(key: string, value: string): void {
+  store(key, value);
   window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+/**
+ * Keeps a reading language at once without redrawing the screens that show
+ * it. The More screen stores the choice first and redraws inside a
+ * crossfade that starts a frame later, so leaving the page straight after
+ * the tap still keeps it.
+ */
+export function storeReadingLang(lang: ReadingLang): void {
+  store(READING_LANG_KEY, lang);
 }
 
 function subscribe(onChange: () => void): () => void {
