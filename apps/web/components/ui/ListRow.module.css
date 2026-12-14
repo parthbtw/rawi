@@ -146,6 +146,9 @@ button.row:active:not(:disabled) {
   min-width: 0;
   flex-direction: column;
   gap: 2px;
+  /* Room above and below when a long title takes two lines; a row with one
+     line keeps its pitch. */
+  padding-block: 6px;
 }
 
 .title,
@@ -155,13 +158,17 @@ button.row:active:not(:disabled) {
   text-align: match-parent;
 }
 
+/* A long title wraps to a second line and ends there with an ellipsis. */
 .title {
+  display: -webkit-box;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
   font-size: var(--type-body-size);
   line-height: var(--type-body-line);
   font-weight: var(--type-body-weight);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .title:lang(ar) {

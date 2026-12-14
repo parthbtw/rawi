@@ -94,20 +94,32 @@
     transform 120ms linear;
 }
 
+/* A very fine grid of dark hairlines. Dark lines show most in the middle
+   tones and fade into black, like the fold under them. */
 .grid {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to right, var(--grid-line-dark) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line-dark) 1px, transparent 1px);
-  background-size: var(--grid-size) var(--grid-size);
+    linear-gradient(to right, var(--grid-line-fine) var(--grid-line-fine-width), transparent var(--grid-line-fine-width)),
+    linear-gradient(to bottom, var(--grid-line-fine) var(--grid-line-fine-width), transparent var(--grid-line-fine-width));
+  background-size: var(--grid-fine) var(--grid-fine);
 }
 
-/* Grid lines only in the dark lower part, measured from the bottom edge
-   like the Welcome fold. */
+/* Faint in the pale blue, stronger through the fold and full below its
+   edge, measured from the bottom edge like the fold. */
 .gridDark {
-  -webkit-mask-image: linear-gradient(0deg, #000 0, #000 210px, transparent 330px);
-  mask-image: linear-gradient(0deg, #000 0, #000 210px, transparent 330px);
+  -webkit-mask-image: var(--grid-fold-mask);
+  mask-image: var(--grid-fold-mask);
+}
+
+/* Light streaks between the mark and the headline on Welcome. They lie in
+   the ground, so they drift with it. */
+.streaks {
+  position: absolute;
+  inset: 0;
+  background: var(--gradient-welcome-streaks);
+  -webkit-mask-image: var(--gradient-welcome-streaks-mask);
+  mask-image: var(--gradient-welcome-streaks-mask);
 }
 
 .grain {
@@ -124,6 +136,14 @@
 
 .dark {
   opacity: var(--grain-opacity-dark);
+}
+
+/* Welcome, after .dark so its strength wins: specks both darker and
+   lighter, strongest in the middle tones of the fold, faint in the pale top
+   and the black. */
+.grainFold {
+  background-image: var(--grain-image-fold);
+  opacity: var(--grain-opacity-fold);
 }
 
 @keyframes drift {
