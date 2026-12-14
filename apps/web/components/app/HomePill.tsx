@@ -189,6 +189,9 @@ function RecorderPill({ asrUrl, savedCaptions }: HomePillProps) {
     snapshot.state === "listening" ||
     snapshot.state === "interrupted" ||
     snapshot.state === "stopping";
+  // Waiting for the microphone to open, or for the last captions after Stop:
+  // the mark folds and unfolds and Stop takes no taps.
+  const busy = snapshot.state === "starting" || snapshot.state === "stopping";
 
   // The mark goes inert while it records, which drops the focus. A keyboard
   // user who started the recorder lands on Stop, and back on the mark when
@@ -226,6 +229,7 @@ function RecorderPill({ asrUrl, savedCaptions }: HomePillProps) {
                 onStop: () => void live.stop(),
                 stopLabel: t.pill.stopRecording,
                 timerLabel: plural(t.pill.recordingFor, seconds),
+                busy,
               }
             : null
         }

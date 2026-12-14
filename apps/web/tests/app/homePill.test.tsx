@@ -218,11 +218,13 @@ describe("the recorder in the pill", () => {
     fireEvent.click(within(pill()).getByRole("button", { name: "Record" }));
     // Still inside the tap: iPhone Safari needs the audio started there.
     expect(engine().calls).toEqual(["start"]);
-    // The recorder grows at once, while the phone asks for the microphone.
+    // The recorder grows at once and waits while the phone asks for the
+    // microphone: its mark loads and Stop takes no taps yet.
     expect(screen.getByText("Starting the microphone")).toBeTruthy();
-    expect(within(pill()).getByRole("button", { name: "Stop recording" })).toBeTruthy();
+    const stop = within(pill()).getByRole("button", { name: "Stop recording" });
+    expect(stop.getAttribute("aria-disabled")).toBe("true");
     act(() => engine().set({ state: "listening", activity: "listening", service: "ready" }));
-    expect(within(pill()).getByRole("button", { name: "Stop recording" })).toBeTruthy();
+    expect(within(pill()).getByRole("button", { name: "Stop recording" }).getAttribute("aria-disabled")).not.toBe("true");
     expect(screen.queryByText("Starting the microphone")).toBeNull();
   });
 
@@ -251,6 +253,11 @@ describe("the recorder in the pill", () => {
     fireEvent.click(within(pill()).getByRole("button", { name: "Stop recording" }));
     expect(engine().calls).toEqual(["start", "stop"]);
     expect(screen.getByText("Finishing the last captions")).toBeTruthy();
+    // While the last captions come, the recorder waits and Stop takes no taps.
+    const stop = within(pill()).getByRole("button", { name: "Stop recording" });
+    expect(stop.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(stop);
+    expect(engine().calls).toEqual(["start", "stop"]);
     expect(router.push).not.toHaveBeenCalled();
 
     const audio = wav(5);
