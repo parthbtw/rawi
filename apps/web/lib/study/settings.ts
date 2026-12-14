@@ -3,10 +3,10 @@
 // MyDrive/rawi/bakeoff/mixat_test/<key>/transcripts.jsonl, one line per clip
 // with clip_id, reference and hypothesis.
 //
-// Proposed on 14 December 2026: OpenAI gpt-transcribe. Parth decides between
-// it and version 0 (key "cohere-transcribe-2") before the batch of English
-// lines is made, and the study never changes it after the first person has
-// taken part.
+// Chosen by Parth on 14 December 2026: OpenAI gpt-transcribe (model id
+// `gpt-transcribe`, checked in OpenAI's documentation that day), the general
+// speech AI people really use. The study never changes it after the first
+// person has taken part.
 
 export type StudyModel = {
   /** Folder name of its transcripts in the bake-off results. */

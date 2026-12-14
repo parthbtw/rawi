@@ -10,13 +10,16 @@ This file is the plan, written before the study runs. The parts marked
 "fixed" do not change once the first person has taken part. A change after
 that is a new study with a new version number in `instrument.ts`.
 
-## What is compared (fixed once Parth confirms)
+## What is compared (fixed)
 
 - Rawi: the frozen fine-tuned model, `parthbtw/rawi-emirati-asr` at revision
   `13b28de7bbe81c08aad6e7defa603227b963b16f`, the model of the live service.
-- The general model: one model of the bake-off, named in `settings.ts`.
-  Proposed: OpenAI gpt-transcribe. Parth decides between it and version 0
-  (Cohere Transcribe 2.0 unchanged) before the captions are translated.
+- The general model: OpenAI gpt-transcribe, named in `settings.ts`. Parth
+  chose it on 14 December 2026 over version 0 (Cohere Transcribe 2.0
+  unchanged): it is the general speech AI people really use, and Rawi's
+  pitch is about general speech AI. Its model id is `gpt-transcribe`, the
+  model OpenAI's documentation recommends for recorded speech (checked on
+  14 December 2026); the bake-off saved its transcripts under that id.
 
 Both sets of captions are the saved transcripts of the benchmark runs on
 Colab: the bake-off run of 10 and 11 December 2026 for the general model,
@@ -54,10 +57,17 @@ kind of Emirati speech.
 
 Once chosen, these clips are playback clips under rule 6 of CLAUDE.md: they
 never inform a training or tuning decision. `docs/benchmark.md` lists them
-under "Playback clips", marked pending until Parth chooses what Rawi is
-compared with, and lists the two reserves and the two clips passed over
-among the clips that are not played. Their audio goes into the clip store
-only after Parth's yes.
+under "Playback clips", played in the listener study, and lists the two
+reserves and the two clips passed over among the clips that are not played.
+
+On 14 December 2026 Parth said yes to putting the ten clips in the clip
+store, with the Mixat credit and licence shown. Each file is one whole row
+of the test split, mixed down to mono 16 bit WAV at its own sample rate and
+otherwise unchanged (`tools/fetch_audio.py`). The start page of the study
+names Mixat, its creators and its licence (CC BY-NC-SA 4.0), with links to
+the dataset and the licence text (`source.ts`). `CREDITS.txt` next to the
+files in the clip store says the same. The two reserves are not in the
+store.
 
 ## The questions (fixed)
 
@@ -94,19 +104,24 @@ the clip page with its saved captions. Its answers are never counted.
   they answer. The questions open once the clip has played to its end. The
   clip can be played again at any time.
 
-## The English (one fixed batch, needs Parth's yes)
+## The English (one fixed batch, run once)
 
 Both kinds of captions are translated by the app's own translation route,
 POST /api/translate on the production address, which is what turns every
 caption line of the app into English. One request per clip and kind, each
 with that clip's whole transcript as one line, so neither kind's English can
 borrow from the other's. The study needs 20 requests. The batch in
-`batch.json` holds 36, so one yes covers any answer to the model question:
+`batch.json` holds 36, so one yes covered any answer to the model question:
 the ten clips and the two reserves, each with the general model, version 0
-and Rawi. It is about 4,400 Arabic characters, well under one US cent. It
-runs once (`tools/captions.mjs translate`), about 21 seconds apart so it
-stays inside the route's limit for one visitor, after Parth approves it.
-The English is then frozen in `captions.json`. The only changes after that
+and Rawi. It is 4,415 Arabic characters, well under one US cent. Parth said
+yes on 14 December 2026, and it ran once that day
+(`tools/captions.mjs translate`), with 21 seconds between requests so it
+stayed inside the route's limit for one visitor. Every answer came from
+`gpt-6-luna`, the route's model. `captions.json` keeps the route, the model,
+the time and the number of requests, and a test pins them. The version 0
+lines are kept but not shown.
+
+The English is frozen in `captions.json`. The only changes after that
 are mechanical and the same for every kind: an em dash becomes a comma,
 curly quotes become straight ones and spaces are made single. No line is
 edited by hand.

@@ -24,173 +24,178 @@
   "mixat-test-01191": {
    "openai-gpt-transcribe": {
     "arabic": "هو مع الممارسة بنقدر نوصله. في أيام بكون متطرفة في الأنوثة، وفي أيام بكون متطرفة في الذكورة، ولكن اللي عليّ أني أكون واعية بهالتغيير.",
-    "english": null
+    "english": "With practice, we can get there. Some days I'm extremely feminine, and other days I'm extremely masculine, but what I need to do is be aware of this change."
    },
    "cohere-transcribe-2": {
     "arabic": "وهو مع الممارسة بنقدر نوصله. في أيام بكون متطرفة في الأنوثة، وفي أيام بكون متطرفة في الذكورة، ولكن اللي علي إني أكون واعية بهالتغيير.",
-    "english": null
+    "english": "With practice, we can reach it. Some days I'm extremely feminine, and some days I'm extremely masculine, but what I need to do is be aware of this change."
    },
    "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
     "arabic": "وهو مع الممارسه بنقدر نوصله، في أيام بكون متطرفه في الأنوثه، وفي أيام بكون متطرفه في الذكوره، ولكن اللي علي إني أكون واعيه بها التغيير.",
-    "english": null
+    "english": "And with practice, we can reach it. Some days I'm very feminine, and some days I'm very masculine, but what I need to do is be aware of this change."
    }
   },
   "mixat-test-00017": {
    "openai-gpt-transcribe": {
     "arabic": "وأنا ما بصدق الناس. أنا أقرأ، أتثقف، وبعدين لازم إني أنا أرجع لنفسي وأختلي بنفسي وأتفكر وأتدبر وأتأمل.",
-    "english": null
+    "english": "And I don't just believe people. I read and educate myself, then I have to go back to myself, be alone with myself, think, reflect, and contemplate."
    },
    "cohere-transcribe-2": {
     "arabic": "وأنا ما بصدق الناس. أنا أقرأ أثقف. وبعدين لازم إني أنا أرجع لنفسي وأختلي بنفسي وأتفكر وأتدبر وأتأمل.",
-    "english": null
+    "english": "And I don't believe people. I read to educate myself. Then I need to return to myself, be alone with myself, think, reflect, and contemplate."
    },
    "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
     "arabic": "وأنا ما بصدق الناس، أنا أجرا أثقف، وبعدين لازم إني أنا أرجع لنفسي وأختلي بنفسي وأتفكر وأتدبر وأتأمل.",
-    "english": null
+    "english": "And I don't believe people; I read, educate myself, and then I need to return to myself, be alone with myself, think, reflect, and contemplate."
    }
   },
   "mixat-test-00163": {
    "openai-gpt-transcribe": {
     "arabic": "فإذن الطرق اللي أنا أقدر أحصل فيها على هاي الطاقة، طاقة المال أو المال بشكل عام، لا محدودة، ما تخلص.",
-    "english": null
+    "english": "So the ways I can get this energy, the energy of money, or money in general, are unlimited; they never run out."
    },
    "cohere-transcribe-2": {
     "arabic": "فإذا الطرق اللي أنا أقدر أحصل فيها على هاي الطاقة، طاقة المال أو المال بشكل عام، لا محدودة، ما تخلص.",
-    "english": null
+    "english": "So the ways I can get this energy, the energy of money, or money in general, are unlimited; they never run out."
    },
    "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
     "arabic": "فإذا الطرق إلي أنا أقدر أحصل فيها على هاي الطاقه، طاقه المال، أو المال بشكل عام، لا محدوده ما تخلص.",
-    "english": null
+    "english": "So the ways I can get this energy, the energy of money, or money in general, are unlimited and never run out."
    }
   },
   "mixat-test-01370": {
    "openai-gpt-transcribe": {
     "arabic": "حميت نفسي من أي إساءة، من أي أذية أنا ممكن أحصلها من... يا ناس يقربوا لي أو ناس هم أهلي، أو حتى الغرباء اللي بتعرف عليهم في هاي الحياة.",
-    "english": null
+    "english": "I protected myself from any insult, from any harm I might get from... people close to me or my family, or even strangers I meet in this life."
    },
    "cohere-transcribe-2": {
     "arabic": "حميت نفسي من أي إساءة من أي ااا أذية أنا ممكن أحصلها من من يا ناس يقربوا لي أو ناس هم أهلي أو حتى الغرباء اللي بتعرف عليهم في هالحياة",
-    "english": null
+    "english": "I protected myself from any abuse, from any, uh, harm I might suffer from people close to me, people who are my family, or even strangers I meet in this life."
    },
    "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
     "arabic": "حميت نفسي من أي إساءه، من أي أذيه أنا ممكن أحصلها من- من يا أنا ناس يجربولي أو ناس هم أهلي، أو حتى الغرباء اللي بتعرف عليهم في هالحياه.",
-    "english": null
+    "english": "I protected myself from any insult, from any harm I might get from, from people who might test me, whether they're my family or even strangers I meet in this life."
    }
   },
   "mixat-test-00164": {
    "openai-gpt-transcribe": {
     "arabic": "مستحيل أنا في يوم من الأيام حد كان بيقولي حصة، أنتِ لو تتكلمين بيجيك مبلغ. كيف يعني؟ كيف أنا أتكلم ويجيني مبلغ؟ مستحيل.",
-    "english": null
+    "english": "It's impossible. No one ever told me, \"Hessa, if you speak, you'll get paid.\" What do you mean? How would I get paid just for talking? Impossible."
    },
    "cohere-transcribe-2": {
     "arabic": "مستحيل أنا في يوم من الأيام حد كان بيقول لي حصة، أنت لو تتكلمين ااا بيجيك مبلغ. كيف يعني؟ كيف أنا أتكلم ويجيني مبلغ؟ مستحيل",
-    "english": null
+    "english": "No way. At some point, someone told me, \"Hessa, if you speak, uh, you'll get some money.\" What do you mean? How can I speak and get money? No way."
    },
    "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
     "arabic": "مستحيل أنا في يوم من الأيام حد كان بيقولي حصه، إنتي لو تتكلمين بييج مبلغ، كيف يعني؟ كيف أنا أتكلم وييني مبلغ؟ مستحيل.",
-    "english": null
+    "english": "It's impossible. Has anyone ever told me, \"Hessa, if you speak, you'll get paid\"? What do you mean? How can I speak and get paid? Impossible."
    }
   },
   "mixat-test-00137": {
    "openai-gpt-transcribe": {
     "arabic": "الله يحبني، يحبني عشان شي خذبوية. الله يحبني عشان شي حط مصيبة فوق راسي. الله يحبني عشان شي طحت في أكبر فخ مثلاً.",
-    "english": null
+    "english": "God loves me, loves me because of something, something I didn't understand. God loves me because of something that put a disaster over my head. God loves me because I fell into the biggest trap, for example."
    },
    "cohere-transcribe-2": {
     "arabic": "الله يحبني، يحبني عشان شي خذ أبويا. الله يحبني عشان شي حط مصيبة فوق راسي. الله يحبني عشان شي طحت في أكبر فخ مثلا.",
-    "english": null
+    "english": "God loves me, loves me because He took my father. God loves me because He put a calamity over my head. God loves me because I fell into the biggest trap, for example."
    },
    "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
     "arabic": "الله يحبني يحبني عشان جي خذ أبويا، الله يحبني عشان جي حط مصيبه فوق راسي، الله يحبني عشان جي طحت في أكبر فخ مثلًا.",
-    "english": null
+    "english": "God loves me, loves me, so He took my father. God loves me, so He put a calamity on my head. God loves me, so I fell into the biggest trap, for example."
    }
   },
   "mixat-test-00668": {
    "openai-gpt-transcribe": {
     "arabic": "وبلا شك، عشان أنا أطلع من هالشي بحتاج حد يطلعني منها، مستحيل أنا ما بقدر أطلع نفسي منها. إلا طبعاً لو أنا وعيت كفاية وفهمت كفاية، فدائماً أنا أقول لكم.",
-    "english": null
+    "english": "And without a doubt, for me to get out of this, I need someone to get me out of it. There's no way I can get myself out of it, unless, of course, I become aware enough and understand enough. That's why I always tell you."
    },
    "cohere-transcribe-2": {
     "arabic": "وطب بلا شك عشان أنا أطلع من هالشيء بحتاج حد يطلعني منه مستحيل أنا ما بقدر أطلع نفسي منه إلا طبعا لو أنا وعيت كفاية وفهمت كفاية فدائما أقول لكم",
-    "english": null
+    "english": "And of course, without a doubt, for me to get out of this, I need someone to get me out of it. There's no way I can get myself out of it unless, of course, I become aware enough and understand enough. So I always tell you…"
    },
    "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
     "arabic": "وطب بلا شك عشان أنا أطلع من هالشي بحتاج حد يطلعني منه مستحيل أنا ما بقدر أطلع نفسي منه إلا طبعًا لو أنا وعيت كفايه وفهمت كفايه فدايمًا أقولكم",
-    "english": null
+    "english": "And of course, without a doubt, for me to get out of this, I need someone to get me out of it. It's impossible for me to get myself out of it unless, of course, I become aware enough and understand enough. So I always tell you all."
    }
   },
   "mixat-test-00994": {
    "openai-gpt-transcribe": {
     "arabic": "صياع، زعل، ضيق، فترة طويلة، أنا ما أدري شو استوابي. وهالأشياء إلها حقها نفس ما قلنا، مهم إن ما نطول فيها، ليش؟ لأنها تخرب، تضيع وقتي.",
-    "english": null
+    "english": "Loss, upset, distress, for a long time, I don't know what's gotten into me. These things have their place, as we said. It's important not to dwell on them. Why? Because they wear me down and waste my time."
    },
    "cohere-transcribe-2": {
     "arabic": "صياح زعل ضيق فترة طويلة أنا ما أدري شو استوابي وهالأشياء إلها حقها نفس ما قلنا مهم إن ما نطول فيها ليش لأنها تخرب تضيع وقتي",
-    "english": null
+    "english": "Yelling, upset, distress for a long time. I don't know what's gotten into me, and these things deserve their due, as we said. It's important that we don't drag them out. Why? Because they ruin things and waste my time."
    },
    "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
     "arabic": "صياح، زعل، ضيق، فتره طويله أنا ما ادري شو استوي وهالأشيا إلها حقها نفس ما قولنا، المهم إن ما نطول فيها ليش؟ لأنها تخرب تضيع وقتي.",
-    "english": null
+    "english": "Shouting, upset, distress. For a long time, I didn't know what to do, and these things have their place, as we said. The important thing is not to dwell on them. Why? Because they ruin things and waste my time."
    }
   },
   "mixat-test-00943": {
    "openai-gpt-transcribe": {
     "arabic": "نفس ما نقول، أو يوم راحة. كل شيء حولنا في هذا العالم وفي هذا الكون يوازن نفسه. بعد الليل يجينا نهار، بعد الصيف يجينا شتاء. منو إحنا ما نتبع.",
-    "english": null
+    "english": "As we say, or a day of rest. Everything around us in this world and in this universe balances itself. After night comes day, and after summer comes winter. Who are we not to follow?"
    },
    "cohere-transcribe-2": {
     "arabic": "نفس ما نقول أو يوم ااا راحة. كل شي حولنا في هذا العالم وفي هذا الكون يوازن نفسه. بعد الليل يجينا نهار، بعد الصيف يجينا شتاء. منو نحن ما نتبع",
-    "english": null
+    "english": "Just like we say, when there's, uh, a day of rest. Everything around us in this world and in this universe balances itself. After night comes day; after summer comes winter. Who are we not to follow?"
    },
    "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
     "arabic": "نفس ما نقول أو يوم راحه، كل شي حولنا في هذا العالم، في هذا الكون يوازن نفسه، بعد الليل يينا نهار، بعد الصيف يينا شتا، منو نحن ما نتبع؟",
-    "english": null
+    "english": "Like we say, or a day of rest: everything around us in this world, in this universe, balances itself. After night comes day; after summer comes winter. Who are we not to follow?"
    }
   },
   "mixat-test-00087": {
    "openai-gpt-transcribe": {
     "arabic": "اتقربت لنفسي، ويوم أنا أتقرب لنفسي هو نفسني أنا أتقرب من ربي. فأنا بدون ما أسوي هذا الشغل اللي هو أستشعر الصلاة.",
-    "english": null
+    "english": "I drew closer to myself, and when I draw closer to myself, it's the same as drawing closer to my Lord. So, without doing this work, which is being mindful of prayer."
    },
    "cohere-transcribe-2": {
     "arabic": "تقربت لنفسي، ويوم أنا أتقرب لنفسي، هو نفس إني أنا أتقرب من ربي. فأنا بدون ما أسوي هذا الشغل اللي هو أستشعر الص ال الصلاة.",
-    "english": null
+    "english": "I drew closer to myself, and when I draw closer to myself, it's the same as drawing closer to my Lord. So without doing this work, which is to feel the sa... prayer."
    },
    "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
     "arabic": "اتجربت لنفسي، ويوم أنا اتجرب لنفسي هو نفس إني أنا اتجرب من ربي، فأنا بدون ما اسوي هذا الشغل اللي هو استشعر الصلاه.",
-    "english": null
+    "english": "I tried it for myself, and when I try it for myself, it's the same as trying it from my Lord. So, without doing this thing, which is to feel the prayer."
    }
   },
   "mixat-test-00870": {
    "openai-gpt-transcribe": {
     "arabic": "أشكر ربي، أشعر بالامتنان، أستأنس الله اليوم بيكون وايد حلو، بسوي واحد اثنين ثلاث. ربي ويايا، تحصنت، دعيت، سميت، يلا الحين ببدأ يومي.",
-    "english": null
+    "english": "I thank God; I feel grateful. I'm looking forward to it, today is going to be really nice. I'll do one, two, three. God is with me; I've protected myself, prayed, and said \"Bismillah.\" Come on, now I'll start my day."
    },
    "cohere-transcribe-2": {
     "arabic": "أشكر ربي، أشعر بالامتنان، أستانس الله اليوم بيكون وايد حلو، بسوي واحد اثنين ثلاث، ربي وياي، تحصنت، دعيت، سميت، يلا الحين ببدأ يومي.",
-    "english": null
+    "english": "I thank God, I feel grateful, I'm happy. God willing, today will be really nice. I'll do one, two, three. God is with me. I've protected myself, prayed, and said \"Bismillah.\" Come on, now I'll start my day."
    },
    "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
     "arabic": "أشكر ربي أشعر بالامتنان أستانس الله اليوم بيكون وايد حلو بسوي واحد اثنين ثلاث ربي ويايا تحصنت دعيت سميت يلا الحين ببدأ يومي",
-    "english": null
+    "english": "I thank my Lord. I feel grateful and happy. Today is going to be really nice. I'll do one, two, three. My Lord is with me. I've protected myself, prayed, and said, \"In the name of God.\" Let's go, now I'll start my day."
    }
   },
   "mixat-test-01214": {
    "openai-gpt-transcribe": {
     "arabic": "أحتاج كيف في أنا بسعى وبشتغل وبكد، كيف؟ أحتاج الذكورة، ولكن على كل شيء أسويه فيه ذكورة، أسوي ثلاثة، ثلاث أشياء بأنوثة.",
-    "english": null
+    "english": "I need, how can I? I strive, work, and toil. How? I need masculinity, but for everything I do with masculinity, I do three, three things with femininity."
    },
    "cohere-transcribe-2": {
     "arabic": "أحتاج كيف عيال أنا بسعى وبشتغل وبكد كيف أحتاج الذكورة ولكن على كل شيء أسويه فيه ذكورة أسوي ثلاثة ثلاث أشياء أنوثة",
-    "english": null
+    "english": "I need... how, guys? I'll strive, work, and toil. How do I need masculinity? But for everything I do that's masculine, I do three feminine things."
    },
    "ft--parthbtw--rawi-emirati-asr--13b28de7bbe8": {
     "arabic": "أحتاج كيف عيل أنا بسعى و بشتغل و بكد كيف؟ أحتاج الذكوره و لكن على كل شي أسويه فيه ذكوره أسوي ثلاثه ثلاث أشياء أنوثه.",
-    "english": null
+    "english": "I need to know how, then I'll strive, work, and toil, how? I need masculinity, but for everything I do with masculinity, I do three feminine things."
    }
   }
  },
- "translation": null,
+ "translation": {
+  "route": "POST https://rawi-captions.vercel.app/api/translate",
+  "model": "gpt-6-luna",
+  "translatedAt": "2026-12-14T10:23:06.021Z",
+  "requests": 36
+ },
  "practice": {
   "clip": "heritage-2",
   "arabic": "العريس لبس البشت يوم عرسه. الصالونة مع العيش غدانا اليوم. الكنعد من أغلى الأسماك في السوق.",

@@ -476,24 +476,23 @@ before. All ten come from one podcast. The rule and the draw are in
 `apps/web/lib/study/README.md` and `apps/web/lib/study/draw.json`. From the
 day they were drawn they never inform a training or tuning decision.
 
-They are pending. Parth chooses what Rawi is compared with in the study,
-and one of his choices plays the ten clips above instead of these. These
-clips are played only if he keeps them, and their audio goes into the clip
-store only after his yes. If they are not played, they move to the table of
-clips that are not played.
+On 14 December 2026 Parth chose to compare Rawi with OpenAI gpt-transcribe
+on these ten clips and said yes to putting them in the clip store, so they
+are played in the study. The study shows their credit and licence, and so
+does `CREDITS.txt` next to the files in the clip store.
 
 | Clip | Row | Seconds | Where it is played |
 | --- | --- | --- | --- |
-| `mixat_test-01191` | 1191 | 13.8 | Listener study, pending Parth's choice |
-| `mixat_test-00017` | 17 | 12.3 | Listener study, pending Parth's choice |
-| `mixat_test-00163` | 163 | 10.9 | Listener study, pending Parth's choice |
-| `mixat_test-01370` | 1370 | 10.9 | Listener study, pending Parth's choice |
-| `mixat_test-00164` | 164 | 10.5 | Listener study, pending Parth's choice |
-| `mixat_test-00137` | 137 | 14.4 | Listener study, pending Parth's choice |
-| `mixat_test-00668` | 668 | 12.5 | Listener study, pending Parth's choice |
-| `mixat_test-00994` | 994 | 14.6 | Listener study, pending Parth's choice |
-| `mixat_test-00943` | 943 | 15.0 | Listener study, pending Parth's choice |
-| `mixat_test-00087` | 87 | 11.3 | Listener study, pending Parth's choice |
+| `mixat_test-01191` | 1191 | 13.8 | Listener study |
+| `mixat_test-00017` | 17 | 12.3 | Listener study |
+| `mixat_test-00163` | 163 | 10.9 | Listener study |
+| `mixat_test-01370` | 1370 | 10.9 | Listener study |
+| `mixat_test-00164` | 164 | 10.5 | Listener study |
+| `mixat_test-00137` | 137 | 14.4 | Listener study |
+| `mixat_test-00668` | 668 | 12.5 | Listener study |
+| `mixat_test-00994` | 994 | 14.6 | Listener study |
+| `mixat_test-00943` | 943 | 15.0 | Listener study |
+| `mixat_test-00087` | 87 | 11.3 | Listener study |
 
 The Mixat test clips below were chosen or drawn at some point and are not
 played. They never inform a training or tuning decision either:

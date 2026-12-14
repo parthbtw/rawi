@@ -133,10 +133,10 @@ describe("the study clips on the benchmark page", () => {
   const listed = (clip: string) => `\`${clip.replace("mixat-test-", "mixat_test-")}\``;
   const rowOf = (clip: string) => String(draw.ranked.find((entry) => entry.clip === clip)?.row);
 
-  it("lists the ten study clips with their rows, pending Parth's choice", () => {
+  it("lists the ten study clips with their rows, played in the listener study", () => {
     const rows = tableRows(section, "| Clip | Row | Seconds | Where it is played |");
     expect(rows.map(([clip, row]) => [clip, row])).toEqual(draw.chosen.map((clip) => [listed(clip), rowOf(clip)]));
-    for (const row of rows) expect(row[3]).toBe("Listener study, pending Parth's choice");
+    for (const row of rows) expect(row[3]).toBe("Listener study");
   });
 
   it("lists the two reserves and the two clips passed over among the clips not played", () => {

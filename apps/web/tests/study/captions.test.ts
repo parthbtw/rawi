@@ -54,15 +54,37 @@ describe("the study captions", () => {
     }
   });
 
+  it("hold the English lines of the one batch, run once, for every clip and model", () => {
+    expect(missingEnglish(captions, Object.keys(captions.sources))).toEqual([]);
+    expect(captions.translation).toMatchObject({
+      route: "POST https://rawi-captions.vercel.app/api/translate",
+      requests: batch.requests,
+    });
+    expect(captions.translation?.requests).toBe(36);
+    expect(captions.translation?.model).toMatch(/^\S+$/);
+    expect(captions.translation?.translatedAt.startsWith("2026-12-14T")).toBe(true);
+    for (const [clip, byModel] of Object.entries(captions.clips)) {
+      for (const [model, caption] of Object.entries(byModel)) {
+        expect(caption.english, `${clip} ${model}`).toBe(tidyEnglish(caption.english ?? ""));
+        expect(caption.english, `${clip} ${model}`).not.toContain(EM_DASH);
+      }
+    }
+  });
+
   it("are shown only once their English line is there", () => {
     const clip = draw.chosen[0];
     const english = captions.clips[clip][RAWI_MODEL.key].english;
-    if (english === null) {
-      expect(captionFor(captions, clip, RAWI_MODEL.key)).toBeNull();
-      expect(missingEnglish(captions, [RAWI_MODEL.key])).toContain(`${clip} ${RAWI_MODEL.key}`);
-    } else {
-      expect(captionFor(captions, clip, RAWI_MODEL.key)?.english).toBe(english);
-    }
+    expect(captionFor(captions, clip, RAWI_MODEL.key)).toEqual({
+      arabic: captions.clips[clip][RAWI_MODEL.key].arabic,
+      english,
+    });
+    // A copy with one English line taken out: that caption is not shown.
+    const without = structuredClone(captions);
+    without.clips[clip][RAWI_MODEL.key].english = null;
+    expect(captionFor(without, clip, RAWI_MODEL.key)).toBeNull();
+    expect(missingEnglish(without, [GENERAL_MODEL.key, RAWI_MODEL.key])).toEqual([`${clip} ${RAWI_MODEL.key}`]);
+    without.clips[clip][RAWI_MODEL.key].english = "";
+    expect(captionFor(without, clip, RAWI_MODEL.key)).toBeNull();
     expect(captionFor(captions, "no-such-clip", RAWI_MODEL.key)).toBeNull();
   });
 });
