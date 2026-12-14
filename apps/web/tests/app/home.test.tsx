@@ -1,4 +1,5 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import glossary from "@rawi/glossary";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ClipScreen } from "@/components/app/ClipScreen";
 import { HomeScreen } from "@/components/app/HomeScreen";
@@ -168,5 +169,21 @@ describe("story rows", () => {
     expect(within(storyRow(/A wedding, lunch and the fish market/)).getByText("3 heritage words").className).toMatch(
       /detail/,
     );
+  });
+});
+
+describe("a word opened from Home", () => {
+  it("names its sheet in Arabic script on an Arabic page", () => {
+    const mazayna = glossary.terms.find((term) => term.id === "mazayna");
+    if (!mazayna) throw new Error("the glossary has no mazayna entry");
+    window.localStorage.setItem(LANG_STORAGE_KEY, "ar");
+    try {
+      inLanguage(<HomeScreen />);
+      fireEvent.click(screen.getAllByRole("tab")[0]);
+      fireEvent.click(screen.getAllByRole("button", { name: new RegExp(`^${mazayna.term}`) })[0]);
+      expect(screen.getByRole("dialog", { name: mazayna.term })).toBeTruthy();
+    } finally {
+      window.localStorage.removeItem(LANG_STORAGE_KEY);
+    }
   });
 });

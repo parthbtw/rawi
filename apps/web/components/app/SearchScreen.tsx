@@ -13,6 +13,7 @@ import {
 import { termById } from "@/lib/glossary/terms";
 import { useBack } from "@/lib/app/navigation";
 import { placeById } from "@/lib/app/places";
+import { wordName } from "@/lib/app/words";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { SEARCH_MORPH } from "./HomeScreen";
 import { SearchLine } from "./SearchLine";
@@ -70,7 +71,7 @@ export function SearchScreen() {
           )}
         </Sheet>
       </main>
-      <DragSheet open={open !== null} onClose={close} label={term?.transliteration ?? t.home.places}>
+      <DragSheet open={open !== null} onClose={close} label={term ? wordName(term, lang) : t.home.places}>
         {term ? <WordInfo term={term} /> : null}
         {place ? (
           <div className={styles.placeSheet}>

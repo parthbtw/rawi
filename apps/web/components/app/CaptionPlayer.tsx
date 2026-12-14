@@ -26,6 +26,7 @@ import { activeSegmentId } from "@/lib/app/activeLine";
 import { loudnessAt } from "@/lib/app/loudness";
 import { useBack } from "@/lib/app/navigation";
 import { useReadingLang } from "@/lib/app/settings";
+import { wordName } from "@/lib/app/words";
 import { expectedEnglishLines } from "@/lib/app/translationSpace";
 import { collect, type PassportSource } from "@/lib/passport/store";
 import { useLanguage } from "@/i18n/LanguageProvider";
@@ -98,7 +99,7 @@ export function CaptionPlayer({
   notice,
   about,
 }: CaptionPlayerProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [readingLang] = useReadingLang();
   const back = useBack(backHref);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -347,21 +348,25 @@ export function CaptionPlayer({
                   {termIds.length > 0 ? (
                     <p className={styles.chips} data-testid="term-chips">
                       {t.player.heritageTerms}{" "}
-                      {termIds.map((termId, index) => (
-                        // The comma is real text, so two names never read as
-                        // one word when the line is copied or read aloud.
-                        <Fragment key={termId}>
-                          {index > 0 ? ", " : null}
-                          <button
-                            type="button"
-                            className={styles.chip}
-                            data-testid="term-chip"
-                            onClick={() => openWord(termId)}
-                          >
-                            {termById(termId)?.transliteration ?? termId}
-                          </button>
-                        </Fragment>
-                      ))}
+                      {termIds.map((termId, index) => {
+                        const word = termById(termId);
+                        return (
+                          // The comma is real text, so two names never read as
+                          // one word when the line is copied or read aloud.
+                          <Fragment key={termId}>
+                            {index > 0 ? (lang === "ar" ? "، " : ", ") : null}
+                            <button
+                              type="button"
+                              className={styles.chip}
+                              data-testid="term-chip"
+                              lang={word && lang === "ar" ? "ar" : undefined}
+                              onClick={() => openWord(termId)}
+                            >
+                              {word ? wordName(word, lang) : termId}
+                            </button>
+                          </Fragment>
+                        );
+                      })}
                     </p>
                   ) : null}
                 </li>
@@ -420,7 +425,7 @@ export function CaptionPlayer({
           }}
         />
       ) : null}
-      <DragSheet open={term !== undefined} onClose={closeWord} label={term?.transliteration ?? ""}>
+      <DragSheet open={term !== undefined} onClose={closeWord} label={term ? wordName(term, lang) : ""}>
         {term ? <WordInfo term={term} /> : null}
       </DragSheet>
     </SheetHost>
