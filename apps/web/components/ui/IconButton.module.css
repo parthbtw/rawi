@@ -1,0 +1,50 @@
+.button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--size-hit-min);
+  height: var(--size-hit-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform var(--duration-press) var(--ease-press),
+    opacity var(--duration-quick) var(--ease-standard),
+    background-color var(--duration-quick) var(--ease-standard);
+}
+
+.onDark {
+  color: var(--color-white);
+}
+
+.onLight {
+  color: var(--color-black);
+}
+
+.plain:active:not(:disabled) {
+  opacity: 0.55;
+}
+
+.filled.onDark {
+  background: rgb(255 255 255 / var(--opacity-add-fill));
+}
+
+.filled.onLight {
+  background: var(--color-icon-tile);
+}
+
+.filled:active:not(:disabled) {
+  transform: scale(var(--scale-press));
+}
+
+.button:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.onDark:focus-visible {
+  outline-color: var(--color-focus-on-dark);
+}

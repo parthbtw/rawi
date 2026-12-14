@@ -1,0 +1,84 @@
+.screen {
+  /* Captions in the preview follow the chosen size, like everywhere else. */
+  --type-caption-size: calc(28px * var(--caption-scale, 1));
+  --type-caption-line: calc(45px * var(--caption-scale, 1));
+  --type-caption-translation-size: calc(17px * var(--caption-scale, 1));
+  --type-caption-translation-line: calc(24px * var(--caption-scale, 1));
+  min-height: 100dvh;
+  background: var(--color-white);
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: var(--size-hit-min) 1fr var(--size-hit-min);
+  align-items: center;
+  padding: max(calc(var(--safe-top) - 4.75px), 8px) calc(var(--space-page-margin) - 10px) 6px;
+}
+
+.title {
+  margin: 0;
+  text-align: center;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 500;
+}
+
+.barEnd {
+  width: var(--size-hit-min);
+}
+
+.section {
+  padding: 18px var(--space-page-margin) 4px;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.hint,
+.note {
+  margin: 2px 0 12px;
+  color: var(--color-ink-label);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.note {
+  margin: 10px 0 0;
+}
+
+.hint:lang(ar),
+.note:lang(ar) {
+  line-height: 20px;
+}
+
+.bleed {
+  margin-inline: calc(var(--space-page-margin) * -1);
+}
+
+.preview {
+  padding: 4px var(--space-page-margin);
+}
+
+.previewLabel {
+  margin: 0 0 8px;
+  color: var(--color-ink-label);
+  font-size: var(--type-caps-size);
+  line-height: var(--type-caps-line);
+  font-weight: var(--type-caps-weight);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.previewCard {
+  padding: 4px 16px 8px;
+  border-radius: var(--radius-card);
+  background: var(--color-white);
+}
+
+.pillSpace {
+  height: 120px;
+}

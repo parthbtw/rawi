@@ -1,0 +1,5 @@
+/* The recorder's wrapper takes no space: the pill and the note above it
+   are both fixed to the bottom of the screen. */
+.contents {
+  display: contents;
+}

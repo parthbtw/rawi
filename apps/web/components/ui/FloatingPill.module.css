@@ -1,0 +1,210 @@
+.pill {
+  position: fixed;
+  left: 50%;
+  bottom: max(33px, var(--safe-bottom));
+  z-index: var(--layer-pill);
+  display: flex;
+  align-items: center;
+  width: var(--size-pill);
+  height: var(--size-pill-height);
+  padding: 4.5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-white);
+  color: var(--color-black);
+  box-shadow: var(--shadow-pill);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+}
+
+.item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 35px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-black);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-quick) var(--ease-standard),
+    transform var(--duration-press) var(--ease-press);
+}
+
+/* Each item's touch target reaches the pill's full 44 px height. */
+.item::before {
+  content: "";
+  position: absolute;
+  inset: -4.5px 0;
+}
+
+.home {
+  width: 41px;
+}
+
+/* The end items also take the pill's padding, so every target is at least
+   44 by 44 px: home 45.5, more 50.5. */
+.home::before {
+  inset-inline-start: -4.5px;
+}
+
+.more::before {
+  inset-inline-end: -4.5px;
+}
+
+.mark {
+  flex: 1;
+}
+
+.more {
+  width: 46px;
+}
+
+.current {
+  background: var(--color-pill-current);
+}
+
+.item:active {
+  transform: scale(0.94);
+}
+
+.divider {
+  width: 1.5px;
+  height: 20.5px;
+  border-radius: 1px;
+  background: var(--color-outline);
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item:active {
+    transform: none;
+  }
+}
+
+.navItems {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  height: 100%;
+  transition:
+    opacity var(--duration-quick) var(--ease-standard),
+    transform var(--duration-swap) var(--ease-standard);
+}
+
+.recording .navItems {
+  opacity: 0;
+  transform: scale(0.94);
+  pointer-events: none;
+}
+
+/* The recorder takes the pill's place: the mark slides to the start and
+   listens, the time rolls, and a stop button appears at the end. */
+.recorder {
+  position: absolute;
+  inset: 4.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline-start: 10px;
+}
+
+.recMark {
+  display: grid;
+  place-items: center;
+  animation: rec-mark var(--duration-enter) var(--ease-rise) both;
+}
+
+.timer {
+  flex: 1;
+  font-size: var(--type-button-size);
+  line-height: var(--type-button-line);
+  font-weight: 600;
+  animation: rec-in var(--duration-enter) var(--ease-rise) 80ms both;
+}
+
+.stop {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-black);
+  cursor: pointer;
+  transition: opacity var(--duration-quick) var(--ease-standard);
+  /* Backwards only: an animation held after it ends would block the fade
+     between waiting and recording. */
+  animation: rec-in var(--duration-enter) var(--ease-rise) 140ms backwards;
+}
+
+.stop::before {
+  content: "";
+  position: absolute;
+  inset: -4.5px;
+}
+
+.stopSquare {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--color-white);
+}
+
+/* Waiting for the microphone or for the last captions: Stop is dimmed and
+   does nothing, while the mark beside it folds and unfolds. It keeps focus,
+   so it uses aria-disabled rather than disabled. */
+.stop[aria-disabled="true"] {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+@keyframes rec-mark {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--size-pill) / 2 - 36px)) scale(0.85);
+  }
+}
+
+[dir="rtl"] .recMark {
+  animation-name: rec-mark-rtl;
+}
+
+@keyframes rec-mark-rtl {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--size-pill) / -2 + 36px)) scale(0.85);
+  }
+}
+
+@keyframes rec-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navItems {
+    transition: opacity var(--duration-quick) linear;
+  }
+
+  .recording .navItems {
+    transform: none;
+  }
+
+  .recMark,
+  .timer,
+  .stop {
+    animation-name: rec-fade;
+  }
+}
+
+@keyframes rec-fade {
+  from {
+    opacity: 0;
+  }
+}

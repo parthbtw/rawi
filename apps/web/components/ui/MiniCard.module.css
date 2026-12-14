@@ -1,0 +1,105 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8.75px;
+}
+
+.card {
+  position: relative;
+  display: block;
+  width: var(--size-mini-card);
+  height: var(--size-mini-card-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-mini);
+  background: var(--gradient-mini-card);
+  color: var(--color-white);
+  cursor: pointer;
+  /* The touch target reaches 44 px around the 35 px card. */
+  outline-offset: 2px;
+  transition: transform var(--duration-press) var(--ease-press);
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: -4.5px 0;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.card:active {
+  transform: scale(var(--scale-press));
+}
+
+.selected {
+  box-shadow: 0 0 0 1.5px var(--color-white);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--color-focus-on-dark);
+}
+
+.addWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--size-hit-min);
+  min-width: var(--size-hit-min);
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-white);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.withLabel {
+  justify-content: flex-start;
+  padding-inline-end: 6px;
+}
+
+.add {
+  display: grid;
+  place-items: center;
+  width: var(--size-add-button);
+  height: var(--size-add-button);
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / var(--opacity-add-fill));
+  transition:
+    transform var(--duration-press) var(--ease-press),
+    background-color var(--duration-quick) var(--ease-standard);
+}
+
+.addLabel {
+  font-size: var(--type-link-size);
+  line-height: var(--type-link-line);
+  font-weight: var(--type-link-weight);
+}
+
+.addWrap:active .add {
+  transform: scale(0.92);
+  background: rgb(255 255 255 / 0.28);
+}
+
+.addWrap:focus-visible {
+  outline: 2px solid var(--color-focus-on-dark);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:active,
+  .addWrap:active .add {
+    transform: none;
+  }
+}
