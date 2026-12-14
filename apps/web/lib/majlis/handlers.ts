@@ -558,12 +558,19 @@ export function createMajlisHandlers(deps: MajlisDeps) {
             timeoutMs: LINE_TRANSLATE_TIMEOUT_MS,
           });
           actual = cost(result.usage, begin.reserved);
+          // A clip line's translations are kept for the next time the clip
+          // plays. A batch can hold the same text twice, and the database
+          // refuses to write one row twice in one statement, so each text
+          // and language is kept once: the first one.
+          const kept = new Set<string>();
           needing.forEach((index, position) => {
             for (const lang of needLangs) {
               const text = result.translations[lang]?.[position];
               if (!text || translations[index][lang]) continue;
               translations[index][lang] = text;
-              if (fresh[index].src === "clip") {
+              const cacheKey = `${lang}:${fresh[index].ar}`;
+              if (fresh[index].src === "clip" && !kept.has(cacheKey)) {
+                kept.add(cacheKey);
                 freshCache.push({ text_key: fresh[index].ar, lang, text_out: text });
               }
             }

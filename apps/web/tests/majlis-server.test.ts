@@ -455,6 +455,61 @@ describe("Majlis lines", () => {
     expect(commit.fresh).toEqual([{ text_key: "سطر من المقطع", lang: "ur", text_out: "ur:سطر من المقطع" }]);
   });
 
+  it("keeps a clip translation once when one batch has the same clip line twice", async () => {
+    const store = fakeStore({
+      beginLines: vi.fn(async () => ({
+        ok: true,
+        topic: TOPIC,
+        existing: [],
+        langs: ["en", "ur"],
+        cached: {},
+        missing: true,
+        reserved: 500,
+        phones: 1,
+        gap_ms: 400,
+      })),
+    });
+    // Each place in the call gets its own answer, so the test can see
+    // which one is kept.
+    const translator = fakeTranslator({
+      translateLines: vi.fn(async (request: { lines: string[]; languages: string[] }) => ({
+        translations: Object.fromEntries(
+          request.languages.map((lang) => [
+            lang,
+            request.lines.map((text, place) => `${lang}:${place}:${text}`),
+          ]),
+        ),
+        usage: { inputTokens: 100, outputTokens: 50 },
+      })),
+    });
+    const { handlers } = setup({ store, translator });
+    const response = await handlers.sendLines(
+      send({
+        lines: [
+          { seq: 4, ar: "نعم", src: "clip" },
+          { seq: 5, ar: "نعم", src: "clip" },
+          { seq: 6, ar: "سطر آخر", src: "clip" },
+        ],
+      }),
+      ROOM_ID,
+    );
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    // Every line still shows its own translation.
+    expect(body.lines.map((item: { tr: Record<string, string> }) => item.tr.en)).toEqual([
+      "en:0:نعم",
+      "en:1:نعم",
+      "en:2:سطر آخر",
+    ]);
+    const commit = store.commitLines.mock.calls[0][0] as Record<string, unknown>;
+    expect(commit.fresh).toEqual([
+      { text_key: "نعم", lang: "en", text_out: "en:0:نعم" },
+      { text_key: "نعم", lang: "ur", text_out: "ur:0:نعم" },
+      { text_key: "سطر آخر", lang: "en", text_out: "en:2:سطر آخر" },
+      { text_key: "سطر آخر", lang: "ur", text_out: "ur:2:سطر آخر" },
+    ]);
+  });
+
   it("sends Arabic only, and says why, when the budget is spent", async () => {
     const store = fakeStore({
       beginLines: vi.fn(async () => ({
