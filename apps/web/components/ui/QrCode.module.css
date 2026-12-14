@@ -1,0 +1,26 @@
+.qr {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.modules {
+  fill: var(--color-navy);
+}
+
+.draw .modules {
+  animation: qr-in var(--duration-swap) var(--ease-standard) both;
+  animation-delay: var(--qr-delay, 0ms);
+}
+
+@keyframes qr-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw .modules {
+    animation: qr-in var(--duration-swap) linear both;
+  }
+}

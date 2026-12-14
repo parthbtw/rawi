@@ -1,0 +1,113 @@
+.screen {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--color-black);
+}
+
+.top {
+  position: relative;
+  padding-bottom: 46px;
+  margin-bottom: -15px;
+  color: var(--color-white);
+  isolation: isolate;
+}
+
+.topContent {
+  position: relative;
+  z-index: 1;
+  padding-top: calc(max(var(--safe-top), 12px) + 16px);
+  padding-inline: var(--space-page-margin);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.note {
+  margin: 8px 0 0;
+  max-width: 34ch;
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.cards {
+  margin-top: 24px;
+}
+
+.sheet {
+  z-index: 2;
+  min-height: 60vh;
+}
+
+/* The far end of the small card. */
+.cardScreen {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--color-white);
+}
+
+.cardHeader {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 320px;
+  overflow: hidden;
+}
+
+.bar {
+  position: relative;
+  z-index: 1;
+  padding-top: max(var(--safe-top), 12px);
+  padding-inline: calc(var(--space-page-margin) - 10px);
+}
+
+.cardBox {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  margin-top: 26px;
+}
+
+/* The far end of the story row: the top of its player. */
+.storyScreen {
+  min-height: 100dvh;
+  background: var(--color-white);
+}
+
+.player {
+  position: relative;
+  height: 300px;
+  overflow: hidden;
+  color: var(--color-white);
+  isolation: isolate;
+}
+
+/* Only the dark top of the gradient shows behind the header, as on the
+   story player: its pale lower part would take white text under 4.5 to 1. */
+.player .playerGround {
+  bottom: auto;
+  height: 175%;
+}
+
+.playerContent {
+  position: relative;
+  z-index: 1;
+  padding-top: max(var(--safe-top), 12px);
+  padding-inline: calc(var(--space-page-margin) - 10px);
+}
+
+.playerTitle {
+  margin: 120px 10px 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.playerNote {
+  margin: 4px 10px 0;
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}

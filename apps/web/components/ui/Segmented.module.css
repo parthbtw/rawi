@@ -1,0 +1,123 @@
+.group {
+  position: relative;
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid var(--color-outline);
+}
+
+.onDark {
+  border-bottom-color: var(--color-night-line);
+}
+
+.option {
+  position: relative;
+  min-height: var(--size-hit-min);
+  padding: 0 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-soft);
+  font: inherit;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--type-body-weight);
+  cursor: pointer;
+  transition: color var(--duration-swap) var(--ease-standard);
+}
+
+.onDark .option {
+  color: var(--color-night-tab);
+}
+
+/* A short label, such as the name of Urdu in its own script, stays as wide
+   as its text, so the underline matches it, while the touch area grows to
+   the minimum width. */
+.option::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: max(100%, var(--size-hit-min));
+  transform: translateX(-50%);
+}
+
+.selected,
+.onDark .selected {
+  color: currentColor;
+}
+
+.onLight .selected {
+  color: var(--color-black);
+}
+
+.onDark .selected {
+  color: var(--color-white);
+}
+
+.line {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 1px;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left center;
+  transform: translateX(var(--seg-x, 0px)) scaleX(var(--seg-w, 0));
+  transition: transform var(--duration-swap) var(--ease-standard);
+}
+
+.onLight .line {
+  background: var(--color-black);
+}
+
+.onDark .line {
+  background: var(--color-white);
+}
+
+/* SwapText: old and new text share one grid cell. */
+.swap {
+  display: inline-grid;
+}
+
+.swap > * {
+  grid-area: 1 / 1;
+}
+
+.swapOld {
+  animation: swap-out var(--duration-swap) var(--ease-standard) both;
+}
+
+.swapNew {
+  animation: swap-in var(--duration-swap) var(--ease-standard) both;
+}
+
+@keyframes swap-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line {
+    transition: none;
+  }
+
+  @keyframes swap-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes swap-in {
+    from {
+      opacity: 0;
+    }
+  }
+}

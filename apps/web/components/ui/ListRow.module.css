@@ -1,0 +1,238 @@
+/* min-width 0: inside a grid or flex parent the group never grows past its
+   box to fit a long title, so the value column stays in view. */
+.group {
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.groupLabel {
+  margin: 0 0 2.5px;
+  padding-inline: var(--space-page-margin);
+  color: var(--color-ink-group);
+  font-size: var(--type-group-size);
+  line-height: var(--type-group-line);
+  font-weight: var(--type-group-weight);
+}
+
+.groupNote {
+  margin: -1px 0 6px;
+  padding-inline: var(--space-page-margin);
+  color: var(--color-ink-soft);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  font-weight: var(--type-small-weight);
+}
+
+.groupNote:lang(ar) {
+  line-height: 20px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Rows arrive one after another when a list first shows: each rises from
+   below, fast and then slow, and later rows start slower. The delay stops
+   growing at the eighth row, so a long list never keeps a reader waiting.
+   The fill is backwards only: once a row has arrived it is no longer a
+   stacking context, so touch areas that reach past a row stay on top. */
+.item {
+  display: block;
+  animation: list-row-in var(--duration-rows) var(--ease-rise) backwards;
+  animation-delay: calc(var(--row, 0) * var(--duration-stagger));
+}
+
+.item:nth-child(2) {
+  --row: 1;
+}
+
+.item:nth-child(3) {
+  --row: 2;
+}
+
+.item:nth-child(4) {
+  --row: 3;
+}
+
+.item:nth-child(5) {
+  --row: 4;
+}
+
+.item:nth-child(6) {
+  --row: 5;
+}
+
+.item:nth-child(7) {
+  --row: 6;
+}
+
+.item:nth-child(n + 8) {
+  --row: 7;
+}
+
+.item:nth-child(n + 4) {
+  animation-timing-function: var(--ease-rise-late);
+}
+
+@keyframes list-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--distance-rows-rise));
+  }
+}
+
+@keyframes list-row-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The content stays, the travel goes. */
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    animation: list-row-fade var(--duration-quick) linear backwards;
+    animation-delay: 0ms;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--size-row-pitch);
+  padding: 0 var(--space-page-margin);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  box-sizing: border-box;
+  transition: background-color var(--duration-quick) var(--ease-standard);
+}
+
+a.row,
+button.row {
+  cursor: pointer;
+}
+
+a.row:active,
+button.row:active:not(:disabled) {
+  background: var(--color-tile);
+}
+
+.row:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.iconTile {
+  display: grid;
+  place-items: center;
+  width: var(--size-row-icon);
+  height: var(--size-row-icon);
+  border-radius: var(--radius-icon-tile);
+  background: var(--color-icon-tile);
+  color: var(--color-black);
+  flex: none;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title,
+.subtitle {
+  /* Keep the row's alignment when dir="auto" turns a line around. */
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+
+.title {
+  overflow: hidden;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--type-body-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title:lang(ar) {
+  line-height: 24px;
+}
+
+.subtitle {
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subtitle:lang(ar) {
+  line-height: 19px;
+}
+
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+  padding-inline-start: 8px;
+}
+
+.meta {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--type-body-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.detail {
+  color: var(--color-heritage);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  font-weight: 500;
+}
+
+.skeleton .iconTile,
+.barLong,
+.barShort {
+  animation: pulse var(--duration-breathe) var(--ease-breathe) infinite;
+}
+
+.barLong,
+.barShort {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-icon-tile);
+}
+
+.barLong {
+  width: 62%;
+}
+
+.barShort {
+  width: 38%;
+  margin-top: 6px;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}

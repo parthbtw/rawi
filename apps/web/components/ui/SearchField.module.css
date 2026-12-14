@@ -1,0 +1,114 @@
+/* The field always spans the row. At rest its dark pill is clipped short of
+   the header icons; on focus the clip opens across the row and the icons
+   fade away, so it grows out of its field without changing layout. */
+
+.row {
+  --search-rest-gap: 80px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--size-hit-min);
+}
+
+.field {
+  position: relative;
+  /* Grows across a row, and keeps its own height in a column. */
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--size-field);
+  color: var(--color-white);
+}
+
+.bg {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-night);
+  clip-path: inset(0 var(--search-rest-gap, 0px) 0 0 round 18px);
+  transition: clip-path var(--duration-swap) var(--ease-standard);
+}
+
+[dir="rtl"] .bg {
+  clip-path: inset(0 0 0 var(--search-rest-gap, 0px) round 18px);
+}
+
+.icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-night-text);
+  pointer-events: none;
+}
+
+.input {
+  /* The touch target reaches 44 px tall around the 36 px field. */
+  position: absolute;
+  inset: -4px 0;
+  width: 100%;
+  height: calc(100% + 8px);
+  box-sizing: border-box;
+  padding-block: 4px;
+  padding-inline: 36px calc(var(--search-rest-gap, 0px) + 12px);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-white);
+  font: inherit;
+  font-size: var(--type-field-size);
+  line-height: var(--type-field-line);
+  font-weight: var(--type-field-weight);
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.input::placeholder {
+  color: var(--color-night-text);
+  opacity: 1;
+}
+
+.input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.field:focus-within .bg {
+  outline: 2px solid var(--color-focus-on-dark);
+  outline-offset: 2px;
+}
+
+.actions {
+  position: absolute;
+  inset-inline-end: -10px;
+  top: 50%;
+  display: flex;
+  transform: translateY(-50%);
+  transition:
+    opacity var(--duration-quick) var(--ease-standard),
+    transform var(--duration-swap) var(--ease-standard);
+}
+
+.row:focus-within .bg {
+  clip-path: inset(0 0 0 0 round 18px);
+}
+
+.row:focus-within .input {
+  padding-inline-end: 12px;
+}
+
+.row:focus-within .actions {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(16px, -50%);
+}
+
+[dir="rtl"] .row:focus-within .actions {
+  transform: translate(-16px, -50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg,
+  .actions {
+    transition-property: opacity;
+  }
+}

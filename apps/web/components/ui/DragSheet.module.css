@@ -1,0 +1,169 @@
+/* The page behind an open sheet sinks a little and fades towards the black
+   ground behind it (body[data-sheet-open] in app/globals.css). */
+.host {
+  transition:
+    transform var(--duration-sheet) var(--ease-sheet),
+    opacity var(--duration-sheet) var(--ease-standard);
+}
+
+/* --sheet-follow: 0 while the sheet is up, rising to 1 as a finger drags
+   the sheet down, so the page comes back with the finger. */
+.sunk {
+  --rest: calc(1 - var(--sheet-follow, 0));
+  transform: translateY(calc(var(--distance-page-sink) * var(--rest))) scale(calc(1 - 0.015 * var(--rest)));
+  opacity: calc(1 - (1 - var(--opacity-page-dim)) * var(--rest));
+  pointer-events: none;
+}
+
+.following {
+  transition: none;
+}
+
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-sheet);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* --pull: how far the sheet is dragged down, 0 to 1; the scrim lifts with it. */
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+  opacity: calc(1 - var(--pull, 0));
+  touch-action: none;
+  transition: opacity var(--duration-enter) var(--ease-sheet);
+  /* Backwards fill only: once shown, the drag sets the opacity. */
+  animation: fade-in var(--duration-swap) var(--ease-standard) backwards;
+}
+
+.dragging .scrim {
+  transition: none;
+}
+
+.sheet {
+  --drag: 0px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - max(var(--safe-top), 12px) - 24px);
+  padding-top: 22px;
+  padding-bottom: var(--safe-bottom);
+  border-start-start-radius: var(--radius-sheet);
+  border-start-end-radius: var(--radius-sheet);
+  background: var(--color-white);
+  color: var(--color-black);
+  box-shadow: 0 -8px 30px rgb(0 0 0 / 0.12);
+  outline: none;
+  touch-action: none;
+  transform: translateY(var(--drag));
+  transition: transform var(--duration-enter) var(--ease-sheet);
+  /* Backwards fill only: once risen, the drag transform takes over. */
+  animation: sheet-in var(--duration-sheet) var(--ease-sheet) backwards;
+}
+
+/* White below the bottom edge, so a sheet pulled past its top stretches
+   instead of lifting off the bottom of the screen. */
+.sheet::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 120px;
+  background: inherit;
+}
+
+.full {
+  height: calc(100dvh - max(var(--safe-top), 12px) - 24px);
+}
+
+.dragging {
+  transition: none;
+}
+
+.grabber {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 40px;
+  height: 4.5px;
+  margin-left: -20px;
+  border-radius: var(--radius-pill);
+  background: var(--color-outline);
+}
+
+/* A close button over the grabber, for screen readers and keyboards. Its
+   touch target is 96 by 44 px. */
+.closeHit {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 96px;
+  height: var(--size-hit-min);
+  margin-left: -48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.closing .sheet {
+  animation: sheet-out var(--duration-leave) var(--ease-leave) both;
+}
+
+.closing .scrim {
+  animation: fade-out var(--duration-leave) var(--ease-leave) both;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host,
+  .sheet {
+    transition: opacity var(--duration-quick) linear;
+  }
+
+  .sunk {
+    transform: none;
+  }
+
+  .sheet {
+    animation: fade-in var(--duration-quick) linear both;
+  }
+
+  .closing .sheet {
+    animation: fade-out var(--duration-quick) linear both;
+  }
+}
