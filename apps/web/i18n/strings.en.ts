@@ -582,7 +582,7 @@ export const en = {
     } satisfies Plural,
     waitingTitle: "Waiting for the speaker",
     waitingText: "Captions appear here as the speaker talks.",
-    catchingUp: "Translating what was said before you joined.",
+    catchingUp: "Translating the earlier lines into this language.",
     ended: "The host ended this Majlis. The captions stay here until they are deleted.",
     deletedTitle: "This Majlis was deleted",
     deletedText: "The host deleted it, so its captions are gone from this phone too.",
