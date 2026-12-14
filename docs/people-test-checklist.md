@@ -54,9 +54,11 @@ failure. So keep it awake for the session:
    tap **Check again**.
 4. Open https://rawi-captions.vercel.app/listen and tap **Start
    listening**. Allow the microphone if the phone asks. Say one sentence in
-   Arabic. A caption with an English line under it appears within about 15
-   seconds. Tap **Stop**. If the page says **Saved captions**, you are not
-   on the live address: open the address for testers again.
+   Arabic and wait for its caption with an English line under it. If no
+   caption appears within a minute, check that the warm workflow shows a
+   green tick, then try again. Tap **Stop**. If the page says **Saved
+   captions**, you are not on the live address: open the address for
+   testers again.
 5. On the host device open https://rawi-captions.vercel.app/majlis/new
    (the **Start a Majlis** page). Leave **Line under the Arabic on the big
    screen** on English and tap **Start the Majlis**. Under **Invite the
@@ -67,8 +69,8 @@ failure. So keep it awake for the session:
    captions once. Wait until the page says **Translations ready for** a
    number **of** the same number **lines**. Leave the page open for
    Task 4.
-7. Have the tester use their own phone if they can. Any recent iPhone or
-   Android phone works. Sound on, or headphones.
+7. Have the tester use their own phone if they can: a recent iPhone with
+   Safari or an Android phone with Chrome. Sound on, or headphones.
 
 A warm speech model costs about 0.90 US dollars an hour. When the last
 session of the day is over, run the same workflow again with **warm** set
@@ -155,7 +157,8 @@ help them so the next task can run.
    At the bottom of the card, a line starts with **Captions by** and names
    a model. Write that model in the table.
 5. **Task 4, Majlis.** "I have started a Majlis on my laptop. Join it on
-   your phone, read it in English, and follow what is said."
+   your phone, read it in English, and follow what is said." If the host
+   device is a phone, say "on my other phone" instead.
    As soon as their phone shows the Majlis, tap **Play the clip** on the
    host device. If there is time, choose **Microphone** under **Captions
    from**, tap **Start listening**, say one sentence yourself, then tap
