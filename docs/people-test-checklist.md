@@ -176,11 +176,10 @@ help them so the next task can run.
    their phone with an English line under the Arabic.
    Note whether they joined with the QR code or with the code.
    Where it is: **Join a Majlis** on the first page, or the **Join a
-   Majlis** button at the top of Home, next to the passport number. The
-   **Majlis** tile lower on Home opens **Start a Majlis**, the host's page,
-   not the way to join. They type the 6 digit code from your screen, or
-   tap **Scan a QR code** and point the camera at your screen. Under
-   **Read in**, they choose English.
+   Majlis** button at the top of Home, next to the passport number. They
+   type the 6 digit code from your screen, or tap **Scan a QR code** and
+   point the camera at your screen. Under **Read in**, they choose
+   English.
 6. **Task 5, Word passport.** "Open your Word passport. Tell me one word
    you collected today, and where in Al Dhafra it belongs."
    Yes means: they opened the passport and named one word and its place.
