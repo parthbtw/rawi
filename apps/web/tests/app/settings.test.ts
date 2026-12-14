@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyTextSize, CAPTION_SCALE, TEXT_SIZE_BOOT_SCRIPT, TEXT_SIZE_KEY, TEXT_SIZES } from "@/lib/app/textSize";
 import { READING_LANG_KEY, readReadingLang, readTextSize, useReadingLang, useTextSize } from "@/lib/app/settings";
-import { parseOwnedCards } from "@/lib/app/voiceCards";
+import { OWNED_CARDS_EVENT, OWNED_CARDS_KEY, parseOwnedCards, useOwnedCards, voiceCardMorphName } from "@/lib/app/voiceCards";
 
 afterEach(() => {
   window.localStorage.clear();
@@ -86,5 +86,26 @@ describe("Voice cards made on this phone", () => {
     expect(parseOwnedCards(raw)).toEqual([{ id: "abc123", speakerName: "Fatima", createdAt: "2026-12-13T10:00:00Z" }]);
     expect(parseOwnedCards("not json")).toEqual([]);
     expect(parseOwnedCards(null)).toEqual([]);
+  });
+
+  it("ignores the fields Home does not show, such as place and pattern", () => {
+    const raw = JSON.stringify([
+      { id: "c1", speakerName: "Saeed", createdAt: "2026-12-14T00:00:00Z", place: null, pattern: { version: 1, columns: [] } },
+    ]);
+    expect(parseOwnedCards(raw)).toEqual([{ id: "c1", speakerName: "Saeed", createdAt: "2026-12-14T00:00:00Z" }]);
+  });
+
+  it("shows a card made in this tab at once, when the card screens announce it", () => {
+    const owned = renderHook(() => useOwnedCards());
+    expect(owned.result.current).toEqual([]);
+    act(() => {
+      window.localStorage.setItem(OWNED_CARDS_KEY, JSON.stringify([{ id: "c2", speakerName: "Mariam", createdAt: "" }]));
+      window.dispatchEvent(new Event(OWNED_CARDS_EVENT));
+    });
+    expect(owned.result.current.map((card) => card.id)).toEqual(["c2"]);
+  });
+
+  it("names a small card's shared element as the card page names its open card", () => {
+    expect(voiceCardMorphName("abc123")).toBe("card-abc123");
   });
 });

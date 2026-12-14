@@ -33,7 +33,7 @@ import { nextEvent, PLACES, placeById } from "@/lib/app/places";
 import { firstReady, hrefOf, type ScreenId, storyHref, voiceCardHref } from "@/lib/app/screens";
 import { useMonth } from "@/lib/app/useMonth";
 import { useOnline } from "@/lib/app/useOnline";
-import { useOwnedCards } from "@/lib/app/voiceCards";
+import { useOwnedCards, voiceCardMorphName } from "@/lib/app/voiceCards";
 import { STORIES, type Story } from "@/lib/stories";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { PassportBadge } from "./PassportBadge";
@@ -184,11 +184,13 @@ export function HomeScreen() {
               <div className={styles.cards}>
                 <MiniCardRow label={t.home.voiceCards}>
                   {cards.map((card) => (
-                    <MiniCard
-                      key={card.id}
-                      label={t.homeScreen.voiceCardLabel.replace("{name}", card.speakerName)}
-                      href={voiceCardHref(card.id)}
-                    />
+                    // The card page names its open card the same, so this one grows into it.
+                    <Morph key={card.id} name={voiceCardMorphName(card.id)}>
+                      <MiniCard
+                        label={t.homeScreen.voiceCardLabel.replace("{name}", card.speakerName)}
+                        href={voiceCardHref(card.id)}
+                      />
+                    </Morph>
                   ))}
                   <AddButton label={t.home.addVoiceCard} href={cardHref} showLabel={cards.length === 0} />
                 </MiniCardRow>
