@@ -7,7 +7,6 @@ export const ENGLISH_ONLY_PATHS: readonly string[] = [
   "/listen",
   "/clip",
   "/story",
-  "/stage",
   "/study",
   "/results",
 ];
