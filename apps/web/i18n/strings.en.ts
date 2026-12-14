@@ -646,6 +646,12 @@ export const en = {
     stopListening: "Stop listening",
     resume: "Go on",
     needsTap: "The microphone stopped. Tap Go on to listen again.",
+    // The microphone stops by itself after 2 hours (lib/majlis/hostLimit.ts).
+    stopsSoon: {
+      one: "Listening stops in 1 minute, at the 2 hour limit. To go on, tap Start listening when it stops.",
+      other: "Listening stops in {n} minutes, at the 2 hour limit. To go on, tap Start listening when it stops.",
+    } satisfies Plural,
+    stoppedAtLimit: "Listening stopped at the 2 hour limit. Tap Start listening to go on. The phones keep the captions.",
     practiceMode: "Practice mode: this version of Rawi is not connected to the speech model, so placeholder lines are sent.",
     activity: {
       off: "Not listening",
