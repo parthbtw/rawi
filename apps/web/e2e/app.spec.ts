@@ -1,10 +1,19 @@
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import glossary from "@rawi/glossary";
+import { SCREENS } from "../lib/app/screens";
 import saved from "../lib/stories/saved.json";
 
 // The app around Clip: Welcome, Home, words, Search and More, on a phone.
 
-test("Welcome leads to Home and its menu changes the app language", async ({ page }) => {
+// Home from Welcome by taps, through the menu: Start listening opens Listen
+// once that screen is in, and the menu keeps leading Home.
+async function homeFromWelcome(page: Page) {
+  await page.getByRole("button", { name: "Open the menu" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page).toHaveURL(/\/home$/);
+}
+
+test("Welcome's menu changes the app language, and Start listening opens Listen once it is in", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Al Dhafra’s voices, understood\./i);
 
@@ -20,7 +29,7 @@ test("Welcome leads to Home and its menu changes the app language", async ({ pag
   await page.keyboard.press("Escape");
 
   await page.getByRole("link", { name: "Start listening" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(SCREENS.listen.ready ? /\/listen$/ : /\/home$/);
 });
 
 test("Home shows the real collections and opens a story and a word", async ({ page }) => {
@@ -56,8 +65,13 @@ test("Home links only to finished screens", async ({ page }) => {
   const hrefs = await page.locator("a[href]").evaluateAll((links) =>
     links.map((link) => new URL((link as HTMLAnchorElement).href).pathname),
   );
+  // The unfinished screens follow the flags, so this holds before and after each one lands.
+  const unfinished = Object.values(SCREENS)
+    .filter((screen) => !screen.ready)
+    .map((screen) => screen.href);
+  expect(unfinished.length).toBeGreaterThan(0);
   for (const href of hrefs) {
-    expect(["/listen", "/majlis/join", "/majlis/new", "/card/new", "/passport", "/results"]).not.toContain(href);
+    expect(unfinished).not.toContain(href);
   }
 });
 
@@ -176,8 +190,7 @@ test("a story reached by taps opens and plays again offline", async ({ page, con
   // loads, so each screen asks it to keep the page and its build files.
   await page.goto("/");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await page.getByRole("link", { name: "Start listening" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await homeFromWelcome(page);
   await page.getByRole("link", { name: /A wedding, lunch and the fish market/ }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/story\/heritage-2$/);
   await expect(page.getByTestId("play-button").filter({ visible: true })).toBeEnabled();
@@ -191,8 +204,7 @@ test("a story reached by taps opens and plays again offline", async ({ page, con
   await context.setOffline(true);
   try {
     await page.goto("/");
-    await page.getByRole("link", { name: "Start listening" }).click();
-    await expect(page).toHaveURL(/\/home$/);
+    await homeFromWelcome(page);
     await expect(page.getByRole("tab").filter({ visible: true })).toHaveCount(3);
     await page.getByRole("link", { name: /A wedding, lunch and the fish market/ }).filter({ visible: true }).click();
     await expect(page).toHaveURL(/\/story\/heritage-2$/);
