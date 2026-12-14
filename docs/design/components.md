@@ -39,7 +39,7 @@ Every interactive component has the states it can be in, drawn and tested:
 | `Button` | Pill button or link | Variants `light`, `dark`, `textLight`, `textDark`; `icon`, `loading`, `block`. 48 px high. |
 | `IconButton` | Round icon button or link | Always has a `label`. `plain` or `filled`, `onDark` or `onLight`. 44 px target. |
 | `Icon` | Interface icons | 17 px, square stroke ends. `ICON_NAMES` lists them. Arrows that point somewhere turn round in Arabic. |
-| `ActionTile`, `TileRow` | The square action tiles on Home | Pressed and disabled states. A tile is 100 px wide on a 390 point phone and grows with the screen up to 116 px (`--size-tile`), so the fourth tile always runs off the right edge. |
+| `ActionTile`, `TileRow` | The square action tiles on Home | Pressed and disabled states. A tile is 100 px wide on phones up to 390 points wide and grows on wider ones up to 116 px (`--size-tile`), so the fourth tile always runs off the right edge. |
 | `Tabs` | Home's tabs on black with rolling counts | Arrow keys, Home and End; the underline slides. |
 | `Sheet`, `SectionHeader` | The white sheet with its grabber, and a section title with an action | |
 | `DragSheet`, `SheetHost` | A sheet that rises over the page | Wrap the screen in `SheetHost`. Escape and the close button close it; focus goes back to the opener. A second sheet can open on top. The page behind follows the finger back while the sheet is pulled down. |

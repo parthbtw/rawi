@@ -380,7 +380,7 @@ export const size = {
   tabIcon: t("28px", "Round icons in the Home tabs"),
   tile: t(
     "clamp(100px, calc((100vw - var(--space-page-margin) - 3 * var(--space-tile-gap)) / 3.555), 116px)",
-    "Width of an action tile: 100 px on a 390 point phone, growing with the screen up to 116 px, so the fourth tile always runs off the right edge, cut a little under half",
+    "Width of an action tile: 100 px on phones up to 390 points wide, growing on wider ones up to 116 px, so the fourth tile always runs off the right edge. From 390 points up, a little under half of it is past the edge",
   ),
   tileHeight: t("84px", "Height of an action tile"),
   tileIcon: t("21px", "Black icon square inside an action tile"),
