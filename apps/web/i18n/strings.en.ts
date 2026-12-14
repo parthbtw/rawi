@@ -148,6 +148,11 @@ export const en = {
       one: "1 heritage word",
       other: "{n} heritage words",
     } satisfies Plural,
+    // The words under Home's big number, which counts the open tab. The
+    // number stands above them, so they leave it out.
+    countWords: { one: "heritage word explained", other: "heritage words explained" } satisfies Plural,
+    countStories: { one: "story to listen to", other: "stories to listen to" } satisfies Plural,
+    countPlaces: { one: "place in Al Dhafra", other: "places in Al Dhafra" } satisfies Plural,
   },
   voiceCard: {
     // Consent text version 1, drafted by the Voice card thread. The version
@@ -582,7 +587,7 @@ export const en = {
     } satisfies Plural,
     waitingTitle: "Waiting for the speaker",
     waitingText: "Captions appear here as the speaker talks.",
-    catchingUp: "Translating what was said before you joined.",
+    catchingUp: "Translating the earlier lines into this language.",
     ended: "The host ended this Majlis. The captions stay here until they are deleted.",
     deletedTitle: "This Majlis was deleted",
     deletedText: "The host deleted it, so its captions are gone from this phone too.",
