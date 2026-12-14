@@ -46,6 +46,30 @@
   background: var(--gradient-ground);
 }
 
+/* The time of day in Al Dhafra (daylight): warm light at sunrise and
+   sunset, laid on in the color blend mode, which takes its hue and keeps
+   the lightness of the ground, so text keeps its contrast; and deep blue at
+   night, laid on with multiply, so black stays black and white text only
+   gains contrast. --dusk and --night run from 0 to 1; only opacity changes. */
+.dusk,
+.night {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--duration-enter) var(--ease-standard);
+}
+
+.dusk {
+  background: var(--gradient-dusk);
+  mix-blend-mode: color;
+  opacity: calc(var(--dusk, 0) * var(--opacity-dusk));
+}
+
+.night {
+  background: var(--gradient-night);
+  mix-blend-mode: multiply;
+  opacity: calc(var(--night, 0) * var(--opacity-night));
+}
+
 /* Brightens with the speaker's loudness: opacity and scale only. */
 .glow {
   position: absolute;

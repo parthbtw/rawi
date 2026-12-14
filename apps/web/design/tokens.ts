@@ -101,6 +101,14 @@ export const gradient = {
     "linear-gradient(180deg, #21235D 0%, #139BD9 100%)",
     "Header behind a tall card, ending in a hard edge to white",
   ),
+  dusk: t(
+    "radial-gradient(130% 62% at 50% 0%, rgba(255,152,92,0.95) 0%, rgba(246,124,146,0.5) 48%, rgba(246,124,146,0) 100%)",
+    "Sunrise and sunset light over a gradient: amber at the top fading to rose, laid on in the color blend mode",
+  ),
+  night: t(
+    "linear-gradient(180deg, #121848 0%, #262C68 100%)",
+    "Night over a gradient: deep blue, laid on with multiply, so black stays black and pale parts darken",
+  ),
   ground: t(
     "linear-gradient(135deg, #0372C9 0%, #93A2D0 100%)",
     "Stage and presentation ground under the mark bands and grid lines",
@@ -355,6 +363,8 @@ export const opacity = {
   disabled: t("0.4", "Disabled controls"),
   addFill: t("0.18", "Fill of the round plus button on dark"),
   ringFill: t("0.12", "Fill inside the tap ring"),
+  dusk: t("0.8", "Strongest sunrise and sunset light over a gradient"),
+  night: t("0.55", "Strongest night over a gradient"),
 } as const;
 
 // The mark (logo) itself: geometry in stroke widths, and its motion.
