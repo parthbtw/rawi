@@ -360,6 +360,32 @@ describe("LiveCaptioner", () => {
     expect(live.captioner.getSnapshot().delay.count).toBe(2);
   });
 
+  it("marks a held piece as waited when the answer that shows its words waited", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(
+      live.service.transcribeCalls[0],
+      longPhraseLines(length, "ذهبنا إلى السوق واشترينا السم"),
+    );
+    await elapse(0);
+    // The model falls asleep before piece 1 is answered.
+    live.service.transcribeCalls[1].resolve({ ok: false, code: "timeout" });
+    await elapse(0);
+    expect(live.captioner.getSnapshot().service).toBe("waking");
+    live.service.healthy();
+    await elapse(0);
+    answer(live.service.transcribeCalls[2], [
+      { id: 0, start: 0, end: 2.5, text: "واشترينا السمك والرطب" },
+    ]);
+    await elapse(0);
+    const [held, next] = live.captioner.getSnapshot().pieces;
+    expect(next.waited).toBe(true);
+    expect(held.waited).toBe(true);
+    // Neither says anything about the normal delay.
+    expect(live.captioner.getSnapshot().delay).toMatchObject({ count: 0, waited: 2 });
+  });
+
   it("gives no delay to a piece whose answer shows only the words held from the one before", async () => {
     const live = setup();
     const first = await playLongPhrase(live);
