@@ -6,27 +6,24 @@ import {
   Banner,
   IconButton,
   ListGroup,
-  ListRow,
   Mark,
-  Morph,
   SectionHeader,
   Sheet,
 } from "@/components/ui";
 import { prepareAudioFile } from "@/lib/asr/audioFile";
 import { fetchHealth, TranscribeError, transcribeClip } from "@/lib/asr/client";
 import type { HealthResponse, Segment, TranscribeResponse } from "@/lib/asr/contract";
-import { formatTime, SOURCE_LINKS, SOURCE_NOTES } from "@/lib/clip/samples";
+import { SOURCE_LINKS, SOURCE_NOTES } from "@/lib/clip/samples";
 import { planBatches, translateBatch } from "@/lib/translate/client";
 import { decodeEnvelope } from "@/lib/app/loudness";
 import { useBack } from "@/lib/app/navigation";
-import { storyHref } from "@/lib/app/screens";
 import { useOnline } from "@/lib/app/useOnline";
 import { STORIES } from "@/lib/stories";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { CaptionPlayer, type LineTranslation } from "./CaptionPlayer";
 import { CaptionsAbout } from "./CaptionsAbout";
 import { PassportBadge } from "./PassportBadge";
-import { storyMorphName } from "./StoryScreen";
+import { StoryRow } from "./StoryRow";
 import styles from "./ClipScreen.module.css";
 
 type ClipScreenProps = {
@@ -294,19 +291,8 @@ export function ClipScreen({ asrUrl }: ClipScreenProps) {
     );
   }
 
-  const titles: Record<string, string> = t.sampleTitles;
   const storyRows = (source: "synthetic" | "mixat") =>
-    STORIES.filter((story) => story.source === source).map((story) => (
-      <Morph key={story.id} name={storyMorphName(story.id)}>
-        <ListRow
-          icon="story"
-          title={titles[story.id] ?? story.title}
-          subtitle={t.common.savedCaptions}
-          meta={formatTime(story.duration)}
-          href={storyHref(story.id)}
-        />
-      </Morph>
-    ));
+    STORIES.filter((story) => story.source === source).map((story) => <StoryRow key={story.id} story={story} />);
 
   return (
     <main className={styles.screen}>

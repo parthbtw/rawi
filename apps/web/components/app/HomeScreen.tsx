@@ -23,23 +23,22 @@ import {
   Tabs,
   TileRow,
 } from "@/components/ui";
-import { formatTime } from "@/lib/clip/samples";
 import { GLOSSARY_TERMS, termById } from "@/lib/glossary/terms";
 import { CATEGORY_IDS } from "@/lib/passport/groups";
 import { usePassport } from "@/lib/passport/usePassport";
 import { formatMonths } from "@/lib/passport/visit";
 import { nextEvent, PLACES, placeById } from "@/lib/app/places";
-import { hrefOf, type ScreenId, storyHref, voiceCardHref } from "@/lib/app/screens";
+import { hrefOf, type ScreenId, voiceCardHref } from "@/lib/app/screens";
 import { useMonth } from "@/lib/app/useMonth";
 import { useOnline } from "@/lib/app/useOnline";
 import { useOwnedCards, voiceCardMorphName } from "@/lib/app/voiceCards";
-import { STORIES, type Story } from "@/lib/stories";
+import { STORIES } from "@/lib/stories";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { HomePill } from "./HomePill";
 import { PassportBadge } from "./PassportBadge";
 import { SearchLine } from "./SearchLine";
 import { SearchResultsList } from "./SearchResultsList";
-import { storyMorphName } from "./StoryScreen";
+import { StoryRow } from "./StoryRow";
 import { WordInfo } from "./WordInfo";
 import styles from "./HomeScreen.module.css";
 
@@ -75,7 +74,6 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenPr
   const [open, setOpen] = useState<Open>(null);
   const close = useCallback(() => setOpen(null), []);
   const heard = useMemo(() => new Set(passport.words.map((word) => word.id)), [passport]);
-  const titles: Record<string, string> = t.sampleTitles;
   const categories: Record<string, string> = t.categories;
   // Before the phone's month is known, the events are shown in file order.
   const month = useMonth() ?? 1;
@@ -104,12 +102,6 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenPr
   const majlisHref = hrefOf("majlisJoin");
   const cardHref = hrefOf("voiceCardNew");
   const searching = query.trim() !== "";
-  // The heritage word count goes under the title, so a long title is never
-  // cut short by a wide column beside it.
-  const storySubtitle = (story: Story) =>
-    story.termIds.length > 0
-      ? `${t.common.savedCaptions} · ${plural(t.home.heritageWords, story.termIds.length)}`
-      : t.common.savedCaptions;
 
   const wordRow = (id: string) => {
     const term = termById(id);
@@ -239,28 +231,12 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenPr
                 <div key="stories">
                   <ListGroup label={t.common.exampleComputerVoice}>
                     {STORIES.filter((story) => story.source === "synthetic").map((story) => (
-                      <Morph key={story.id} name={storyMorphName(story.id)}>
-                        <ListRow
-                          icon="story"
-                          title={titles[story.id] ?? story.title}
-                          subtitle={storySubtitle(story)}
-                          meta={formatTime(story.duration)}
-                          href={storyHref(story.id)}
-                        />
-                      </Morph>
+                      <StoryRow key={story.id} story={story} />
                     ))}
                   </ListGroup>
                   <ListGroup label={t.common.realSpeechMixat} note={t.common.chosenExamples}>
                     {STORIES.filter((story) => story.source === "mixat").map((story) => (
-                      <Morph key={story.id} name={storyMorphName(story.id)}>
-                        <ListRow
-                          icon="story"
-                          title={titles[story.id] ?? story.title}
-                          subtitle={storySubtitle(story)}
-                          meta={formatTime(story.duration)}
-                          href={storyHref(story.id)}
-                        />
-                      </Morph>
+                      <StoryRow key={story.id} story={story} />
                     ))}
                   </ListGroup>
                 </div>
