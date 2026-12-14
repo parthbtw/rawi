@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { SUPABASE_DOWNLOAD_TIMEOUT_MS, SUPABASE_TIMEOUT_MS } from "@/lib/voicecard/limits";
 
 // A small client for the parts of Supabase that Voice cards use: the Data
@@ -131,7 +132,12 @@ export function createSupabase(config: SupabaseConfig): Supabase {
   ): Promise<Response> {
     try {
       return await fetchImpl(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(ms) });
-    } catch {
+    } catch (error) {
+      // Next.js prerenders a page that reads a card at request time too, and
+      // ends that prerender by rejecting the requests it left waiting. That
+      // rejection is Next.js's own and goes back to it as it is: it is not a
+      // failed request.
+      unstable_rethrow(error);
       throw new SupabaseError(`${what} did not complete.`, 0);
     }
   }

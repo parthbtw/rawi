@@ -128,6 +128,17 @@ describe("the card maker's steps", () => {
     expect(run(details, { type: "backToCheck" })).toEqual(check);
   });
 
+  it("stays on the words while no line keeps any, so nothing the server refuses is sent", () => {
+    const check: MakerState = { step: "check", fields: FIELDS, draft: DRAFT };
+    const emptied = run(check, { type: "fixLine", id: 0, text: "" }, { type: "fixLine", id: 1, text: "  " });
+    expect(run(emptied, { type: "toDetails" })).toEqual(emptied);
+    const tooLong = run(check, { type: "fixLine", id: 1, text: "ب".repeat(501) });
+    expect(run(tooLong, { type: "toDetails" })).toEqual(tooLong);
+    // One line kept is enough: the emptied one is left off the card.
+    const oneKept = run(check, { type: "fixLine", id: 0, text: "" }, { type: "toDetails" });
+    expect(oneKept.step).toBe("details");
+  });
+
   it("does not publish until the details pass, and then shows what to fix", () => {
     const empty = run(atDetails(EMPTY_FIELDS), { type: "agree" });
     expect(empty).toMatchObject({ step: "details", showProblems: true });

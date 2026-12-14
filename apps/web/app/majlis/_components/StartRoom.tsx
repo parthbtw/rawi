@@ -5,6 +5,7 @@ import { type FormEvent, useId, useMemo, useState, useSyncExternalStore } from "
 import { Banner, Button, ChoiceGroup, IconButton, ListGroup, ListRow } from "@/components/ui";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { createMajlisApi, MajlisApiError } from "@/lib/majlis/client";
+import { useHydrated } from "@/lib/majlis/clientOnly";
 import { hostRoomsSnapshot, saveHostRoom, serverHostRooms, subscribeDevice } from "@/lib/majlis/device";
 import { languageOptions } from "@/lib/majlis/display";
 import { hostPath } from "@/lib/majlis/joinLink";
@@ -41,6 +42,9 @@ export function StartRoom() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<StartErrorKey | null>(null);
   const rooms = useSyncExternalStore(subscribeDevice, hostRoomsSnapshot, serverHostRooms);
+  // Until the page has loaded, a tap on Start would send the plain form and
+  // reload the page, losing the name. The button waits for the page instead.
+  const hydrated = useHydrated();
   const timeFormat = useMemo(
     () => new Intl.DateTimeFormat(uiLang === "ar" ? "ar-AE-u-nu-latn" : "en-AE", { weekday: "short", hour: "2-digit", minute: "2-digit" }),
     [uiLang],
@@ -115,7 +119,7 @@ export function StartRoom() {
           </div>
         ) : null}
         <div className={styles.submit}>
-          <Button type="submit" variant="dark" block icon="mic" loading={busy}>
+          <Button type="submit" variant="dark" block icon="mic" loading={busy} disabled={!hydrated}>
             {t.majlis.startButton}
           </Button>
         </div>

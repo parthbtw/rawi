@@ -137,7 +137,7 @@ export function englishStateOf(
   health: TranslationHealth,
 ): "none" | "pending" | "ready" | "failed" {
   if (english?.status === "done") return "ready";
-  if (health === "unavailable") return "none";
+  if (health === "unavailable" || health === "spent") return "none";
   if (english?.status === "failed") return "failed";
   return "pending";
 }
@@ -563,6 +563,7 @@ export function notesFor(input: NotesInput): Note[] {
       unavailable: t.listen.hint.englishUnavailable,
       limited: t.listen.hint.englishLimited,
       offline: t.listen.hint.englishOffline,
+      spent: t.listen.hint.englishSpent,
     }[health];
     notes.push({ key: "english", tone: "info", text });
   }

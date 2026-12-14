@@ -96,7 +96,8 @@ describe("cardView", () => {
     const view = cardView(example, { language: "en", origin: ORIGIN });
     expect(view.example).toBe(true);
     expect(view.voice).toContain("Azure");
-    expect(view.captionsSavedOn).toBe("2026-12-12");
+    expect(view.captionsSavedOn).toBe("2026-12-13");
+    expect(view.modelId).toBe("parthbtw/rawi-emirati-asr");
     expect(view.whatsappUrl).toBeNull();
     expect(view.terms.map((term) => term.id)).toEqual(["bisht", "saloona", "kanaad"]);
     expect(cardView(card(), { language: "en", origin: ORIGIN }).captionsSavedOn).toBeNull();

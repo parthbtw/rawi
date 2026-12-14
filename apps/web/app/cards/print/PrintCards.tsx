@@ -12,6 +12,7 @@ import {
   Skeleton,
 } from "@/components/ui";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { SCREENS } from "@/lib/app/screens";
 import { formatDay, scriptLang } from "@/lib/voicecard/format";
 import { OWNED_CARDS_KEY, ownedCards } from "@/lib/voicecard/owned";
 import { MAX_PRINT_CARDS, printSheets } from "@/lib/voicecard/print";
@@ -80,7 +81,7 @@ function Page({ children }: { children: ReactNode }) {
   return (
     <div className={styles.page}>
       <div className={styles.topBar}>
-        <IconButton name="home" label={t.nav.home} href="/" tone="onLight" />
+        <IconButton name="home" label={t.nav.home} href={SCREENS.home.href} tone="onLight" />
       </div>
       <main className={styles.main}>{children}</main>
     </div>

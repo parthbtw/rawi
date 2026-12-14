@@ -77,7 +77,10 @@ failure. So keep it awake for the session:
 
 A warm speech model costs about 0.90 US dollars an hour. When the last
 session of the day is over, run the same workflow again with **warm** set
-to `off`. Each Majlis spends at most 0.50 US dollars on translation.
+to `off`. Each Majlis spends at most 0.50 US dollars on translation. The
+English lines of Listen and Clip stop for the rest of the day once
+everyone together has used 1 US dollar of translation; the Arabic
+captions carry on.
 
 ## About the stories
 
@@ -125,12 +128,10 @@ help them so the next task can run.
    Underlined words open their meaning. Only the story **A wedding, lunch
    and the fish market** has such words. If the tester played another
    story, first say: "Now play the story about the wedding."
-3. **Task 2, Listen.** First check that no other phone on the same Wi-Fi
-   is in Listen, your own included: two phones listening nonstop on one
-   network reach the limit for English lines. Read the speaking tips below
-   aloud. Then say: "Open Listen and talk to Rawi for about half a minute
-   in your own Arabic: about your day, your work or a place you like. Then
-   read what Rawi wrote."
+3. **Task 2, Listen.** Read the speaking tips below aloud first. Then say:
+   "Open Listen and talk to Rawi for about half a minute in your own
+   Arabic: about your day, your work or a place you like. Then read what
+   Rawi wrote."
    Yes means: captions of their own words appeared, with an English line
    under each, without help.
    Then ask: "How much of what you said did Rawi write correctly: all,
@@ -175,11 +176,11 @@ help them so the next task can run.
    Yes means: they joined without help, and the clip's lines arrived on
    their phone with an English line under the Arabic.
    Note whether they joined with the QR code or with the code.
-   Where it is: **Join a Majlis** on the first page, or the **Join a
-   Majlis** button at the top of Home, next to the passport number. They
-   type the 6 digit code from your screen, or tap **Scan a QR code** and
-   point the camera at your screen. Under **Read in**, they choose
-   English.
+   Where it is: **Join a Majlis** on the first page, the **Join a Majlis**
+   button at the top of Home, next to the passport number, or the
+   **Majlis** tile on Home and then **Join a Majlis**. They type the 6
+   digit code from your screen, or tap **Scan a QR code** and point the
+   camera at your screen. Under **Read in**, they choose English.
 6. **Task 5, Word passport.** "Open your Word passport. Tell me one word
    you collected today, and where in Al Dhafra it belongs."
    Yes means: they opened the passport and named one word and its place.
@@ -258,10 +259,17 @@ Common messages and what they mean:
   under it. On an iPhone, tap the page menu button at the left of the
   address bar, tap **More**, and under **Website Settings** set
   **Microphone** to **Allow**. Then reload the page.
-- In Listen, **English lines are paused for a moment and follow soon.**:
-  many English lines were asked for from one network in a few minutes,
-  for example by two phones in Listen on the same Wi-Fi. Carry on; the
-  English follows. Keep one phone in Listen at a time.
+- In Listen, **English lines are paused for a few minutes because many
+  people are asking for English at once. The Arabic captions carry on.**:
+  more phones than usual asked for English in a few minutes, on the same
+  Wi-Fi or everywhere together. Carry on; the English follows after a few
+  minutes.
+- In Listen, **English lines have stopped until tomorrow: today's
+  translation budget is used up. The Arabic captions carry on.**, or on
+  Clip **English lines are missing: English lines have stopped until
+  tomorrow: today's translation budget is used up.**: everyone together
+  has used today's English. Carry on with the Arabic captions, note it,
+  and send the note to the project chat.
 - **Saved captions** in Listen, or **Practice mode** on the Majlis host
   page: this is not the live address, so nothing reaches the speech model.
   Open the address for testers again. A task done there does not count.
