@@ -90,6 +90,36 @@ describe("swapInPlace", () => {
     expect(screen.getByRole("button").textContent).toBe("ar");
     expect(document.documentElement.dir).toBe("rtl");
   });
+
+  it("keeps a language chosen while storage refuses it, until the page closes", () => {
+    function Probe() {
+      const { lang, setLang } = useLanguage();
+      return (
+        <button type="button" onClick={() => setLang(lang === "en" ? "ar" : "en")}>
+          {lang}
+        </button>
+      );
+    }
+    window.history.replaceState(null, "", "/gallery");
+    window.localStorage.setItem("rawi.lang", "en");
+    const refuse = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Storage is blocked", "SecurityError");
+    });
+    render(
+      <LanguageProvider>
+        <Probe />
+      </LanguageProvider>,
+    );
+    act(() => screen.getByRole("button").click());
+    expect(screen.getByRole("button").textContent).toBe("ar");
+    act(() => screen.getByRole("button").click());
+    expect(screen.getByRole("button").textContent).toBe("en");
+    // Once storage takes a choice again, the stored choice leads.
+    refuse.mockRestore();
+    act(() => screen.getByRole("button").click());
+    expect(screen.getByRole("button").textContent).toBe("ar");
+    expect(window.localStorage.getItem("rawi.lang")).toBe("ar");
+  });
 });
 
 describe("sheets follow the finger", () => {

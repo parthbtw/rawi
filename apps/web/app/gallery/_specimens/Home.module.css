@@ -39,6 +39,13 @@
   color: var(--color-white);
 }
 
+/* The words under the big number say what it counts, as on the passport. */
+.counted {
+  margin: var(--space-4) 0 0;
+  padding-inline: 19px;
+  color: var(--color-white);
+}
+
 .cards {
   margin-top: 14.25px;
   padding-inline: var(--space-page-margin);

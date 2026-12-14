@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createRef, useState } from "react";
+import { hydrateRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Backdrop,
@@ -221,6 +223,31 @@ describe("controls", () => {
     document.documentElement.removeAttribute("dir");
   });
 
+  it("gives every language choice a 44 point box and keeps the underline under the words", () => {
+    const options = [
+      { value: "en", label: "English", lang: "en" },
+      { value: "ur", label: "اردو", lang: "ur" },
+    ];
+    // jsdom lays nothing out: the button is 44 wide, its words 26.
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const box = (left: number, width: number) => ({ left, width, top: 0, height: 44, right: left + width, bottom: 44, x: left, y: 0, toJSON: () => ({}) });
+      if (this.getAttribute("role") === "radiogroup") return box(0, 300) as DOMRect;
+      if (this.tagName === "SPAN" && this.parentElement?.dataset.value === "ur") return box(109, 26) as DOMRect;
+      if (this.dataset.value === "ur") return box(100, 44) as DOMRect;
+      return box(0, 50) as DOMRect;
+    });
+    render(<Segmented label="Reading language" options={options} value="ur" onChange={() => undefined} />);
+    const group = screen.getByRole("radiogroup");
+    expect(group.style.getPropertyValue("--seg-x")).toBe("109px");
+    expect(group.style.getPropertyValue("--seg-w")).toBe("26");
+    expect(screen.getByRole("radio", { name: "اردو" }).firstElementChild?.textContent).toBe("اردو");
+    rect.mockRestore();
+    const css = readFileSync(join(__dirname, "..", "..", "components/ui/Segmented.module.css"), "utf8");
+    const option = /(?:^|\n)\.option \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(option).toMatch(/min-width: var\(--size-hit-min\);/);
+    expect(option).toMatch(/min-height: var\(--size-hit-min\);/);
+  });
+
   it("heads a choice group with its title, inside the grey band for cards, and names the group with it", () => {
     const options = [
       { value: "15", label: "15 seconds" },
@@ -388,6 +415,40 @@ describe("controls", () => {
     });
     expect(page.inert).toBe(false);
     expect(document.activeElement).toBe(opener);
+  });
+
+  it("gives a sheet that is open from the server render focus and its place in the host", async () => {
+    function OpenFromStart() {
+      const [second, setSecond] = useState(false);
+      return (
+        <SheetHost>
+          <DragSheet open onClose={() => {}} label="Word">
+            <button type="button" onClick={() => setSecond(true)}>
+              More
+            </button>
+          </DragSheet>
+          <DragSheet open={second} onClose={() => setSecond(false)} label="Second">
+            <p>On top</p>
+          </DragSheet>
+        </SheetHost>
+      );
+    }
+    const container = document.createElement("div");
+    // The server draws no sheet: the portal needs the document.
+    container.innerHTML = renderToString(<OpenFromStart />);
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    document.body.appendChild(container);
+    let root: Root | undefined;
+    await act(async () => {
+      root = hydrateRoot(container, <OpenFromStart />);
+    });
+    const word = screen.getByRole("dialog", { name: "Word" });
+    expect(document.activeElement).toBe(word);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    // The host holds the word sheet's layer, so it goes inert under the second.
+    expect((word.parentElement as HTMLElement).inert).toBe(true);
+    act(() => root?.unmount());
+    container.remove();
   });
 
   it("steps the carousel with the arrow keys and says where it is", () => {
