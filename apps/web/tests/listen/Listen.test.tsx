@@ -236,6 +236,12 @@ describe("Listen", () => {
     expect(lines[1].querySelector("[data-term-id=al-dhafra]")).not.toBeNull();
     await elapse(1_000);
     expect(screen.getByTestId("listen-passport").dataset.count).toBe("0");
+    // Placeholder lines never make a Voice card.
+    fireEvent.click(screen.getByRole("button", { name: en.listen.actions.stop }));
+    await elapse(2_000);
+    expect(screen.getByRole("button", { name: en.listen.actions.startAgain })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: en.listen.actions.saveCard })).toBeNull();
+    expect(screen.queryByTestId("listen-note-card")).toBeNull();
   });
 
   it("shows what went wrong when the microphone is blocked", async () => {

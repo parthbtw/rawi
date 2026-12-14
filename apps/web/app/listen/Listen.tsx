@@ -141,10 +141,12 @@ export type ListenProps = {
 export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
   const { t, plural } = useLanguage();
   const [transport] = useState(() => (saved ? savedCaptionsTransport() : undefined));
+  // Saved captions are placeholders, not what was said, so they never make
+  // a Voice card, and no audio is kept for one.
   const captioner = useLiveCaptioner({
     asrUrl,
     transport,
-    keepAudio: true,
+    keepAudio: !saved,
     keepSeconds: CARD_SECONDS,
     ...engine,
   });
@@ -271,7 +273,7 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
   // The part of the session a Voice card holds, ready before the tap so
   // the tap can hand it over and navigate at once.
   useEffect(() => {
-    if (snapshot.state !== "stopped" || snapshot.lines.length === 0) return;
+    if (saved || snapshot.state !== "stopped" || snapshot.lines.length === 0) return;
     let cancelled = false;
     void cardPart(snapshot.lines, captioner.getRecording()).then((part) => {
       if (!cancelled) setCard(part === null ? null : { session: session.id, part });
@@ -279,7 +281,7 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
     return () => {
       cancelled = true;
     };
-  }, [snapshot.state, snapshot.lines, captioner, session]);
+  }, [saved, snapshot.state, snapshot.lines, captioner, session]);
 
   // How much English fits on a line, for the space kept under each
   // caption; and the height of the controls, which float over the bottom of
