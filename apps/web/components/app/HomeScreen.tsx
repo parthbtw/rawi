@@ -8,7 +8,6 @@ import {
   Backdrop,
   Banner,
   DragSheet,
-  FloatingPill,
   type IconName,
   IconButton,
   ListGroup,
@@ -30,12 +29,13 @@ import { CATEGORY_IDS } from "@/lib/passport/groups";
 import { usePassport } from "@/lib/passport/usePassport";
 import { formatMonths } from "@/lib/passport/visit";
 import { nextEvent, PLACES, placeById } from "@/lib/app/places";
-import { firstReady, hrefOf, type ScreenId, storyHref, voiceCardHref } from "@/lib/app/screens";
+import { hrefOf, type ScreenId, storyHref, voiceCardHref } from "@/lib/app/screens";
 import { useMonth } from "@/lib/app/useMonth";
 import { useOnline } from "@/lib/app/useOnline";
 import { useOwnedCards, voiceCardMorphName } from "@/lib/app/voiceCards";
 import { STORIES, type Story } from "@/lib/stories";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { HomePill } from "./HomePill";
 import { PassportBadge } from "./PassportBadge";
 import { SearchLine } from "./SearchLine";
 import { SearchResultsList } from "./SearchResultsList";
@@ -58,7 +58,14 @@ function capitalise(text: string): string {
  * chosen collection. Every count is real, every row is real content, and
  * links go only to finished screens.
  */
-export function HomeScreen() {
+type HomeScreenProps = {
+  /** Base address of the speech service, for the recorder in the pill. */
+  asrUrl?: string | null;
+  /** Placeholder captions instead of the speech service, as on preview builds. */
+  savedCaptions?: boolean;
+};
+
+export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenProps = {}) {
   const { t, plural, lang } = useLanguage();
   const online = useOnline();
   const passport = usePassport();
@@ -293,16 +300,7 @@ export function HomeScreen() {
           )}
           <div className={styles.pillSpace} />
         </Sheet>
-        <FloatingPill
-          label={t.pill.navigation}
-          homeLabel={t.pill.home}
-          recordLabel={t.pill.record}
-          moreLabel={t.pill.more}
-          homeHref="/home"
-          recordHref={firstReady("listen", "clip")}
-          moreHref={hrefOf("more") ?? undefined}
-          current="home"
-        />
+        <HomePill asrUrl={asrUrl} savedCaptions={savedCaptions} />
       </main>
       <DragSheet
         open={open !== null}
