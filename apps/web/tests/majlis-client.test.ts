@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMajlisApi, MajlisApiError } from "@/lib/majlis/client";
 import {
   FAST_POLL_MS,
+  QUESTION_POLL_MS,
   RECONNECT_FIRST_MS,
   RECONNECT_MAX_MS,
   RoomFeed,
@@ -45,13 +46,40 @@ vi.mock("@supabase/realtime-js", () => ({
     disconnect() {}
   },
 }));
-import type { LinesAfterResponse, MajlisLine, SendLinesResponse } from "@/lib/majlis/types";
+import type {
+  LinesAfterResponse,
+  MajlisLine,
+  MajlisRoom,
+  PublicQuestion,
+  RoomResponse,
+  SendLinesResponse,
+} from "@/lib/majlis/types";
 
 const ROOM_ID = "0b6f8f0e-8a8e-4d0c-9d43-1f0a2b3c4d5e";
 const READER_ID = "7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 
 function line(seq: number, tr: Record<string, string> = {}): MajlisLine {
   return { seq, ar: `سطر ${seq}`, tr, terms: [], src: "mic", start: null, end: null };
+}
+
+function question(id: string): PublicQuestion {
+  return { id, lang: "en", text: "Why?", ar: "لماذا؟", decided_at: `2026-12-14T00:00:0${id.length}Z` };
+}
+
+function roomInfo(): MajlisRoom {
+  return {
+    id: ROOM_ID,
+    code: "123456",
+    topic: "majlis-x",
+    title: null,
+    status: "open",
+    created_at: "",
+    expires_at: null,
+    saved: false,
+    line_count: 0,
+    phones: 5,
+    langs: [],
+  };
 }
 
 beforeEach(() => {
@@ -112,6 +140,8 @@ function feedSetup(
   } = {},
 ) {
   const serverLines = options.serverLines ?? [];
+  // The questions the host chose, as the room's page gives them.
+  const serverQuestions: PublicQuestion[] = [];
   const api = {
     linesAfter: vi.fn(
       async (_room: string, after: number, limit?: number): Promise<LinesAfterResponse> => ({
@@ -119,22 +149,15 @@ function feedSetup(
         lines: serverLines.filter((item) => item.seq > after).slice(0, limit),
       }),
     ),
-    touch: vi.fn(async () => ({
-      room: {
-        id: ROOM_ID,
-        code: "123456",
-        topic: "majlis-x",
-        title: null,
-        status: "open" as const,
-        created_at: "",
-        expires_at: null,
-        saved: false,
-        line_count: 0,
-        phones: 5,
-        langs: [],
-      },
-    })),
+    touch: vi.fn(async () => ({ room: roomInfo() })),
     backfill: vi.fn(async () => ({ lines: [], busy: false, remaining: false, reason: null })),
+    room: vi.fn(
+      async (): Promise<RoomResponse> => ({
+        room: roomInfo(),
+        questions: [...serverQuestions],
+        realtime: null,
+      }),
+    ),
   };
   let handlers: RoomHandlers | null = null;
   const close = vi.fn(async () => {});
@@ -163,6 +186,7 @@ function feedSetup(
     states,
     arrivals,
     serverLines,
+    serverQuestions,
     handlers: () => handlers as unknown as RoomHandlers,
     latest: () => states.at(-1) as FeedState,
   };
@@ -288,6 +312,112 @@ describe("Majlis room feed", () => {
     const calls = setup.api.linesAfter.mock.calls.length;
     await vi.advanceTimersByTimeAsync(SAFETY_POLL_MS * 2);
     expect(setup.api.linesAfter.mock.calls.length).toBe(calls);
+  });
+});
+
+describe("Majlis room feed, questions", () => {
+  it("asks for the chosen questions when it starts and each time the live connection comes up", async () => {
+    const setup = feedSetup();
+    setup.serverQuestions.push(question("q1"));
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.api.room).toHaveBeenCalledWith(ROOM_ID);
+    expect(setup.latest().questions.map((item) => item.id)).toEqual(["q1"]);
+
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.api.room).toHaveBeenCalledTimes(2);
+
+    // A question chosen while the connection was down came with no message.
+    setup.handlers().onStatus("down");
+    setup.serverQuestions.push(question("q22"));
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.api.room).toHaveBeenCalledTimes(3);
+    expect(setup.latest().questions.map((item) => item.id)).toEqual(["q1", "q22"]);
+
+    // While the connection stays up, questions come by message only.
+    await vi.advanceTimersByTimeAsync(QUESTION_POLL_MS * 4);
+    expect(setup.api.room).toHaveBeenCalledTimes(3);
+    setup.feed.stop();
+  });
+
+  it("asks for the chosen questions every 15 seconds while the live connection is down", async () => {
+    const setup = feedSetup({ offline: true });
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.room).toHaveBeenCalledTimes(1);
+    expect(setup.latest().questions).toEqual([]);
+
+    setup.serverQuestions.push(question("q1"));
+    await vi.advanceTimersByTimeAsync(QUESTION_POLL_MS - 100);
+    expect(setup.api.room).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(setup.api.room).toHaveBeenCalledTimes(2);
+    expect(setup.latest().questions.map((item) => item.id)).toEqual(["q1"]);
+
+    // Asked again, a question it has already is kept once.
+    await vi.advanceTimersByTimeAsync(QUESTION_POLL_MS);
+    expect(setup.api.room).toHaveBeenCalledTimes(3);
+    expect(setup.latest().questions.map((item) => item.id)).toEqual(["q1"]);
+    setup.feed.stop();
+  });
+
+  it("asks every 15 seconds once the live connection drops, until it is back", async () => {
+    const setup = feedSetup();
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.api.room).toHaveBeenCalledTimes(2);
+
+    setup.handlers().onStatus("down");
+    await vi.advanceTimersByTimeAsync(QUESTION_POLL_MS + 10);
+    expect(setup.api.room).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(QUESTION_POLL_MS);
+    expect(setup.api.room).toHaveBeenCalledTimes(4);
+
+    // The connection opened again in the meantime comes up.
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.api.room).toHaveBeenCalledTimes(5);
+    await vi.advanceTimersByTimeAsync(QUESTION_POLL_MS * 3);
+    expect(setup.api.room).toHaveBeenCalledTimes(5);
+    setup.feed.stop();
+  });
+
+  it("keeps a question that came by message and again from the room once", async () => {
+    const setup = feedSetup();
+    setup.feed.start();
+    setup.handlers().onQuestion?.({ v: 1, question: question("q1") });
+    setup.serverQuestions.push(question("q1"));
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.api.room).toHaveBeenCalledTimes(2);
+    expect(setup.latest().questions.map((item) => item.id)).toEqual(["q1"]);
+    setup.feed.stop();
+  });
+
+  it("asks again when the page comes back to the front", async () => {
+    const setup = feedSetup();
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.api.room).toHaveBeenCalledTimes(2);
+    setup.serverQuestions.push(question("q1"));
+    setup.feed.resume();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.api.room).toHaveBeenCalledTimes(3);
+    expect(setup.latest().questions.map((item) => item.id)).toEqual(["q1"]);
+    setup.feed.stop();
+  });
+
+  it("says the room is gone when the room's page no longer has it", async () => {
+    const setup = feedSetup();
+    setup.api.room.mockRejectedValue(new MajlisApiError("gone", 404, "room_not_found"));
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.latest().roomStatus).toBe("deleted");
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

@@ -27,6 +27,11 @@ const RECONNECT_JITTER = 0.2;
 // Rounds of late joiner translation a phone asks for after picking a
 // language.
 const BACKFILL_ROUNDS = 8;
+// The questions the host chose come by live message only, so the feed asks
+// the room for them when it starts, each time the live connection comes up
+// (one chosen while it was down came with no message), and this often
+// while it is down.
+export const QUESTION_POLL_MS = 15_000;
 
 export type FeedState = {
   lines: MajlisLine[];
@@ -50,7 +55,7 @@ const REAL_TIMERS: Timers = {
 export type ArrivalSource = "live" | "poll" | "backfill" | "join";
 
 export type FeedOptions = {
-  api: Pick<MajlisApi, "linesAfter" | "touch" | "backfill">;
+  api: Pick<MajlisApi, "linesAfter" | "touch" | "backfill" | "room">;
   roomId: string;
   // Null for the stage, which reads without counting as a phone.
   readerId: string | null;
@@ -89,6 +94,7 @@ export class RoomFeed {
   private reconnectDelay = RECONNECT_FIRST_MS;
   private pollTimer: unknown = null;
   private heartbeatTimer: unknown = null;
+  private questionTimer: unknown = null;
   private polling = false;
   private pollAgain = false;
   private failures = 0;
@@ -117,6 +123,7 @@ export class RoomFeed {
     }
     this.schedulePoll(this.live === "down" ? 0 : FAST_POLL_MS);
     this.scheduleHeartbeat();
+    this.askQuestions();
     void this.backfill();
     this.emit();
   }
@@ -125,6 +132,7 @@ export class RoomFeed {
   resume(): void {
     if (this.stopped) return;
     this.schedulePoll(0);
+    this.askQuestions();
     if (this.options.connect !== null && this.live !== "live") this.reconnect();
   }
 
@@ -160,10 +168,14 @@ export class RoomFeed {
           this.clearReconnect();
           this.reconnectDelay = RECONNECT_FIRST_MS;
           // Catch up on what was sent while connecting or reconnecting.
-          if (!wasLive) this.schedulePoll(0);
+          if (!wasLive) {
+            this.schedulePoll(0);
+            this.askQuestions();
+          }
         } else {
           if (wasLive) this.schedulePoll(FAST_POLL_MS);
           this.watchReconnect();
+          this.watchQuestions();
         }
         this.emit();
       },
@@ -200,6 +212,7 @@ export class RoomFeed {
   stop(): void {
     this.stopped = true;
     this.clearReconnect();
+    this.clearQuestionTimer();
     if (this.pollTimer !== null) this.timers.clearTimeout(this.pollTimer);
     if (this.heartbeatTimer !== null) this.timers.clearTimeout(this.heartbeatTimer);
     this.pollTimer = null;
@@ -301,6 +314,45 @@ export class RoomFeed {
       next = 0;
     }
     this.schedulePoll(next);
+  }
+
+  // Asks the room for the questions the host chose, and asks again in a
+  // while unless the live connection is up by then.
+  private askQuestions(): void {
+    if (this.stopped) return;
+    this.clearQuestionTimer();
+    void this.options.api.room(this.options.roomId).then(
+      (answer) => this.addQuestions(answer.questions),
+      (error: unknown) => this.noteFailure(error),
+    );
+    this.watchQuestions();
+  }
+
+  private watchQuestions(): void {
+    if (this.stopped || this.questionTimer !== null || this.live === "live") return;
+    const spread = Math.round(QUESTION_POLL_MS * POLL_JITTER * this.random());
+    this.questionTimer = this.timers.setTimeout(() => {
+      this.questionTimer = null;
+      if (this.live !== "live") this.askQuestions();
+    }, QUESTION_POLL_MS + spread);
+  }
+
+  private clearQuestionTimer(): void {
+    if (this.questionTimer !== null) this.timers.clearTimeout(this.questionTimer);
+    this.questionTimer = null;
+  }
+
+  // A question the host chose is never changed afterwards, so one the feed
+  // has already is kept as it is.
+  private addQuestions(questions: readonly PublicQuestion[]): void {
+    if (this.stopped) return;
+    let added = false;
+    for (const question of questions) {
+      if (this.questions.has(question.id)) continue;
+      this.questions.set(question.id, question);
+      added = true;
+    }
+    if (added) this.emit();
   }
 
   private scheduleHeartbeat(): void {
