@@ -100,6 +100,13 @@ export class RoomFeed {
   private failures = 0;
   private stopped = false;
   private backfillRun = 0;
+  private everLive = false;
+  // The phone may have been away: the page was in the background, or the
+  // network or the live connection was down. The server translates a line
+  // only into the languages of phones seen in the last 150 seconds, so lines
+  // said meanwhile can lack this phone's language. After the next good
+  // check, the feed says the phone is reading again and asks for them.
+  private catchUp = false;
   private readonly timers: Timers;
   private readonly random: () => number;
 
@@ -131,6 +138,7 @@ export class RoomFeed {
   // The page came back to the front or the network came back: check now.
   resume(): void {
     if (this.stopped) return;
+    this.catchUp = true;
     this.schedulePoll(0);
     this.askQuestions();
     if (this.options.connect !== null && this.live !== "live") this.reconnect();
@@ -169,6 +177,8 @@ export class RoomFeed {
           this.reconnectDelay = RECONNECT_FIRST_MS;
           // Catch up on what was sent while connecting or reconnecting.
           if (!wasLive) {
+            if (this.everLive) this.catchUp = true;
+            this.everLive = true;
             this.schedulePoll(0);
             this.askQuestions();
           }
@@ -288,8 +298,14 @@ export class RoomFeed {
     if (this.stopped) return;
     this.polling = true;
     let next = this.live === "live" ? SAFETY_POLL_MS : FAST_POLL_MS;
+    // A return asked for while this check runs waits for the next one, which
+    // starts after it.
+    let catchUp = this.catchUp;
+    this.catchUp = false;
     try {
       const answer = await this.options.api.linesAfter(this.options.roomId, this.cursor, PAGE_LINES);
+      // Checks that work again after failing: the phone was cut off.
+      if (this.failures > 0) catchUp = true;
       this.failures = 0;
       this.phones = answer.room.phones;
       if (this.roomStatus !== "deleted") this.roomStatus = answer.room.status;
@@ -299,7 +315,10 @@ export class RoomFeed {
       if (last !== undefined && last > this.cursor) this.cursor = last;
       if (answer.lines.length >= PAGE_LINES) next = 0;
       this.emit();
+      if (catchUp) void this.readAgain();
     } catch (error) {
+      // No need to keep catchUp: the next good check follows a failure,
+      // which asks again anyway.
       this.noteFailure(error);
       this.failures += 1;
       next = Math.min(MAX_POLL_BACKOFF_MS, FAST_POLL_MS * 2 ** (this.failures - 1));
@@ -372,6 +391,22 @@ export class RoomFeed {
       }
       this.scheduleHeartbeat();
     }, READER_HEARTBEAT_MS);
+  }
+
+  // After the phone was away: says it is reading again, so the next lines
+  // come in its language, then asks for the ones said meanwhile.
+  private async readAgain(): Promise<void> {
+    const readerId = this.options.readerId;
+    if (readerId === null || this.stopped) return;
+    try {
+      const answer = await this.options.api.touch(this.options.roomId, readerId, this.lang);
+      this.phones = answer.room.phones;
+      this.emit();
+    } catch (error) {
+      this.noteFailure(error);
+      return;
+    }
+    if (this.lacking().length > 0) await this.backfill();
   }
 
   private noteFailure(error: unknown): void {

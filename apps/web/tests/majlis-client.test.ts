@@ -448,6 +448,120 @@ function senderSetup(start = 0) {
   return { sender, api, latest: () => states.at(-1) as SenderState };
 }
 
+describe("Majlis room feed, coming back", () => {
+  // While no phone read the language, the server stored lines without it.
+  const missed = () => [line(1), line(2)];
+  const translated = { lines: [line(1, { hi: "एक" }), line(2, { hi: "दो" })], busy: false, remaining: false, reason: null };
+
+  it("says it is reading again and asks for the lines said while the page was in the background", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    setup.api.touch.mockClear();
+    expect(setup.api.backfill).not.toHaveBeenCalled();
+
+    setup.serverLines.push(...missed());
+    setup.api.backfill.mockResolvedValueOnce(translated as never);
+    setup.feed.resume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.touch).toHaveBeenCalledWith(ROOM_ID, READER_ID, "hi");
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+    expect(setup.api.backfill).toHaveBeenCalledWith(ROOM_ID, READER_ID, "hi");
+    expect(setup.api.touch.mock.invocationCallOrder[0]).toBeLessThan(
+      setup.api.backfill.mock.invocationCallOrder[0],
+    );
+    expect(setup.latest().lines.map((item) => item.tr.hi)).toEqual(["शून्य", "एक", "दो"]);
+    setup.feed.stop();
+  });
+
+  it("asks once for each return, not on every check, when the room cannot translate", async () => {
+    const setup = feedSetup({ lang: "ur", lines: [line(0)], serverLines: [line(0)] });
+    setup.api.backfill.mockResolvedValue({ lines: [], busy: false, remaining: false, reason: "budget" } as never);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    // Once on opening, for the line it lacks.
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(SAFETY_POLL_MS * 3);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+
+    setup.feed.resume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(SAFETY_POLL_MS * 3);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(2);
+    setup.feed.stop();
+  });
+
+  it("asks when the live connection comes back, but not when it first comes up", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.touch).not.toHaveBeenCalled();
+
+    setup.handlers().onStatus("down");
+    setup.serverLines.push(...missed());
+    setup.api.backfill.mockResolvedValueOnce(translated as never);
+    // The lines come by polling while the connection is down, and the phone
+    // asks for them in its language once the connection is back.
+    await vi.advanceTimersByTimeAsync(FAST_POLL_MS + 10);
+    expect(setup.api.backfill).not.toHaveBeenCalled();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.touch).toHaveBeenCalledTimes(1);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+    expect(setup.latest().lines.map((item) => item.tr.hi)).toEqual(["शून्य", "एक", "दो"]);
+    setup.feed.stop();
+  });
+
+  it("asks when its checks work again after failing", async () => {
+    const setup = feedSetup({
+      offline: true,
+      lang: "hi",
+      lines: [line(0, { hi: "शून्य" })],
+      serverLines: [line(0, { hi: "शून्य" }), ...missed()],
+    });
+    const realLinesAfter = setup.api.linesAfter.getMockImplementation();
+    setup.api.linesAfter
+      .mockRejectedValueOnce(new MajlisApiError("down", 0, "network"))
+      .mockRejectedValueOnce(new MajlisApiError("down", 0, "network"))
+      .mockImplementation(realLinesAfter as never);
+    setup.api.backfill.mockResolvedValueOnce(translated as never);
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(FAST_POLL_MS * 4);
+    expect(setup.api.linesAfter.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(setup.api.touch).toHaveBeenCalledTimes(1);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+    expect(setup.latest().lines.map((item) => item.tr.hi)).toEqual(["शून्य", "एक", "दो"]);
+    setup.feed.stop();
+  });
+
+  it("leaves the big screen and Arabic only phones as they are", async () => {
+    const stage = feedSetup({ readerId: null, lines: [line(0)], serverLines: [line(0), ...missed()] });
+    stage.feed.start();
+    stage.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    stage.feed.resume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(stage.api.touch).not.toHaveBeenCalled();
+    expect(stage.api.backfill).not.toHaveBeenCalled();
+    stage.feed.stop();
+
+    const arabic = feedSetup({ lang: "ar", lines: [line(0)], serverLines: [line(0), ...missed()] });
+    arabic.feed.start();
+    arabic.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    arabic.feed.resume();
+    await vi.advanceTimersByTimeAsync(10);
+    // It still says it is reading, so the room counts it.
+    expect(arabic.api.touch).toHaveBeenCalledWith(ROOM_ID, READER_ID, "ar");
+    expect(arabic.api.backfill).not.toHaveBeenCalled();
+    arabic.feed.stop();
+  });
+});
+
 describe("Majlis host sender", () => {
   it("numbers lines, sends them in order and waits the gap the server asks for", async () => {
     const setup = senderSetup(7);
