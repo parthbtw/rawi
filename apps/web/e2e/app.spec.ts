@@ -194,6 +194,21 @@ function mirroring(button: Locator) {
   });
 }
 
+test("every screen names itself with one main heading, in English and in Arabic", async ({ page }) => {
+  // A screen reader user who moves by headings hears the screen's name first.
+  await page.goto("/more");
+  for (const lang of ["en", "ar"]) {
+    await page.evaluate((value) => window.localStorage.setItem("rawi.lang", value), lang);
+    for (const path of ["/", "/home", "/clip", "/search", "/more", "/story/heritage-2", "/word/bisht"]) {
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      const main = page.getByRole("heading", { level: 1 });
+      await expect(main, `${lang} ${path}`).toHaveCount(1);
+      await expect(main, `${lang} ${path}`).not.toHaveText("");
+    }
+  }
+});
+
 test("back arrows point back in English and in Arabic", async ({ page }) => {
   await page.goto("/more");
   for (const [lang, expected] of [

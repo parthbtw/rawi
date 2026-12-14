@@ -155,6 +155,8 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenPr
   return (
     <SheetHost>
       <main className={styles.screen}>
+        {/* The screen's name for screen readers; the design shows none. */}
+        <h1 className="sr-only">{t.nav.home}</h1>
         <div className={styles.top}>
           <Backdrop gradient="homeTop" grain="dark" />
           <div className={styles.topContent}>
