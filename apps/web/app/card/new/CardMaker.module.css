@@ -1,0 +1,358 @@
+/* The maker. Recording, checking the words and the details use a white
+   sheet over black with a centred title, outlined pills, white cards on
+   the grey band and the huge number. Publishing uses the card page's
+   layout: a gradient header behind the tall card, which it leaves at the
+   middle of the card, then white. */
+
+.stage,
+.page {
+  --card-top: calc(env(safe-area-inset-top, 0px) + 80px);
+  position: relative;
+  min-height: 100dvh;
+  background: var(--color-white);
+  color: var(--color-black);
+}
+
+.stage {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
+}
+
+.header {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--card-top) + var(--size-tall-card-height) / 2);
+  overflow: hidden;
+}
+
+.topBar {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top, 0px) + var(--space-12)) var(--space-page-margin) auto;
+  display: flex;
+  z-index: 1;
+}
+
+.cardSlot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding-top: var(--card-top);
+}
+
+/* Black above the sheet, as behind a sheet that has risen over a page. */
+.night {
+  min-height: 100dvh;
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-24));
+  background: var(--color-black);
+}
+
+.sheet {
+  display: grid;
+  align-content: start;
+  gap: var(--space-24);
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--space-24));
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
+}
+
+/* The title in the middle; close or back at the start of the same row. */
+.titleRow {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--size-hit-min);
+  padding-inline: calc(var(--space-page-margin) + var(--size-hit-min));
+}
+
+.titleAction {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: calc(var(--space-page-margin) - var(--space-12));
+  transform: translateY(-50%);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--type-title-1-size);
+  line-height: var(--type-title-1-line);
+  font-weight: var(--type-title-1-weight);
+  text-align: center;
+}
+
+/* The weaving band's title, set as a choice group's title inside the band
+   (components/ui/Choice.module.css): title 2 at the page margin, its
+   capitals about 22 points below the band's top and about 19 points from
+   its baseline to the card below. */
+.bandTitle {
+  margin: 1px 0 14px;
+  padding-inline: var(--space-page-margin);
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.bandTitle:lang(ar) {
+  line-height: 28px;
+}
+
+/* The pattern on a white card on the grey band while it weaves. */
+.weave {
+  margin-inline: var(--space-page-margin);
+  padding: var(--space-12);
+  border-radius: var(--radius-icon-tile);
+  background: var(--color-white);
+}
+
+.amount {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-8);
+  padding-inline: var(--space-page-margin);
+  text-align: center;
+}
+
+.amount p {
+  margin: 0;
+}
+
+.clock {
+  direction: ltr;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-16);
+  padding-inline: var(--space-page-margin);
+}
+
+.body h1,
+.body p {
+  margin: 0;
+}
+
+.content {
+  position: relative;
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-28) var(--space-page-margin) 0;
+}
+
+.content h1,
+.content p {
+  margin: 0;
+}
+
+.soft {
+  color: var(--color-ink-soft);
+}
+
+.finishing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-12);
+  justify-items: center;
+  padding-top: var(--space-8);
+}
+
+.notice {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  text-align: center;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.length {
+  color: var(--color-ink-soft);
+  direction: ltr;
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.lineRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: var(--space-8);
+  cursor: pointer;
+}
+
+.editor {
+  display: grid;
+  gap: var(--space-8);
+  justify-items: end;
+}
+
+.textarea,
+.input {
+  width: 100%;
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-icon-tile);
+  background: var(--color-white);
+  color: var(--color-black);
+  font: inherit;
+}
+
+.textarea {
+  padding: var(--space-12);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
+  resize: vertical;
+}
+
+/* 16 px keeps iPhone Safari from zooming into the field. */
+.input {
+  height: var(--size-control);
+  padding: 0 var(--space-16);
+  font-size: 16px;
+}
+
+.textarea:focus-visible,
+.input:focus-visible {
+  outline: 2px solid var(--color-black);
+  outline-offset: 1px;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.note,
+.hint {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-20);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.label {
+  font-weight: 500;
+}
+
+.problem {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.consent {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-16);
+  border-radius: var(--radius-icon-tile);
+  background: var(--color-band);
+}
+
+.consent h2 {
+  margin: 0;
+}
+
+.points {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding-inline-start: var(--space-20);
+  list-style: disc;
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-10);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  justify-items: start;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.stepMark {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 20px;
+}
+
+.past {
+  opacity: 0.72;
+}
+
+.now {
+  font-weight: 600;
+}
+
+.next {
+  opacity: 0.4;
+}
+
+.privateLink {
+  display: grid;
+  gap: var(--space-8);
+  justify-items: start;
+  width: 100%;
+  margin-top: var(--space-12);
+  padding: var(--space-16);
+  border-radius: var(--radius-icon-tile);
+  background: var(--color-band);
+}
+
+.privateLink h2 {
+  margin: 0;
+}
+
+.linkBox {
+  width: 100%;
+  padding: var(--space-12);
+  border-radius: var(--radius-icon-tile);
+  background: var(--color-white);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.copyStatus {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.copyStatus:empty {
+  display: none;
+}
