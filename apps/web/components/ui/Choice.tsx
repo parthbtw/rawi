@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, type ReactNode, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
 import styles from "./Choice.module.css";
 
 export type ChoiceOption = {
@@ -11,9 +11,24 @@ export type ChoiceOption = {
   disabled?: boolean;
 };
 
-type ChoiceGroupProps = {
-  /** Accessible name, such as "Length of the recording". */
-  label: string;
+/** A group needs a name: a label, a title, or both. */
+type ChoiceGroupNaming =
+  | {
+      /** Accessible name, such as "Length of the recording". */
+      label: string;
+      /**
+       * A section title shown above the choices, such as "Length". With
+       * look="cards" it sits inside the grey band above the cards.
+       */
+      title?: string;
+    }
+  | {
+      /** Leave out to let the title name the group. */
+      label?: string;
+      title: string;
+    };
+
+type ChoiceGroupProps = ChoiceGroupNaming & {
   options: ChoiceOption[];
   value: string;
   onChange: (value: string) => void;
@@ -25,10 +40,12 @@ type ChoiceGroupProps = {
 
 /**
  * One choice from a few: outlined pills with a black outline on the chosen
- * one, or white cards on the grey band. Arrow keys move the choice.
+ * one, or white cards on the grey band. Arrow keys move the choice. A title,
+ * when given, heads the choices and names the group unless a label does.
  */
-export function ChoiceGroup({ label, options, value, onChange, look = "pills", leading }: ChoiceGroupProps) {
+export function ChoiceGroup({ label, title, options, value, onChange, look = "pills", leading }: ChoiceGroupProps) {
   const group = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   const enabled = options.filter((o) => !o.disabled);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
@@ -51,6 +68,7 @@ export function ChoiceGroup({ label, options, value, onChange, look = "pills", l
       ref={group}
       role="radiogroup"
       aria-label={label}
+      aria-labelledby={label ? undefined : titleId}
       className={look === "pills" ? styles.pills : styles.cards}
       onKeyDown={onKeyDown}
     >
@@ -75,7 +93,27 @@ export function ChoiceGroup({ label, options, value, onChange, look = "pills", l
       })}
     </div>
   );
-  return look === "cards" ? <Band>{content}</Band> : content;
+  const heading = title ? (
+    <h2 id={titleId} className={styles.title}>
+      {title}
+    </h2>
+  ) : null;
+  if (look === "cards") {
+    return (
+      <Band>
+        {heading}
+        {content}
+      </Band>
+    );
+  }
+  return heading ? (
+    <div>
+      {heading}
+      {content}
+    </div>
+  ) : (
+    content
+  );
 }
 
 /** The full width grey band that holds white cards. */

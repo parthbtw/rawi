@@ -11,6 +11,7 @@ import {
   useMemo,
   useSyncExternalStore,
 } from "react";
+import { swapInPlace } from "@/components/ui/swapInPlace";
 import { ENGLISH_ONLY_PATHS, isEnglishOnly } from "./englishOnly";
 import { ar } from "./strings.ar";
 import { en, type Plural, type Strings } from "./strings.en";
@@ -95,13 +96,17 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const lang = useSyncExternalStore<Lang>(subscribe, readLang, () => "en");
   const dir = directionOf(lang);
 
+  // The whole page swaps to the new language in one short crossfade, so no
+  // line jumps (see components/ui/swapInPlace).
   const setLang = useCallback((next: Lang) => {
-    try {
-      window.localStorage.setItem(LANG_STORAGE_KEY, next);
-    } catch {
-      // Without storage the choice lasts until the page closes.
-    }
-    window.dispatchEvent(new Event(CHANGE_EVENT));
+    swapInPlace(() => {
+      try {
+        window.localStorage.setItem(LANG_STORAGE_KEY, next);
+      } catch {
+        // Without storage the choice lasts until the page closes.
+      }
+      window.dispatchEvent(new Event(CHANGE_EVENT));
+    });
   }, []);
 
   const value = useMemo<LanguageContextValue>(() => {

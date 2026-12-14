@@ -79,9 +79,23 @@ html[data-lang-pending] body {
   visibility: hidden;
 }
 
+/* While a view transition runs, taps go through to the page instead of
+   being lost on the transition's overlay. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* A change made with swapInPlace, such as the app language: the whole page
+   crossfades on the spot. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-swap);
+  animation-timing-function: var(--ease-standard);
+}
+
 /* Shared elements (components/ui/Morph): a small card grows into the tall
-   card, a story row opens into its player. The page around them keeps the
-   browser's short crossfade. */
+   card, a story row opens into its player. React moves only the named
+   elements; the rest of the page changes at once under them. */
 ::view-transition-group(.rawi-morph) {
   animation-duration: var(--duration-morph);
   animation-timing-function: var(--ease-standard);
@@ -91,10 +105,33 @@ html[data-lang-pending] body {
   animation-name: rawi-morph-blur;
 }
 
+/* The two ends rarely share a shape (a 57 by 35 card, a 264 by 388 card).
+   The new end fills the moving box; the old end keeps its own shape, so its
+   text never stretches, and fades out within the first part of the move
+   instead of showing twice. */
+::view-transition-new(.rawi-morph) {
+  height: 100%;
+}
+
+::view-transition-old(.rawi-morph) {
+  animation-duration: calc(var(--duration-morph) * 0.4);
+}
+
 @keyframes rawi-morph-blur {
   40% {
     filter: blur(2px);
   }
+}
+
+/* Behind a page that sinks under a sheet (components/ui/DragSheet) the
+   ground is black, so the page fades to black as it dims and the strip it
+   leaves at the top is black too. */
+body[data-sheet-open] {
+  background-color: var(--color-black);
+}
+
+body[data-sheet-host] {
+  transition: background-color var(--duration-sheet) var(--ease-standard);
 }
 
 @media (prefers-reduced-motion: reduce) {

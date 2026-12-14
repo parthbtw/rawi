@@ -24,12 +24,20 @@ type HostContext = {
    * newest open sheet is on top; the page and every sheet under it are inert.
    */
   claim: (id: string, layer: HTMLElement | null) => () => void;
+  /**
+   * While the only open sheet is dragged down, the page behind follows the
+   * finger: 0 is fully sunk and dimmed, 1 is back in place.
+   */
+  follow: (id: string, progress: number) => void;
+  /** The finger let go: the page settles, back under the sheet or free of it. */
+  settle: (id: string, closing: boolean) => void;
 };
 const SheetHostContext = createContext<HostContext | null>(null);
 
 /**
  * Wraps a screen's content. While a DragSheet is open, the content behind it
- * sinks a little and dims, and it is made inert so focus stays in the sheet.
+ * sinks a little and fades towards black, and it is made inert so focus stays
+ * in the sheet. Dragging the sheet down brings the page back with the finger.
  * With two sheets open (a confirm over a word sheet), only the top one takes
  * focus.
  */
@@ -38,15 +46,28 @@ export function SheetHost({ children }: { children: ReactNode }) {
   const stack = useRef<{ id: string; layer: HTMLElement | null }[]>([]);
   const [sunk, setSunk] = useState(false);
   const value = useMemo<HostContext>(() => {
-    // inert is set on the elements at once rather than on the next render,
-    // so a sheet that closes can hand focus back in the same commit.
+    // The only sheet open, the one whose drag the page follows.
+    const alone = (id: string) => stack.current.length === 1 && stack.current[0].id === id;
+    // inert, the sunk look and the black ground are set on the elements at
+    // once rather than on the next render, so a sheet that closes can hand
+    // focus back in the same commit and the page never jumps.
     const apply = () => {
       const open = stack.current;
-      if (page.current) page.current.inert = open.length > 0;
+      const any = open.length > 0;
+      const el = page.current;
+      if (el) {
+        el.inert = any;
+        el.classList.toggle(styles.sunk, any);
+        if (!any) {
+          el.classList.remove(styles.following);
+          el.style.removeProperty("--sheet-follow");
+        }
+      }
+      document.body.toggleAttribute("data-sheet-open", any);
       open.forEach((entry, index) => {
         if (entry.layer) entry.layer.inert = index < open.length - 1;
       });
-      setSunk(open.length > 0);
+      setSunk(any);
     };
     return {
       claim(id, layer) {
@@ -57,6 +78,29 @@ export function SheetHost({ children }: { children: ReactNode }) {
           apply();
         };
       },
+      follow(id, progress) {
+        const el = page.current;
+        if (!el || !alone(id)) return;
+        el.classList.add(styles.following);
+        el.style.setProperty("--sheet-follow", Math.min(1, Math.max(0, progress)).toFixed(3));
+      },
+      settle(id, closing) {
+        const el = page.current;
+        if (!el || !alone(id)) return;
+        el.classList.remove(styles.following);
+        // A sheet that closes leaves the page where the finger left it; the
+        // release then lets it rise the rest of the way.
+        if (!closing) el.style.setProperty("--sheet-follow", "0");
+      },
+    };
+  }, []);
+  // The ground behind the page eases between white and black only on screens
+  // that have sheets.
+  useEffect(() => {
+    document.body.setAttribute("data-sheet-host", "");
+    return () => {
+      document.body.removeAttribute("data-sheet-host");
+      document.body.removeAttribute("data-sheet-open");
     };
   }, []);
   return (
@@ -154,6 +198,7 @@ export function DragSheet({ open, onClose, label, children, height = "content" }
     };
     event.currentTarget.setPointerCapture(event.pointerId);
     sheet.current?.classList.add(styles.dragging);
+    layer.current?.classList.add(styles.dragging);
   };
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const state = drag.current;
@@ -166,15 +211,27 @@ export function DragSheet({ open, onClose, label, children, height = "content" }
     // Past the top it stretches with resistance; down it follows the finger.
     const offset = dy < 0 ? -Math.sqrt(-dy) * 2.2 : dy;
     sheet.current.style.setProperty("--drag", `${offset}px`);
+    // Pulled down, the scrim lifts and the page behind comes back with it.
+    const pull = Math.min(1, Math.max(0, dy / state.height));
+    layer.current?.style.setProperty("--pull", pull.toFixed(3));
+    host?.follow(sheetId, pull);
   };
   const onPointerUp = () => {
     const state = drag.current;
     drag.current = null;
     if (!state || !sheet.current) return;
     sheet.current.classList.remove(styles.dragging);
+    layer.current?.classList.remove(styles.dragging);
     const dy = state.lastY - state.startY;
+    const closing = dy > state.height * CLOSE_DISTANCE || state.speed > CLOSE_SPEED;
+    host?.settle(sheetId, closing);
+    if (closing) {
+      // The sheet leaves from where the finger let go, and so does its scrim.
+      onClose();
+      return;
+    }
     sheet.current.style.setProperty("--drag", "0px");
-    if (dy > state.height * CLOSE_DISTANCE || state.speed > CLOSE_SPEED) onClose();
+    layer.current?.style.setProperty("--pull", "0");
   };
 
   const onClient = useSyncExternalStore(subscribeNothing, () => true, () => false);

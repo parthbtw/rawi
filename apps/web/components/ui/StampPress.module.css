@@ -1,0 +1,47 @@
+/* A passport stamp pressing in: it comes down large and turned, speeding up
+   as it falls, lands a little squashed at its resting angle and settles.
+   Only scale, rotate and opacity move. */
+.stamp {
+  display: inline-block;
+  rotate: var(--stamp-angle, 0deg);
+}
+
+.play {
+  animation: press var(--duration-stamp) both;
+}
+
+@keyframes press {
+  from {
+    opacity: 0;
+    scale: var(--scale-stamp-from);
+    rotate: calc(var(--stamp-angle, 0deg) - var(--distance-stamp-turn));
+    animation-timing-function: var(--ease-leave);
+  }
+
+  62% {
+    opacity: 1;
+    scale: var(--scale-stamp-squash);
+    rotate: var(--stamp-angle, 0deg);
+    animation-timing-function: var(--ease-standard);
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+    rotate: var(--stamp-angle, 0deg);
+  }
+}
+
+/* The content stays, the travel goes: the stamp fades in where it rests. */
+@media (prefers-reduced-motion: reduce) {
+  .play {
+    animation-name: appear;
+    animation-duration: var(--duration-quick);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

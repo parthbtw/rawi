@@ -7,9 +7,17 @@
   z-index: 0;
 }
 
+/* With the speaker's voice the gradient also swells a little and lifts:
+   scale and translate are separate from the drift's transform, so both run
+   together. */
 .base {
   position: absolute;
   inset: 0;
+  scale: calc(1 + var(--level) * 0.05);
+  translate: 0 calc(var(--level) * -1.5%);
+  transition:
+    scale 120ms linear,
+    translate 120ms linear;
 }
 
 /* Overscan for the drift: 2 percent above and below, 4 percent at the sides. */
@@ -18,8 +26,19 @@
   animation: drift var(--duration-drift) var(--ease-breathe) infinite alternate;
 }
 
+/* The welcome gradient places its stops and lights with calc(). A browser
+   that could not read calc() inside a gradient would drop the whole ground
+   and leave white text on white, so it gets the plain version, placed for
+   an 852 point screen, instead. */
 .welcome {
-  background: var(--gradient-welcome);
+  background: var(--gradient-welcome-plain);
+}
+
+@supports (background-image: radial-gradient(10px 10px at 50% calc(100% - 10px), #000, #fff)) and
+  (background-image: linear-gradient(#000 calc(100% - 10px), #fff)) {
+  .welcome {
+    background: var(--gradient-welcome);
+  }
 }
 
 .homeTop {
@@ -36,6 +55,30 @@
 
 .ground {
   background: var(--gradient-ground);
+}
+
+/* The time of day in Al Dhafra (daylight): warm light at sunrise and
+   sunset, laid on in the color blend mode, which takes its hue and keeps
+   the lightness of the ground, so text keeps its contrast; and deep blue at
+   night, laid on with multiply, so black stays black and white text only
+   gains contrast. --dusk and --night run from 0 to 1; only opacity changes. */
+.dusk,
+.night {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--duration-enter) var(--ease-standard);
+}
+
+.dusk {
+  background: var(--gradient-dusk);
+  mix-blend-mode: color;
+  opacity: calc(var(--dusk, 0) * var(--opacity-dusk));
+}
+
+.night {
+  background: var(--gradient-night);
+  mix-blend-mode: multiply;
+  opacity: calc(var(--night, 0) * var(--opacity-night));
 }
 
 /* Brightens with the speaker's loudness: opacity and scale only. */
@@ -94,6 +137,11 @@
 @media (prefers-reduced-motion: reduce) {
   .alive .base {
     animation: none;
+  }
+
+  .base {
+    scale: none;
+    translate: none;
   }
 
   .glow {
