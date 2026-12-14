@@ -9,8 +9,12 @@
   border-bottom-color: var(--color-night-line);
 }
 
+/* Every choice is at least 44 points wide and tall, so a short label, such
+   as the name of Urdu in its own script, still gives a full touch target.
+   The label sits in the middle and the underline follows the label. */
 .option {
   position: relative;
+  min-width: var(--size-hit-min);
   min-height: var(--size-hit-min);
   padding: 0 0 2px;
   border: 0;
@@ -26,18 +30,6 @@
 
 .onDark .option {
   color: var(--color-night-tab);
-}
-
-/* A short label, such as the name of Urdu in its own script, stays as wide
-   as its text, so the underline matches it, while the touch area grows to
-   the minimum width. */
-.option::after {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  left: 50%;
-  width: max(100%, var(--size-hit-min));
-  transform: translateX(-50%);
 }
 
 .selected,

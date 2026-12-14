@@ -28,7 +28,9 @@ export function Segmented({ label, options, value, onChange, tone = "onLight" }:
   const [line, setLine] = useState<{ x: number; w: number } | null>(null);
   useLayoutEffect(() => {
     const root = group.current;
-    const active = root?.querySelector<HTMLElement>(`[data-value="${CSS.escape(value)}"]`);
+    // The underline follows the words, not the button, which is never
+    // narrower than the touch minimum.
+    const active = root?.querySelector<HTMLElement>(`[data-value="${CSS.escape(value)}"] > span`);
     if (!root || !active) return;
     const measure = () => {
       const rr = root.getBoundingClientRect();
@@ -80,7 +82,7 @@ export function Segmented({ label, options, value, onChange, tone = "onLight" }:
             className={[styles.option, selected ? styles.selected : ""].join(" ")}
             onClick={() => onChange(option.value)}
           >
-            {option.label}
+            <span>{option.label}</span>
           </button>
         );
       })}
