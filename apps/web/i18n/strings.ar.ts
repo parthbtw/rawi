@@ -162,7 +162,15 @@ export const ar: Strings = {
     keepPrivateLink: "احتفظ بهذا الرابط الخاص. أي شخص لديه هذا الرابط يستطيع حذف بطاقتك.",
     // Making a card
     makeTitle: "اصنع بطاقة صوت",
-    makeIntro: "سجّل حتى 60 ثانية عن حرفتك أو محلك أو قصة. ثم راجع الكلمات وانشر.",
+    makeIntro: "تحدّث عن حرفتك أو محلك أو قصة. ثم راجع الكلمات وانشر.",
+    lengthTitle: "المدة",
+    lengthOption: {
+      one: "ثانية واحدة",
+      two: "ثانيتان",
+      few: "{n} ثوانٍ",
+      many: "{n} ثانية",
+      other: "{n} ثانية",
+    },
     start: "ابدأ التسجيل",
     stop: "إيقاف",
     secondsLeft: {
@@ -216,6 +224,12 @@ export const ar: Strings = {
     privateLinkTitle: "رابطك الخاص",
     copyPrivateLink: "انسخ الرابط الخاص",
     // The card page
+    cardInfo: "معلومات البطاقة",
+    infoName: "الاسم",
+    infoWhatsapp: "واتساب",
+    infoPublished: "تاريخ النشر",
+    infoVoice: "الصوت",
+    infoLink: "الرابط",
     play: "تشغيل",
     pause: "إيقاف مؤقت",
     showQr: "اعرض رمز QR",
