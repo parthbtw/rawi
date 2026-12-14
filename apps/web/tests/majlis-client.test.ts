@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMajlisApi, MajlisApiError } from "@/lib/majlis/client";
 import {
-  BUSY_RECHECK_MS,
   FAST_POLL_MS,
   QUESTION_POLL_MS,
   RECONNECT_FIRST_MS,
@@ -711,6 +710,9 @@ describe("Majlis room feed, one catch up per language", () => {
   const nothingLeft = { lines: [], busy: false, remaining: false, reason: null };
   const moreLeft = { lines: [], busy: false, remaining: true, reason: null };
   const hindiOf = (setup: ReturnType<typeof feedSetup>) => setup.latest().lines.map((item) => item.tr.hi ?? null);
+  // A phone that finds the work claimed asks again this often. Written out
+  // here, not read from the feed, so a longer wait fails these tests.
+  const RECHECK_MS = 3_000;
 
   it("asks once per page when the page and the live connection come back together", async () => {
     const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
@@ -937,7 +939,7 @@ describe("Majlis room feed, one catch up per language", () => {
     expect(server.answers).toHaveLength(1);
     expect(server.answers[0]).toMatchObject({ busy: true });
     expect(server.answers[0].wait).toBeGreaterThan(BACKFILL_CLAIM_S * 1000 - 100);
-    await vi.advanceTimersByTimeAsync(BUSY_RECHECK_MS);
+    await vi.advanceTimersByTimeAsync(RECHECK_MS);
     expect(hindiOf(setup)).toHaveLength(31);
     expect(hindiOf(setup).every((text) => text !== null)).toBe(true);
     // The lines came from the other phone's work: nothing paid twice.
@@ -958,22 +960,24 @@ describe("Majlis room feed, one catch up per language", () => {
     setup.handlers().onStatus("live");
     await vi.advanceTimersByTimeAsync(10);
     expect(setup.api.backfill).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(BUSY_RECHECK_MS);
+    await vi.advanceTimersByTimeAsync(RECHECK_MS - 100);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(100);
     expect(setup.api.backfill).toHaveBeenCalledTimes(2);
 
     // Busy answers are not rounds, so it goes on past eight of them, up to
     // a whole claim's time of waiting.
     await vi.advanceTimersByTimeAsync(BACKFILL_CLAIM_S * 1000);
-    expect(setup.api.backfill).toHaveBeenCalledTimes((BACKFILL_CLAIM_S * 1000) / BUSY_RECHECK_MS + 1);
+    expect(setup.api.backfill).toHaveBeenCalledTimes((BACKFILL_CLAIM_S * 1000) / RECHECK_MS + 1);
     await vi.advanceTimersByTimeAsync(BACKFILL_CLAIM_S * 1000);
-    expect(setup.api.backfill).toHaveBeenCalledTimes((BACKFILL_CLAIM_S * 1000) / BUSY_RECHECK_MS + 1);
+    expect(setup.api.backfill).toHaveBeenCalledTimes((BACKFILL_CLAIM_S * 1000) / RECHECK_MS + 1);
     setup.feed.stop();
   });
 
   it("counts the waiting again after an answer that was not busy", async () => {
     const setup = feedSetup({ lang: "hi", lines: [line(0)], serverLines: [line(0)] });
     const busy = { lines: [], busy: true, retry_after_ms: BACKFILL_CLAIM_S * 1000, remaining: true, reason: null };
-    const perClaim = (BACKFILL_CLAIM_S * 1000) / BUSY_RECHECK_MS;
+    const perClaim = (BACKFILL_CLAIM_S * 1000) / RECHECK_MS;
     for (let index = 0; index < perClaim; index += 1) setup.api.backfill.mockResolvedValueOnce(busy as never);
     // One page arrives, then the next page is claimed by another phone.
     setup.api.backfill.mockResolvedValueOnce(moreLeft as never);
@@ -982,6 +986,21 @@ describe("Majlis room feed, one catch up per language", () => {
     setup.handlers().onStatus("live");
     await vi.advanceTimersByTimeAsync(3 * BACKFILL_CLAIM_S * 1000);
     expect(setup.api.backfill).toHaveBeenCalledTimes(2 * perClaim + 2);
+    setup.feed.stop();
+  });
+
+  it("makes eight paid requests in a run at most, even when the server always says more remain", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0)], serverLines: [line(0)] });
+    // Each answer takes a moment, as a real request does.
+    setup.api.backfill.mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve(moreLeft), 200)) as never,
+    );
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(8);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(8);
     setup.feed.stop();
   });
 

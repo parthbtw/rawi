@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(98);
+select plan(100);
 
 -- Access: only the web app's server reaches Majlis data.
 
@@ -295,6 +295,17 @@ select is(
   (select (answer ->> 'claimed_at')::timestamptz from t_newer),
   'the older request ending leaves the newer claim in place'
 );
+-- Each language has its own claim: Hindi being worked on does not hold up
+-- Urdu, and the Hindi request ending leaves the Urdu claim alone.
+create temp table t_urdu as
+select public.majlis_begin_backfill(
+  (select room1 from v_ids), (select id from t_reader), 'ur', 40, 60
+) as answer;
+select is(
+  (select answer -> 'todo' from t_urdu),
+  '[{"seq": 0, "ar": "سطر"}]'::jsonb,
+  'a claim on one language does not hold another language'
+);
 create temp table t_spent as
 select spent_micro_usd as before from public.majlis_rooms where id = (select room1 from v_ids);
 select public.majlis_reserve((select room1 from v_ids), 100, 1000000000);
@@ -315,6 +326,12 @@ select is(
 select ok(
   not ((select backfill_claims from public.majlis_rooms where id = (select room1 from v_ids)) ? 'hi'),
   'adding translations ends the request''s own claim on the language'
+);
+select is(
+  (select (backfill_claims ->> 'ur')::timestamptz
+   from public.majlis_rooms where id = (select room1 from v_ids)),
+  (select (answer ->> 'claimed_at')::timestamptz from t_urdu),
+  'ending one language''s claim leaves another language''s claim in place'
 );
 select public.majlis_add_translations(
   (select room1 from v_ids), 'hi', '[{"seq": 0, "text_out": "दूसरा"}]', 0, 0, null
