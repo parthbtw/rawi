@@ -127,5 +127,5 @@ reuse. The recommendation is in [docs/plan.md](docs/plan.md), under
   Nayuki's QR Code generator library, under the MIT licence, and keeps its
   notice.
 - **Glossary sources.** `packages/glossary` quotes short passages from its
-  sources, each with its link: the Abu Dhabi Media Office, UNESCO and
-  Wikipedia. They keep their publishers' terms.
+  sources, each with its link: the Abu Dhabi Media Office, Visit Abu Dhabi,
+  UNESCO and Wikipedia. They keep their publishers' terms.

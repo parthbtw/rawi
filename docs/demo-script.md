@@ -5,9 +5,8 @@ person on Saturday 26 December 2026, in a public hall with local people and
 up to 30 family business stalls. The slot is three minutes.
 
 Every step runs on the live app, https://rawi-captions.vercel.app. The
-Majlis, the Voice card and Results reach it when Parth merges them after the
-people test. Rehearse there and never on a preview: a preview cannot start
-a Majlis.
+Majlis, the Voice card and Results reach it as Parth merges them. Rehearse
+there and never on a preview: a preview cannot start a Majlis.
 
 Three rules hold for every word said on stage:
 

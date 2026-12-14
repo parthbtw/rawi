@@ -92,10 +92,13 @@ folders" below.
 
 Rules for this round, on top of `CLAUDE.md`:
 
-- Protect Milestone 3. Nothing that changes `/clip`, the shared layout, the
-  global styles or the translate route is merged until Parth writes "people
-  test done". Pull requests that only add things no visitor can see may be
-  merged earlier.
+- The MVP goes live first, then the people test runs on it (Parth's
+  decision of 14 December, which replaced the wait for "people test done").
+  A pull request goes live when it is green, reviewed and Parth says yes.
+  The MVP, in build order: Welcome, Home, Clip, the story player and word
+  pages in the new design; Listen on an iPhone; the Voice card; the Majlis;
+  the Word passport. Each tester captions something they record or upload,
+  so the test covers the live speech model and not only saved captions.
 - The speech model wakes only when someone opens Listen, starts a Majlis,
   records or uploads. Every other screen uses saved captions.
 - Never invent people, quotes, listener counts or statistics. Examples are
@@ -112,7 +115,7 @@ Rules for this round, on top of `CLAUDE.md`:
 | Day | Goal |
 | --- | --- |
 | Monday 14 December | Logo ideas, and Welcome and Home as pictures. Server work for live captions, Majlis and Voice card started. |
-| Tuesday 15 December | The design system is ready. It is merged after "people test done". |
+| Tuesday 15 December | The design system is ready and goes live with the first screens. |
 | Wednesday 16 December | Welcome, Home, Clip and Listen work on Parth's iPhone. The database is running. |
 | Thursday 17 December | Majlis and Voice card work end to end. The study runs. |
 | Friday 18 December | Word passport, Results, polish and a full rehearsal. No new features after 20:00. |
@@ -198,8 +201,8 @@ changed.
   and keeps its notice.
 - **Quoted passages.** `packages/glossary` quotes short passages from its
   sources, each with its link, to show where each fact comes from: the Abu
-  Dhabi Media Office, UNESCO and Wikipedia. They keep their publishers'
-  terms.
+  Dhabi Media Office, Visit Abu Dhabi, UNESCO and Wikipedia. They keep their
+  publishers' terms.
 - **The Rawi name and logo.** Leave them out of the code licence, so they
   stay Parth's: the licence section of the README then says that the name
   and the logo files are not licensed. This is the choice that is easy to change: opening them later
@@ -215,10 +218,10 @@ changed.
 
 ## Risks to watch
 
-- The people test needs `/clip` exactly as it is until Parth writes "people
-  test done". After that, many pull requests merge within days. They share
-  files such as `docs/research.md` and `apps/web/playwright.config.ts`, so
-  after each merge the next branch takes main in and runs its checks again.
+- Many pull requests merge within days, in the order Parth set on 14
+  December. They share files such as `docs/research.md` and
+  `apps/web/playwright.config.ts`, so after each merge the next branch takes
+  main in and runs its checks again.
 - The speech model can take minutes to wake. Before any session, keep it
   awake with the "Keep speech service warm" workflow, as
   `docs/people-test-checklist.md` describes. It costs about 0.90 US dollars
