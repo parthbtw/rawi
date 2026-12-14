@@ -31,7 +31,7 @@ export const SCREENS: Record<ScreenId, Screen> = {
   listen: { href: "/listen", ready: false },
   majlisJoin: { href: "/majlis/join", ready: false },
   majlisStart: { href: "/majlis/new", ready: false },
-  voiceCardNew: { href: "/card/new", ready: false },
+  voiceCardNew: { href: "/card/new", ready: true },
   passport: { href: "/passport", ready: false },
   results: { href: "/results", ready: false },
 };
