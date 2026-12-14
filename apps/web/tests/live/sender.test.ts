@@ -243,6 +243,40 @@ describe("PieceSender", () => {
     expect(service.transcribeCalls).toHaveLength(2);
   });
 
+  it("counts every piece not shown yet as waited once the service goes down", async () => {
+    const { service, results, statuses, add, sender } = setup();
+    sender.warmUp();
+    service.healthy();
+    await wait();
+    add(0);
+    add(1);
+    add(2);
+    await wait();
+    // Pieces 0 and 1 are on their way, piece 2 waits its turn.
+    expect(service.transcribeCalls).toHaveLength(2);
+    service.transcribeCalls[0].resolve({ ok: false, code: "timeout" });
+    await wait();
+    expect(statuses.at(-1)).toBe("waking");
+    // Piece 1 comes back, but shows only after piece 0.
+    answer(service.transcribeCalls[1], "اثنين");
+    await wait();
+    expect(results).toEqual([]);
+    service.healthy();
+    await wait();
+    expect(service.transcribeCalls.slice(2).map((call) => call.name)).toEqual([
+      "rawi-live-0.wav",
+      "rawi-live-2.wav",
+    ]);
+    answer(service.transcribeCalls[2], "واحد");
+    answer(service.transcribeCalls[3], "ثلاثة");
+    await wait();
+    expect(results.map((result) => [result.job.index, result.ok, result.timing.waited])).toEqual([
+      [0, true, true],
+      [1, true, true],
+      [2, true, true],
+    ]);
+  });
+
   it("wakes the model again before sending after a long quiet spell", async () => {
     const { service, results, statuses, add, sender } = setup();
     sender.warmUp();

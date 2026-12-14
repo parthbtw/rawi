@@ -333,6 +333,58 @@ describe("LiveCaptioner", () => {
     ]);
   });
 
+  it("measures held words against the piece they came from", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    // Every word of piece 0 lies in the audio piece 1 heard too.
+    answer(live.service.transcribeCalls[0], [
+      { id: 0, start: length - 1.4, end: length - 0.2, text: "ذهبنا إلى السوق" },
+    ]);
+    await elapse(0);
+    expect(live.lines).toEqual([]);
+    expect(live.captioner.getSnapshot().pieces[0].delayMs).toBeNull();
+    await elapse(800);
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 2.5, text: "السوق واشترينا السمك" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual(["ذهبنا إلى السوق", "واشترينا السمك"]);
+    const [held, next] = live.captioner.getSnapshot().pieces;
+    // Piece 0 ends inside the speech, at its cut; piece 1's speech ends at
+    // 14.5 s. Both show at the same moment, so piece 0 waited that much more.
+    expect(held.delayMs).not.toBeNull();
+    expect(next.delayMs).not.toBeNull();
+    const longer = (held.delayMs as number) - (next.delayMs as number);
+    expect(Math.abs(longer - (14.5 - first.end) * 1000)).toBeLessThanOrEqual(40);
+    expect(live.captioner.getSnapshot().delay.count).toBe(2);
+  });
+
+  it("gives no delay to a piece whose answer shows only the words held from the one before", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(
+      live.service.transcribeCalls[0],
+      longPhraseLines(length, "ذهبنا إلى السوق واشترينا السم"),
+    );
+    await elapse(0);
+    const early = live.captioner.getSnapshot().pieces[0].delayMs as number;
+    await elapse(800);
+    // Piece 1 heard nothing new: only the held words of piece 0 show now.
+    answer(live.service.transcribeCalls[1], []);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا إلى السوق",
+      "واشترينا السم",
+    ]);
+    const [held, next] = live.captioner.getSnapshot().pieces;
+    expect(next.delayMs).toBeNull();
+    // Piece 0 is complete only now, 800 ms after its first lines.
+    expect(held.delayMs).toBeCloseTo(early + 800, 5);
+  });
+
   it("sends the open phrase on stop and waits for its caption", async () => {
     const live = setup();
     await startReady(live);
@@ -425,6 +477,69 @@ describe("LiveCaptioner", () => {
     await play(live.source(), build([{ kind: "room", seconds: 1 }]));
     live.source().emit({ type: "interrupted", final: true });
     expect(live.captioner.getSnapshot()).toMatchObject({ state: "interrupted", needsTap: true });
+  });
+
+  it("keeps asking for a tap while an ended microphone still sends zeros", async () => {
+    const live = setup();
+    await startReady(live);
+    await play(live.source(), build([{ kind: "room", seconds: 1 }]));
+    const heard = live.captioner.getElapsed();
+    live.source().emit({ type: "interrupted", final: true });
+    // The context runs on, so the ended track still sends buffers of zeros.
+    await play(live.source(), new Float32Array(16_000 * 4));
+    expect(live.captioner.getSnapshot()).toMatchObject({
+      state: "interrupted",
+      needsTap: true,
+      noSignal: false,
+    });
+    // Not even a running context brings an ended track back.
+    live.source().emit({ type: "resumed" });
+    await play(live.source(), new Float32Array(16_000 * 0.5));
+    expect(live.captioner.getSnapshot()).toMatchObject({ state: "interrupted", needsTap: true });
+    expect(live.captioner.getElapsed()).toBe(heard);
+
+    await live.captioner.resume();
+    expect(live.sources).toHaveLength(2);
+    expect(live.captioner.getSnapshot()).toMatchObject({ state: "listening", needsTap: false });
+    await play(live.source(), build([{ kind: "room", seconds: 0.5 }]));
+    expect(live.captioner.getSnapshot().state).toBe("listening");
+  });
+
+  it("stays paused while a muted microphone sends zeros, and goes on when sound comes back", async () => {
+    const live = setup();
+    await startReady(live);
+    await play(live.source(), build([{ kind: "room", seconds: 1 }]));
+    const heard = live.captioner.getElapsed();
+    live.source().emit({ type: "interrupted", final: false });
+    await play(live.source(), new Float32Array(16_000 * 1));
+    expect(live.captioner.getSnapshot()).toMatchObject({
+      state: "interrupted",
+      needsTap: false,
+      noSignal: false,
+    });
+    // The zeros are not part of the session.
+    expect(live.captioner.getElapsed()).toBe(heard);
+    // Still muted after the wait: a tap is offered.
+    await play(live.source(), new Float32Array(16_000 * 1.5));
+    expect(live.captioner.getSnapshot()).toMatchObject({ state: "interrupted", needsTap: true });
+    // The room is heard again without a tap: listening goes on by itself.
+    await play(live.source(), build([{ kind: "room", seconds: 0.5 }]));
+    expect(live.captioner.getSnapshot()).toMatchObject({ state: "listening", needsTap: false });
+    expect(live.sources).toHaveLength(1);
+  });
+
+  it("takes zeros as audio again once the source says it flows", async () => {
+    // A clip can hold exact zeros, and an unmuted microphone may start with
+    // a few: after the source's word, they count.
+    const live = setup();
+    await startReady(live);
+    await play(live.source(), build([{ kind: "room", seconds: 1 }]));
+    live.source().emit({ type: "interrupted", final: false });
+    await play(live.source(), new Float32Array(16_000 * 0.2));
+    expect(live.captioner.getSnapshot().state).toBe("interrupted");
+    live.source().emit({ type: "resumed" });
+    await play(live.source(), new Float32Array(16_000 * 0.2));
+    expect(live.captioner.getSnapshot()).toMatchObject({ state: "listening", needsTap: false });
   });
 
   it("reports a refused microphone, a page without https and a missing service", async () => {
