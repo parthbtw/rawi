@@ -16,7 +16,9 @@ export const TEST_SETS: Record<TestSetId, TestSet> = {
   heritage: { name: "Heritage test (synthetic speech, not checked by a native speaker)", clips: 156 },
 };
 
-export const RAWI = "Rawi fine-tuned (revision 13b28de7bbe8)";
+/** The frozen revision of the fine-tuned model, as the tables of docs/benchmark.md name it. */
+export const RAWI_REVISION = "13b28de7bbe8";
+export const RAWI = `Rawi fine-tuned (revision ${RAWI_REVISION})`;
 export const VERSION_0 = "Cohere Transcribe 2.0";
 
 export type ScoreRow = {

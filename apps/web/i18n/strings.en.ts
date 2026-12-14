@@ -572,15 +572,18 @@ export const en = {
     } satisfies Plural,
     bigLabel: "Rawi, word error rate",
     bigCompare: "Version 0: {v0}%",
+    bigSynthetic: "Synthetic speech, not checked by a native speaker",
     sections: "Sections",
     tiles: {
-      weaker: "Weaker",
+      weaker: "Weak spot",
       heritage: "Heritage",
       rule: "The rule",
       study: "Study",
       limits: "Limits",
     },
-    werTitle: "Word error rate",
+    werTitle: "Word error rate, {set}",
+    rawiName: "Rawi fine-tuned",
+    version0Name: "Version 0",
     rowDetail: "Plain {plain}, CER {cer}",
     termsOf: "{matched} of {total} terms",
     setNotes: {
@@ -591,15 +594,16 @@ export const en = {
         "Synthetic speech. The sentences were written for this project and voiced by text to speech. They have not been checked by a native speaker.",
     },
     werExplain:
-      "Word error rate is the share of words written wrong, left out or added. Lower is better. Here a standalone \"and\" is joined to the word after it, in the reference and the model output alike, so both spellings count the same. Plain is the same transcripts without that step.",
+      "Word error rate is the share of words written wrong, left out or added. Lower is better. Here a standalone \"and\" is joined to the word after it, in the reference and the model output alike, so both spellings count the same. Plain is the same transcripts without that step. CER, the character error rate, counts letters the same way.",
+    modelsNote:
+      "Rawi fine-tuned is Cohere Transcribe 2.0 after fine-tuning, frozen at revision {revision} before it was scored. Version 0 is Cohere Transcribe 2.0 as it comes, the model the app used before.",
     weakerTitle: "Where Rawi is weaker",
     weakerText:
       "Mixat has a second reference that writes English words in Arabic letters. Against it, Rawi's character error rate is higher than version 0's: {rawi} against {v0}.",
     weakerWhy:
       "The reason is how Rawi writes English words. Mixat's first reference holds {words} words in Latin letters, in {clips} clips. Rawi writes {rawiLatin} of them in Latin letters, as Mixat's own text does; version 0 wrote {v0Latin}. Against the second reference every such word counts as wrong letter by letter. In those clips Rawi's character error rate is {rawiSecond} against {v0Second} for version 0 against the second reference, and {rawiFirst} against {v0First} against the first. In the other {other} clips it is lower against both: {rawiOther} against {v0Other}.",
-    secondReference: "Against Mixat's second reference",
-    cerOnly: "CER {cer}",
-    werOnly: "WER {wer}",
+    secondReference: "Character error rate against Mixat's second reference",
+    werOnly: "Word error rate {wer}",
     heritageTitle: "Heritage words, before and after",
     heritageText:
       "On the {clips} clips of the heritage test set, Rawi wrote {rawi} of the {total} distinctive heritage terms. Version 0 wrote {v0}.",
@@ -612,7 +616,8 @@ export const en = {
     ruleErrors: "Word errors in {set}",
     ruleErrorsValue: "{rawi} against {v0}, of {words} words",
     studyTitle: "Listener study",
-    studyPending: "The listener study is planned for Thursday 17 December 2026. Its result will appear here, whatever it is.",
+    studyPendingTitle: "Planned for Thursday 17 December 2026",
+    studyPending: "Its result will appear here, whatever it is.",
     studyAbout:
       "People heard ten real Emirati Arabic clips. Half carried Rawi's captions and half the captions of {model}, both translated to English the same way and shown in mixed order. Nobody was told which were which.",
     studyDraw: "The clips were drawn from the Mixat test split by a fixed rule that reads no model output. All ten come from one podcast.",
@@ -634,7 +639,8 @@ export const en = {
     averageRawi: "Average with Rawi's captions",
     averageGeneral: "Average with the general model's captions",
     averageOf: "{mean} of 5",
-    spread: "Answers 1 to 5: {counts}",
+    spreadRawi: "Answers 1 to 5 with Rawi's captions",
+    spreadGeneral: "Answers 1 to 5 with the general model's captions",
     everyAnswer: "Every answer",
     columns: {
       person: "Person",
@@ -668,7 +674,7 @@ export const en = {
       playback: "The example clips the app plays were chosen where general models go wrong. They are not a sample of typical accuracy.",
     },
     readAll: "Read the whole benchmark",
-    readAllHint: "Every table, how each model was run, and every limit.",
+    readAllHint: "Every table and every limit.",
     offline: "You are offline. This page still works.",
   },
 } as const;

@@ -50,12 +50,16 @@ describe("app routes", () => {
     ["Clip", ClipPage],
     ["Stage", StagePage],
     ["Study", StudyPage],
-    ["Results", ResultsPage],
   ])("renders the %s placeholder with its heading", (title, Page) => {
     render(<Page />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
     expect(
       screen.getByRole("link", { name: "Back to home" }).getAttribute("href"),
     ).toBe("/");
+  });
+
+  it("renders the results screen with its heading", () => {
+    render(<ResultsPage />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Results");
   });
 });

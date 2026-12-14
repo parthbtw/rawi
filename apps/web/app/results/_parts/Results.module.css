@@ -1,0 +1,166 @@
+/* The results page follows Home's composition: tabs, a big number and a row
+   of tiles on the gradient, then the white sheet. The text on the gradient
+   stays in its dark part, so it keeps 4.5:1 against the ground. */
+
+.screen {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--color-black);
+}
+
+.top {
+  position: relative;
+  /* The gradient runs on under the sheet's rounded corners. */
+  padding-bottom: 46px;
+  margin-bottom: -15px;
+  color: var(--color-white);
+  isolation: isolate;
+}
+
+.topContent {
+  position: relative;
+  z-index: 1;
+  padding-top: max(calc(var(--safe-top) - 4.75px), 8px);
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: var(--size-hit-min) 1fr var(--size-hit-min);
+  align-items: center;
+  padding: 0 8px 4px;
+}
+
+.title {
+  margin: 0;
+  text-align: center;
+  color: var(--color-white);
+}
+
+.tabs {
+  margin-top: 10px;
+  padding-inline: var(--space-page-margin);
+}
+
+.tabs > div {
+  margin-inline: calc(var(--space-page-margin) * -1);
+  padding-inline: var(--space-page-margin);
+}
+
+.bigLabel {
+  margin: 18px 0 0;
+  padding-inline: 19px;
+  color: var(--color-white);
+}
+
+.big {
+  margin: 2px 0 0;
+  padding-inline: 19px;
+  color: var(--color-white);
+  font-variant-numeric: tabular-nums;
+}
+
+[dir="rtl"] .big {
+  text-align: right;
+}
+
+.compare {
+  margin: 0;
+  padding-inline: 19px;
+  color: var(--color-white);
+}
+
+.tiles {
+  margin-top: 26px;
+}
+
+.sheet {
+  z-index: 2;
+  min-height: 60vh;
+}
+
+.banner {
+  padding: 0 var(--space-page-margin) 12px;
+}
+
+.section {
+  margin-top: 30px;
+  scroll-margin-top: 16px;
+}
+
+.text {
+  margin: 0 0 12px;
+  padding-inline: var(--space-page-margin);
+  color: var(--color-black);
+}
+
+.note {
+  margin: 8px 0 0;
+  padding-inline: var(--space-page-margin);
+  color: var(--color-ink-soft);
+}
+
+.limits {
+  margin: 0 0 8px;
+  list-style: disc;
+  padding-inline: calc(var(--space-page-margin) + 18px) var(--space-page-margin);
+}
+
+.limits li {
+  margin-bottom: 8px;
+}
+
+.study {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.study .text,
+.study .note {
+  margin: 0;
+}
+
+.details {
+  padding-inline: var(--space-page-margin);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-hit-min);
+  color: var(--color-black);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th {
+  color: var(--color-ink-label);
+  font-weight: 500;
+  text-align: start;
+}
+
+.table th,
+.table td {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid var(--color-outline);
+}
+
+[dir="rtl"] .table th,
+[dir="rtl"] .table td {
+  padding: 6px 0 6px 8px;
+}
+
+.end {
+  height: calc(48px + var(--safe-bottom));
+}

@@ -81,7 +81,7 @@ the clip page with its saved captions. Its answers are never counted.
   and clips 6 to 10 with Rawi's. Group B sees the reverse. So every clip is
   seen with both kinds of captions, by three people each.
 - The order of the ten clips is shuffled for each person by a generator
-  seeded with their number (`assignment.ts`), with two limits: never more
+  seeded with their number (`plan.ts`), with two limits: never more
   than two clips with the same kind of captions in a row, and rows 163 and
   164 never one right after the other.
 - Nothing on the screen says which model wrote the captions. Both kinds look
