@@ -49,32 +49,42 @@ export function InfoRows({ title, rows, emptyValue, flush = false }: InfoRowsPro
           ) : (
             row.value
           );
+          const shown =
+            row.value === undefined ? (
+              <>
+                <span className={styles.skeleton} aria-hidden="true" />
+                <span className="sr-only">{t.common.loading}</span>
+              </>
+            ) : row.value === "" ? (
+              <span className={styles.empty}>{emptyValue}</span>
+            ) : row.href ? (
+              <a href={row.href} className={styles.link}>
+                {text}
+              </a>
+            ) : (
+              text
+            );
+          const value = {
+            className: [styles.value, oneLine ? styles.oneLine : ""].filter(Boolean).join(" "),
+            lang: row.valueLang,
+            dir: row.valueLang || oneLine ? ("auto" as const) : undefined,
+          };
+          const copy = row.copy && row.value ? (typeof row.copy === "string" ? row.copy : row.value) : null;
           return (
             <div key={`${row.label}-${index}`} className={styles.row} style={{ "--row": index } as CSSProperties}>
               <dt className={styles.label}>{row.label}</dt>
-              <dd
-                className={[styles.value, oneLine ? styles.oneLine : ""].filter(Boolean).join(" ")}
-                lang={row.valueLang}
-                dir={row.valueLang || oneLine ? "auto" : undefined}
-              >
-                {row.value === undefined ? (
-                  <>
-                    <span className={styles.skeleton} aria-hidden="true" />
-                    <span className="sr-only">{t.common.loading}</span>
-                  </>
-                ) : row.value === "" ? (
-                  <span className={styles.empty}>{emptyValue}</span>
-                ) : row.href ? (
-                  <a href={row.href} className={styles.link}>
-                    {text}
-                  </a>
-                ) : (
-                  text
-                )}
-              </dd>
-              {row.copy && row.value ? (
-                <CopyButton text={typeof row.copy === "string" ? row.copy : row.value} label={row.label} />
-              ) : null}
+              {copy === null ? (
+                <dd {...value}>{shown}</dd>
+              ) : (
+                // A row of a list holds only its label and its value, so the
+                // copy button sits inside the value's dd. The value keeps its
+                // own language and direction on a box of its own, and the
+                // button's name is read in the page's language.
+                <dd className={styles.withCopy}>
+                  <span {...value}>{shown}</span>
+                  <CopyButton text={copy} label={row.label} />
+                </dd>
+              )}
             </div>
           );
         })}

@@ -191,6 +191,14 @@ All three licences are non-commercial. Prize money or a later commercial
 product would need permission from the owners of each dataset. The terms of
 the text to speech voices are recorded by the thread that owns `ml/heritage`.
 
+Checked again on 14 December 2026, for the licence recommendation in
+`docs/plan.md`. On the Hugging Face Hub, `sqrk/mixat-tri` still states
+`cc-by-nc-sa-4.0` and `UBC-NLP/Casablanca` `cc-by-nc-nd-4.0`; the base model
+`CohereLabs/cohere-transcribe-2.0` states `apache-2.0`; and
+`parthbtw/rawi-emirati-asr`, which holds the fine-tuned weights, is private.
+The package files of Next.js 16.5.1, React 19.3.1 and React DOM 19.3.1 state
+the MIT licence.
+
 ### Web app clip mode
 
 | Fact | Source |

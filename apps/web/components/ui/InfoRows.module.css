@@ -15,7 +15,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 151px) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 151px) minmax(0, 1fr);
   align-items: center;
   min-height: var(--size-info-row-pitch);
   column-gap: 0;
@@ -44,6 +44,19 @@
 .value:lang(ar),
 .label:lang(ar) {
   line-height: 24px;
+}
+
+/* A value that can be copied shares its dd with the copy button, which sits
+   at the end of the row. */
+.withCopy {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+}
+
+.withCopy > .value {
+  flex: 1 1 auto;
 }
 
 .link {
@@ -98,6 +111,8 @@
   position: relative;
   display: grid;
   place-items: center;
+  /* Keeps its 44 px beside a long value. */
+  flex: none;
   width: var(--size-hit-min);
   height: var(--size-hit-min);
   margin-inline-end: -15px;
