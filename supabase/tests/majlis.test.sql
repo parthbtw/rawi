@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(105);
+select plan(110);
 
 -- Access: only the web app's server reaches Majlis data.
 
@@ -597,16 +597,67 @@ select is(
   2,
   'only phones seen recently count'
 );
+-- The free plan's limit counts for the whole project, so the pace does too.
+-- Here: 3 phones seen lately in open rooms (2 in this room, 1 in room 1),
+-- plus 2 for each room sending (this room and room 1), at 1 message a second.
 select is(
   (select (b ->> 'gap_ms')::int from t_begin3),
-  2000,
-  'the gap between broadcasts grows with the phones in the room'
+  7000,
+  'the gap between broadcasts grows with the phones of every open room and each room sending'
 );
 select is(
   (select (b ->> 'reserved')::bigint from t_begin3),
   0::bigint,
   'a clip line already translated for its room reserves nothing'
 );
+
+create temp table t_pace_saved as
+select id, status, expires_at, last_line_at from public.majlis_rooms
+where id in ((select room1 from v_ids), (select room2 from v_ids));
+create temp table t_reader_saved as
+select room_id, reader_id, last_seen_at from public.majlis_readers
+where reader_id = (select id from t_reader);
+create function pg_temp.room3_gap() returns integer language sql as $$
+  select (public.majlis_begin_lines(
+    (select id from v_room3), repeat('d', 64), array[20], array['نص'],
+    0, 1000000000, 4000, 150, 400, 1
+  ) ->> 'gap_ms')::integer;
+$$;
+
+update public.majlis_rooms set last_line_at = null where id = (select id from v_room3);
+update public.majlis_rooms set status = 'ended' where id = (select room1 from v_ids);
+select is(pg_temp.room3_gap(), 4000, 'phones and lines of an ended room do not count toward the pace');
+update public.majlis_rooms set status = 'open' where id = (select room1 from v_ids);
+
+update public.majlis_rooms set last_line_at = null where id = (select id from v_room3);
+update public.majlis_rooms set expires_at = now() - interval '1 second'
+where id = (select room1 from v_ids);
+select is(pg_temp.room3_gap(), 4000, 'phones and lines of a room past its end time do not count');
+update public.majlis_rooms m set expires_at = t.expires_at
+from t_pace_saved t where m.id = t.id;
+
+update public.majlis_rooms set last_line_at = null where id = (select id from v_room3);
+update public.majlis_rooms set last_line_at = now() - interval '151 seconds'
+where id = (select room1 from v_ids);
+select is(pg_temp.room3_gap(), 5000, 'an open room that sent no line lately adds only its phones');
+update public.majlis_rooms m set last_line_at = t.last_line_at
+from t_pace_saved t where m.id = t.id;
+
+update public.majlis_rooms set last_line_at = null where id = (select id from v_room3);
+update public.majlis_readers set last_seen_at = now() - interval '10 minutes'
+where reader_id = (select id from t_reader);
+select is(pg_temp.room3_gap(), 6000, 'phones gone quiet in another room do not count');
+update public.majlis_readers r set last_seen_at = t.last_seen_at
+from t_reader_saved t where r.room_id = t.room_id and r.reader_id = t.reader_id;
+
+update public.majlis_rooms set last_line_at = null where id = (select id from v_room3);
+update public.majlis_rooms set last_line_at = now() where id = (select room2 from v_ids);
+select is(
+  pg_temp.room3_gap(), 9000,
+  'each room sending adds its big screen and its broadcast, even with no phones'
+);
+update public.majlis_rooms m set last_line_at = t.last_line_at
+from t_pace_saved t where m.id = t.id;
 update public.majlis_rooms set last_line_at = null where id = (select id from v_room3);
 create temp table t_begin3b as
 select public.majlis_begin_lines(

@@ -225,6 +225,36 @@ as $$
     and r.last_seen_at > now() - make_interval(secs => p_window_s);
 $$;
 
+-- Realtime messages that one broadcast from every busy room costs the whole
+-- project: each phone seen in the last p_window_s seconds in any open room,
+-- plus 2 for each open room that sent a line in that time or is sending now
+-- (its big screen and the broadcast itself). The free plan's limit counts
+-- for the whole project, so every room paces by this number.
+create function public.majlis_project_load(p_room_id uuid, p_window_s integer)
+returns integer
+language sql
+stable
+set search_path = ''
+as $$
+  select (
+    (
+      select count(*)
+      from public.majlis_readers r
+      join public.majlis_rooms m on m.id = r.room_id
+      where m.status = 'open'
+        and (m.expires_at is null or m.expires_at > now())
+        and r.last_seen_at > now() - make_interval(secs => p_window_s)
+    )
+    + 2 * (
+      select count(*)
+      from public.majlis_rooms m
+      where m.status = 'open'
+        and (m.expires_at is null or m.expires_at > now())
+        and (m.id = p_room_id or m.last_line_at > now() - make_interval(secs => p_window_s))
+    )
+  )::integer;
+$$;
+
 -- Languages lines are translated into: those of phones seen in the last
 -- p_window_s seconds, plus the room's stage languages. Arabic needs none.
 create function public.majlis_langs_in_use(p_room_id uuid, p_window_s integer)
@@ -676,10 +706,16 @@ begin
     return jsonb_build_object('error', 'line_limit');
   end if;
 
-  -- Every broadcast reaches every phone, and the free plan allows about
-  -- 100 deliveries a second, so a full room gets lines less often.
+  -- Every broadcast reaches every phone in its room, and the free plan
+  -- allows about 100 messages a second for the whole project. So the gap
+  -- grows with the phones of every open room and the rooms that are
+  -- sending: together they stay under p_msgs_per_s, however many rooms
+  -- there are and however full.
   v_phones := public.majlis_phone_count(p_room_id, p_window_s);
-  v_gap_ms := greatest(p_min_gap_ms, (v_phones * 1000) / greatest(p_msgs_per_s, 1));
+  v_gap_ms := greatest(
+    p_min_gap_ms,
+    (public.majlis_project_load(p_room_id, p_window_s) * 1000) / greatest(p_msgs_per_s, 1)
+  );
   if v_room.last_line_at is not null
      and v_room.last_line_at > now() - make_interval(secs => v_gap_ms / 1000.0) then
     return jsonb_build_object(

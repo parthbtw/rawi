@@ -60,9 +60,10 @@ export const MAX_LINES_PER_REQUEST = 5;
 export const MAX_LINES_PER_ROOM = 4000;
 export const MAX_SEQ = 99_999;
 // Pace of broadcasts. Every broadcast reaches every phone, and the free
-// Supabase plan allows 100 deliveries a second for the whole project, so a
-// room sends at most one broadcast per MIN_GAP_MS, and less often when it
-// has more than TARGET_DELIVERIES_PER_S phones.
+// Supabase plan allows 100 messages a second for the whole project. So a
+// room sends at most one broadcast per MIN_GAP_MS, and waits longer when the
+// phones of every open room, plus 2 for each room sending (its big screen
+// and the broadcast itself), would pass TARGET_DELIVERIES_PER_S.
 export const MIN_GAP_MS = 400;
 export const TARGET_DELIVERIES_PER_S = 80;
 
