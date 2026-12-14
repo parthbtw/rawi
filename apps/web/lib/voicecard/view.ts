@@ -14,10 +14,15 @@ export type CardLineView = {
   id: number;
   start: number;
   end: number;
+  // The Arabic caption as the card shows it.
+  text: string;
   // The Arabic caption, split into plain text and heritage words.
   parts: CaptionPart[];
   // Heritage terms in this line, each once, in reading order.
   termIds: string[];
+  // Where each heritage word sits in the Arabic text, as the caption line
+  // component marks them: character offsets, end not included.
+  marks: { start: number; end: number; id: string }[];
   // The line in the visitor's language when that is not Arabic. Null when
   // the visitor reads Arabic or the translation is missing.
   translation: string | null;
@@ -68,6 +73,13 @@ export function cardPath(id: string): string {
   return `/card/${encodeURIComponent(id)}`;
 }
 
+// The name a card's shared element carries on both ends (components/ui/Morph),
+// as the design gallery names them: the small card on Home and the tall card
+// on this page.
+export function cardMorphName(id: string): string {
+  return `card-${id}`;
+}
+
 export function cardUrl(origin: string, id: string): string {
   const url = new URL(origin);
   if (url.protocol !== "https:" && url.protocol !== "http:") {
@@ -84,8 +96,10 @@ export function cardView(card: PublicCard, options: CardViewOptions): CardView {
       id: line.id,
       start: line.start,
       end: line.end,
+      text: line.text_ar,
       parts: splitCaption(line.text_ar, spans),
       termIds: [...new Set(spans.map((span) => span.termId))],
+      marks: spans.map((span) => ({ start: span.start, end: span.end, id: span.termId })),
       translation:
         options.language === "ar" ? null : (line.translations[options.language] ?? null),
       edited: line.edited,
@@ -121,6 +135,22 @@ export function cardView(card: PublicCard, options: CardViewOptions): CardView {
     whatsappUrl:
       card.whatsapp === null ? null : whatsAppLink(card.whatsapp, options.whatsappMessage?.(url) ?? ""),
   };
+}
+
+// The card's address as the card info row shows it: without https:// and
+// with the long id cut short. The copy button copies the whole address.
+export function shortCardAddress(url: string): string {
+  const parsed = new URL(url);
+  const id = decodeURIComponent(parsed.pathname.replace(/^\/card\//, ""));
+  const shown = id.length > 8 ? `${id.slice(0, 8)}\u2026` : id;
+  return `${parsed.host}/card/${shown}`;
+}
+
+// A WhatsApp number (digits, country code first) as people write it: a
+// plus, and for a UAE mobile number the usual groups, +971 50 123 4567.
+export function displayWhatsAppNumber(number: string): string {
+  const uae = /^971(5\d)(\d{3})(\d{4})$/.exec(number);
+  return uae ? `+971 ${uae[1]} ${uae[2]} ${uae[3]}` : `+${number}`;
 }
 
 // The line being spoken at a time in the recording, or null between lines.

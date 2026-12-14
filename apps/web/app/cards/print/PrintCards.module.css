@@ -1,0 +1,181 @@
+/* The A4 print page. Sizes inside a sheet are in paper millimetres
+   (--mm): on screen the sheet is scaled to the page's width, in print it
+   is the printable area of an A4 sheet with 10 mm margins, four cards of
+   95 by 138.5 mm with dashed lines to cut along. */
+
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
+.page {
+  position: relative;
+  min-height: 100dvh;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-48));
+  background: var(--color-white);
+  color: var(--color-black);
+}
+
+.topBar {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top, 0px) + var(--space-12)) var(--space-page-margin) auto;
+  display: flex;
+  z-index: 1;
+}
+
+.main {
+  display: grid;
+  gap: var(--space-24);
+  padding: calc(env(safe-area-inset-top, 0px) + 72px) var(--space-page-margin) 0;
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-12);
+  justify-items: start;
+}
+
+.intro h1,
+.intro p {
+  margin: 0;
+}
+
+.soft {
+  color: var(--color-ink-soft);
+}
+
+.sheets {
+  display: grid;
+  gap: var(--space-24);
+  container-type: inline-size;
+}
+
+.sheet {
+  --mm: calc(100cqw / 190);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  width: 100cqw;
+  aspect-ratio: 190 / 277;
+  border-radius: 4px;
+  background: var(--color-white);
+  box-shadow:
+    0 0 0 1px var(--color-outline),
+    0 8px 24px rgb(0 0 0 / 0.08);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sheetPlaceholder {
+  width: 100%;
+  aspect-ratio: 190 / 277;
+  border-radius: 4px;
+  background: var(--color-band);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: calc(7 * var(--mm));
+  border: calc(0.25 * var(--mm)) dashed #a9aab0;
+  overflow: hidden;
+}
+
+.card p {
+  margin: 0;
+}
+
+.eyebrow {
+  color: var(--color-ink-soft);
+  font-size: calc(3.2 * var(--mm));
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pattern {
+  margin-top: calc(3 * var(--mm));
+}
+
+.who {
+  display: grid;
+  gap: calc(1 * var(--mm));
+  margin-top: calc(5 * var(--mm));
+}
+
+.name {
+  font-size: calc(7 * var(--mm));
+  line-height: 1.15;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.place {
+  color: var(--color-ink-soft);
+  font-size: calc(4.2 * var(--mm));
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  color: var(--color-ink-muted);
+  font-size: calc(3.2 * var(--mm));
+  line-height: 1.25;
+}
+
+.qr {
+  align-self: center;
+  width: calc(42 * var(--mm));
+  margin-top: auto;
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.scan {
+  margin-top: calc(2 * var(--mm)) !important;
+  font-size: calc(3.5 * var(--mm));
+  line-height: 1.2;
+  text-align: center;
+}
+
+@media print {
+  .page {
+    min-height: 0;
+    padding: 0;
+  }
+
+  .topBar,
+  .intro {
+    display: none;
+  }
+
+  .main {
+    display: block;
+    padding: 0;
+  }
+
+  .sheets {
+    display: block;
+    container-type: normal;
+  }
+
+  .sheet {
+    --mm: 1mm;
+    width: 190mm;
+    height: 277mm;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+    break-after: page;
+  }
+
+  .sheet:last-child {
+    break-after: auto;
+  }
+}

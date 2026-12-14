@@ -1,0 +1,167 @@
+/* The card page's layout: a gradient header behind the tall card, which
+   it leaves at the middle of the card, then the white page. The card row
+   keeps a band of space above and below its cards for their tilt, so the
+   header reaches down by that much more. */
+
+.screen {
+  --card-top: calc(env(safe-area-inset-top, 0px) + 80px);
+  position: relative;
+  min-height: 100dvh;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-48));
+  background: var(--color-white);
+  color: var(--color-black);
+}
+
+.header {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--card-top) + var(--space-20) + var(--size-tall-card-height) / 2);
+  overflow: hidden;
+}
+
+.topBar {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top, 0px) + var(--space-12)) var(--space-page-margin) auto;
+  display: flex;
+  justify-content: space-between;
+  z-index: 1;
+}
+
+.cardSlot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding-top: var(--card-top);
+}
+
+.cardPlaceholder {
+  width: var(--size-tall-card);
+  height: var(--size-tall-card-height);
+  margin-top: var(--space-20);
+  border-radius: var(--radius-card);
+  background: rgb(255 255 255 / 0.18);
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-16);
+  margin-top: var(--space-28);
+}
+
+.time {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  direction: ltr;
+}
+
+.length {
+  color: var(--color-ink-soft);
+  font-size: var(--type-small-size);
+}
+
+.notice {
+  margin: var(--space-12) var(--space-page-margin) 0;
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+.content {
+  display: grid;
+  gap: var(--space-24);
+  padding: var(--space-28) var(--space-page-margin) 0;
+}
+
+.inset {
+  display: grid;
+  gap: var(--space-12);
+  padding-inline: var(--space-page-margin);
+}
+
+.loadingLines {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-20);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: grid;
+  gap: var(--space-4);
+  transition: opacity var(--duration-swap) var(--ease-standard);
+}
+
+/* While the voice plays, the lines around the spoken one step back. */
+.dim {
+  opacity: 0.45;
+}
+
+.from {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink-soft);
+  font: inherit;
+  font-size: var(--type-small-size);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  direction: ltr;
+}
+
+.edited,
+.note {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+/* The section header and list rows carry the page margin themselves. */
+.section {
+  display: grid;
+  gap: var(--space-8);
+  margin-inline: calc(-1 * var(--space-page-margin));
+}
+
+.footer {
+  display: grid;
+  gap: var(--space-8);
+}
+
+/* A missing card: a short header, then the message on white. */
+.shortHeader {
+  height: var(--card-top);
+}
+
+.problem {
+  position: relative;
+  padding: calc(var(--card-top) + var(--space-48)) var(--space-page-margin) 0;
+}
+
+.word {
+  display: grid;
+  gap: var(--space-16);
+  padding: var(--space-8) var(--space-page-margin) var(--space-24);
+}
+
+.term {
+  margin: 0;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line {
+    transition: none;
+  }
+}
