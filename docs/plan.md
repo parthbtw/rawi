@@ -1,24 +1,33 @@
 # Plan
 
-Today is Thursday 10 December 2026.
+Updated on Monday 14 December 2026, during round 3.
 
 ## Gates
 
 | Date | Gate | Pass means |
 | --- | --- | --- |
-| Tuesday 15 December 2026 | Working core | The core works end to end and has been tested with at least 2 real people. |
-| Saturday 19 December 2026 | Final submission | The entry is submitted to the TATWEER Hackathon, Track 2: Community. |
+| Tuesday 15 December 2026, 23:59 | Milestone 3: working core | The core works end to end and has been tested with at least 2 real people. |
+| Saturday 19 December 2026, 23:59 | Final submission | The entry is submitted to the TATWEER Hackathon, Track 2: Community. Parth submits by 18:00. |
+
+Judging is on 21 to 23 December 2026. If Rawi reaches the top 10, Parth
+presents it in person in Liwa on Saturday 26 December 2026, in a public hall
+with local people and up to 30 family business stalls. The stage script is
+`docs/demo-script.md`.
 
 ## How work is organised
 
-- One thread per area: `apps/web`, `services/asr`, `ml` and `eval`,
-  `packages/glossary`.
+- One thread per area: `services/asr`, `ml` and `eval`,
+  `packages/glossary`. In round 3 several threads work in `apps/web` at the
+  same time, each in its own folders. Only the design thread changes the
+  shared components, the design tokens, the global styles and the interface
+  text.
 - One review thread reviews every PR before Parth merges. It checks
   correctness, the contract, the rules in `CLAUDE.md` and whether the tests
   really test the thing. It does not write features.
-- Only Parth merges.
+- Only Parth merges. A merge to main publishes
+  https://rawi-captions.vercel.app at once.
 
-## Round 1
+## Round 1 (10 December 2026): foundation, done
 
 ### Step 1: foundation (one PR)
 
@@ -36,23 +45,191 @@ Today is Thursday 10 December 2026.
 | A: glossary | `packages/glossary` | About 150 verified Al Dhafra heritage terms, schema validation passing in CI, and a short report of how many are verified and which need Parth's review. |
 | B: bake-off notebook | `ml` | A Colab notebook that scores the candidate models, unchanged, on the Mixat test split and the Casablanca Emirati test split with the `eval` package. It runs top to bottom on a small sample, and Parth has numbered steps to run it on Colab. |
 | C: speech service stub | `services/asr` | A Modal app with FastAPI that implements `docs/contract.md` with fixed fake captions, tests for both endpoints, and a deploy workflow. After Parth adds the secrets and merges, a live URL and a curl command that proves it answers. |
+## Round 2 (11 to 13 December 2026): the model and the clip page, done
+
+- The bake-off scored six general speech models, unchanged, on the Mixat
+  and Casablanca Emirati test sets. Cohere Transcribe 2.0 did best and
+  became version 0 of the live speech service.
+- Cohere Transcribe 2.0 was fine-tuned on the Mixat train split, the
+  Casablanca Emirati validation split and synthetic heritage clips, with
+  the pipeline in `ml/train`. The winner was chosen on dev slices by the
+  rule in `ml/train/SELECTION.md` and frozen on 13 December 2026.
+- The rule for keeping it was fixed before any test scoring. The one final
+  test scoring, on 13 December 2026, was a go: its word error rate is lower
+  than version 0's on both test sets. The numbers are in
+  `docs/benchmark.md`.
+- The live speech service runs the fine-tuned model since 13 December 2026.
+- The clip page, `/clip`, captions an uploaded clip or a sample clip, with
+  an English line under each caption and tappable heritage terms. The
+  people test of Milestone 3 uses it, with `docs/people-test-checklist.md`.
+
+## Round 3 (from 13 December 2026): design, live captions, three features and the finish
+
+Parth's decisions for this round:
+
+- The app gets a new design, its own logo and a design system. The design
+  system lives in `docs/design`, and every screen follows it.
+- The app has many moving parts, each tied to something real, with one
+  shared set of motion tokens.
+- Three new features: Majlis, Voice card and Word passport.
+- Training is over. The speech model and the live speech service stay
+  frozen.
+
+| Part | What | Thread |
+| --- | --- | --- |
+| 1. Logo | The Rawi mark: one stitch of a woven thread. Silence is a flat line, and a voice opens the diamond. It is also the voice meter and the loading state. | Design |
+| 2. Design system | Tokens, shared components in every state, a gallery that the app does not link to, and English and Arabic with the layout mirrored. | Design |
+| 3. Screens | Welcome, Home, Clip, the word sheet and word page, Search, More and the offline page. The first story plays at once from saved captions, without waking the speech model. | App screens |
+| 4. Dynamic UI | The living gradient, the mark as voice meter, captions that arrive word by word, rolling numbers, sheets that follow the finger, the card carousel, shared elements between screens and more, each tied to something real. The motion is listed in `docs/design/motion.md`. | Design, with each screen's thread |
+| 5. Live captions and Majlis | Listen: captions from the phone's microphone, cut at pauses. Majlis: one microphone and every phone, with a stage view for a projector and a recorded clip as the backup. | Live captions, Majlis |
+| 6. Voice card | Record up to 60 seconds, check the words, publish. The card has the speaker's own voice, the woven pattern, WhatsApp and a QR code, and a print page. | Voice card |
+| 7. Word passport | The heritage words heard on a phone, in the glossary's groups, each with a place and, where one is known, a time of year to come back, and a picture to share. | Word passport and glossary |
+| 8. Proof | The listener study on Thursday 17 December, and the Results screen with the numbers of `docs/benchmark.md`. | Study |
+| 9. The finish | README, `CLAUDE.md`, this plan, the stage script and the licence recommendation. | App screens |
+
+The folders each thread owns are listed under "Round 3: who owns which
+folders" below.
+
+Rules for this round, on top of `CLAUDE.md`:
+
+- Protect Milestone 3. Nothing that changes `/clip`, the shared layout, the
+  global styles or the translate route is merged until Parth writes "people
+  test done". Pull requests that only add things no visitor can see may be
+  merged earlier.
+- The speech model wakes only when someone opens Listen, starts a Majlis,
+  records or uploads. Every other screen uses saved captions.
+- Never invent people, quotes, listener counts or statistics. Examples are
+  labelled as examples.
+- No test calls the live speech service or OpenAI.
+- A screen is done when it matches the design, works on iPhone Safari, on
+  Android Chrome at 360 wide and on a laptop, keeps text contrast at 4.5 to
+  1 or more and touch targets at 44 points or more, works with a keyboard,
+  and has designed loading, empty, error and offline states. The stage
+  works at 1920 by 1080.
+
+### Day by day
+
+| Day | Goal |
+| --- | --- |
+| Monday 14 December | Logo ideas, and Welcome and Home as pictures. Server work for live captions, Majlis and Voice card started. |
+| Tuesday 15 December | The design system is ready. It is merged after "people test done". |
+| Wednesday 16 December | Welcome, Home, Clip and Listen work on Parth's iPhone. The database is running. |
+| Thursday 17 December | Majlis and Voice card work end to end. The study runs. |
+| Friday 18 December | Word passport, Results, polish and a full rehearsal. No new features after 20:00. |
+| Saturday 19 December | Fixes only. Parth submits by 18:00. |
+
+### If something slips
+
+Cut in this order: visitor questions, the print page, the share picture,
+card tilt, the time of day gradient.
+
+Never cut: Welcome, Home, Clip, Listen, Voice card with QR, a Majlis that
+plays a recorded clip, and Results.
+
+### Not built
+
+A chatbot, accounts, payments, poetry mode, a trip planner, native apps, a
+copy of anyone's voice, or any paid service. Nothing trains or tunes a
+model.
+
+### The submission
+
+The entry is submitted from this repository, with its full history.
 
 ## Later rounds (not started, not yet scheduled)
 
-These are deliberately out of scope for round 1:
+Nothing below is planned before the final submission:
 
-- The real web screens, built from Parth's designs.
-- Translation of each caption line to English.
-- Heritage term explanations in the captions.
-- Live microphone captions.
-- Study mode and the results screen.
-- Fine-tuning scripts and the fine-tuned model.
-- Supabase tables beyond the migration files the contract needs.
+- A native reader checks the Arabic interface text, which is marked as not
+  yet checked.
+- A native speaker checks the sentences of the heritage test set.
+- A speech model whose weights may be published. The fine-tuned model's
+  may not: see "Licence" below.
+- Any commercial use, including a later product. The model was trained on
+  Mixat and Casablanca, whose licences are both non-commercial, so it needs
+  the permission of each dataset's owners (`docs/research.md`, "Data terms
+  for the fine-tuned model").
+
+## Licence
+
+Recommended on 14 December 2026. Parth decides, and no `LICENSE` file is
+added until he does.
+
+The hackathon terms say submissions are open sourced. This repository is
+public but has no licence, so its code can be read but is not licensed for
+reuse.
+
+### Recommendation: the MIT licence for the code
+
+Use the MIT licence for the code and docs written for Rawi. It is one short
+page, it is widely known, and it lets the organisers, the judges and anyone
+else reuse the code. Next.js and React, which the app is built on, use it
+too.
+
+The other good choice is Apache 2.0. It gives the same freedoms, and adds an
+explicit patent licence and a clause that it grants no rights to the
+project's name. It is longer, and asks that changed files say they were
+changed.
+
+### What the code licence does not cover
+
+- **The Mixat clips keep their own licence, CC BY-NC-SA 4.0.** That covers
+  the audio the app plays, which is kept in the sample store and never in
+  git, and the text made from those clips: their saved captions and
+  English lines (`apps/web/lib/translate/seed.json`,
+  `apps/web/lib/stories/saved.json`, the study's caption files in
+  `apps/web/lib/study`) and the short lines that tests quote from them.
+  They are used only for non-commercial purposes, with the credit the Clip
+  page shows: Mixat, by Maryam Khalifa Al Ali and Hanan Aldarmaki, with
+  links to the dataset and the licence.
+- **The fine-tuned model weights are not published.** They stay in a
+  private Hugging Face repository. The model was trained on Casablanca,
+  licensed CC BY-NC-ND 4.0, which does not allow sharing adapted material,
+  and on Mixat, whose licence would bind any shared copy. Whether a model
+  counts as adapted material is not settled, so the safe line in
+  `docs/research.md` stands: never publish weights trained on Casablanca.
+  The code that trains it is in this repository. Its base model, Cohere
+  Transcribe 2.0, is licensed Apache 2.0.
+- **No Casablanca audio or text** is in this repository or in the app.
+- **The fonts**, Albert Sans and Readex Pro, keep the SIL Open Font License
+  1.1. Their licence texts sit next to them in `apps/web/app/fonts`.
+- **The QR code generator** in `apps/web/lib/voicecard/qr.ts` is adapted
+  from Project Nayuki's QR Code generator library, under the MIT licence,
+  and keeps its notice.
+- **Quoted passages.** `packages/glossary` quotes short passages from its
+  sources, each with its link, to show where each fact comes from: the Abu
+  Dhabi Media Office, UNESCO and Wikipedia. They keep their publishers'
+  terms.
+- **The Rawi name and logo.** Leave them out of the code licence, so they
+  stay Parth's: the licence section of the README then says that the name
+  and the logo files are not licensed. This is the choice that is easy to change: opening them later
+  is simple, but a licence once given cannot be taken back.
+
+### What Parth does to pick
+
+1. Write which licence: MIT or Apache 2.0.
+2. Write whether the Rawi name and logo stay out of it.
+3. A thread then adds the `LICENSE` file, with Parth's name as the
+   copyright holder, and a Licence section in `README.md` that lists the
+   exceptions above, in one pull request.
 
 ## Risks to watch
 
-- Dataset access. Mixat and Casablanca may need terms to be accepted before
-  download. Thread B confirms this first.
-- The gated Cohere model needs access approved on Hugging Face.
-- The 15 December gate needs 2 real people, so the core must be usable by
-  someone other than Parth a day or two before.
+- The people test needs `/clip` exactly as it is until Parth writes "people
+  test done". After that, many pull requests merge within days. They share
+  files such as `docs/research.md` and `apps/web/playwright.config.ts`, so
+  after each merge the next branch takes main in and runs its checks again.
+- The speech model can take minutes to wake. Before any session, keep it
+  awake with the "Keep speech service warm" workflow, as
+  `docs/people-test-checklist.md` describes. It costs about 0.90 US dollars
+  an hour.
+- Supabase pauses a free project after a week of low activity, and Majlis
+  rooms and Voice cards stop until it is resumed. It must stay active
+  through judging and Liwa.
+- Majlis translation has spending caps per room and per day. A rehearsal on
+  the day of a show spends from the same day cap.
+- The translate route allows 30 requests per address in 10 minutes. Phones
+  on one Wi-Fi share that budget on Listen and Clip. The Majlis does not use
+  that route.
+- The Arabic interface text and the heritage test sentences have not been
+  checked by a native speaker.
