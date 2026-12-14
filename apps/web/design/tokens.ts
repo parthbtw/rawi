@@ -67,12 +67,18 @@ export const color = {
 export const gradient = {
   welcome: t(
     [
-      "radial-gradient(110% 58% at 50% 0%, rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%)",
-      "radial-gradient(140% 20% at 50% 40%, rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%)",
-      // The pale stops are measured from the top. The fold is measured from
-      // the bottom, so white text there keeps at least 4.5:1 on any screen
-      // height, and the pale stops give way on short screens.
-      "linear-gradient(180deg, #A9F1F3 0%, #C4EDF4 20%, #BEE0F0 min(34%, calc(100% - 560px)), #A8BDDC min(45%, calc(100% - 480px)), #9C9ECB calc(100% - 427px), #5E5299 calc(100% - 382px), #4B3C98 calc(100% - 342px), #1F2F5D calc(100% - 287px), #01111E calc(100% - 227px), #00000A calc(100% - 112px), #000000 100%)",
+      // The fold is measured from the bottom, so white text there keeps at
+      // least 4.5:1 on any screen height. The pale lights and the pale stops
+      // are placed by the space above the fold (100% - 427px), so a short
+      // screen (a small iPhone in Safari with its bars showing) gets a
+      // shorter pale top with no hard edge, and no pale light reaches the
+      // headline. At 852 points tall everything falls where the design has
+      // it. Browsers do not take calc() with a percentage as the size of a
+      // radial gradient, so the lights move instead of shrinking: the first
+      // keeps its lower edge at 1.163 times the space above the fold.
+      "radial-gradient(110% 58% at 50% calc((100% - 427px) * 1.163 - 58%), rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%)",
+      "radial-gradient(140% 20% at 50% calc((100% - 427px) * 0.8), rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%)",
+      "linear-gradient(180deg, #A9F1F3 0%, #C4EDF4 calc((100% - 427px) * 0.4), #BEE0F0 calc((100% - 427px) * 0.682), #A8BDDC calc((100% - 427px) * 0.875), #9C9ECB calc(100% - 427px), #5E5299 calc(100% - 382px), #4B3C98 calc(100% - 342px), #1F2F5D calc(100% - 287px), #01111E calc(100% - 227px), #00000A calc(100% - 112px), #000000 100%)",
     ].join(", "),
     "Welcome: pale cyan top, violet fold, near black bottom. The fold is fixed in points above the bottom edge",
   ),

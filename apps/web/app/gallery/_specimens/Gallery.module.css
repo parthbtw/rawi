@@ -171,6 +171,28 @@
   overflow: hidden;
 }
 
+/* A phone screen at half size: the welcome gradient is drawn at 390 by 844
+   points, as on a phone, then scaled. */
+.phoneGround {
+  position: relative;
+  width: 195px;
+  height: 422px;
+  margin: -8px auto;
+  overflow: hidden;
+  border-radius: 14px;
+  direction: ltr;
+}
+
+.phoneScreen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 390px;
+  height: 844px;
+  transform: scale(0.5);
+  transform-origin: 0 0;
+}
+
 .iconGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));

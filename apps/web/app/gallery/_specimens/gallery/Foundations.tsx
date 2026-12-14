@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Backdrop, type BackdropGradient, type BackdropHandle, Button, Mark, type MarkHandle, type MarkState } from "@/components/ui";
 import { color, type as typeStyles } from "@/design/tokens";
 import styles from "../Gallery.module.css";
@@ -117,6 +117,19 @@ export function TypeSection() {
   );
 }
 
+/**
+ * A ground in a short box, or, for the welcome gradient (whose fold is set in
+ * points above the bottom edge), a 390 by 844 point phone screen at half size.
+ */
+function GroundBox({ phone = false, children }: { phone?: boolean; children: ReactNode }) {
+  if (!phone) return <div className={styles.groundBox}>{children}</div>;
+  return (
+    <div className={styles.phoneGround}>
+      <div className={styles.phoneScreen}>{children}</div>
+    </div>
+  );
+}
+
 export function GroundSection() {
   const alive = useRef<BackdropHandle>(null);
   const [talking, setTalking] = useState(false);
@@ -125,9 +138,9 @@ export function GroundSection() {
     <Section id="grounds" title="Grounds" note="Gradients, grain and grid lines. On Listen and Majlis the welcome ground drifts and brightens with the speaker's loudness.">
       {GROUNDS.map(({ gradient, label, alive: isAlive, grid }) => (
         <Specimen key={gradient} label={label}>
-          <div className={styles.groundBox}>
+          <GroundBox phone={gradient === "welcome"}>
             <Backdrop gradient={gradient} alive={isAlive} grid={grid ?? false} ref={isAlive ? alive : undefined} />
-          </div>
+          </GroundBox>
         </Specimen>
       ))}
       <Specimen label="Loudness on the living ground">
