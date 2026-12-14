@@ -201,7 +201,7 @@ test("a heritage word opens its sheet from the glossary, and heard words go to t
 
   // Playing the line collects its heritage word on this phone.
   const counter = page.getByTestId("passport-count");
-  await expect(counter).toHaveAttribute("aria-label", /no words/i);
+  await expect(counter).toHaveAttribute("aria-label", "Word passport, 0 words");
   await page.getByTestId("play-button").click();
   await expect(counter).toHaveAttribute("aria-label", "Word passport, 1 word");
   const stored = await page.evaluate(() => window.localStorage.getItem("rawi.passport.v1"));
