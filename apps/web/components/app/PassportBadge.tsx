@@ -18,25 +18,26 @@ export function PassportBadge({ tone = "onDark" }: { tone?: "onDark" | "onLight"
   const count = passport.words.length;
   const label = plural(t.passport.counterLabel, count);
   const href = hrefOf("passport");
-  const inner = (
-    <>
-      <Icon name="passport" size={17} />
-      <span className={styles.count} aria-hidden="true">
-        <RollingNumber value={count} rollIn={false} />
-      </span>
-    </>
-  );
   const classes = [styles.badge, styles[tone]].join(" ");
   if (href) {
+    // The link takes its name from what it holds: the number reads as the
+    // label ("Word passport, 1 word"), so the name and the number shown
+    // never disagree for a screen reader or for voice control.
     return (
-      <Link href={href} className={classes} aria-label={label} data-passport-target data-testid="passport-count">
-        {inner}
+      <Link href={href} className={classes} data-passport-target data-testid="passport-count">
+        <Icon name="passport" size={17} />
+        <span className={styles.count}>
+          <RollingNumber value={count} rollIn={false} label={label} />
+        </span>
       </Link>
     );
   }
   return (
     <span className={classes} role="img" aria-label={label} data-passport-target data-testid="passport-count">
-      {inner}
+      <Icon name="passport" size={17} />
+      <span className={styles.count} aria-hidden="true">
+        <RollingNumber value={count} rollIn={false} />
+      </span>
     </span>
   );
 }
