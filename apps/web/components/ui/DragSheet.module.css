@@ -1,14 +1,22 @@
-/* The page behind an open sheet sinks a little and dims. */
+/* The page behind an open sheet sinks a little and fades towards the black
+   ground behind it (body[data-sheet-open] in app/globals.css). */
 .host {
   transition:
     transform var(--duration-sheet) var(--ease-sheet),
     opacity var(--duration-sheet) var(--ease-standard);
 }
 
+/* --sheet-follow: 0 while the sheet is up, rising to 1 as a finger drags
+   the sheet down, so the page comes back with the finger. */
 .sunk {
-  transform: translateY(var(--distance-page-sink)) scale(0.985);
-  opacity: var(--opacity-page-dim);
+  --rest: calc(1 - var(--sheet-follow, 0));
+  transform: translateY(calc(var(--distance-page-sink) * var(--rest))) scale(calc(1 - 0.015 * var(--rest)));
+  opacity: calc(1 - (1 - var(--opacity-page-dim)) * var(--rest));
   pointer-events: none;
+}
+
+.following {
+  transition: none;
 }
 
 .layer {
@@ -20,11 +28,20 @@
   justify-content: flex-end;
 }
 
+/* --pull: how far the sheet is dragged down, 0 to 1; the scrim lifts with it. */
 .scrim {
   position: absolute;
   inset: 0;
   background: rgb(0 0 0 / 0.45);
-  animation: fade-in var(--duration-swap) var(--ease-standard) both;
+  opacity: calc(1 - var(--pull, 0));
+  touch-action: none;
+  transition: opacity var(--duration-enter) var(--ease-sheet);
+  /* Backwards fill only: once shown, the drag sets the opacity. */
+  animation: fade-in var(--duration-swap) var(--ease-standard) backwards;
+}
+
+.dragging .scrim {
+  transition: none;
 }
 
 .sheet {
@@ -48,6 +65,17 @@
   animation: sheet-in var(--duration-sheet) var(--ease-sheet) backwards;
 }
 
+/* White below the bottom edge, so a sheet pulled past its top stretches
+   instead of lifting off the bottom of the screen. */
+.sheet::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 120px;
+  background: inherit;
+}
+
 .full {
   height: calc(100dvh - max(var(--safe-top), 12px) - 24px);
 }
@@ -67,7 +95,6 @@
   background: var(--color-outline);
 }
 
-/* An invisible close target over the grabber, for keyboards and readers. */
 /* A close button over the grabber, for screen readers and keyboards. Its
    touch target is 96 by 44 px. */
 .closeHit {

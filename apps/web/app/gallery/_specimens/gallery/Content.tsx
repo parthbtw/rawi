@@ -83,7 +83,7 @@ export function CardSection() {
     />
   ));
   return (
-    <Section id="cards" title="Cards" note="Tall cards tilt and catch the light under a finger and flip to their back. Examples always carry their label. The carousel follows the finger; neighbours stay tilted.">
+    <Section id="cards" title="Cards" note="Tall cards tilt and catch the light under a finger and flip to their back. Examples always carry their label. The carousel follows the finger, the centre card straightens while its neighbours stay tilted, and the pager under it changes shape as it goes. A small card on Home grows into the tall card: see Shared elements under Screens.">
       <Specimen label="Mini cards: one selected, the add button, the empty row" ground="dark" wide>
         <div className={styles.column}>
           <MiniCardRow label={t.home.voiceCards}>
@@ -112,14 +112,21 @@ export function CardSection() {
           />
         </div>
       </Specimen>
-      <Specimen label="Carousel with pager and add" wide>
+      <Specimen label="Carousel with its pager and add: the pager changes shape with the finger" wide>
         <div className={styles.carouselBox}>
-          <CardCarousel index={index} onIndexChange={setIndex} label={t.home.voiceCards}>
+          <CardCarousel
+            index={index}
+            onIndexChange={setIndex}
+            label={t.home.voiceCards}
+            pager={{ onAdd: () => undefined, addLabel: t.home.addVoiceCard }}
+          >
             {cards}
           </CardCarousel>
-          <Pager count={cards.length} index={index} onAdd={() => undefined} addLabel={t.home.addVoiceCard} />
           <p className={styles.small}>{plural(t.home.heritageWords, 12)}</p>
         </div>
+      </Specimen>
+      <Specimen label="Pager on its own, for a screen that places it elsewhere">
+        <Pager count={3} index={1} />
       </Specimen>
     </Section>
   );

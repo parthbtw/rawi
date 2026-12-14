@@ -59,7 +59,9 @@
   align-items: center;
   gap: 12px;
   min-height: 45.25px;
-  padding: 0 14px;
+  /* A label that wraps to two lines keeps clear of the card's edges; a
+     one-line card stays 45.25 px tall. */
+  padding: 11px 14px;
   border: 0;
   border-radius: 8px;
   background: var(--color-white);

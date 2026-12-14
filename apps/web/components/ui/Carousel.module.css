@@ -1,4 +1,7 @@
+/* --pos: the position in cards, set on the root so the slides and the
+   pager under them follow the same finger. */
 .carousel {
+  --pos: 0;
   position: relative;
   width: 100%;
   overflow: hidden;
@@ -6,12 +9,20 @@
 }
 
 .track {
-  --pos: 0;
   --dir: 1;
   position: relative;
   height: var(--size-tall-card-height);
   touch-action: pan-y;
   user-select: none;
+}
+
+/* The pager inside the carousel: 30.5 px under the cards, and it reads the
+   live position instead of the chosen card. */
+.carouselPager {
+  --live-pos: var(--pos);
+  display: flex;
+  justify-content: center;
+  margin-top: 30.5px;
 }
 
 [dir="rtl"] .track {
@@ -61,19 +72,31 @@
   right: 0;
 }
 
+/* --at: the active position, the chosen card or, inside a carousel, the
+   live position while a finger drags (fractions between two cards). */
+.pager {
+  --at: var(--live-pos, var(--active));
+}
+
 .dot {
   width: 7px;
   background: var(--color-pager-dot);
-  /* Dots after the active one step aside to make room for the pill. */
-  transform: translateX(calc((var(--i) * 14px + var(--after) * 17px) * var(--pager-dir, 1)));
+  /* Dots after the active one step aside to make room for the pill, and
+     slide back under it as a drag brings it closer. */
+  transform: translateX(calc((var(--i) * 14px + clamp(0, var(--i) - var(--at), 1) * 17px) * var(--pager-dir, 1)));
   transition: transform var(--duration-swap) var(--ease-standard);
 }
 
 .active {
   width: 24px;
   background: var(--color-black);
-  transform: translateX(calc(var(--active) * 14px * var(--pager-dir, 1)));
+  transform: translateX(calc(var(--at) * 14px * var(--pager-dir, 1)));
   transition: transform var(--duration-swap) var(--ease-standard);
+}
+
+.dragging .dot,
+.dragging .active {
+  transition: none;
 }
 
 [dir="rtl"] .pager {

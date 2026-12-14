@@ -88,7 +88,7 @@ export function SheetSection() {
   const [confirm, setConfirm] = useState(false);
   const [tall, setTall] = useState(false);
   return (
-    <Section id="sheets" title="Sheets" note="A sheet follows the finger, snaps open or closed, stretches past its top, and the page behind sinks and dims. Escape closes the sheet on top, and focus goes back to the control that opened it.">
+    <Section id="sheets" title="Sheets" note="A sheet follows the finger, snaps open or closed, and stretches past its top. The page behind sinks and fades towards black, and comes back with the finger as the sheet is dragged down. Escape closes the sheet on top, and focus goes back to the control that opened it.">
       <Specimen label="Sheet on the page, with a section header" ground="dark" wide>
         <Sheet grabber="dark" as="div">
           <SectionHeader title={t.home.places} action={<Link href="/gallery">{t.home.viewAll}</Link>} level={3} />
@@ -259,6 +259,9 @@ export function ScreenSection() {
       </Specimen>
       <Specimen label="Home">
         <Link href="/gallery/home">Open the Home specimen</Link>
+      </Specimen>
+      <Specimen label="Shared elements: a small card grows into the tall card, a story row opens into its player">
+        <Link href="/gallery/motion">Open the shared elements specimen</Link>
       </Specimen>
     </Section>
   );
