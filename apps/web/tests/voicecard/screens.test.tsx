@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Activity, useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,14 +12,15 @@ import { ar } from "@/i18n/strings.ar";
 import { CONSENT_VERSION, en } from "@/i18n/strings.en";
 import { handOverRecording, hasRecording } from "@/lib/live/handoff";
 import { CURRENT_CONSENT_VERSION } from "@/lib/voicecard/consent";
+import { fill } from "@/lib/voicecard/format";
 import { OWNED_CARDS_KEY, ownedCards } from "@/lib/voicecard/owned";
 import { flatPattern } from "@/lib/voicecard/pattern";
 import type { CreateCardResponse, PublicCard } from "@/lib/voicecard/types";
 import { encodeWav } from "@/lib/voicecard/wav";
 
 // The Voice card screens in a test browser: what a visitor, an owner and a
-// maker see, and that nothing about the person leaves the phone before
-// they agree.
+// maker see, and that nothing about the person reaches the card server
+// before they agree.
 
 // A stand-in for the live captions engine, so the maker can be driven
 // without a microphone. Start listens, Stop ends with two lines and two
@@ -220,11 +223,28 @@ describe("the card page", () => {
     expect(screen.getByRole("heading", { name: en.voiceCard.cardInfo })).toBeTruthy();
     expect(screen.getByText("Liwa", { selector: "dd" })).toBeTruthy();
     expect(screen.getByText("+971 50 123 4567")).toBeTruthy();
-    expect(screen.getByText("rawi-captions.vercel.app/card/0b6f3a2e\u2026")).toBeTruthy();
+    // The link stays on one line that ends in an ellipsis, and shows in full on hover.
+    const link = screen.getByText(`rawi-captions.vercel.app/card/${ID}`);
+    expect(link.getAttribute("title")).toBe(`rawi-captions.vercel.app/card/${ID}`);
     expect(screen.getByRole("button", { name: `${en.common.copy}: ${en.voiceCard.infoWhatsapp}` })).toBeTruthy();
     expect(screen.getByRole("button", { name: `${en.common.copy}: ${en.voiceCard.infoLink}` })).toBeTruthy();
     // The big number is the length of the recording until it plays.
     expect(screen.getByText("0:00 of 0:02")).toBeTruthy();
+  });
+
+  it("gives each line's play button a target of at least 44 points", () => {
+    inLanguage("en", <CardScreen lookup={{ found: true, card: PERSON }} origin={ORIGIN} />);
+    const buttons = screen.getAllByRole("button", { name: /^Play from / });
+    expect(buttons.length).toBe(PERSON.lines.length);
+    expect(buttons[0].getAttribute("aria-label")).toBe(fill(en.player.playFrom, { time: "0:00" }));
+    expect(buttons[0].textContent).toBe("0:00");
+
+    const css = readFileSync(join(__dirname, "..", "..", "app/card/[id]/CardScreen.module.css"), "utf8");
+    const rule = /(?:^|\n)\.from \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toMatch(/min-width: var\(--size-hit-min\);/);
+    expect(rule).toMatch(/min-height: var\(--size-hit-min\);/);
+    const tokens = readFileSync(join(__dirname, "..", "..", "app/design-tokens.css"), "utf8");
+    expect(tokens).toMatch(/--size-hit-min: 44px;/);
   });
 
   it("keeps the owner's print and delete links behind the more button, on the phone that made the card", () => {

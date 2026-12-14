@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { exampleCard } from "@/lib/voicecard/examples";
 import type { PublicCard } from "@/lib/voicecard/types";
 import {
+  cardAddress,
   cardMorphName,
   cardPath,
   cardUrl,
@@ -9,7 +10,6 @@ import {
   displayWhatsAppNumber,
   lineAt,
   linesEndedBetween,
-  shortCardAddress,
 } from "@/lib/voicecard/view";
 
 const ORIGIN = "https://rawi-captions.vercel.app";
@@ -139,12 +139,10 @@ describe("following the playback", () => {
 });
 
 describe("card info", () => {
-  it("shows the card's address without https:// and with the id cut short", () => {
-    expect(shortCardAddress(`${ORIGIN}/card/${ID}`)).toBe("rawi-captions.vercel.app/card/0b6f3a2e\u2026");
-    expect(shortCardAddress(`${ORIGIN}/card/example-heritage-2`)).toBe(
-      "rawi-captions.vercel.app/card/example-\u2026",
-    );
-    expect(shortCardAddress("http://127.0.0.1:3100/card/short")).toBe("127.0.0.1:3100/card/short");
+  it("shows the card's whole address without https://, for a row that ends in an ellipsis", () => {
+    expect(cardAddress(`${ORIGIN}/card/${ID}`)).toBe(`rawi-captions.vercel.app/card/${ID}`);
+    expect(cardAddress(`${ORIGIN}/card/example-heritage-2`)).toBe("rawi-captions.vercel.app/card/example-heritage-2");
+    expect(cardAddress("http://127.0.0.1:3100/card/short")).toBe("127.0.0.1:3100/card/short");
   });
 
   it("writes a WhatsApp number with a plus, and a UAE mobile in its usual groups", () => {

@@ -104,17 +104,30 @@
   opacity: 0.45;
 }
 
+/* Each line's start time plays the voice from there: a pill with a target
+   of at least 44 points, like the line times of the story player. */
 .from {
   justify-self: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-ink-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: var(--size-hit-min);
+  min-height: var(--size-hit-min);
+  padding: 0 12px;
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  background: var(--color-white);
+  color: var(--color-ink-muted);
   font: inherit;
   font-size: var(--type-small-size);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  direction: ltr;
+}
+
+.line[aria-current="true"] .from {
+  border-color: var(--color-black);
+  color: var(--color-black);
 }
 
 .edited,

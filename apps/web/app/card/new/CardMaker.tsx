@@ -50,11 +50,12 @@ import styles from "./CardMaker.module.css";
 
 // Making a Voice card: record up to a minute while the pattern weaves
 // itself, check and fix the words, add a name, a place and maybe a
-// WhatsApp number, agree to the consent text and publish. Nothing with the
-// person's voice or name leaves the phone before they agree. Recording,
-// checking and the details use a white sheet with a centred title,
-// outlined pills, white cards on the grey band and the recording time as
-// the huge number. Publishing shows the finished card.
+// WhatsApp number, agree to the consent text and publish. Before they
+// agree, nothing is stored and nothing goes to the card server: the speech
+// service hears the recording only to write the lines, as the screen says.
+// Recording, checking and the details use a white sheet with a centred
+// title, outlined pills, white cards on the grey band and the recording
+// time as the huge number. Publishing shows the finished card.
 
 const WEAVE_EVERY_MS = 400;
 const CLOCK_EVERY_MS = 250;

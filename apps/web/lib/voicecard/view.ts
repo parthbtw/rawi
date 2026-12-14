@@ -137,13 +137,12 @@ export function cardView(card: PublicCard, options: CardViewOptions): CardView {
   };
 }
 
-// The card's address as the card info row shows it: without https:// and
-// with the long id cut short. The copy button copies the whole address.
-export function shortCardAddress(url: string): string {
+// The card's address as the card info row shows it: without https://, on
+// one line that ends in an ellipsis when it is too long. The copy button
+// copies the whole address with https://.
+export function cardAddress(url: string): string {
   const parsed = new URL(url);
-  const id = decodeURIComponent(parsed.pathname.replace(/^\/card\//, ""));
-  const shown = id.length > 8 ? `${id.slice(0, 8)}\u2026` : id;
-  return `${parsed.host}/card/${shown}`;
+  return `${parsed.host}${parsed.pathname}`;
 }
 
 // A WhatsApp number (digits, country code first) as people write it: a

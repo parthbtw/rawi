@@ -10,6 +10,7 @@ import {
   DragSheet,
   EmptyState,
   ErrorState,
+  Icon,
   IconButton,
   type InfoRow,
   InfoRows,
@@ -36,13 +37,13 @@ import { useOwnedCards } from "@/lib/voicecard/useOwnedCards";
 import {
   type CardTermView,
   type CardView,
+  cardAddress,
   cardMorphName,
   cardPath,
   cardView,
   displayWhatsAppNumber,
   lineAt,
   linesEndedBetween,
-  shortCardAddress,
 } from "@/lib/voicecard/view";
 import { CardFace } from "../_parts/CardFace";
 import styles from "./CardScreen.module.css";
@@ -403,7 +404,8 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
                               onClick={() => play(line.start)}
                               aria-label={fill(t.player.playFrom, { time: formatTime(line.start) })}
                             >
-                              {formatTime(line.start)}
+                              <Icon name="play" size={10} />
+                              <span dir="ltr">{formatTime(line.start)}</span>
                             </button>
                             <CaptionLine
                               text={line.text}
@@ -535,9 +537,10 @@ function infoRows(card: PublicCard | null, view: CardView | null, t: Strings, la
   }
   const link: InfoRow = {
     label: t.voiceCard.infoLink,
-    value: shortCardAddress(view.cardUrl),
+    value: cardAddress(view.cardUrl),
     valueLang: "en",
     copy: view.cardUrl,
+    oneLine: true,
   };
   if (card.example) {
     const rows: InfoRow[] = [{ label: t.voiceCard.infoVoice, value: card.voice ?? "", valueLang: "en" }];
