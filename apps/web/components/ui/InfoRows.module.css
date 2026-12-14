@@ -48,6 +48,9 @@
 
 .link {
   position: relative;
+  /* One box even when the name wraps, so the touch area below covers the
+     whole link and not only its last line. */
+  display: inline-block;
   color: inherit;
   text-underline-offset: 3px;
 }
