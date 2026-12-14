@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  SEEN_KEY,
   STORAGE_KEY,
+  canKeepWords,
   clearPassport,
   collect,
   getPassport,
+  getSeenIds,
   getServerPassport,
   hasWord,
+  markSeen,
   resetPassportCacheForTests,
   subscribe,
 } from "@/lib/passport/store";
@@ -287,5 +291,73 @@ describe("subscribe", () => {
   it("gives the server an empty passport", () => {
     collect(["saqr"], "clip", MORNING);
     expect(getServerPassport().words).toEqual([]);
+  });
+});
+
+describe("canKeepWords", () => {
+  it("says yes where the browser keeps words, and leaves nothing behind", () => {
+    expect(canKeepWords()).toBe(true);
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it("says no where the browser refuses to keep anything, as in some private windows", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    });
+    expect(canKeepWords()).toBe(false);
+  });
+
+  it("says no where the page cannot reach storage at all", () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("Access is denied.", "SecurityError");
+    });
+    expect(canKeepWords()).toBe(false);
+  });
+});
+
+describe("words seen in the passport", () => {
+  it("starts with none and remembers each word once", () => {
+    expect(getSeenIds().size).toBe(0);
+    markSeen(["gahwa", "saqr"]);
+    markSeen(["saqr", "dallah"]);
+    expect([...getSeenIds()]).toEqual(["gahwa", "saqr", "dallah"]);
+    expect(JSON.parse(window.localStorage.getItem(SEEN_KEY) ?? "null")).toEqual(["gahwa", "saqr", "dallah"]);
+  });
+
+  it("writes nothing when every word was already seen", () => {
+    markSeen(["gahwa"]);
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    markSeen(["gahwa"]);
+    markSeen([]);
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("reads a damaged record as nothing seen", () => {
+    window.localStorage.setItem(SEEN_KEY, "not json");
+    expect(getSeenIds().size).toBe(0);
+    window.localStorage.setItem(SEEN_KEY, JSON.stringify({ gahwa: true }));
+    expect(getSeenIds().size).toBe(0);
+    window.localStorage.setItem(SEEN_KEY, JSON.stringify(["gahwa", 7, null]));
+    expect([...getSeenIds()]).toEqual(["gahwa"]);
+  });
+
+  it("carries on where the browser keeps nothing", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    });
+    expect(() => markSeen(["gahwa"])).not.toThrow();
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("Access is denied.", "SecurityError");
+    });
+    expect(getSeenIds().size).toBe(0);
+    expect(() => markSeen(["gahwa"])).not.toThrow();
+  });
+
+  it("forgets the seen words when the passport is emptied, so they press in again", () => {
+    collect(["gahwa"], "clip", MORNING);
+    markSeen(["gahwa"]);
+    clearPassport();
+    expect(getSeenIds().size).toBe(0);
+    expect(window.localStorage.getItem(SEEN_KEY)).toBeNull();
   });
 });
