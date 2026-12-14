@@ -128,17 +128,37 @@ export function parseCreateRequest(raw: string): Parsed<ValidCreateRequest> {
     return invalid("The model id is not valid.");
   }
 
-  if (!Array.isArray(data.lines) || data.lines.length === 0) {
+  const lines = parseCardLines(data.lines);
+  if (!lines.ok) return lines;
+
+  return {
+    ok: true,
+    value: {
+      consentVersion: consent.version,
+      consentLanguage: consent.language,
+      speakerName,
+      place,
+      whatsapp,
+      modelId,
+      lines: lines.value,
+    },
+  };
+}
+
+// The caption lines of a card. The maker checks the lines the person fixed
+// with this too, so it never sends lines the server would refuse.
+export function parseCardLines(value: unknown): Parsed<ValidCreateRequest["lines"]> {
+  if (!Array.isArray(value) || value.length === 0) {
     return invalid("A card needs at least one caption line.");
   }
-  if (data.lines.length > MAX_LINES) {
+  if (value.length > MAX_LINES) {
     return invalid(`A card can have at most ${MAX_LINES} lines.`);
   }
   const lines: ValidCreateRequest["lines"] = [];
   const ids = new Set<number>();
   let total = 0;
   let previousEnd = 0;
-  for (const line of data.lines) {
+  for (const line of value) {
     if (!isRecord(line)) return invalid("Every line must be an object.");
     const { id, start, end, text_ar: textAr, model_text_ar: modelTextAr } = line;
     if (typeof id !== "number" || !Number.isInteger(id) || id < 0 || ids.has(id)) {
@@ -167,19 +187,7 @@ export function parseCreateRequest(raw: string): Parsed<ValidCreateRequest> {
     previousEnd = end;
     lines.push({ id, start, end, text_ar: text, model_text_ar: modelText });
   }
-
-  return {
-    ok: true,
-    value: {
-      consentVersion: consent.version,
-      consentLanguage: consent.language,
-      speakerName,
-      place,
-      whatsapp,
-      modelId,
-      lines,
-    },
-  };
+  return { ok: true, value: lines };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

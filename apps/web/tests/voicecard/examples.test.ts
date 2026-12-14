@@ -8,6 +8,7 @@ import {
 } from "@/lib/voicecard/examples";
 import data from "@/lib/voicecard/examples.json";
 import { isWovenPattern } from "@/lib/voicecard/pattern";
+import stories from "@/lib/stories/saved.json";
 import seed from "@/lib/translate/seed.json";
 
 describe("example cards", () => {
@@ -35,6 +36,20 @@ describe("example cards", () => {
     for (const card of data.cards) {
       expect(card.captions_saved_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(card.model_id).not.toBe("");
+    }
+  });
+
+  it("show the fine-tuned model's saved captions, the same as the story of their file", () => {
+    for (const card of data.cards) {
+      const story = stories.stories.find((saved) => `${saved.id}.wav` === card.file);
+      expect(story, `a saved story for ${card.file}`).toBeDefined();
+      if (story === undefined) continue;
+      expect(card.model_id).toBe(story.captions.model_id);
+      expect(card.captions_saved_on).toBe(story.captions.written_on);
+      expect(card.duration).toBe(story.duration);
+      expect(card.lines.map(({ id, start, end, text_ar }) => ({ id, start, end, text: text_ar }))).toEqual(
+        story.segments.map(({ id, start, end, text }) => ({ id, start, end, text })),
+      );
     }
   });
 
