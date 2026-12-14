@@ -176,3 +176,11 @@
 .end {
   height: calc(48px + var(--safe-bottom));
 }
+
+/* On a laptop the page keeps a phone-like column in the middle. */
+@media (min-width: 760px) {
+  .topContent,
+  .sheet {
+    padding-inline: calc((100% - 560px) / 2);
+  }
+}
