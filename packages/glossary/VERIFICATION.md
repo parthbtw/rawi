@@ -3,7 +3,9 @@
 Checked on 10 December 2026. `glossary.json` has 138 entries: 131 are
 `verified` and 7 are `needs_review`. Since 11 December 2026 every entry also
 says whether the term is distinctive: 93 are and 45 are not. See
-"Distinctive terms" below.
+"Distinctive terms" below. Since 13 December 2026 every entry also points to
+a place in Al Dhafra and to the recurring events where a visitor can meet the
+term, for the Word passport. See "Places and times of year" below.
 
 | Category | Entries | Verified | Needs review |
 | --- | --- | --- | --- |
@@ -143,12 +145,14 @@ every other entry. Their text and status did not change.
 An Arabic speaker should look at these first.
 
 Marked distinctive, but could be argued the other way: `muhajjanat`,
-`saqr-hurr`, `agal`, `fasila`, `saaf`, `rub-al-khali`, `madinat-zayed`,
-`diyeen`, `qaffal`, `harees`, `thareed`, `luqaimat`, `machboos`, `saloona`,
-`loomi`. Three of them have a spelling that can read as something else:
-صالونة becomes "his salon" after normalising, لومي can read as "my blame",
-and the variant مكبوس is also a word for pickled food in Levantine Arabic.
-The other readings are uncommon, so the three stay distinctive.
+`asayel`, `saqr-hurr`, `agal`, `fasila`, `saaf`, `rub-al-khali`,
+`madinat-zayed`, `tila`, `diyeen`, `qaffal`, `harees`, `thareed`,
+`luqaimat`, `machboos`, `saloona`, `loomi`. Five of them have a spelling
+that can read as something else: أصايل is also a woman's name, تيلة with the
+attached particle for "so" matches فتيلة ("wick"), صالونة becomes "his
+salon" after normalising, لومي can read as "my blame", and the variant مكبوس
+is also a word for pickled food in Levantine Arabic. The other readings are
+uncommon, so the five stay distinctive.
 
 Marked not distinctive, but could be argued the other way: `mafrooda`,
 `thaniya`, `jadhaa`, `naqa`, `baeer`, `qarya-turathiyya`, `bisr`, `abaya`,
@@ -159,6 +163,126 @@ Marked not distinctive, but could be argued the other way: `mafrooda`,
 `ghais` (غيص) lost its variant غواص on 11 December 2026. It is the everyday
 word for any diver, so keeping it would have made a distinctive term match
 ordinary speech. The source page still gives it as a gloss of غيص.
+
+## Places and times of year
+
+Added on 13 December 2026 for the Word passport, which shows each heritage
+word a visitor has heard with a place in Al Dhafra and a time of year to
+come back. Every entry now has two more fields:
+
+- `place`: the id of a place in `events.json`.
+- `events`: the ids of the recurring events in `events.json` where a visitor
+  can see or hear the term, best first. The months of the first event are the
+  time of year to come back.
+
+No other field of any entry changed, so the heritage term scores do not move.
+
+`events.json` has 10 places and 9 recurring events. Each event lists its
+editions since 1 January 2024, up to the editions already announced, with
+passages from Abu Dhabi Media Office pages that give the first and last day
+and the place. An event's `months` are exactly the months its listed
+editions cover.
+
+| Event | Place | Months | Editions listed |
+| --- | --- | --- | --- |
+| Al Dhafra Festival (the stages in Madinat Zayed) | Madinat Zayed | December, January | 5 |
+| Al Dhafra Camel Racing Festival | Al Dhafra Racetrack | October | 2 race days |
+| Liwa Dates Festival | Liwa | July | 3 |
+| Al Dhafra Dates Festival | Madinat Zayed | October | 2 |
+| Liwa International Festival | Liwa | December, January | 3 |
+| Al Dhafra Book Festival | Madinat Zayed | December, January | 2 |
+| Historic Dalma Race Festival | Dalma Island | April, May, June, October, November | 3 |
+| Al Sila Marine Festival | Al Sila | November, December | 3 |
+| Al Dhafra Maritime Festival | Al Mugheirah | February | 2 |
+
+### No source, no date
+
+1. An edition is listed only when an official page gives its dates and says
+   it was held at the event's place. A test checks that the passages of
+   every edition name the event, name the place apart from the event's own
+   name, and contain the month and the year of the first and the last day.
+2. The months of an event are the months its editions cover and nothing
+   more. A test recomputes them.
+3. An entry points to an event only when one of its passages names the
+   event or comes from a page about one of the event's editions. It points
+   to a place only when a passage names the place or one of its events is
+   held there. An entry that is itself a place or an event points to itself.
+   Tests check every link.
+4. Most links rest on the passages the entries already had. 14 new passages
+   for 13 entries are under `visit_evidence` in `evidence.json`.
+5. Every Arabic name of a place or an event was seen on an Arabic page:
+   the Arabic version of a Media Office article, or for غياثي the Arabic
+   Wikipedia article on Al Dhafra.
+
+### Coverage
+
+| Category | Entries | With an event, so a time of year | With a place only |
+| --- | --- | --- | --- |
+| `camels_mazayna` | 23 | 23 | 0 |
+| `dates_palms` | 17 | 17 | 0 |
+| `falconry` | 11 | 11 | 0 |
+| `nabati_poetry` | 8 | 8 | 0 |
+| `crafts` | 9 | 9 | 0 |
+| `desert_life` | 17 | 10 | 7 |
+| `pearling_sea` | 20 | 7 | 13 |
+| `food_hospitality` | 20 | 20 | 0 |
+| `festival_events` | 13 | 13 | 0 |
+| Total | 138 | 118 | 20 |
+
+Every entry has a place. The 20 with a place only are the nine pearling
+words (`ghaus`, `ghais`, `seib`, `diyeen`, `qaffal`, `naham`, `tawwash`,
+`mahar`, `lulu`), which point to Dalma Island because it was a market for
+pearls and none of the Al Dhafra events found names pearling, and `nokhada`,
+`sir-bani-yas`, `gargoor`, `kanaad`, `badu`, `ghayathi`, `ghaf`, `sidr`,
+`falaj`, `bani-yas` and `al-dhafra`. The pearling activities that were found
+belong to the Maritime Heritage Festival, which is held on the Abu Dhabi
+Corniche, not in Al Dhafra.
+
+### Choices that are easy to change
+
+- The Al Dhafra Festival has stages in other places too. Only the stages that
+  the pages place in Madinat Zayed are listed: the Madinat Zayed stage in
+  December and the final in January. The 20th edition's final (12 to 19
+  December 2026) and Elite Rounds (3 to 12 January 2027) are left out because
+  the announcement gives no place for them, although past finals were in
+  Madinat Zayed.
+- The camel racing pages report race days, not the first and last day of an
+  edition. Those editions are single days, marked `dates_cover: day`.
+- The Historic Dalma Race Festival moves: April to May 2024, May to June 2025,
+  October to November 2026. Its months list all five, so a screen should not
+  present them as one season.
+- The Liwa International Festival links to its Visit Abu Dhabi page, which is
+  written for visitors and shows the coming edition. Visit Abu Dhabi event
+  pages are only up while an event is current, so `check_evidence.py` will
+  report the link when it moves. All other links are Media Office
+  announcements, which stay up.
+- The Liwa International Festival's place is Liwa, as in the 2025 and 2027
+  announcements. The entry `tal-moreeb` points to Tal Moreeb, the dune it is
+  held around.
+- Left out: the Al Dhafra Grand Kingfish Championships, because the pages
+  give a range of months and changing or unnamed places, not dates at one
+  place; the Liwa Dates Festival and Auction, a separate autumn event that
+  no entry needs; and one-off events such as the first Ghayathi Falcons
+  Championship.
+
+### Found along the way
+
+- The Media Office events calendar (`/en/abu-dhabi-events/`) disagrees with
+  the articles for four editions, so the articles are used and the calendar
+  is not cited: Liwa Dates Festival 2025 (calendar 17 to 30 July, articles 14
+  to 27 July), the Madinat Zayed stage of 2025 (calendar 10 to 18 December,
+  article 13 to 20 December), Al Sila Marine Festival 2025 (calendar 3 to 7
+  December, English and Arabic articles 7 to 16 November) and Al Dhafra Book
+  Festival 2024 (calendar 4 to 10 December, article 9 to 15 December).
+- `ghaf` and `sidr` say the tree is "named among the plants of the Liwa
+  area". On the Arabic Liwa Oasis article the passage is about the Al Wudaihi
+  forests of the Madinat Zayed sector, so their place is Madinat Zayed. The
+  connection text is shown on the clip page, so it stays until the people
+  test is done. A better text: "Ghaf is one of the trees of the Al Wudaihi
+  forests in the Madinat Zayed sector of Al Dhafra."
+- `yedaa` needs review. The Al Dhafra Camel Racing Festival runs races for an
+  age group that its pages call Eydha in English and الإيذاع in Arabic, which
+  may help the Arabic speaker who decides that entry.
 
 ## Sources
 
@@ -180,8 +304,10 @@ Sites that were not used:
 | Site | Why |
 | --- | --- |
 | `abudhabiculture.ae` | Its `robots.txt` tells automated readers to stay out, so it was not read. It is the best place for a person to check entries by hand. |
-| `wam.ae` | Pages are built in the browser and came back empty. The Media Office carries the same announcements. |
-| `aldhafrafestival.ae`, `liwadatefestival.ae`, `emiratesfalconersclub.com`, `torath.gov.ae`, `cultureall.ae` | Could not be reached from the machine that built the glossary. |
+| `wam.ae` | Pages are built in the browser and come back empty to a plain download. A headless browser shows the text (checked on 13 December 2026), but `check_evidence.py` cannot re-read it that way, so WAM is not quoted. The Media Office carries the same announcements. |
+| `aldhafrafestival.ae`, `liwadatefestival.ae` | On 13 December 2026 both showed only a "Coming Soon" page. On 10 December they could not be reached. |
+| `emiratesfalconersclub.com`, `torath.gov.ae`, `cultureall.ae` | Could not be reached from the machine that built the glossary. |
+| The Abu Dhabi Heritage Authority | No website of its own was found (`aha.gov.ae`, `abudhabiheritage.ae` and `torath.gov.ae` did not answer). Its festivals are announced on the Media Office, which is what was used. |
 | `britannica.com` | Refused the request. |
 
 ## Limits to know about
@@ -241,12 +367,16 @@ These were considered and dropped, because guessing was not allowed:
 ## Checking again
 
 `scripts/check_evidence.py` downloads every page named in `evidence.json` and
-confirms that each passage and each spelling is still there. It needs
-internet access, so CI does not run it.
+`events.json` and confirms that each passage, each spelling and each Arabic
+name is still there, and that each event link still opens. It needs internet
+access, so CI does not run it.
 
 ```bash
 python3 packages/glossary/scripts/check_evidence.py --cache /tmp/glossary-pages
 ```
 
 To add or change an entry, update `glossary.json` and `evidence.json`
-together, run the script, then run the tests.
+together, run the script, then run the tests. To add an edition of an event,
+add it to `events.json` with its passages, newest first, and update the
+event's `months` if the edition covers a new month. The tests say what is
+missing.
