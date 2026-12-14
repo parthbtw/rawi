@@ -164,7 +164,7 @@ const ty = (
 ): TypeStyle => ({ size, line, weight, tracking, usage, upper });
 
 export const type = {
-  display: ty(30, 31, 500, -0.005, "Welcome headline, in capitals", true),
+  display: ty(30, 31, 600, -0.005, "Welcome headline, in capitals", true),
   title1: ty(25, 30, 500, -0.01, "Centred titles of entry screens such as New Voice card"),
   title2: ty(17, 22, 600, 0, "Sheet titles such as Stories and Card info"),
   numberXl: ty(42, 46, 400, -0.01, "The big rolling number on Home"),
