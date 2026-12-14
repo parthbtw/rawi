@@ -8,9 +8,11 @@ import {
   fixLine,
   type DetailsProblems,
   detailsProblems,
+  linesReady,
   toCreateRequest,
   type CardDraft,
 } from "@/lib/voicecard/draft";
+import { MAX_LINE_CHARS, MAX_TOTAL_CHARS } from "@/lib/voicecard/limits";
 import { LiveWeaver } from "@/lib/voicecard/liveWeave";
 import {
   OWNED_CARDS_KEY,
@@ -130,6 +132,40 @@ describe("fixing words and making the request", () => {
     const details = { speakerName: "Umm Saeed", place: "Liwa", whatsapp: "", consentLanguage: "ar" as const };
     expect(toCreateRequest(card, { ...details, agreed: false })).toBeNull();
     expect(toCreateRequest(card, { ...details, agreed: true })?.consent.given).toBe(true);
+  });
+
+  it("goes on only with lines the server takes: at least one kept, none too long", async () => {
+    const card = await draft();
+    const details = { speakerName: "Umm Saeed", place: "Liwa", whatsapp: "", consentLanguage: "ar" as const };
+    // The server agrees each time: lines that are ready make a request it takes.
+    const ready = (fixed: CardDraft) => {
+      const request = toCreateRequest(fixed, { ...details, agreed: true }) as CreateCardRequest;
+      expect(checkCreateRequest(request).ok).toBe(linesReady(fixed));
+      return linesReady(fixed);
+    };
+    expect(ready(card)).toBe(true);
+    // One line emptied is left out; every line emptied leaves nothing to send.
+    expect(ready(fixLine(card, 0, " "))).toBe(true);
+    expect(ready(fixLine(fixLine(card, 0, " "), 1, "\n"))).toBe(false);
+    // A line as long as the server takes, and one character more.
+    expect(ready(fixLine(card, 1, "ب".repeat(MAX_LINE_CHARS)))).toBe(true);
+    expect(ready(fixLine(card, 1, "ب".repeat(MAX_LINE_CHARS + 1)))).toBe(false);
+
+    // The card's text as a whole, with lines that are each short enough.
+    const perLine = MAX_LINE_CHARS;
+    const count = Math.floor(MAX_TOTAL_CHARS / perLine) + 1;
+    const many = await buildDraft({
+      lines: Array.from({ length: count }, (_, id) => ({ id, start: id * 0.2, end: id * 0.2 + 0.15, text: "ب" })),
+      audio: wavBlob(recording(3)),
+      modelId: "m",
+    });
+    if (!many.ok) throw new Error(many.problem);
+    let long = many.draft;
+    for (const line of long.lines) long = fixLine(long, line.id, "ب".repeat(perLine));
+    expect(long.lines).toHaveLength(count);
+    expect(count * perLine).toBeGreaterThan(MAX_TOTAL_CHARS);
+    expect(ready(long)).toBe(false);
+    expect(ready(fixLine(long, count - 1, ""))).toBe((count - 1) * perLine <= MAX_TOTAL_CHARS);
   });
 
   it("points out each field to fix, with the server's own rules", async () => {

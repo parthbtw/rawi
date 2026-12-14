@@ -301,6 +301,16 @@ describe("Majlis stage in the Arabic interface", () => {
     expect(flips).toBe(1);
   });
 
+  it("goes back to Home from the Majlis screen", () => {
+    window.history.replaceState(null, "", "/majlis");
+    render(
+      <LanguageProvider>
+        <MajlisHome />
+      </LanguageProvider>,
+    );
+    expect(screen.getByRole("link", { name: ar.common.back }).getAttribute("href")).toBe("/home");
+  });
+
   it("keeps the join address left to right inside an Arabic sentence", () => {
     const { container } = render(
       <p>

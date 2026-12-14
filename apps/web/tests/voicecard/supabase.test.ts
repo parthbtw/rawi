@@ -4,6 +4,7 @@ import { type CardLine } from "@/lib/voicecard/types";
 import { CARDS_FULL_CODE, type NewCardRow, createCardStore } from "@/lib/voicecard/store";
 import { parseWav } from "@/lib/voicecard/wav";
 import { SupabaseError, createSupabase, type Params, type Supabase } from "@/lib/voicecard/supabase";
+import { prerenderEnded } from "./prerender";
 
 const BASE = "https://project.supabase.test";
 const SECRET = "sb_secret_test_only_not_a_real_key";
@@ -128,6 +129,12 @@ describe("Supabase client", () => {
     expect(error.code).toBeNull();
     expect(error.message).not.toContain(SECRET);
     expect(error.message).not.toContain(BASE);
+  });
+
+  it("gives Next.js back its own error when it ends a prerender, as it is", async () => {
+    const ended = await prerenderEnded();
+    const { supabase } = client(ended);
+    await expect(supabase.select("voice_cards", {})).rejects.toBe(ended);
   });
 
   it("refuses table names and storage paths that could leave their place", async () => {

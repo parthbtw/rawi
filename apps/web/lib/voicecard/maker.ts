@@ -7,6 +7,7 @@ import {
   type DraftResult,
   detailsProblems,
   fixLine,
+  linesReady,
 } from "@/lib/voicecard/draft";
 import type { CreateCardResponse } from "@/lib/voicecard/types";
 
@@ -171,7 +172,9 @@ export function makerReducer(state: MakerState, action: MakerAction): MakerState
       if (state.step !== "check") return state;
       return { ...state, draft: fixLine(state.draft, action.id, action.text) };
     case "toDetails":
-      if (state.step !== "check") return state;
+      // Lines the server would refuse, such as every line emptied, are
+      // never sent: the person stays on them.
+      if (state.step !== "check" || !linesReady(state.draft)) return state;
       return { step: "details", fields: state.fields, draft: state.draft, showProblems: false };
     case "backToCheck":
       if (state.step !== "details") return state;
