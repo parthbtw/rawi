@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CardCarousel, DragSheet, SheetHost, swapInPlace } from "@/components/ui";
+import { CardCarousel, DragSheet, SheetHost, StampPress, swapInPlace } from "@/components/ui";
 import { LanguageProvider, useLanguage } from "@/i18n/LanguageProvider";
 
 type StartViewTransition = (update: () => void) => { ready: Promise<void>; finished: Promise<void> };
@@ -238,5 +238,55 @@ describe("global motion rules", () => {
 
   it("puts black behind a page that sinks under a sheet", () => {
     expect(css).toMatch(/body\[data-sheet-open\] \{\s*background-color: var\(--color-black\);/);
+  });
+});
+
+describe("passport stamps", () => {
+  it("shows a stamp already pressed unless asked to play", () => {
+    render(
+      <StampPress angle={-4}>
+        <span>بشت</span>
+      </StampPress>,
+    );
+    const stamp = screen.getByText("بشت").parentElement as HTMLElement;
+    expect(stamp.className).not.toMatch(/play/);
+    expect(stamp.style.getPropertyValue("--stamp-angle")).toBe("-4deg");
+  });
+
+  it("presses in after its delay and says when it has landed", () => {
+    const onPressed = vi.fn();
+    render(
+      <StampPress play angle={3} delay={140} onPressed={onPressed}>
+        <span className="inner">غاف</span>
+      </StampPress>,
+    );
+    const inner = screen.getByText("غاف");
+    const stamp = inner.parentElement as HTMLElement;
+    expect(stamp.className).toMatch(/play/);
+    expect(stamp.style.animationDelay).toBe("140ms");
+    expect(stamp.style.getPropertyValue("--stamp-angle")).toBe("3deg");
+    // jsdom has no AnimationEvent, so React listens for the prefixed name.
+    const animationEnd = (el: Element) => el.dispatchEvent(new Event("webkitAnimationEnd", { bubbles: true }));
+    // An animation inside the stamp is not the stamp landing.
+    act(() => {
+      animationEnd(inner);
+    });
+    expect(onPressed).not.toHaveBeenCalled();
+    act(() => {
+      animationEnd(stamp);
+    });
+    expect(onPressed).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves only scale, turn and opacity, and only fades in with reduced motion", () => {
+    const css = readFileSync(join(__dirname, "..", "..", "components", "ui", "StampPress.module.css"), "utf8");
+    const press = css.slice(css.indexOf("@keyframes press"), css.indexOf("@media"));
+    expect(press).toMatch(/scale: var\(--scale-stamp-from\)/);
+    expect(press).toMatch(/var\(--distance-stamp-turn\)/);
+    expect(press).not.toMatch(/transform|translate|top:|left:/);
+    const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reduced).toMatch(/animation-name: appear/);
+    const appear = css.slice(css.indexOf("@keyframes appear"));
+    expect(appear).not.toMatch(/scale|rotate|translate|transform/);
   });
 });

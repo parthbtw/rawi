@@ -163,6 +163,7 @@
   --duration-caption-word: 180ms;
   --duration-caption-word-gap: 60ms;
   --duration-heritage-fly: 700ms;
+  --duration-stamp: 460ms;
   --duration-key-pop: 160ms;
   --duration-caret-blink: 1060ms;
   --duration-shake: 400ms;
@@ -174,6 +175,7 @@
   --distance-page-sink: 17px;
   --distance-card-travel: 230px;
   --distance-card-tilt: 5deg;
+  --distance-stamp-turn: 12deg;
   --distance-enter-blur: 8px;
   --distance-caption-blur: 6px;
   --distance-ring-start: 24px;
@@ -184,6 +186,8 @@
   --scale-mark-leave: 0.92;
   --scale-press: 0.97;
   --scale-key-pop: 1.18;
+  --scale-stamp-from: 1.5;
+  --scale-stamp-squash: 0.94;
   --opacity-page-dim: 0.55;
   --opacity-disabled: 0.4;
   --opacity-add-fill: 0.18;

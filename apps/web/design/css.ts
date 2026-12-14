@@ -14,7 +14,7 @@ export function kebab(key: string): string {
     .toLowerCase();
 }
 
-const DEG_KEYS = new Set(["cardTilt"]);
+const DEG_KEYS = new Set(["cardTilt", "stampTurn"]);
 
 function unitFor(family: string, key: string, value: string): string {
   if (family === "duration") return `${value}ms`;

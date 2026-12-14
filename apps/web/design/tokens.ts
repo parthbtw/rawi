@@ -329,6 +329,7 @@ export const duration = {
   captionWord: t("180", "One caption word going from blurred to sharp"),
   captionWordGap: t("60", "Delay between caption words"),
   heritageFly: t("700", "A new heritage word flying to the passport icon"),
+  stamp: t("460", "A passport stamp pressing in with a small turn"),
   keyPop: t("160", "A typed digit popping in"),
   caretBlink: t("1060", "One on and off of the caret in a code field"),
   shake: t("400", "A wrong code shaking"),
@@ -343,6 +344,7 @@ export const distance = {
   pageSink: t("17", "The page behind a sheet sinks this far"),
   cardTravel: t("230", "Card row travel per card in the carousel"),
   cardTilt: t("5", "Tilt in degrees of cards beside the centre card"),
+  stampTurn: t("12", "Turn in degrees of a passport stamp as it presses in"),
   enterBlur: t("8", "Blur in px of text before it settles"),
   captionBlur: t("6", "Blur in px of a caption word before it settles"),
   ringStart: t("24", "Tap ring radius as the finger lands"),
@@ -356,6 +358,8 @@ export const scale = {
   markLeave: t("0.92", "The mark shrinks to this scale as it folds away"),
   press: t("0.97", "Controls while pressed"),
   keyPop: t("1.18", "A digit pops from this scale"),
+  stampFrom: t("1.5", "A passport stamp starts this large, above the page"),
+  stampSquash: t("0.94", "A passport stamp at the moment it presses down"),
 } as const;
 
 export const opacity = {
