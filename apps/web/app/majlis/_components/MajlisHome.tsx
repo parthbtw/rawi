@@ -4,13 +4,16 @@ import { Button, IconButton, Mark } from "@/components/ui";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import styles from "./MajlisHome.module.css";
 
-/** /majlis: join a room with a code, or start one as its host. */
+/**
+ * /majlis: join a room with a code, or start one as its host. Home's Majlis
+ * tile opens it, so its back arrow goes to Home.
+ */
 export function MajlisHome() {
   const { t } = useLanguage();
   return (
     <main className={styles.screen}>
       <header className={styles.top}>
-        <IconButton name="back" label={t.common.back} href="/" />
+        <IconButton name="back" label={t.common.back} href="/home" />
       </header>
       <div className={styles.body}>
         <Mark width={96} state="open" decorative />
