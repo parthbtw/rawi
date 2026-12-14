@@ -148,6 +148,11 @@ export const en = {
       one: "1 heritage word",
       other: "{n} heritage words",
     } satisfies Plural,
+    // The words under Home's big number, which counts the open tab. The
+    // number stands above them, so they leave it out.
+    countWords: { one: "heritage word explained", other: "heritage words explained" } satisfies Plural,
+    countStories: { one: "story to listen to", other: "stories to listen to" } satisfies Plural,
+    countPlaces: { one: "place in Al Dhafra", other: "places in Al Dhafra" } satisfies Plural,
   },
   voiceCard: {
     // Consent text version 1, drafted by the Voice card thread. The version
