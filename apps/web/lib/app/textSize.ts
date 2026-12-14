@@ -21,6 +21,8 @@ export function applyTextSize(size: TextSize, root: HTMLElement = document.docum
 
 /**
  * Runs before first paint (see app/(app)/layout.tsx), so captions never jump
- * from one size to another while the page loads.
+ * from one size to another while the page loads. It is written from
+ * CAPTION_SCALE, so the two can never differ; anything else stored falls
+ * back to the normal size.
  */
-export const TEXT_SIZE_BOOT_SCRIPT = `(function(){try{var s=localStorage.getItem("${TEXT_SIZE_KEY}"),k={normal:1,large:1.2,larger:1.4};if(!k[s])s="normal";var d=document.documentElement;d.setAttribute("data-text-size",s);d.style.setProperty("--caption-scale",String(k[s]))}catch(e){}})();`;
+export const TEXT_SIZE_BOOT_SCRIPT = `(function(){try{var s=localStorage.getItem(${JSON.stringify(TEXT_SIZE_KEY)}),k=${JSON.stringify(CAPTION_SCALE)};if(!Object.prototype.hasOwnProperty.call(k,s))s="normal";var d=document.documentElement;d.setAttribute("data-text-size",s);d.style.setProperty("--caption-scale",String(k[s]))}catch(e){}})();`;

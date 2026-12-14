@@ -17,6 +17,7 @@ describe("screen list", () => {
 
   it("builds story and word addresses", () => {
     expect(storyHref("heritage-2")).toBe("/story/heritage-2");
+    expect(storyHref("a story/?x")).toBe("/story/a%20story%2F%3Fx");
     expect(wordHref("halib al-ibl")).toBe("/word/halib%20al-ibl");
   });
 });

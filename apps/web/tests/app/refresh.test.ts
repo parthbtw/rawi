@@ -31,6 +31,22 @@ describe("saving fresh story captions", () => {
     expect(answerProblem(answer(good.segments, "stub"), { model_id: "stub", model_revision: null })).toMatch(/stub/);
     expect(answerProblem(answer(good.segments, VERSION_ZERO_ID), health)).toMatch(/\/health names/);
     expect(answerProblem(answer([]), health)).toMatch(/no caption lines/);
+    expect(answerProblem({ ...good, duration: 0 }, health)).toMatch(/no duration/);
+    expect(answerProblem({ ...good, duration: Number.NaN }, health)).toMatch(/no duration/);
+    expect(answerProblem({ model_id: FINE_TUNED_ID, segments: good.segments } as TranscribeAnswer, health)).toMatch(
+      /no duration/,
+    );
+    expect(answerProblem(answer([{ id: 0, start: 0, end: 1, text: "" }]), health)).toMatch(/line 0 is empty/);
+    expect(answerProblem(answer([{ id: 0, start: 0, end: 1, text: "   " }]), health)).toMatch(/line 0 is empty/);
+    expect(
+      answerProblem(
+        answer([
+          { id: 0, start: 0, end: 1, text: "x" },
+          { id: 1, start: 1, end: 2, text: "\u00a0 \n" },
+        ]),
+        health,
+      ),
+    ).toMatch(/line 1 is empty/);
     expect(answerProblem(answer([{ id: 1, start: 0, end: 1, text: "x" }]), health)).toMatch(/has id/);
     expect(answerProblem(answer([{ id: 0, start: 1, end: 1, text: "x" }]), health)).toMatch(/ends before/);
     expect(

@@ -1,6 +1,7 @@
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyTextSize, CAPTION_SCALE, TEXT_SIZE_BOOT_SCRIPT, TEXT_SIZE_KEY } from "@/lib/app/textSize";
-import { READING_LANG_KEY, readReadingLang, readTextSize } from "@/lib/app/settings";
+import { applyTextSize, CAPTION_SCALE, TEXT_SIZE_BOOT_SCRIPT, TEXT_SIZE_KEY, TEXT_SIZES } from "@/lib/app/textSize";
+import { READING_LANG_KEY, readReadingLang, readTextSize, useReadingLang, useTextSize } from "@/lib/app/settings";
 import { parseOwnedCards } from "@/lib/app/voiceCards";
 
 afterEach(() => {
@@ -30,11 +31,49 @@ describe("settings kept on the phone", () => {
     expect(document.documentElement.style.getPropertyValue("--caption-scale")).toBe(String(CAPTION_SCALE.large));
   });
 
-  it("sets the stored size before first paint with the boot script", () => {
-    window.localStorage.setItem(TEXT_SIZE_KEY, "larger");
-    new Function(TEXT_SIZE_BOOT_SCRIPT)();
-    expect(document.documentElement.dataset.textSize).toBe("larger");
-    expect(document.documentElement.style.getPropertyValue("--caption-scale")).toBe("1.4");
+  it("sets the stored size before first paint with the boot script, at the app's own scale", () => {
+    const root = document.documentElement;
+    for (const size of TEXT_SIZES) {
+      window.localStorage.setItem(TEXT_SIZE_KEY, size);
+      new Function(TEXT_SIZE_BOOT_SCRIPT)();
+      expect(root.dataset.textSize).toBe(size);
+      expect(root.style.getPropertyValue("--caption-scale")).toBe(String(CAPTION_SCALE[size]));
+    }
+    expect(root.style.getPropertyValue("--caption-scale")).toBe("1.4");
+  });
+
+  it("falls back to the normal size in the boot script for anything else stored", () => {
+    const root = document.documentElement;
+    for (const stored of ["huge", "", "Normal", "constructor", "__proto__", null]) {
+      window.localStorage.setItem(TEXT_SIZE_KEY, "larger");
+      new Function(TEXT_SIZE_BOOT_SCRIPT)();
+      if (stored === null) window.localStorage.removeItem(TEXT_SIZE_KEY);
+      else window.localStorage.setItem(TEXT_SIZE_KEY, stored);
+      new Function(TEXT_SIZE_BOOT_SCRIPT)();
+      expect(root.dataset.textSize).toBe("normal");
+      expect(root.style.getPropertyValue("--caption-scale")).toBe("1");
+    }
+  });
+
+  it("tells every open screen about a change at once, in the same tab", () => {
+    const first = renderHook(() => useTextSize());
+    const second = renderHook(() => useTextSize());
+    const reading = renderHook(() => useReadingLang());
+    act(() => first.result.current[1]("large"));
+    expect(first.result.current[0]).toBe("large");
+    expect(second.result.current[0]).toBe("large");
+    expect(document.documentElement.dataset.textSize).toBe("large");
+    act(() => reading.result.current[1]("ur"));
+    expect(reading.result.current[0]).toBe("ur");
+  });
+
+  it("follows a change made in another tab", () => {
+    const reading = renderHook(() => useReadingLang());
+    act(() => {
+      window.localStorage.setItem(READING_LANG_KEY, "hi");
+      window.dispatchEvent(new StorageEvent("storage", { key: READING_LANG_KEY }));
+    });
+    expect(reading.result.current[0]).toBe("hi");
   });
 });
 

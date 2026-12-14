@@ -22,6 +22,7 @@ import type { Segment } from "@/lib/asr/contract";
 import { formatTime } from "@/lib/clip/samples";
 import { findTermSpans } from "@/lib/glossary/match";
 import { termById } from "@/lib/glossary/terms";
+import { activeSegmentId } from "@/lib/app/activeLine";
 import { loudnessAt } from "@/lib/app/loudness";
 import { useBack } from "@/lib/app/navigation";
 import { useReadingLang } from "@/lib/app/settings";
@@ -68,16 +69,6 @@ type CaptionPlayerProps = {
   /** About these captions: models, dates and credits, after the captions. */
   about?: ReactNode;
 };
-
-// The line being spoken at `time`: the last one that has started.
-export function activeSegmentId(segments: readonly Segment[], time: number): number | null {
-  let active: number | null = null;
-  for (const segment of segments) {
-    if (segment.start <= time) active = segment.id;
-    else break;
-  }
-  return active;
-}
 
 function marksOf(text: string): CaptionMark[] {
   return findTermSpans(text).map((span) => ({ start: span.start, end: span.end, id: span.termId }));

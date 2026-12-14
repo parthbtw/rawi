@@ -1,3 +1,4 @@
+import eventsFile from "@rawi/glossary/events";
 import { describe, expect, it } from "vitest";
 import { GLOSSARY_TERMS } from "@/lib/glossary/terms";
 import { monthsUntil, nextEvent, PLACES, placeById } from "@/lib/app/places";
@@ -19,6 +20,17 @@ describe("places", () => {
       expect(place.name).not.toBe("");
       expect(place.nameAr).toMatch(/[؀-ۿ]/);
     }
+  });
+
+  it("lists each place's events from events.json, in its order, by their first English name", () => {
+    const records = eventsFile.events as { id: string; place: string; names_en: string[]; name_ar: string }[];
+    for (const place of PLACES) {
+      const own = records.filter((record) => record.place === place.id);
+      expect(place.events.map((event) => event.id)).toEqual(own.map((record) => record.id));
+      expect(place.events.map((event) => event.name)).toEqual(own.map((record) => record.names_en[0]));
+      expect(place.events.map((event) => event.nameAr)).toEqual(own.map((record) => record.name_ar));
+    }
+    expect(placeById("liwa")?.events.find((event) => event.id === "liwa-date-festival")?.name).toBe("Liwa Date Festival");
   });
 
   it("counts months to an event's season", () => {
