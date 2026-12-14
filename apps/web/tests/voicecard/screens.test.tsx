@@ -395,6 +395,46 @@ describe("the private delete page", () => {
     inLanguage("en", <DeleteCard id={ID} lookup={{ found: true, card: PERSON }} />);
     expect(await screen.findByText(en.voiceCard.deleteLinkBroken)).toBeTruthy();
   });
+
+  it("does not take the token this phone kept for another card", async () => {
+    owns(PERSON2);
+    window.history.replaceState(null, "", `/card/${ID}/delete`);
+    inLanguage("en", <DeleteCard id={ID} lookup={{ found: true, card: PERSON }} />);
+    expect(await screen.findByText(en.voiceCard.deleteLinkBroken)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: en.voiceCard.deleteButton })).toBeNull();
+  });
+
+  // When a new version of Rawi goes live while the card page is open, Next.js
+  // loads the delete page again without the part of the address after #.
+  it("deletes with the token this phone kept when the address lost it", async () => {
+    owns(PERSON);
+    window.history.replaceState(null, "", `/card/${ID}/delete`);
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    inLanguage("ar", <DeleteCard id={ID} lookup={{ found: true, card: PERSON }} />);
+    expect(await screen.findByRole("heading", { name: ar.voiceCard.deleteTitle })).toBeTruthy();
+    expect(screen.queryByText(ar.voiceCard.deleteLinkBroken)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: ar.voiceCard.deleteButton }));
+    expect(await screen.findByText(ar.voiceCard.deleted)).toBeTruthy();
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`/api/cards/${ID}`);
+    expect(init.method).toBe("DELETE");
+    expect(new Headers(init.headers).get("authorization")).toBe(`Bearer ${TOKEN}`);
+    expect(ownedCards(window.localStorage)).toEqual([]);
+  });
+
+  it("goes by the token in the link when the phone kept one too", async () => {
+    owns(PERSON);
+    const linkToken = "B".repeat(43);
+    window.history.replaceState(null, "", `/card/${ID}/delete#${linkToken}`);
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    inLanguage("en", <DeleteCard id={ID} lookup={{ found: true, card: PERSON }} />);
+    fireEvent.click(await screen.findByRole("button", { name: en.voiceCard.deleteButton }));
+    expect(await screen.findByText(en.voiceCard.deleted)).toBeTruthy();
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(new Headers(init.headers).get("authorization")).toBe(`Bearer ${linkToken}`);
+  });
 });
 
 describe("making a card", () => {
