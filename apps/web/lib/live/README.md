@@ -200,8 +200,11 @@ words arrive, such as a blurred line that holds the place.
 At a cut without a pause (a phrase longer than 12 seconds), the words of
 the piece before are shown as soon as it comes back, except its last two to
 four words: those may lie in the 1.2 seconds both pieces heard, so they
-wait and open the next piece's first line. Before, the whole last line of
-the piece waited for the next piece, up to 7 seconds of speech.
+wait and open the next piece's first line. The model can split those
+seconds over two lines on either side, so the waiting words can come from
+two lines, and they are matched against every line of the next piece that
+starts in that audio. Before, the whole last line of the piece waited for
+the next piece, up to 7 seconds of speech.
 
 ## Microphone permission before the first tap
 

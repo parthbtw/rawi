@@ -8,7 +8,7 @@
 
 import { PhraseCutter, type CutReason, type FrameInfo, type Piece } from "@/lib/live/cutter";
 import { GLOW_SPEED, LevelMeter, SILENCE_DB } from "@/lib/live/level";
-import { mergeShared, splitAtTime } from "@/lib/live/merge";
+import { countWords, dropLeadingWords, holdTail, mergeShared } from "@/lib/live/merge";
 import { EMPTY_SUMMARY, summarise, type DelaySummary, type PieceReport } from "@/lib/live/metrics";
 import { Resampler } from "@/lib/live/resample";
 import { PieceSender, type JobResult, type ServiceStatus } from "@/lib/live/sender";
@@ -203,12 +203,13 @@ export type LiveOptions = {
 
 const MAX_REPORTS = 200;
 const WATCHDOG_MS = 500;
-// At a cut without a pause, the last line of the piece before is shown up
-// to the words that end this long before the audio the next piece also
-// heard. The words after it wait for the next piece (see onResult).
+// At a cut without a pause, the piece before shows its words up to those
+// that end this long before the audio the next piece heard too; the rest
+// wait for the next piece (see onResult). Lines of the next piece that
+// start up to this long after that audio are matched against them.
 const HOLD_MARGIN_SECONDS = 0.3;
-// At least this many words of that line wait, so a split never shows a
-// word the next piece will show again.
+// At least this many words wait, so a split never shows a word the next
+// piece will show again.
 const MIN_HELD_WORDS = 2;
 
 type PieceInfo = {
@@ -892,50 +893,49 @@ export class LiveCaptioner {
         const held = this.held;
         this.held = null;
         if (info.sharedBefore > 0 && lines.length > 0) {
+          // The words held back are matched against every line that may
+          // hold the shared audio, as the model can split that audio over
+          // two lines or more.
+          const sharedUntil = info.start + info.sharedBefore / SAMPLE_RATE + HOLD_MARGIN_SECONDS;
+          let count = 1;
+          while (count < lines.length && lines[count].start < sharedUntil) count += 1;
+          const front = lines.slice(0, count);
+          const after = front.map((line) => line.text).join(" ");
           const merged = mergeShared({
             before: held.text,
             beforeSeconds: held.end - held.start,
-            after: lines[0].text,
-            afterSeconds: lines[0].end - lines[0].start,
+            after,
+            afterSeconds: front[count - 1].end - front[0].start,
             sharedSeconds: info.sharedBefore / 2 / SAMPLE_RATE,
           });
-          if (held.rest) {
+          lines = [
+            ...dropLeadingWords(front, countWords(after) - countWords(merged.after)),
+            ...lines.slice(count),
+          ];
+          if (held.rest && lines.length > 0) {
             // The first part of the held line is on screen already. Its
             // last words open this piece's first line, so no line is left
             // with two or three words of its own.
             lines[0] = {
               ...lines[0],
               start: Math.min(held.start, lines[0].start),
-              text: joinWords(merged.before, merged.after),
+              text: joinWords(merged.before, lines[0].text),
             };
             held.text = "";
           } else {
             held.text = merged.before;
-            lines[0] = { ...lines[0], text: merged.after };
           }
-          lines = lines.filter((line) => line.text !== "");
         }
         if (held.text !== "") shown.push(held);
       }
       if (info.sharedAfter > 0 && lines.length > 0) {
-        // The next piece heard the end of this one too, so the last line
-        // waits for it. Only its last words wait: those that may lie in the
-        // shared audio. The words before them are shown now.
-        const last = lines.pop() as DraftLine;
+        // The next piece heard the end of this one too, so the words that
+        // may lie in that audio wait for it, over as many lines as they
+        // span. The words before them are shown now.
         const sharedFrom = info.end - info.sharedAfter / SAMPLE_RATE;
-        const split = splitAtTime(
-          last.text,
-          last.start,
-          last.end,
-          sharedFrom - HOLD_MARGIN_SECONDS,
-          MIN_HELD_WORDS,
-        );
-        if (split.first !== "") {
-          lines.push({ ...last, end: split.time, text: split.first });
-          this.held = { ...last, start: split.time, text: split.second, rest: true };
-        } else {
-          this.held = last;
-        }
+        const tail = holdTail(lines, sharedFrom - HOLD_MARGIN_SECONDS, MIN_HELD_WORDS);
+        lines = tail.shown;
+        if (tail.held !== null) this.held = { ...tail.held, rest: tail.rest };
       }
       shown.push(...lines);
     } else {

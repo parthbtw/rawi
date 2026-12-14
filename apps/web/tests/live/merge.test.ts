@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { mergeShared, sameWord, splitAtTime } from "@/lib/live/merge";
+import {
+  countWords,
+  dropLeadingWords,
+  holdTail,
+  mergeShared,
+  sameWord,
+  splitAtTime,
+} from "@/lib/live/merge";
 
 const shared = { beforeSeconds: 12, afterSeconds: 6, sharedSeconds: 0.6 };
 
@@ -156,5 +163,110 @@ describe("splitAtTime", () => {
       first: "تعال هنا ،",
       second: "يا ولدي",
     });
+  });
+});
+
+describe("countWords", () => {
+  it("counts punctuation with its word", () => {
+    expect(countWords("تعال هنا ، يا ولدي")).toBe(4);
+    expect(countWords("  ")).toBe(0);
+  });
+});
+
+describe("dropLeadingWords", () => {
+  it("takes words off the first lines and drops the lines left empty", () => {
+    const lines = [
+      { text: "السوق", n: 0 },
+      { text: "واشترينا السمك والرطب", n: 1 },
+      { text: "وجينا", n: 2 },
+    ];
+    expect(dropLeadingWords(lines, 2)).toEqual([
+      { text: "السمك والرطب", n: 1 },
+      { text: "وجينا", n: 2 },
+    ]);
+    expect(dropLeadingWords(lines, 0)).toEqual(lines);
+  });
+
+  it("counts the words of the lines as one text, punctuation with the word before it", () => {
+    const lines = [{ text: "تعال هنا" }, { text: "، يا ولدي" }];
+    expect(countWords(lines.map((line) => line.text).join(" "))).toBe(4);
+    expect(dropLeadingWords(lines, 1)).toEqual([{ text: "هنا" }, { text: "، يا ولدي" }]);
+    expect(dropLeadingWords(lines, 2)).toEqual([{ text: "يا ولدي" }]);
+    // Punctuation that opens the first line has no word before it.
+    expect(countWords("، هنا")).toBe(2);
+    expect(dropLeadingWords([{ text: "، هنا" }], 1)).toEqual([{ text: "هنا" }]);
+  });
+});
+
+describe("holdTail", () => {
+  // Five words of five letters: each takes a fifth of a 6 s line, 1.2 s.
+  const line = "كتبوا سمعنا ركضوا جلسوا دخلوا";
+
+  it("holds the lines that start in the shared audio whole", () => {
+    const lines = [
+      { start: 0, end: 6, text: line, n: 0 },
+      { start: 6.6, end: 7.2, text: "ذهبنا", n: 1 },
+      { start: 7.3, end: 8, text: "واشترينا السمك", n: 2 },
+    ];
+    expect(holdTail(lines, 6.5, 2)).toEqual({
+      shown: [lines[0]],
+      held: { start: 6.6, end: 8, text: "ذهبنا واشترينا السمك", n: 1 },
+      rest: false,
+    });
+  });
+
+  it("holds the rest of a line that runs into the shared audio", () => {
+    const tail = holdTail([{ start: 0, end: 6, text: line }], 3.7, 2);
+    expect(tail.shown).toHaveLength(1);
+    expect(tail.shown[0]).toMatchObject({ start: 0, text: "كتبوا سمعنا ركضوا" });
+    expect(tail.shown[0].end).toBeCloseTo(3.6, 9);
+    expect(tail.held).toMatchObject({ end: 6, text: "جلسوا دخلوا" });
+    expect(tail.held?.start).toBeCloseTo(3.6, 9);
+    expect(tail.rest).toBe(true);
+  });
+
+  it("holds the rest of a line together with the lines after it", () => {
+    const tail = holdTail(
+      [
+        { start: 0, end: 6, text: line },
+        { start: 6.2, end: 7, text: "واشترينا" },
+      ],
+      5,
+      1,
+    );
+    expect(tail.shown.map((part) => part.text)).toEqual(["كتبوا سمعنا ركضوا جلسوا"]);
+    expect(tail.held).toMatchObject({ end: 7, text: "دخلوا واشترينا" });
+    expect(tail.held?.start).toBeCloseTo(4.8, 9);
+    expect(tail.rest).toBe(true);
+  });
+
+  it("holds at least the words asked for, from the line before if need be", () => {
+    const tail = holdTail(
+      [
+        { start: 0, end: 6, text: line },
+        { start: 8, end: 9, text: "واشترينا" },
+      ],
+      7.5,
+      2,
+    );
+    expect(tail.shown.map((part) => part.text)).toEqual(["كتبوا سمعنا ركضوا جلسوا"]);
+    expect(tail.held).toMatchObject({ end: 9, text: "دخلوا واشترينا" });
+    expect(tail.rest).toBe(true);
+  });
+
+  it("holds a whole line when its first word ends in the shared audio", () => {
+    expect(holdTail([{ start: 0, end: 6, text: line }], 1, 2)).toEqual({
+      shown: [],
+      held: { start: 0, end: 6, text: line },
+      rest: false,
+    });
+  });
+
+  it("holds nothing when no word lies in the shared audio and none is asked for", () => {
+    const lines = [{ start: 0, end: 6, text: line }];
+    expect(holdTail(lines, 7, 0)).toEqual({ shown: lines, held: null, rest: false });
+    // A line that ends a hair after the moment counts as ending in time.
+    expect(holdTail(lines, 6 - 1e-10, 0)).toEqual({ shown: lines, held: null, rest: false });
+    expect(holdTail([], 7, 2)).toEqual({ shown: [], held: null, rest: false });
   });
 });
