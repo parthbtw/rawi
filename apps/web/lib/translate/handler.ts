@@ -5,7 +5,14 @@ import {
   MAX_CHARS_PER_REQUEST,
   MAX_LINES_PER_REQUEST,
 } from "@/lib/translate/limits";
-import type { Translator } from "@/lib/translate/openai";
+import type { Booking, DayBudget } from "@/lib/translate/dayBudget";
+import {
+  costOf,
+  type MeteredTranslator,
+  reserveFor,
+  type Translation,
+  TranslatorError,
+} from "@/lib/translate/openai";
 import type { FixedWindowLimiter } from "@/lib/translate/rateLimit";
 import type {
   TranslateErrorBody,
@@ -19,11 +26,15 @@ import type {
 
 export type TranslateDeps = {
   // Null when no OpenAI key is configured.
-  translator: Translator | null;
+  translator: MeteredTranslator | null;
   model: string;
   cache: TranslationCache;
   visitorLimiter: FixedWindowLimiter;
+  // Characters of Arabic each visitor sends to OpenAI.
+  visitorCharLimiter: FixedWindowLimiter;
   globalLimiter: FixedWindowLimiter;
+  // What OpenAI may cost today, for everyone together.
+  dayBudget: DayBudget;
   now: () => number;
   log?: (message: string) => void;
 };
@@ -155,6 +166,30 @@ export function parseLines(raw: string): ParsedLines {
   return { ok: true, lines: parsed };
 }
 
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : "unknown error";
+}
+
+// What a call that failed cost: nothing when OpenAI refused it, its usage
+// when OpenAI answered, and otherwise the whole reservation, because a call
+// that broke off may still have run.
+export function failedCallCost(model: string, error: unknown, reserved: number): number {
+  if (!(error instanceof TranslatorError) || error.cost === "unknown") return reserved;
+  if (error.cost === "none") return 0;
+  return costOf(model, error.cost);
+}
+
+// Settles a reservation. When the database cannot be reached the whole
+// reservation stays counted, which only makes the cap stricter.
+async function settle(deps: TranslateDeps, day: string, reserved: number, actual: number) {
+  if (actual === reserved) return;
+  try {
+    await deps.dayBudget.settle(day, reserved, actual);
+  } catch (error) {
+    deps.log?.(`translate: ${messageOf(error)}`);
+  }
+}
+
 export function createTranslateHandler(deps: TranslateDeps) {
   return async function handleTranslate(request: Request): Promise<Response> {
     if (isCrossSite(request)) {
@@ -200,6 +235,16 @@ export function createTranslateHandler(deps: TranslateDeps) {
           { "Retry-After": String(visitorCheck.retryAfterSeconds) },
         );
       }
+      const chars = missing.reduce((sum, line) => sum + line.text.length, 0);
+      const charCheck = deps.visitorCharLimiter.peek(visitor, now, chars);
+      if (!charCheck.allowed) {
+        return errorResponse(
+          429,
+          "rate_limited",
+          "Too much text to translate from this device. Try again in a few minutes.",
+          { "Retry-After": String(charCheck.retryAfterSeconds) },
+        );
+      }
       const globalCheck = deps.globalLimiter.peek(GLOBAL_KEY, now);
       if (!globalCheck.allowed) {
         return errorResponse(
@@ -211,23 +256,50 @@ export function createTranslateHandler(deps: TranslateDeps) {
       }
       // Count before calling OpenAI, so a failed or slow call still counts.
       deps.visitorLimiter.hit(visitor, now);
+      deps.visitorCharLimiter.hit(visitor, now, chars);
       deps.globalLimiter.hit(GLOBAL_KEY, now);
 
-      let translated: string[];
+      // Reserve the most this call can cost from today's budget for
+      // everyone. When the database cannot say, nothing is sent to OpenAI.
+      const texts = missing.map((line) => line.text);
+      const reserved = reserveFor(deps.model, texts);
+      let booking: Booking;
       try {
-        translated = await deps.translator(missing.map((line) => line.text));
+        booking = await deps.dayBudget.reserve(reserved);
       } catch (error) {
-        deps.log?.(
-          `translate: ${error instanceof Error ? error.message : "unknown error"}`,
+        deps.log?.(`translate: ${messageOf(error)}`);
+        return errorResponse(
+          503,
+          "translation_failed",
+          "Could not check today's translation budget. Try again.",
         );
+      }
+      if (!booking.ok) {
+        return errorResponse(
+          429,
+          "daily_limit",
+          "English lines have stopped until tomorrow: today's translation budget is used up.",
+          { "Retry-After": String(booking.retryAfterSeconds) },
+        );
+      }
+
+      let translation: Translation;
+      try {
+        translation = await deps.translator(texts);
+      } catch (error) {
+        deps.log?.(`translate: ${messageOf(error)}`);
+        await settle(deps, booking.day, reserved, failedCallCost(deps.model, error, reserved));
         return errorResponse(
           502,
           "translation_failed",
           "The translation service did not answer. Try again.",
         );
       }
+      const actual =
+        translation.usage === null ? reserved : costOf(deps.model, translation.usage);
+      await settle(deps, booking.day, reserved, actual);
       missing.forEach((line, index) => {
-        const text = translated[index];
+        const text = translation.lines[index];
         english.set(line.id, text);
         if (text !== "") deps.cache.set(line.text, text);
       });

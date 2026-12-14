@@ -149,18 +149,39 @@ Errors use the same body shape as the speech service:
 | Characters in one line | 1,000 | 413 `request_too_large` |
 | Characters in one request | 6,000 | 413 `request_too_large` |
 | Request body | 32 KB | 413 `request_too_large` |
-| Requests that reach OpenAI, per visitor (IP address) | 200 in 10 minutes | 429 `rate_limited` |
-| Requests that reach OpenAI, all visitors | 1,500 in 1 hour | 429 `rate_limited` |
+| Requests that reach OpenAI, per visitor (IP address) | 1,200 in 10 minutes | 429 `rate_limited` |
+| Arabic characters that reach OpenAI, per visitor | 120,000 in 10 minutes | 429 `rate_limited` |
+| Requests that reach OpenAI, all visitors | 12,000 in 1 hour | 429 `rate_limited` |
+| What OpenAI may cost, all visitors | 1 US dollar a day in the UAE (`RAWI_TRANSLATE_DAY_CAP_USD`, 0 to 20) | 429 `daily_limit` until midnight in the UAE |
 | Calls from pages on other sites | refused | 403 `invalid_request` |
 | No key configured | | 503 `translation_unavailable` |
+| The day's spending cannot be checked | | 503 `translation_failed`, nothing is sent to OpenAI |
+| English OpenAI may write for one request | 64 tokens, plus 16 a line and 2 a character, at most 4,000 | 502 `translation_failed` (the answer is cut short) |
+
+Phones on one Wi-Fi share an address, so the per visitor limits are sized
+for 5 people in Listen at once, and the hourly limit for 10 in total. One
+phone in Listen makes at most 186 requests in 10 minutes
+(`app/listen/translation.ts`).
+
+The day's spending is the protection that holds across servers. Before each
+call to OpenAI the route reserves the most the call can cost (every byte of
+its text counted as a token, plus the longest answer it allows, at the
+prices in `lib/majlis/cost.ts` with a 10 percent margin), and afterwards it
+settles to what OpenAI says the call used. The count lives in the database
+(`supabase/migrations/20261214210000_translate_days.sql`, table
+`translate_days`, one row per UAE day), so it is shared by every server.
+Without `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (local runs and preview
+builds) each server counts its own. When the day's budget is used up, Listen
+and Clip show the captions without English and say why.
 
 Translations are kept in the server's memory, keyed by the Arabic line, so
 replaying a clip costs nothing. Lines in `lib/translate/seed.json` are served
 without any call to OpenAI at all. That file is for the built-in samples.
 
-What these limits do not guarantee: Vercel can run the route on several
-servers that do not share memory, and each one counts on its own. The limit
-that holds everywhere is the hard spend limit on the OpenAI key (see below).
+The other limits are counted in each server's memory: Vercel can run the
+route on several servers that do not share memory, and each one counts on
+its own. The hard spend limit on the OpenAI key (see below) stays the last
+line of defence.
 
 A normal tester session (three samples played twice and two uploads of the
 longest clip the service accepts) makes about 13 calls to OpenAI. A test in
