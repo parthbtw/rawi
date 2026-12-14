@@ -1,10 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // Browser tests for the clip path, the app screens, the live captions
-// check page, the Listen screen and the Voice card maker. They run the real
-// stub speech service from services/asr, a production build of this app,
-// and a local stand-in for the sample bucket and OpenAI
-// (e2e/stand-in-server.mjs).
+// check page, the Listen screen, the Voice card maker, and the results and
+// study pages (e2e/study.spec.ts). They run the real stub speech service
+// from services/asr, a production build of this app, and a local stand-in
+// for the sample bucket and OpenAI (e2e/stand-in-server.mjs).
 //
 // To run the deployed check instead, set RAWI_DEPLOYED_URL. See
 // e2e/deployed.spec.ts.
@@ -18,7 +18,7 @@ export default defineConfig({
   testDir: "./e2e",
   testMatch: deployedUrl
     ? "deployed.spec.ts"
-    : ["clip.spec.ts", "app.spec.ts", "live.spec.ts", "listen.spec.ts", "card.spec.ts"],
+    : ["clip.spec.ts", "app.spec.ts", "live.spec.ts", "listen.spec.ts", "card.spec.ts", "study.spec.ts"],
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
