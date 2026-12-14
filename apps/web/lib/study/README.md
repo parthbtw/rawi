@@ -53,8 +53,11 @@ speaker's everyday Emirati Arabic. It does not show how they follow every
 kind of Emirati speech.
 
 Once chosen, these clips are playback clips under rule 6 of CLAUDE.md: they
-never inform a training or tuning decision, and the benchmark page lists
-them. Their audio goes into the clip store only after Parth's yes.
+never inform a training or tuning decision. `docs/benchmark.md` lists them
+under "Playback clips", marked pending until Parth chooses what Rawi is
+compared with, and lists the two reserves and the two clips passed over
+among the clips that are not played. Their audio goes into the clip store
+only after Parth's yes.
 
 ## The questions (fixed)
 

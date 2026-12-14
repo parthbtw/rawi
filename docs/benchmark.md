@@ -11,7 +11,8 @@ in `ml/scripts` write the results tables below. Do not edit a table by hand.
 | Casablanca Emirati test | `UBC-NLP/Casablanca` on Hugging Face, config `UAE`, split `test`, 813 clips | For models, scoring only. Never used to train, tune or choose a model. |
 
 A few chosen test clips are also played back in the app and in the people
-test. A clip chosen for playback never informs a training or tuning
+test, and ten clips drawn by a fixed rule are planned for the listener
+study. A clip chosen for playback never informs a training or tuning
 decision. The clips are listed under "Playback clips" below.
 
 There is a third set, the heritage test set, because the two public test
@@ -466,8 +467,36 @@ the app and in the people test. The other six are kept for demonstrations.
 | `mixat_test-00455` | 455 | 11.7 | Cohere Transcribe Arabic 07-2026 | 50 | 5 | Demonstrations |
 | `mixat_test-00636` | 636 | 9.7 | Whisper large-v3 | 70 | 15 | Demonstrations |
 
-Six more Mixat test clips were chosen at some point and are not played.
-They never inform a training or tuning decision either:
+Ten more Mixat test clips are planned for the listener study on Thursday
+17 December 2026. They are not chosen examples. They were drawn on
+14 December 2026 by a fixed rule that reads no model output, from the 535
+test clips that Mixat labels Arabic, that last 6 to 15 seconds, that have at
+least 15 words in the reference and that are not one of the 16 clips chosen
+before. All ten come from one podcast. The rule and the draw are in
+`apps/web/lib/study/README.md` and `apps/web/lib/study/draw.json`. From the
+day they were drawn they never inform a training or tuning decision.
+
+They are pending. Parth chooses what Rawi is compared with in the study,
+and one of his choices plays the ten clips above instead of these. These
+clips are played only if he keeps them, and their audio goes into the clip
+store only after his yes. If they are not played, they move to the table of
+clips that are not played.
+
+| Clip | Row | Seconds | Where it is played |
+| --- | --- | --- | --- |
+| `mixat_test-01191` | 1191 | 13.8 | Listener study, pending Parth's choice |
+| `mixat_test-00017` | 17 | 12.3 | Listener study, pending Parth's choice |
+| `mixat_test-00163` | 163 | 10.9 | Listener study, pending Parth's choice |
+| `mixat_test-01370` | 1370 | 10.9 | Listener study, pending Parth's choice |
+| `mixat_test-00164` | 164 | 10.5 | Listener study, pending Parth's choice |
+| `mixat_test-00137` | 137 | 14.4 | Listener study, pending Parth's choice |
+| `mixat_test-00668` | 668 | 12.5 | Listener study, pending Parth's choice |
+| `mixat_test-00994` | 994 | 14.6 | Listener study, pending Parth's choice |
+| `mixat_test-00943` | 943 | 15.0 | Listener study, pending Parth's choice |
+| `mixat_test-00087` | 87 | 11.3 | Listener study, pending Parth's choice |
+
+The Mixat test clips below were chosen or drawn at some point and are not
+played. They never inform a training or tuning decision either:
 
 | Clip | Row | Why it is not played |
 | --- | --- | --- |
@@ -477,6 +506,10 @@ They never inform a training or tuning decision either:
 | `mixat_test-00955` | 955 | Shown on the clip page until 12 December 2026. |
 | `mixat_test-01314` | 1314 | Shown on the clip page until 12 December 2026. |
 | `mixat_test-01035` | 1035 | Shown on the clip page until 12 December 2026. |
+| `mixat_test-01006` | 1006 | Drawn for the listener study on 14 December 2026 and passed over: the loudness check says the recording is cut off at its end. |
+| `mixat_test-01286` | 1286 | Drawn for the listener study on 14 December 2026 and passed over: the loudness check says the recording is cut off at its start. |
+| `mixat_test-00870` | 870 | First reserve of the listener study, drawn on 14 December 2026. Played only if a study clip has to be replaced. |
+| `mixat_test-01214` | 1214 | Second reserve of the listener study, drawn on 14 December 2026. Played only if a study clip has to be replaced. |
 
 One clip of synthetic speech is offered on the clip page as well. It joins
 three clips of the heritage test set end to end, with nothing else changed:
