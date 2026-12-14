@@ -18,7 +18,9 @@ import {
   translationLanguages,
 } from "@/lib/majlis/languages";
 import {
+  BACKFILL_CLAIM_S,
   BACKFILL_LINES,
+  BATCH_TRANSLATE_TIMEOUT_MS,
   DEFAULT_DAY_CAP_USD,
   DEFAULT_ROOM_CAP_USD,
   MAX_BODY_BYTES,
@@ -26,6 +28,7 @@ import {
   MAX_LINES_PER_REQUEST,
   MAX_QUESTION_CHARS,
   ROOMS_PER_ADDRESS,
+  SUPABASE_TIMEOUT_MS,
 } from "@/lib/majlis/limits";
 import {
   bearerToken,
@@ -47,6 +50,7 @@ import { createStore, type MajlisStore } from "@/lib/majlis/store";
 import { createSupabaseServer, SupabaseError } from "@/lib/majlis/supabase";
 import type { MajlisLine, MajlisRoom } from "@/lib/majlis/types";
 import { FixedWindowLimiter } from "@/lib/translate/rateLimit";
+import { maxDuration as backfillMaxDuration } from "@/app/api/majlis/rooms/[roomId]/backfill/route";
 
 const ROOM_ID = "0b6f8f0e-8a8e-4d0c-9d43-1f0a2b3c4d5e";
 const READER_ID = "7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
@@ -627,6 +631,7 @@ describe("Majlis late joiners", () => {
           { seq: 0, ar: "أول" },
           { seq: 1, ar: "ثاني" },
         ],
+        claimed_at: "2026-12-14T01:55:00.123456+00:00",
       })),
     });
     const { handlers, translator } = setup({ store });
@@ -640,7 +645,21 @@ describe("Majlis late joiners", () => {
         { seq: 0, text_out: "ur:أول" },
         { seq: 1, text_out: "ur:ثاني" },
       ],
+      // Only this request's claim ends.
+      claimedAt: "2026-12-14T01:55:00.123456+00:00",
     });
+  });
+
+  it("claims earlier lines for longer than the request that translates them can run", () => {
+    // After it claims the lines, a request may wait for the claim's answer,
+    // the reservation and the commit, each up to SUPABASE_TIMEOUT_MS, and
+    // for the translation. The claim must outlast all of it with room to
+    // spare, or a waiting phone could take the claim and pay for the same
+    // lines again.
+    const longest = 3 * SUPABASE_TIMEOUT_MS + BATCH_TRANSLATE_TIMEOUT_MS;
+    expect(BACKFILL_CLAIM_S * 1000).toBeGreaterThanOrEqual(longest + 10_000);
+    // Vercel stops the route at its maxDuration, so no request outlives it.
+    expect(backfillMaxDuration).toBeLessThanOrEqual(BACKFILL_CLAIM_S);
   });
 
   it("tells a phone to wait while another phone's request does the work", async () => {
@@ -677,7 +696,11 @@ describe("Majlis late joiners", () => {
 
   it("ends the claim when the budget is spent", async () => {
     const store = fakeStore({
-      beginBackfill: vi.fn(async () => ({ ok: true, todo: [{ seq: 0, ar: "أول" }] })),
+      beginBackfill: vi.fn(async () => ({
+        ok: true,
+        todo: [{ seq: 0, ar: "أول" }],
+        claimed_at: "2026-12-14T01:56:00+00:00",
+      })),
       reserve: vi.fn(async () => false),
     });
     const { handlers, translator } = setup({ store });
@@ -685,7 +708,7 @@ describe("Majlis late joiners", () => {
     expect(body.reason).toBe("budget");
     expect(translator!.translateLines).not.toHaveBeenCalled();
     expect(store.addTranslations).toHaveBeenCalledWith(
-      expect.objectContaining({ items: [], reserved: 0, actual: 0 }),
+      expect.objectContaining({ items: [], reserved: 0, actual: 0, claimedAt: "2026-12-14T01:56:00+00:00" }),
     );
   });
 });
@@ -1620,7 +1643,7 @@ describe("Majlis store", () => {
     commitLines: { roomId: "a", lines: [], fresh: [], reserved: 17, actual: 18 },
     reserve: { roomId: "a", amount: 19, dayCap: 20 },
     beginBackfill: { roomId: "a", readerId: "r", lang: "ur", limit: 21, claimS: 22 },
-    addTranslations: { roomId: "a", lang: "ur", items: [], reserved: 23, actual: 24 },
+    addTranslations: { roomId: "a", lang: "ur", items: [], reserved: 23, actual: 24, claimedAt: "2026-12-14T00:00:00Z" },
     cacheGet: { roomId: "a", textKeys: ["k"], langs: ["en"] },
     cachePut: { roomId: "a", items: [], reserved: 25, actual: 26 },
     hostView: { roomId: "a", hostHash: "h", windowS: 27 },

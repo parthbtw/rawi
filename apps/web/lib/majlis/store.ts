@@ -205,6 +205,8 @@ export function createStore(db: SupabaseServer) {
     }) {
       return call<{
         todo?: { seq: number; ar: string }[];
+        // The claim's time, given back to addTranslations.
+        claimed_at?: string;
         busy?: boolean;
         retry_after_ms?: number;
       }>(db, "majlis_begin_backfill", {
@@ -222,6 +224,8 @@ export function createStore(db: SupabaseServer) {
       items: { seq: number; text_out: string }[];
       reserved: number;
       actual: number;
+      // The claim beginBackfill took: only that claim ends.
+      claimedAt: string | null;
     }) {
       return call<{ updated: number; lines: MajlisLine[] }>(db, "majlis_add_translations", {
         p_room_id: args.roomId,
@@ -229,6 +233,7 @@ export function createStore(db: SupabaseServer) {
         p_items: args.items,
         p_reserved: args.reserved,
         p_actual: args.actual,
+        p_claimed_at: args.claimedAt,
       });
     },
 

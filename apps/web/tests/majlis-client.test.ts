@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMajlisApi, MajlisApiError } from "@/lib/majlis/client";
 import {
+  BUSY_RECHECK_MS,
   FAST_POLL_MS,
   QUESTION_POLL_MS,
   RECONNECT_FIRST_MS,
@@ -644,39 +645,54 @@ describe("Majlis room feed, lines another phone filled in", () => {
 });
 
 // The server's side of earlier lines, as the database does it: newest
-// lines first, a page at a time. A request claims the language for 30
-// seconds and gives the claim back once its lines are translated; a request
-// that finds the claim held is told to wait out the rest of the 30 seconds.
+// lines first, a page at a time. A request claims the language for
+// BACKFILL_CLAIM_S seconds and gives its claim back once its lines are
+// translated; a request that finds the claim held is told how long the
+// claim may still last.
 function serveEarlierLines(setup: ReturnType<typeof feedSetup>, translateMs: number) {
   const claims = new Map<string, number>();
-  const answers: { lang: string; busy: boolean; seqs: number[] }[] = [];
-  setup.api.backfill.mockImplementation((async (_room: string, _reader: string, lang: string) => {
-    const now = Date.now();
-    const claimedAt = claims.get(lang);
-    if (claimedAt !== undefined && now < claimedAt + BACKFILL_CLAIM_S * 1000) {
-      answers.push({ lang, busy: true, seqs: [] });
-      const wait = claimedAt + BACKFILL_CLAIM_S * 1000 - now;
-      return { lines: [], busy: true, retry_after_ms: wait, remaining: true, reason: null };
-    }
-    claims.set(lang, now);
-    const todo = setup.serverLines
+  const answers: { lang: string; busy: boolean; seqs: number[]; wait?: number }[] = [];
+  const todoFor = (lang: string) =>
+    setup.serverLines
       .filter((item) => !item.tr[lang])
       .map((item) => item.seq)
       .sort((a, b) => b - a)
       .slice(0, BACKFILL_LINES);
-    await new Promise((resolve) => setTimeout(resolve, translateMs));
-    const lines = todo.map((seq) => {
+  const translate = (lang: string, todo: number[]) =>
+    todo.map((seq) => {
       const index = setup.serverLines.findIndex((item) => item.seq === seq);
       const old = setup.serverLines[index];
       setup.serverLines[index] = { ...old, tr: { ...old.tr, [lang]: `${lang} ${seq}` } };
       return setup.serverLines[index];
     });
-    claims.delete(lang);
+  setup.api.backfill.mockImplementation((async (_room: string, _reader: string, lang: string) => {
+    const now = Date.now();
+    const claimedAt = claims.get(lang);
+    if (claimedAt !== undefined && now < claimedAt + BACKFILL_CLAIM_S * 1000) {
+      const wait = claimedAt + BACKFILL_CLAIM_S * 1000 - now;
+      answers.push({ lang, busy: true, seqs: [], wait });
+      return { lines: [], busy: true, retry_after_ms: wait, remaining: true, reason: null };
+    }
+    claims.set(lang, now);
+    const todo = todoFor(lang);
+    await new Promise((resolve) => setTimeout(resolve, translateMs));
+    const lines = translate(lang, todo);
+    if (claims.get(lang) === now) claims.delete(lang);
     answers.push({ lang, busy: false, seqs: todo });
     lines.sort((a, b) => a.seq - b.seq);
     return { lines, busy: false, remaining: todo.length === BACKFILL_LINES, reason: null };
   }) as never);
-  return answers;
+  // Another phone's request claims the language now and is done after ms.
+  const otherPhone = (lang: string, ms: number) => {
+    const claimedAt = Date.now();
+    claims.set(lang, claimedAt);
+    const todo = todoFor(lang);
+    setTimeout(() => {
+      translate(lang, todo);
+      if (claims.get(lang) === claimedAt) claims.delete(lang);
+    }, ms);
+  };
+  return { answers, otherPhone };
 }
 
 // A backfill answer the test sends when it chooses.
@@ -698,7 +714,7 @@ describe("Majlis room feed, one catch up per language", () => {
 
   it("asks once per page when the page and the live connection come back together", async () => {
     const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
-    const answers = serveEarlierLines(setup, 1_000);
+    const { answers } = serveEarlierLines(setup, 1_000);
     setup.feed.start();
     setup.handlers().onStatus("live");
     await vi.advanceTimersByTimeAsync(10);
@@ -787,7 +803,7 @@ describe("Majlis room feed, one catch up per language", () => {
 
   it("keeps the run when the reader picks its language again before the run stops", async () => {
     const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
-    const answers = serveEarlierLines(setup, 1_000);
+    const { answers } = serveEarlierLines(setup, 1_000);
     setup.feed.start();
     setup.handlers().onStatus("live");
     await vi.advanceTimersByTimeAsync(10);
@@ -902,6 +918,88 @@ describe("Majlis room feed, one catch up per language", () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(setup.api.backfill).toHaveBeenCalledTimes(before + 1);
     expect(setup.api.backfill).toHaveBeenLastCalledWith(ROOM_ID, READER_ID, "hi");
+    setup.feed.stop();
+  });
+
+  it("has the lines soon after another phone's request ends, not when its claim would run out", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
+    const server = serveEarlierLines(setup, 1_000);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    for (let seq = 1; seq <= 30; seq += 1) setup.serverLines.push(line(seq));
+    // Another Hindi phone's request has just claimed these lines; it takes
+    // 2 seconds, while its claim could last a minute.
+    server.otherPhone("hi", 2_000);
+
+    setup.feed.resume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(server.answers).toHaveLength(1);
+    expect(server.answers[0]).toMatchObject({ busy: true });
+    expect(server.answers[0].wait).toBeGreaterThan(BACKFILL_CLAIM_S * 1000 - 100);
+    await vi.advanceTimersByTimeAsync(BUSY_RECHECK_MS);
+    expect(hindiOf(setup)).toHaveLength(31);
+    expect(hindiOf(setup).every((text) => text !== null)).toBe(true);
+    // The lines came from the other phone's work: nothing paid twice.
+    expect(server.answers.filter((answer) => !answer.busy)).toEqual([]);
+    setup.feed.stop();
+  });
+
+  it("asks every 3 seconds while the work stays claimed, and gives up after a whole claim's time", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0)], serverLines: [line(0)] });
+    setup.api.backfill.mockResolvedValue({
+      lines: [],
+      busy: true,
+      retry_after_ms: BACKFILL_CLAIM_S * 1000,
+      remaining: true,
+      reason: null,
+    } as never);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(BUSY_RECHECK_MS);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(2);
+
+    // Busy answers are not rounds, so it goes on past eight of them, up to
+    // a whole claim's time of waiting.
+    await vi.advanceTimersByTimeAsync(BACKFILL_CLAIM_S * 1000);
+    expect(setup.api.backfill).toHaveBeenCalledTimes((BACKFILL_CLAIM_S * 1000) / BUSY_RECHECK_MS + 1);
+    await vi.advanceTimersByTimeAsync(BACKFILL_CLAIM_S * 1000);
+    expect(setup.api.backfill).toHaveBeenCalledTimes((BACKFILL_CLAIM_S * 1000) / BUSY_RECHECK_MS + 1);
+    setup.feed.stop();
+  });
+
+  it("counts the waiting again after an answer that was not busy", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0)], serverLines: [line(0)] });
+    const busy = { lines: [], busy: true, retry_after_ms: BACKFILL_CLAIM_S * 1000, remaining: true, reason: null };
+    const perClaim = (BACKFILL_CLAIM_S * 1000) / BUSY_RECHECK_MS;
+    for (let index = 0; index < perClaim; index += 1) setup.api.backfill.mockResolvedValueOnce(busy as never);
+    // One page arrives, then the next page is claimed by another phone.
+    setup.api.backfill.mockResolvedValueOnce(moreLeft as never);
+    setup.api.backfill.mockResolvedValue(busy as never);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(3 * BACKFILL_CLAIM_S * 1000);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(2 * perClaim + 2);
+    setup.feed.stop();
+  });
+
+  it("waits half a second at least, even when the claim is about to end", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0)], serverLines: [line(0)] });
+    setup.api.backfill.mockResolvedValueOnce({
+      lines: [],
+      busy: true,
+      retry_after_ms: 1,
+      remaining: true,
+      reason: null,
+    } as never);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(400);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(2);
     setup.feed.stop();
   });
 

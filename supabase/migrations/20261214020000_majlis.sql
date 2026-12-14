@@ -795,7 +795,9 @@ $$;
 -- lines in it. Returns up to p_limit of the latest lines that lack the
 -- language and claims that work for p_claim_s seconds, so phones that join
 -- together do not pay for the same translation twice. Returns busy while
--- another request holds the claim.
+-- another request holds the claim. The claim's time comes back as
+-- claimed_at, and majlis_add_translations ends the claim only while it is
+-- still that one.
 create function public.majlis_begin_backfill(
   p_room_id uuid,
   p_reader_id uuid,
@@ -811,6 +813,7 @@ declare
   v_room public.majlis_rooms;
   v_todo jsonb;
   v_claimed_at timestamptz;
+  v_now timestamptz := now();
 begin
   select * into v_room
   from public.majlis_rooms
@@ -852,9 +855,9 @@ begin
   end if;
 
   update public.majlis_rooms
-  set backfill_claims = backfill_claims || jsonb_build_object(p_lang, now())
+  set backfill_claims = backfill_claims || jsonb_build_object(p_lang, v_now)
   where id = p_room_id;
-  return jsonb_build_object('todo', v_todo);
+  return jsonb_build_object('todo', v_todo, 'claimed_at', v_now);
 end;
 $$;
 
@@ -866,7 +869,8 @@ create function public.majlis_add_translations(
   p_lang text,
   p_items jsonb,
   p_reserved bigint,
-  p_actual bigint
+  p_actual bigint,
+  p_claimed_at timestamptz
 )
 returns jsonb
 language plpgsql
@@ -883,9 +887,12 @@ begin
     and not (l.translations ? p_lang);
   get diagnostics v_updated = row_count;
 
+  -- Ends this request's claim only. A claim that ran out while the request
+  -- still worked, and that another request took since, stays with that one.
   update public.majlis_rooms
   set backfill_claims = backfill_claims - p_lang
-  where id = p_room_id;
+  where id = p_room_id
+    and (backfill_claims ->> p_lang)::timestamptz = p_claimed_at;
 
   perform public.majlis_settle(p_room_id, p_reserved, p_actual);
 

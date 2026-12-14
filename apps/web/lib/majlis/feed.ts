@@ -1,6 +1,6 @@
 import { MajlisApiError, type MajlisApi } from "@/lib/majlis/client";
 import { isTranslationLanguage } from "@/lib/majlis/languages";
-import { PAGE_LINES, READER_HEARTBEAT_MS } from "@/lib/majlis/limits";
+import { BACKFILL_CLAIM_S, PAGE_LINES, READER_HEARTBEAT_MS } from "@/lib/majlis/limits";
 import type { LiveStatus, RoomConnection, RoomHandlers } from "@/lib/majlis/realtime";
 import type { MajlisLine, MajlisRoomStatus, PublicQuestion } from "@/lib/majlis/types";
 
@@ -25,8 +25,15 @@ export const RECONNECT_MAX_MS = 60_000;
 // all open it again in the same moment: each waits up to this much longer.
 const RECONNECT_JITTER = 0.2;
 // Rounds of late joiner translation a phone asks for after picking a
-// language.
+// language. A busy answer is not a round.
 const BACKFILL_ROUNDS = 8;
+// While another phone's request translates the earlier lines, a phone asks
+// again this often. The server says how long that request's claim may
+// last, up to a minute, but the request usually ends long before, and a
+// busy answer costs no translation. Never sooner than the floor, whatever
+// the server says.
+export const BUSY_RECHECK_MS = 3_000;
+const BUSY_RECHECK_FLOOR_MS = 500;
 // The questions the host chose come by live message only, so the feed asks
 // the room for them when it starts, each time the live connection comes up
 // (one chosen while it was down came with no message), and this often
@@ -428,10 +435,9 @@ export class RoomFeed {
   //
   // One run per language at a time. A phone that comes back often has two
   // reasons to catch up at once: the page comes back to the front, then its
-  // live connection comes back. A second run would find the server's claim
-  // on the language, held by the first run's request, and wait out the rest
-  // of the 30 second claim. So the second reason finds the run going and
-  // leaves the lines to it.
+  // live connection comes back. A second run would only find the server's
+  // claim on the language, held by the first run's request, and wait on
+  // it. So the second reason finds the run going and leaves the lines to it.
   private async backfill(): Promise<void> {
     const readerId = this.options.readerId;
     const lang = this.lang;
@@ -445,7 +451,11 @@ export class RoomFeed {
   }
 
   private async backfillRounds(readerId: string, lang: string): Promise<void> {
-    for (let round = 0; round < BACKFILL_ROUNDS; round += 1) {
+    let rounds = 0;
+    // Time spent waiting on other phones' requests since the last answer
+    // that was not busy. A whole claim's time of it ends the run.
+    let waited = 0;
+    while (rounds < BACKFILL_ROUNDS) {
       // The run stops once the phone reads another language. Picked again
       // before that, the language keeps its run.
       if (this.stopped || lang !== this.lang || this.lacking().length === 0) return;
@@ -459,12 +469,21 @@ export class RoomFeed {
       this.merge(answer.lines, "backfill");
       this.emit();
       if (answer.busy) {
+        if (waited >= BACKFILL_CLAIM_S * 1000) return;
+        const wait = Math.min(
+          BUSY_RECHECK_MS,
+          Math.max(BUSY_RECHECK_FLOOR_MS, answer.retry_after_ms ?? BUSY_RECHECK_MS),
+        );
         await new Promise<void>((resolve) => {
-          this.timers.setTimeout(resolve, answer.retry_after_ms ?? 3000);
+          this.timers.setTimeout(resolve, wait);
         });
+        waited += wait;
+        // Fetches what the other request translated meanwhile.
         await this.refreshLacking();
         continue;
       }
+      waited = 0;
+      rounds += 1;
       if (!answer.remaining) {
         // The server has nothing more to translate, yet lines this phone
         // holds can still lack the language: another phone's request filled

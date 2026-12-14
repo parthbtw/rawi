@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(95);
+select plan(98);
 
 -- Access: only the web app's server reaches Majlis data.
 
@@ -243,12 +243,20 @@ select is(
 
 -- Late joiners: one request at a time translates a language.
 
+create temp table t_claim as
+select public.majlis_begin_backfill(
+  (select room1 from v_ids), (select id from t_reader), 'hi', 40, 30
+) as answer;
 select is(
-  public.majlis_begin_backfill(
-    (select room1 from v_ids), (select id from t_reader), 'hi', 40, 30
-  ) -> 'todo',
+  (select answer -> 'todo' from t_claim),
   '[{"seq": 0, "ar": "سطر"}]'::jsonb,
   'a phone gets the earlier lines that lack its language'
+);
+select is(
+  (select (answer ->> 'claimed_at')::timestamptz from t_claim),
+  (select (backfill_claims ->> 'hi')::timestamptz
+   from public.majlis_rooms where id = (select room1 from v_ids)),
+  'the request gets the time of its claim'
 );
 select is(
   public.majlis_begin_backfill(
@@ -264,12 +272,36 @@ select is(
   '[]'::jsonb,
   'lines that have the language are not asked for again'
 );
+-- A claim that ran out while its request still worked: another request
+-- takes the language, and the first request ending leaves that claim alone.
+update public.majlis_rooms
+set backfill_claims = jsonb_build_object('hi', now() - interval '61 seconds')
+where id = (select room1 from v_ids);
+create temp table t_newer as
+select public.majlis_begin_backfill(
+  (select room1 from v_ids), (select id from t_reader), 'hi', 40, 60
+) as answer;
+select is(
+  (select answer -> 'todo' from t_newer),
+  '[{"seq": 0, "ar": "سطر"}]'::jsonb,
+  'another request takes a claim that ran out'
+);
+select public.majlis_add_translations(
+  (select room1 from v_ids), 'hi', '[]', 0, 0, now() - interval '61 seconds'
+);
+select is(
+  (select (backfill_claims ->> 'hi')::timestamptz
+   from public.majlis_rooms where id = (select room1 from v_ids)),
+  (select (answer ->> 'claimed_at')::timestamptz from t_newer),
+  'the older request ending leaves the newer claim in place'
+);
 create temp table t_spent as
 select spent_micro_usd as before from public.majlis_rooms where id = (select room1 from v_ids);
 select public.majlis_reserve((select room1 from v_ids), 100, 1000000000);
 select is(
   (public.majlis_add_translations(
-    (select room1 from v_ids), 'hi', '[{"seq": 0, "text_out": "पंक्ति"}]', 100, 30
+    (select room1 from v_ids), 'hi', '[{"seq": 0, "text_out": "पंक्ति"}]', 100, 30,
+    (select (answer ->> 'claimed_at')::timestamptz from t_newer)
   ) ->> 'updated')::int,
   1,
   'a late translation is added to the line'
@@ -282,10 +314,10 @@ select is(
 );
 select ok(
   not ((select backfill_claims from public.majlis_rooms where id = (select room1 from v_ids)) ? 'hi'),
-  'adding translations ends the claim on the language'
+  'adding translations ends the request''s own claim on the language'
 );
 select public.majlis_add_translations(
-  (select room1 from v_ids), 'hi', '[{"seq": 0, "text_out": "दूसरा"}]', 0, 0
+  (select room1 from v_ids), 'hi', '[{"seq": 0, "text_out": "दूसरा"}]', 0, 0, null
 );
 select is(
   (select translations ->> 'hi' from public.majlis_lines

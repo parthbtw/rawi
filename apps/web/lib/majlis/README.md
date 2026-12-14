@@ -40,7 +40,11 @@ screens (host, join keypad and QR, reader, stage) come later.
    stays down opens a fresh one after 10 seconds, then 20, up to 60.
 5. A phone that picks a language nobody read before asks for the earlier
    lines in it. The server translates the latest 40 at a time, and only one
-   phone's request does that work for a room and language. A phone that
+   phone's request does that work for a room and language: it claims the
+   work for 60 seconds, longer than the request can run, and ends only its
+   own claim when done. A phone that finds the work claimed asks again
+   every 3 seconds, as the request usually ends long before its claim
+   would run out, and gives up after a whole claim's time. A phone that
    comes back after being away (its page in the background, or its network
    or live connection down) says it is reading again and asks the same way
    for the lines said meanwhile, because the server translates only into
@@ -50,7 +54,7 @@ screens (host, join keypad and QR, reader, stage) come later.
    fetches those lines again. A phone runs one catch up per language at a
    time: when its page and its live connection come back together, the
    second reason finds the first run going and leaves the lines to it,
-   instead of waiting out the first request's 30 second claim.
+   instead of waiting on the first run's claim.
 6. A visitor may send a question of at most 200 characters. The server puts
    it in simple standard Arabic. The host approves or rejects it, and an
    approved question goes to every phone and to the stage, labelled as

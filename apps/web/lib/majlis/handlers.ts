@@ -689,9 +689,10 @@ export function createMajlisHandlers(deps: MajlisDeps) {
     const todo = begin.todo ?? [];
     if (todo.length === 0) return nothing(null);
 
-    // Ends the claim, with whatever was translated.
+    // Ends this request's claim, with whatever was translated.
+    const claimedAt = begin.claimed_at ?? null;
     const finish = (items: { seq: number; text_out: string }[], reserved: number, spent: number) =>
-      store.addTranslations({ roomId, lang, items, reserved, actual: spent });
+      store.addTranslations({ roomId, lang, items, reserved, actual: spent, claimedAt });
 
     if (deps.translator === null) {
       const done = await finish([], 0, 0);

@@ -40,9 +40,14 @@ export const READS_PER_ADDRESS = 12_000;
 export const READS_WINDOW_MS = 60 * 1000;
 // A phone that picks a language no phone read before gets this many of the
 // latest earlier lines translated per request. The work is claimed for
-// BACKFILL_CLAIM_S seconds, longer than the batch translation may take.
+// BACKFILL_CLAIM_S seconds. After claiming, the request may wait up to
+// SUPABASE_TIMEOUT_MS each for the claim's answer, the reservation and the
+// commit, and BATCH_TRANSLATE_TIMEOUT_MS for the translation: 49 seconds in
+// all. The claim outlasts that, and Vercel stops the backfill route after
+// its maxDuration of 60 seconds, so no request still works once its claim
+// has run out.
 export const BACKFILL_LINES = 40;
-export const BACKFILL_CLAIM_S = 30;
+export const BACKFILL_CLAIM_S = 60;
 
 // Requests one address may make with a host token in a minute. A wrong
 // token is refused by the database, this only keeps the load bounded.
