@@ -1,0 +1,48 @@
+.sheet {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-24) var(--space-page-margin) calc(var(--safe-bottom) + var(--space-32));
+}
+
+.word {
+  margin: 0;
+  color: var(--color-heritage);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--type-word-weight);
+}
+
+.say {
+  margin: 0 0 var(--space-8);
+  color: var(--color-ink-muted);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-style: italic;
+}
+
+.heading {
+  margin: var(--space-8) 0 0;
+  color: var(--color-ink-label);
+  font-size: var(--type-group-size);
+  line-height: var(--type-group-line);
+  font-weight: var(--type-group-weight);
+}
+
+.text {
+  margin: 0;
+  font-size: var(--type-body-long-size);
+  line-height: var(--type-body-long-line);
+  font-weight: var(--type-body-long-weight);
+}
+
+.note,
+.missing {
+  margin: var(--space-8) 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.missing {
+  padding: var(--space-24) var(--space-page-margin);
+}

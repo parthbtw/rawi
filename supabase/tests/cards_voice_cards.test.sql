@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(39);
+select plan(41);
 
 -- Cards already in the database, so the counts below also hold on a
 -- database that is not empty.
@@ -247,6 +247,19 @@ select ok(
   (select count(*) from public.voice_card_creations where created_at < now() - interval '1 day') = 0,
   'the check removes the times of cards older than a day'
 );
+
+-- The day is 24 hours long: a time 23 hours old still counts, one 25 hours
+-- old does not.
+delete from public.voice_cards where id in (select id from public.voice_cards limit 10);
+delete from public.voice_card_creations;
+insert into public.voice_card_creations (created_at)
+  select now() - interval '23 hours' from generate_series(1, 200);
+select throws_ok(
+  $$ select pg_temp.card() $$,
+  'PT429', 'voice_cards_full', 'cards made 23 hours ago still count toward the day'
+);
+update public.voice_card_creations set created_at = now() - interval '25 hours';
+select lives_ok($$ select pg_temp.card() $$, 'cards made 25 hours ago no longer count');
 
 select * from finish();
 rollback;

@@ -1,0 +1,11 @@
+.art {
+  display: block;
+  width: 100%;
+}
+
+.art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 3px;
+}

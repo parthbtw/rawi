@@ -1,0 +1,11 @@
+.screen {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background: var(--color-white);
+}
+
+.dark {
+  background: var(--color-navy);
+  color: var(--color-white);
+}

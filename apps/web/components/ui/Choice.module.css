@@ -1,0 +1,116 @@
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-inline: var(--space-page-margin);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-outlined-pill);
+  height: var(--size-outlined-pill-height);
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-white);
+  box-shadow: inset 0 0 0 1px var(--color-outline);
+  color: var(--color-black);
+  font: inherit;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--type-body-weight);
+  cursor: pointer;
+  transition:
+    box-shadow var(--duration-quick) var(--ease-standard),
+    transform var(--duration-press) var(--ease-press);
+}
+
+.pill.selected {
+  box-shadow: inset 0 0 0 1.5px var(--color-black);
+}
+
+.pill:active:not(:disabled),
+.card:active:not(:disabled) {
+  transform: scale(var(--scale-press));
+}
+
+.pill:disabled,
+.card:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.band {
+  padding: 16px 0;
+  background: var(--color-band);
+}
+
+/* A section title over the choices: title 2 at the page margin, with about
+   19 points from its baseline to the choices below. */
+.title {
+  margin: 0 0 14px;
+  padding-inline: var(--space-page-margin);
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.title:lang(ar) {
+  line-height: 28px;
+}
+
+/* Inside the band the title's capitals start about 22 points below the
+   band's top edge. */
+.band > .title {
+  margin-top: 1px;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-inline: var(--space-page-margin);
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 45.25px;
+  /* A label that wraps to two lines keeps clear of the card's edges; a
+     one-line card stays 45.25 px tall. */
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-white);
+  box-shadow: inset 0 0 0 1px transparent;
+  color: var(--color-black);
+  font: inherit;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--type-body-weight);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    box-shadow var(--duration-quick) var(--ease-standard),
+    transform var(--duration-press) var(--ease-press);
+}
+
+.card.selected {
+  box-shadow: inset 0 0 0 1.5px var(--color-black);
+}
+
+.leading {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill:active:not(:disabled),
+  .card:active:not(:disabled) {
+    transform: none;
+  }
+}

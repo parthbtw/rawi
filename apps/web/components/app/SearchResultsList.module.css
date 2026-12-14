@@ -1,0 +1,10 @@
+.results {
+  min-height: 40vh;
+}
+
+.count {
+  margin: -6px var(--space-page-margin) 6px;
+  color: var(--color-ink-soft);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}

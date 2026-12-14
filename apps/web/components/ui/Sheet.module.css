@@ -1,0 +1,46 @@
+.sheet {
+  position: relative;
+  background: var(--color-white);
+  color: var(--color-black);
+  border-start-start-radius: var(--radius-sheet);
+  border-start-end-radius: var(--radius-sheet);
+  padding-top: 16.75px;
+}
+
+.grabber {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: var(--size-grabber);
+  height: 4.5px;
+  margin-left: calc(var(--size-grabber) / -2);
+  border-radius: var(--radius-pill);
+}
+
+.light {
+  background: var(--color-white);
+}
+
+.dark {
+  background: var(--color-night-grabber);
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding-inline: var(--space-page-margin);
+  padding-bottom: 7px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.title:lang(ar) {
+  line-height: 28px;
+}

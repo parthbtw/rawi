@@ -1,0 +1,73 @@
+"use client";
+
+import { useMemo, useSyncExternalStore } from "react";
+import { Button, InfoRows, QrCode } from "@/components/ui";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import { subscribeNothing } from "@/lib/majlis/clientOnly";
+import { joinUrl, shortJoinAddress, stagePath } from "@/lib/majlis/joinLink";
+import { makeQrCode } from "@/lib/voicecard/qr";
+import styles from "./Host.module.css";
+import { WithAddress } from "./WithAddress";
+
+function currentOrigin(): string {
+  return window.location.origin;
+}
+
+/** A link as a row shows it: without the scheme. The copy button copies it whole. */
+function shownLink(link: string): string {
+  return link.replace(/^https?:\/\//, "");
+}
+
+/**
+ * How people join: the code in large digits, the QR code that opens the
+ * room on a phone, the links, and the big screen.
+ */
+export function JoinCard({ code, roomId, stageLang }: { code: string | null; roomId: string; stageLang: string }) {
+  const { t } = useLanguage();
+  const origin = useSyncExternalStore(subscribeNothing, currentOrigin, () => "");
+  const url = code !== null && origin !== "" ? joinUrl(origin, code) : null;
+  const qr = useMemo(() => (url === null ? null : makeQrCode(url, "M")), [url]);
+  const stage = stagePath(roomId, stageLang === "en" ? undefined : stageLang);
+  const stageUrl = origin === "" ? stage : `${origin}${stage}`;
+
+  return (
+    <section className={styles.card} aria-labelledby="majlis-invite">
+      <h2 id="majlis-invite" className={styles.cardTitle}>
+        {t.majlis.invite}
+      </h2>
+      <div className={styles.invite}>
+        {qr !== null && url !== null ? (
+          <div className={styles.qr}>
+            <QrCode code={qr} label={url} width={168} draw />
+          </div>
+        ) : null}
+        <div className={styles.codeBox}>
+          <p className={styles.codeLabel}>{t.majlis.code}</p>
+          {/* The digits keep their order inside their own box, while the line
+              follows the page, so in Arabic the code ends at the right edge. */}
+          <p className={styles.code}>
+            <span dir="ltr">{code === null ? "------" : `${code.slice(0, 3)} ${code.slice(3)}`}</span>
+          </p>
+          {origin !== "" ? (
+            <p className={styles.goTo}>
+              <WithAddress text={t.majlis.goTo} address={shortJoinAddress(origin)} />
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <InfoRows
+        flush
+        rows={[
+          ...(url !== null ? [{ label: t.majlis.joinLink, value: shownLink(url), copy: url, oneLine: true }] : []),
+          { label: t.majlis.stageLink, value: shownLink(stageUrl), copy: stageUrl, oneLine: true },
+        ]}
+      />
+      <div className={styles.cardActions}>
+        <Button variant="dark" icon="share" href={stage} target="_blank" rel="noopener">
+          {t.majlis.openStage}
+        </Button>
+        <p className={styles.hint}>{t.majlis.stageHint}</p>
+      </div>
+    </section>
+  );
+}

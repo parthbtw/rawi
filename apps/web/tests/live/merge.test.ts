@@ -1,0 +1,272 @@
+import { describe, expect, it } from "vitest";
+import {
+  countWords,
+  dropLeadingWords,
+  holdTail,
+  mergeShared,
+  sameWord,
+  splitAtTime,
+} from "@/lib/live/merge";
+
+const shared = { beforeSeconds: 12, afterSeconds: 6, sharedSeconds: 0.6 };
+
+describe("mergeShared", () => {
+  it("keeps a word heard in both captions once, from the caption that heard all of it", () => {
+    // The cut fell inside "السمك": the first caption heard only "السم".
+    expect(
+      mergeShared({
+        before: "ذهبنا إلى السوق واشترينا السم",
+        after: "واشترينا السمك والرطب من المحل",
+        ...shared,
+      }),
+    ).toEqual({
+      before: "ذهبنا إلى السوق واشترينا",
+      after: "السمك والرطب من المحل",
+      method: "words",
+    });
+  });
+
+  it("joins on a run of several agreeing words", () => {
+    expect(
+      mergeShared({
+        before: "قال لي أبوي إن الرطب هذا",
+        after: "الرطب هذا من نخلنا",
+        ...shared,
+      }),
+    ).toEqual({ before: "قال لي أبوي إن الرطب", after: "هذا من نخلنا", method: "words" });
+  });
+
+  it("drops the broken words at both edges", () => {
+    // "المجلس" was cut at the start of the second piece and "القهوة" at the
+    // end of the first.
+    expect(
+      mergeShared({
+        before: "في المجلس نشرب القهو",
+        after: "لس نشرب القهوة مع التمر",
+        ...shared,
+      }),
+    ).toEqual({ before: "في المجلس نشرب", after: "القهوة مع التمر", method: "words" });
+  });
+
+  it("keeps both captions whole when the cut fell between two words", () => {
+    expect(
+      mergeShared({ before: "هذا بيت جدي", after: "جدي في ليوا", ...shared }),
+    ).toEqual({ before: "هذا بيت جدي", after: "في ليوا", method: "words" });
+  });
+
+  it("matches words whatever their alef, ta marbuta or diacritics", () => {
+    expect(
+      mergeShared({ before: "ركبنا الناقة", after: "الناقه وسرنا", ...shared }),
+    ).toEqual({ before: "ركبنا الناقة", after: "وسرنا", method: "words" });
+    expect(sameWord("الى", "الى")).toBe(true);
+  });
+
+  it("splits by time when no word agrees", () => {
+    // 20 words in 10 s: about one word in the 0.6 s past the cut.
+    const before = Array.from({ length: 20 }, (_, i) => `كلمة${i}`).join(" ");
+    const after = Array.from({ length: 10 }, (_, i) => `لفظ${i}`).join(" ");
+    const result = mergeShared({
+      before,
+      beforeSeconds: 10,
+      after,
+      afterSeconds: 5,
+      sharedSeconds: 0.6,
+    });
+    expect(result.method).toBe("time");
+    expect(result.before.split(" ")).toHaveLength(19);
+    expect(result.after.split(" ")).toHaveLength(9);
+    expect(result.after.startsWith("لفظ1")).toBe(true);
+  });
+
+  it("ignores a chance match far from the cut", () => {
+    const result = mergeShared({
+      before: "في الصيف نروح البحر كل يوم ونصيد السمك",
+      after: "ونرجع البيت بعد المغرب ونتعشى البحر",
+      beforeSeconds: 10,
+      afterSeconds: 8,
+      sharedSeconds: 0.6,
+    });
+    expect(result.method).toBe("time");
+  });
+
+  it("does not trust one agreeing word of two letters", () => {
+    const result = mergeShared({
+      before: "جلسنا مع الشيبان في",
+      after: "في العصر تحت السدرة",
+      beforeSeconds: 4,
+      afterSeconds: 4,
+      sharedSeconds: 0.6,
+    });
+    expect(result.method).toBe("time");
+  });
+
+  it("passes an empty caption through", () => {
+    expect(mergeShared({ before: "", after: " مرحبا ", ...shared })).toEqual({
+      before: "",
+      after: "مرحبا",
+      method: "none",
+    });
+  });
+
+  it("keeps punctuation with its word", () => {
+    expect(
+      mergeShared({ before: "تعال هنا ، يا ولدي", after: "ولدي اسمعني", ...shared }),
+    ).toEqual({ before: "تعال هنا ، يا ولدي", after: "اسمعني", method: "words" });
+  });
+});
+
+describe("sameWord", () => {
+  it("accepts small differences in long words only", () => {
+    expect(sameWord("السمك", "السم")).toBe(true);
+    expect(sameWord("القهوه", "القهو")).toBe(true);
+    expect(sameWord("في", "فى")).toBe(false);
+    expect(sameWord("الرطب", "البحر")).toBe(false);
+    expect(sameWord("", "")).toBe(false);
+  });
+});
+
+describe("splitAtTime", () => {
+  // Five words of five letters: each takes a fifth of a 6 s line, 1.2 s.
+  const line = "كتبوا سمعنا ركضوا جلسوا دخلوا";
+
+  it("places words by their letters and splits after the last one that ends in time", () => {
+    const split = splitAtTime(line, 10, 16, 13.7);
+    expect(split).toMatchObject({ first: "كتبوا سمعنا ركضوا", second: "جلسوا دخلوا" });
+    expect(split.time).toBeCloseTo(13.6, 9);
+    const earlier = splitAtTime(line, 10, 16, 13.5);
+    expect(earlier).toMatchObject({ first: "كتبوا سمعنا", second: "ركضوا جلسوا دخلوا" });
+    expect(earlier.time).toBeCloseTo(12.4, 9);
+  });
+
+  it("gives longer words more of the time", () => {
+    // Weights 3, 6 and 9 of 18 (letters, plus one for the gap after each).
+    const split = splitAtTime("يا والله واشترينا", 0, 6, 1.5);
+    expect(split).toMatchObject({ first: "يا", second: "والله واشترينا" });
+    expect(split.time).toBeCloseTo(1, 9);
+    expect(splitAtTime("يا والله واشترينا", 0, 6, 3.5).time).toBeCloseTo(3, 9);
+  });
+
+  it("keeps the last words in the second part however late the moment", () => {
+    expect(splitAtTime(line, 0, 6, 100, 2)).toMatchObject({
+      first: "كتبوا سمعنا ركضوا",
+      second: "جلسوا دخلوا",
+    });
+    expect(splitAtTime("كلمة", 0, 1, 100, 1)).toEqual({ first: "", second: "كلمة", time: 0 });
+  });
+
+  it("shows nothing when the moment comes before the first word ends", () => {
+    expect(splitAtTime(line, 10, 16, 10.5)).toEqual({ first: "", second: line, time: 10 });
+  });
+
+  it("keeps punctuation with its word", () => {
+    expect(splitAtTime("تعال هنا ، يا ولدي", 0, 5, 2.7, 1)).toMatchObject({
+      first: "تعال هنا ،",
+      second: "يا ولدي",
+    });
+  });
+});
+
+describe("countWords", () => {
+  it("counts punctuation with its word", () => {
+    expect(countWords("تعال هنا ، يا ولدي")).toBe(4);
+    expect(countWords("  ")).toBe(0);
+  });
+});
+
+describe("dropLeadingWords", () => {
+  it("takes words off the first lines and drops the lines left empty", () => {
+    const lines = [
+      { text: "السوق", n: 0 },
+      { text: "واشترينا السمك والرطب", n: 1 },
+      { text: "وجينا", n: 2 },
+    ];
+    expect(dropLeadingWords(lines, 2)).toEqual([
+      { text: "السمك والرطب", n: 1 },
+      { text: "وجينا", n: 2 },
+    ]);
+    expect(dropLeadingWords(lines, 0)).toEqual(lines);
+  });
+
+  it("counts the words of the lines as one text, punctuation with the word before it", () => {
+    const lines = [{ text: "تعال هنا" }, { text: "، يا ولدي" }];
+    expect(countWords(lines.map((line) => line.text).join(" "))).toBe(4);
+    expect(dropLeadingWords(lines, 1)).toEqual([{ text: "هنا" }, { text: "، يا ولدي" }]);
+    expect(dropLeadingWords(lines, 2)).toEqual([{ text: "يا ولدي" }]);
+    // Punctuation that opens the first line has no word before it.
+    expect(countWords("، هنا")).toBe(2);
+    expect(dropLeadingWords([{ text: "، هنا" }], 1)).toEqual([{ text: "هنا" }]);
+  });
+});
+
+describe("holdTail", () => {
+  // Five words of five letters: each takes a fifth of a 6 s line, 1.2 s.
+  const line = "كتبوا سمعنا ركضوا جلسوا دخلوا";
+
+  it("holds the lines that start in the shared audio whole", () => {
+    const lines = [
+      { start: 0, end: 6, text: line, n: 0 },
+      { start: 6.6, end: 7.2, text: "ذهبنا", n: 1 },
+      { start: 7.3, end: 8, text: "واشترينا السمك", n: 2 },
+    ];
+    expect(holdTail(lines, 6.5, 2)).toEqual({
+      shown: [lines[0]],
+      held: { start: 6.6, end: 8, text: "ذهبنا واشترينا السمك", n: 1 },
+      rest: false,
+    });
+  });
+
+  it("holds the rest of a line that runs into the shared audio", () => {
+    const tail = holdTail([{ start: 0, end: 6, text: line }], 3.7, 2);
+    expect(tail.shown).toHaveLength(1);
+    expect(tail.shown[0]).toMatchObject({ start: 0, text: "كتبوا سمعنا ركضوا" });
+    expect(tail.shown[0].end).toBeCloseTo(3.6, 9);
+    expect(tail.held).toMatchObject({ end: 6, text: "جلسوا دخلوا" });
+    expect(tail.held?.start).toBeCloseTo(3.6, 9);
+    expect(tail.rest).toBe(true);
+  });
+
+  it("holds the rest of a line together with the lines after it", () => {
+    const tail = holdTail(
+      [
+        { start: 0, end: 6, text: line },
+        { start: 6.2, end: 7, text: "واشترينا" },
+      ],
+      5,
+      1,
+    );
+    expect(tail.shown.map((part) => part.text)).toEqual(["كتبوا سمعنا ركضوا جلسوا"]);
+    expect(tail.held).toMatchObject({ end: 7, text: "دخلوا واشترينا" });
+    expect(tail.held?.start).toBeCloseTo(4.8, 9);
+    expect(tail.rest).toBe(true);
+  });
+
+  it("holds at least the words asked for, from the line before if need be", () => {
+    const tail = holdTail(
+      [
+        { start: 0, end: 6, text: line },
+        { start: 8, end: 9, text: "واشترينا" },
+      ],
+      7.5,
+      2,
+    );
+    expect(tail.shown.map((part) => part.text)).toEqual(["كتبوا سمعنا ركضوا جلسوا"]);
+    expect(tail.held).toMatchObject({ end: 9, text: "دخلوا واشترينا" });
+    expect(tail.rest).toBe(true);
+  });
+
+  it("holds a whole line when its first word ends in the shared audio", () => {
+    expect(holdTail([{ start: 0, end: 6, text: line }], 1, 2)).toEqual({
+      shown: [],
+      held: { start: 0, end: 6, text: line },
+      rest: false,
+    });
+  });
+
+  it("holds nothing when no word lies in the shared audio and none is asked for", () => {
+    const lines = [{ start: 0, end: 6, text: line }];
+    expect(holdTail(lines, 7, 0)).toEqual({ shown: lines, held: null, rest: false });
+    // A line that ends a hair after the moment counts as ending in time.
+    expect(holdTail(lines, 6 - 1e-10, 0)).toEqual({ shown: lines, held: null, rest: false });
+    expect(holdTail([], 7, 2)).toEqual({ shown: [], held: null, rest: false });
+  });
+});

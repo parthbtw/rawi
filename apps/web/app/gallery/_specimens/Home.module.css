@@ -1,0 +1,75 @@
+.screen {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--color-black);
+}
+
+.top {
+  position: relative;
+  /* The gradient runs on under the sheet's rounded corners. */
+  padding-bottom: 46px;
+  margin-bottom: -15px;
+  color: var(--color-white);
+  isolation: isolate;
+}
+
+.topContent {
+  position: relative;
+  z-index: 1;
+  padding-top: max(calc(var(--safe-top) - 4.75px), 8px);
+}
+
+.search {
+  padding-inline: var(--space-page-margin);
+}
+
+.tabs {
+  margin-top: 18.5px;
+  padding-inline: var(--space-page-margin);
+}
+
+.tabs > div {
+  margin-inline: calc(var(--space-page-margin) * -1);
+  padding-inline: var(--space-page-margin);
+}
+
+.big {
+  margin: 17px 0 0;
+  padding-inline: 19px;
+  color: var(--color-white);
+}
+
+/* The words under the big number say what it counts, as on the passport. */
+.counted {
+  margin: var(--space-4) 0 0;
+  padding-inline: 19px;
+  color: var(--color-white);
+}
+
+.cards {
+  margin-top: 14.25px;
+  padding-inline: var(--space-page-margin);
+}
+
+.tiles {
+  margin-top: 30.5px;
+}
+
+.sheet {
+  z-index: 2;
+  min-height: 60vh;
+}
+
+.viewAll {
+  color: var(--color-ink-soft);
+  font-size: var(--type-link-size);
+  line-height: var(--type-link-line);
+  font-weight: var(--type-link-weight);
+  text-decoration: none;
+  /* 18 px of text and 13 px above and below: a 44 pt touch target. */
+  padding: 13px 0;
+}
+
+.pillSpace {
+  height: 110px;
+}
