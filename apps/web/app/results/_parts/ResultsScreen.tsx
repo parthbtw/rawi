@@ -63,9 +63,11 @@ type ResultsScreenProps = {
  * one result, and the listener study once it has run.
  */
 export function ResultsScreen({ sessions, problem }: ResultsScreenProps) {
-  const { t, plural, number } = useLanguage();
+  const { t, plural, number, lang } = useLanguage();
   const online = useOnline();
   const [set, setSet] = useState<TestSetId>("mixat");
+  // Arabic joins with its own comma, as the story player does.
+  const comma = lang === "ar" ? "، " : ", ";
   const rows = rowsOf(set);
   const rawi = rows.find((row) => row.model === RAWI);
   const version0 = rows.find((row) => row.model === VERSION_0);
@@ -76,7 +78,7 @@ export function ResultsScreen({ sessions, problem }: ResultsScreenProps) {
     count: TEST_SETS[id].clips,
     icon: id === "heritage" ? "word" : "listen",
     tone: TONES[id],
-    countLabel: `${t.results.sets[id]}, ${plural(t.results.clips, TEST_SETS[id].clips)}`,
+    countLabel: `${t.results.sets[id]}${comma}${plural(t.results.clips, TEST_SETS[id].clips)}`,
   }));
 
   const nameOf = (model: string) => (model === RAWI ? t.results.rawiName : (LONG_NAMES[model]?.title ?? model));

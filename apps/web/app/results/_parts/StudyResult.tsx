@@ -21,7 +21,7 @@ type StudyResultProps = {
  * do not count with the reason.
  */
 export function StudyResult({ sessions, mode }: StudyResultProps) {
-  const { t, plural, number } = useLanguage();
+  const { t, plural, number, lang } = useLanguage();
   const result = analyse(sessions);
   const { byKind, better } = result;
 
@@ -51,7 +51,9 @@ export function StudyResult({ sessions, mode }: StudyResultProps) {
     );
   }
 
-  const spread = (summary: ScaleSummary) => summary.counts.map((count) => number(count)).join(", ");
+  // Arabic joins with its own comma, as the story player does.
+  const spread = (summary: ScaleSummary) =>
+    summary.counts.map((count) => number(count)).join(lang === "ar" ? "، " : ", ");
   const mean = (summary: ScaleSummary) => fill(t.results.averageOf, { mean: formatMean(summary.mean) });
 
   return (
