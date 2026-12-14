@@ -65,7 +65,7 @@ export function TallCard({
   return (
     <div
       ref={card}
-      className={[styles.card, flipped ? styles.flipped : "", tilt ? styles.tilting : ""].join(" ")}
+      className={[styles.card, flipped ? styles.flipped : "", tilt ? styles.tilting : "", onFlip ? styles.withFlip : ""].join(" ")}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
       onPointerUp={onLeave}
@@ -79,9 +79,19 @@ export function TallCard({
           <span className={styles.art} aria-hidden="true">
             {art ?? <Mark width={150} decorative />}
           </span>
-          <span className={styles.names} lang={lang} dir={lang ? "auto" : undefined}>
-            <span className={styles.title}>{title}</span>
-            {subtitle ? <span className={styles.subtitle}>{subtitle}</span> : null}
+          {/* The block keeps the page's direction, so the name stays on the
+              page's side of the card, clear of the flip button. Each line
+              takes the direction of its own text: a name may be typed in
+              Arabic or in Latin letters whatever the page language. */}
+          <span className={styles.names} lang={lang}>
+            <span className={styles.title} dir="auto">
+              {title}
+            </span>
+            {subtitle ? (
+              <span className={styles.subtitle} dir="auto">
+                {subtitle}
+              </span>
+            ) : null}
           </span>
           <span className={styles.light} aria-hidden="true" />
         </div>

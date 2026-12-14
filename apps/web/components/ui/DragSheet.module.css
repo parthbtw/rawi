@@ -68,12 +68,14 @@
 }
 
 /* An invisible close target over the grabber, for keyboards and readers. */
+/* A close button over the grabber, for screen readers and keyboards. Its
+   touch target is 96 by 44 px. */
 .closeHit {
   position: absolute;
   top: 0;
   left: 50%;
   width: 96px;
-  height: 22px;
+  height: var(--size-hit-min);
   margin-left: -48px;
   padding: 0;
   border: 0;

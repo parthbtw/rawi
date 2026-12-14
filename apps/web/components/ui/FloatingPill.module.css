@@ -10,6 +10,7 @@
   padding: 4.5px;
   border-radius: var(--radius-pill);
   background: var(--color-white);
+  color: var(--color-black);
   box-shadow: var(--shadow-pill);
   transform: translateX(-50%);
   box-sizing: border-box;
@@ -42,6 +43,16 @@
   width: 41px;
 }
 
+/* The end items also take the pill's padding, so every target is at least
+   44 by 44 px: home 45.5, more 50.5. */
+.home::before {
+  inset-inline-start: -4.5px;
+}
+
+.more::before {
+  inset-inline-end: -4.5px;
+}
+
 .mark {
   flex: 1;
 }
@@ -51,7 +62,7 @@
 }
 
 .current {
-  background: #eef2f8;
+  background: var(--color-pill-current);
 }
 
 .item:active {

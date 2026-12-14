@@ -85,9 +85,10 @@ export function StatusSection() {
 export function SheetSection() {
   const { t, plural } = useLanguage();
   const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState(false);
   const [tall, setTall] = useState(false);
   return (
-    <Section id="sheets" title="Sheets" note="A sheet follows the finger, snaps open or closed, stretches past its top, and the page behind sinks and dims. Escape closes it.">
+    <Section id="sheets" title="Sheets" note="A sheet follows the finger, snaps open or closed, stretches past its top, and the page behind sinks and dims. Escape closes the sheet on top, and focus goes back to the control that opened it.">
       <Specimen label="Sheet on the page, with a section header" ground="dark" wide>
         <Sheet grabber="dark" as="div">
           <SectionHeader title={t.home.places} action={<Link href="/gallery">{t.home.viewAll}</Link>} level={3} />
@@ -110,7 +111,20 @@ export function SheetSection() {
         <div className={styles.sheetBody}>
           <h3 className="type-title-2">{t.word.info}</h3>
           <p className="type-body-long">{t.passport.intro}</p>
+          <Button variant="textDark" onClick={() => setConfirm(true)}>
+            Open a second sheet on top
+          </Button>
           <Button variant="dark" block onClick={() => setOpen(false)}>
+            {t.common.close}
+          </Button>
+        </div>
+      </DragSheet>
+      <DragSheet open={confirm} onClose={() => setConfirm(false)} label="Second sheet">
+        <div className={styles.sheetBody}>
+          <p className="type-body-long" lang="en" dir="ltr">
+            Only this sheet takes focus. The sheet under it and the page wait.
+          </p>
+          <Button variant="dark" block onClick={() => setConfirm(false)}>
             {t.common.close}
           </Button>
         </div>

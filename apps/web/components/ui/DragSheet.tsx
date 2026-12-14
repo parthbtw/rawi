@@ -7,7 +7,9 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useId,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -16,18 +18,50 @@ import { createPortal } from "react-dom";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import styles from "./DragSheet.module.css";
 
-type HostContext = { setSunk: (sunk: boolean) => void };
+type HostContext = {
+  /**
+   * Marks a sheet as open and returns the function that releases it. The
+   * newest open sheet is on top; the page and every sheet under it are inert.
+   */
+  claim: (id: string, layer: HTMLElement | null) => () => void;
+};
 const SheetHostContext = createContext<HostContext | null>(null);
 
 /**
  * Wraps a screen's content. While a DragSheet is open, the content behind it
  * sinks a little and dims, and it is made inert so focus stays in the sheet.
+ * With two sheets open (a confirm over a word sheet), only the top one takes
+ * focus.
  */
 export function SheetHost({ children }: { children: ReactNode }) {
+  const page = useRef<HTMLDivElement>(null);
+  const stack = useRef<{ id: string; layer: HTMLElement | null }[]>([]);
   const [sunk, setSunk] = useState(false);
+  const value = useMemo<HostContext>(() => {
+    // inert is set on the elements at once rather than on the next render,
+    // so a sheet that closes can hand focus back in the same commit.
+    const apply = () => {
+      const open = stack.current;
+      if (page.current) page.current.inert = open.length > 0;
+      open.forEach((entry, index) => {
+        if (entry.layer) entry.layer.inert = index < open.length - 1;
+      });
+      setSunk(open.length > 0);
+    };
+    return {
+      claim(id, layer) {
+        stack.current = [...stack.current.filter((entry) => entry.id !== id), { id, layer }];
+        apply();
+        return () => {
+          stack.current = stack.current.filter((entry) => entry.id !== id);
+          apply();
+        };
+      },
+    };
+  }, []);
   return (
-    <SheetHostContext.Provider value={{ setSunk }}>
-      <div className={[styles.host, sunk ? styles.sunk : ""].join(" ")} inert={sunk || undefined}>
+    <SheetHostContext.Provider value={value}>
+      <div ref={page} className={[styles.host, sunk ? styles.sunk : ""].join(" ")}>
         {children}
       </div>
     </SheetHostContext.Provider>
@@ -55,7 +89,9 @@ export function DragSheet({ open, onClose, label, children, height = "content" }
   const { t } = useLanguage();
   const host = useContext(SheetHostContext);
   const sheet = useRef<HTMLDivElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const sheetId = useId();
   const labelId = useId();
   // "closed" -> "open" -> "closing" -> "closed"
   const [phase, setPhase] = useState<"closed" | "open" | "closing">(open ? "open" : "closed");
@@ -65,23 +101,37 @@ export function DragSheet({ open, onClose, label, children, height = "content" }
     setPhase(open ? "open" : phase === "closed" ? "closed" : "closing");
   }
 
+  // Declared before the focus effect on purpose: React runs cleanups in
+  // order, so the page stops being inert before focus goes back to it.
   useEffect(() => {
-    host?.setSunk(phase === "open");
-  }, [host, phase]);
+    if (phase !== "open" || !host) return;
+    return host.claim(sheetId, layer.current);
+  }, [host, phase, sheetId]);
 
+  // A screen often passes a new onClose on every render. Reading it through
+  // an effect event keeps the effect below from running again, which would
+  // take focus back from a sheet opened on top of this one.
+  const closeFromKey = useEffectEvent(() => onClose());
   useEffect(() => {
     if (phase !== "open") return;
     returnFocus.current = document.activeElement as HTMLElement | null;
     sheet.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      // Only the sheet on top closes; a sheet under it is inert.
+      if (event.key === "Escape" && !layer.current?.inert) closeFromKey();
     };
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      returnFocus.current?.focus?.({ preventScroll: true });
+      const target = returnFocus.current;
+      if (!target?.isConnected) return;
+      target.focus({ preventScroll: true });
+      // Try once more after the next paint if something still held focus.
+      if (document.activeElement !== target) {
+        requestAnimationFrame(() => target.focus({ preventScroll: true }));
+      }
     };
-  }, [phase, onClose]);
+  }, [phase]);
 
   const finishClose = useCallback(() => {
     setPhase((current) => (current === "closing" ? "closed" : current));
@@ -131,7 +181,7 @@ export function DragSheet({ open, onClose, label, children, height = "content" }
   if (phase === "closed" || !onClient) return null;
   // Rendered into the body, outside the SheetHost, so the host can be inert.
   return createPortal(
-    <div className={[styles.layer, phase === "closing" ? styles.closing : ""].join(" ")}>
+    <div ref={layer} className={[styles.layer, phase === "closing" ? styles.closing : ""].join(" ")}>
       <div className={styles.scrim} onClick={onClose} aria-hidden="true" />
       <div
         ref={sheet}

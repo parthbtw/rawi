@@ -34,7 +34,7 @@
 
 .tile:active:not(:disabled) {
   transform: scale(var(--scale-press));
-  background: #e9eef9;
+  background: var(--color-tile-pressed);
 }
 
 .tile:disabled {
