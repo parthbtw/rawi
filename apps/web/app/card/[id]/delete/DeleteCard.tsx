@@ -7,6 +7,7 @@ import { SCREENS } from "@/lib/app/screens";
 import { deleteCard } from "@/lib/voicecard/client";
 import type { CardLookup } from "@/lib/voicecard/handlers";
 import { forgetOwnedCard, tokenFromHash } from "@/lib/voicecard/owned";
+import { useOwnedCards } from "@/lib/voicecard/useOwnedCards";
 import { CardFace } from "../../_parts/CardFace";
 import styles from "./DeleteCard.module.css";
 
@@ -42,7 +43,13 @@ const noSubscription = () => () => {};
 
 export function DeleteCard({ id, lookup }: { id: string; lookup: CardLookup }) {
   const { t } = useLanguage();
-  const token = useHashToken();
+  // The token from the link, or else the one this phone kept when it made
+  // the card. The address can lose it on the way here: when a new version of
+  // Rawi goes live while the card page is open, Next.js loads this page again
+  // without the part after #.
+  const linkToken = useHashToken();
+  const keptToken = useOwnedCards().find((card) => card.id === id)?.ownerToken ?? null;
+  const token = linkToken ?? keptToken;
   // False on the server and while the page hydrates, so both render the same.
   const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
   const [phase, setPhase] = useState<Phase>("ready");
