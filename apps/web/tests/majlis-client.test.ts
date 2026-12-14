@@ -10,7 +10,7 @@ import {
   type FeedState,
 } from "@/lib/majlis/feed";
 import { HostSender, splitLongText, type SenderState } from "@/lib/majlis/hostSender";
-import { PAGE_LINES, READER_HEARTBEAT_MS } from "@/lib/majlis/limits";
+import { BACKFILL_CLAIM_S, BACKFILL_LINES, PAGE_LINES, READER_HEARTBEAT_MS } from "@/lib/majlis/limits";
 import {
   connectRoom,
   isLinesEvent,
@@ -640,6 +640,282 @@ describe("Majlis room feed, lines another phone filled in", () => {
     expect(setup.api.backfill).toHaveBeenCalledTimes(1);
     expect(setup.api.linesAfter).not.toHaveBeenCalled();
     setup.feed.stop();
+  });
+});
+
+// The server's side of earlier lines, as the database does it: newest
+// lines first, a page at a time. A request claims the language for 30
+// seconds and gives the claim back once its lines are translated; a request
+// that finds the claim held is told to wait out the rest of the 30 seconds.
+function serveEarlierLines(setup: ReturnType<typeof feedSetup>, translateMs: number) {
+  const claims = new Map<string, number>();
+  const answers: { lang: string; busy: boolean; seqs: number[] }[] = [];
+  setup.api.backfill.mockImplementation((async (_room: string, _reader: string, lang: string) => {
+    const now = Date.now();
+    const claimedAt = claims.get(lang);
+    if (claimedAt !== undefined && now < claimedAt + BACKFILL_CLAIM_S * 1000) {
+      answers.push({ lang, busy: true, seqs: [] });
+      const wait = claimedAt + BACKFILL_CLAIM_S * 1000 - now;
+      return { lines: [], busy: true, retry_after_ms: wait, remaining: true, reason: null };
+    }
+    claims.set(lang, now);
+    const todo = setup.serverLines
+      .filter((item) => !item.tr[lang])
+      .map((item) => item.seq)
+      .sort((a, b) => b - a)
+      .slice(0, BACKFILL_LINES);
+    await new Promise((resolve) => setTimeout(resolve, translateMs));
+    const lines = todo.map((seq) => {
+      const index = setup.serverLines.findIndex((item) => item.seq === seq);
+      const old = setup.serverLines[index];
+      setup.serverLines[index] = { ...old, tr: { ...old.tr, [lang]: `${lang} ${seq}` } };
+      return setup.serverLines[index];
+    });
+    claims.delete(lang);
+    answers.push({ lang, busy: false, seqs: todo });
+    lines.sort((a, b) => a.seq - b.seq);
+    return { lines, busy: false, remaining: todo.length === BACKFILL_LINES, reason: null };
+  }) as never);
+  return answers;
+}
+
+// A backfill answer the test sends when it chooses.
+function heldAnswer(setup: ReturnType<typeof feedSetup>) {
+  let send: (answer: unknown) => void = () => {};
+  setup.api.backfill.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        send = resolve;
+      }) as never,
+  );
+  return (answer: unknown) => send(answer);
+}
+
+describe("Majlis room feed, one catch up per language", () => {
+  const nothingLeft = { lines: [], busy: false, remaining: false, reason: null };
+  const moreLeft = { lines: [], busy: false, remaining: true, reason: null };
+  const hindiOf = (setup: ReturnType<typeof feedSetup>) => setup.latest().lines.map((item) => item.tr.hi ?? null);
+
+  it("asks once per page when the page and the live connection come back together", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
+    const answers = serveEarlierLines(setup, 1_000);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    // While the phone was away, 90 lines came that no phone read in Hindi:
+    // three pages for the server.
+    for (let seq = 1; seq <= 90; seq += 1) setup.serverLines.push(line(seq));
+
+    // The page comes back to the front, then its live connection comes back.
+    setup.feed.resume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+    setup.handlers().onStatus("down");
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.touch).toHaveBeenCalledTimes(2);
+
+    // Each page is translated in a second, and none waits on a claim.
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(answers.map((answer) => [answer.busy, answer.seqs.length])).toEqual([
+      [false, 40],
+      [false, 40],
+      [false, 10],
+    ]);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(3);
+    expect(setup.latest().lines).toHaveLength(91);
+    expect(hindiOf(setup).every((text) => text !== null)).toBe(true);
+    setup.feed.stop();
+  });
+
+  it("starts no second run for its language while one is going", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    const send = heldAnswer(setup);
+    setup.serverLines.push(line(1), line(2));
+
+    setup.feed.resume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+    // The live connection comes back, the page comes back once more and the
+    // reader taps the language it reads already.
+    setup.handlers().onStatus("down");
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    setup.feed.resume();
+    await vi.advanceTimersByTimeAsync(10);
+    await setup.feed.setLang("hi");
+    expect(setup.api.touch).toHaveBeenCalledTimes(4);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+
+    send({ lines: [line(1, { hi: "एक" }), line(2, { hi: "दो" })], busy: false, remaining: false, reason: null });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(hindiOf(setup)).toEqual(["शून्य", "एक", "दो"]);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+    setup.feed.stop();
+  });
+
+  it("starts a run for a newly picked language at once, and the old run stops", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0)], serverLines: [line(0)] });
+    const sendHindi = heldAnswer(setup);
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+
+    const sendUrdu = heldAnswer(setup);
+    const changed = setup.feed.setLang("ur");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(2);
+    expect(setup.api.backfill).toHaveBeenLastCalledWith(ROOM_ID, READER_ID, "ur");
+
+    // The Hindi run ends while the Urdu one is going: Urdu keeps its run.
+    sendHindi(moreLeft);
+    await vi.advanceTimersByTimeAsync(10);
+    setup.feed.resume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(2);
+
+    sendUrdu({ lines: [line(0, { ur: "صفر" })], busy: false, remaining: false, reason: null });
+    await vi.advanceTimersByTimeAsync(10);
+    await changed;
+    expect(setup.api.backfill.mock.calls.map((call) => (call as unknown[])[2])).toEqual(["hi", "ur"]);
+    expect(setup.latest().lines.map((item) => item.tr.ur)).toEqual(["صفر"]);
+    setup.feed.stop();
+  });
+
+  it("keeps the run when the reader picks its language again before the run stops", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
+    const answers = serveEarlierLines(setup, 1_000);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    for (let seq = 1; seq <= 50; seq += 1) setup.serverLines.push(line(seq));
+    setup.feed.resume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+
+    // A wrong tap on Arabic, then back to Hindi while the first page is
+    // being translated.
+    await setup.feed.setLang("ar");
+    const back = setup.feed.setLang("hi");
+    await vi.advanceTimersByTimeAsync(2_100);
+    expect(answers.map((answer) => [answer.lang, answer.busy, answer.seqs.length])).toEqual([
+      ["hi", false, 40],
+      ["hi", false, 10],
+    ]);
+    expect(hindiOf(setup).every((text) => text !== null)).toBe(true);
+    setup.feed.stop();
+    await back;
+  });
+
+  it("fetches nothing more for a language the reader left while its request was out", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0), line(1)], serverLines: [line(0), line(1)] });
+    const send = heldAnswer(setup);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    setup.api.linesAfter.mockClear();
+
+    await setup.feed.setLang("ar");
+    send({ lines: [line(0, { hi: "शून्य" })], busy: false, remaining: false, reason: null });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+    expect(setup.api.linesAfter).not.toHaveBeenCalled();
+    setup.feed.stop();
+  });
+
+  it("starts a new run for a language picked again after its run stopped", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0)], serverLines: [line(0)] });
+    const sendHindi = heldAnswer(setup);
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(10);
+    await setup.feed.setLang("ur");
+    await vi.advanceTimersByTimeAsync(10);
+    // The Hindi run stops at its next round, as the phone reads Urdu.
+    sendHindi(moreLeft);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(2);
+
+    await setup.feed.setLang("hi");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill.mock.calls.map((call) => (call as unknown[])[2])).toEqual(["hi", "ur", "hi"]);
+    setup.feed.stop();
+  });
+
+  // Each way a run can end, and what makes it end that way. After each, a
+  // new line comes that lacks Hindi and the page comes back: a new run must
+  // start, so no run leaves its language marked as going.
+  const endings: [string, (setup: ReturnType<typeof feedSetup>) => void][] = [
+    [
+      "every line has the language (another phone filled them in while it waited)",
+      (setup) => {
+        setup.api.backfill.mockResolvedValueOnce({
+          lines: [],
+          busy: true,
+          retry_after_ms: 1_000,
+          remaining: true,
+          reason: null,
+        } as never);
+        setup.serverLines[0] = line(0, { hi: "शून्य" });
+      },
+    ],
+    [
+      "the server has nothing more to translate",
+      (setup) => {
+        setup.api.backfill.mockResolvedValueOnce({ ...nothingLeft, lines: [line(0, { hi: "शून्य" })] } as never);
+      },
+    ],
+    [
+      "a shortfall",
+      (setup) => {
+        setup.api.backfill.mockResolvedValueOnce({ ...nothingLeft, reason: "budget" } as never);
+      },
+    ],
+    [
+      "a failed request",
+      (setup) => {
+        setup.api.backfill.mockRejectedValueOnce(new MajlisApiError("down", 0, "network"));
+      },
+    ],
+    [
+      "its rounds used up",
+      (setup) => {
+        for (let round = 0; round < 8; round += 1) setup.api.backfill.mockResolvedValueOnce(moreLeft as never);
+      },
+    ],
+  ];
+
+  it.each(endings)("starts a new run after one that ended because %s", async (_ending, arrange) => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0)], serverLines: [line(0)] });
+    arrange(setup);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(1_100);
+    const before = setup.api.backfill.mock.calls.length;
+    expect(before).toBeGreaterThan(0);
+
+    setup.handlers().onLines({ v: 1, lines: [line(1)], phones: 2 });
+    setup.serverLines.push(line(1));
+    setup.feed.resume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(before + 1);
+    expect(setup.api.backfill).toHaveBeenLastCalledWith(ROOM_ID, READER_ID, "hi");
+    setup.feed.stop();
+  });
+
+  it("sends nothing more once stopped, even when the server said more remain", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0), line(1)], serverLines: [line(0), line(1)] });
+    const send = heldAnswer(setup);
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(10);
+    setup.api.linesAfter.mockClear();
+    setup.feed.stop();
+    send({ lines: [line(0, { hi: "शून्य" })], busy: false, remaining: true, reason: null });
+    await vi.advanceTimersByTimeAsync(SAFETY_POLL_MS);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+    expect(setup.api.linesAfter).not.toHaveBeenCalled();
   });
 });
 

@@ -47,7 +47,10 @@ screens (host, join keypad and QR, reader, stage) come later.
    the languages of phones seen in the last 150 seconds. When the server
    has nothing left to translate but the phone still holds lines without
    its language (another phone's request filled them in), the phone
-   fetches those lines again.
+   fetches those lines again. A phone runs one catch up per language at a
+   time: when its page and its live connection come back together, the
+   second reason finds the first run going and leaves the lines to it,
+   instead of waiting out the first request's 30 second claim.
 6. A visitor may send a question of at most 200 characters. The server puts
    it in simple standard Arabic. The host approves or rejects it, and an
    approved question goes to every phone and to the stage, labelled as

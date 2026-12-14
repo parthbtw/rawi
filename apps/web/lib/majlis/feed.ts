@@ -99,7 +99,8 @@ export class RoomFeed {
   private pollAgain = false;
   private failures = 0;
   private stopped = false;
-  private backfillRun = 0;
+  // Languages with a catch up going: one run per language at a time.
+  private readonly backfilling = new Set<string>();
   private everLive = false;
   // The phone may have been away: the page was in the background, or the
   // network or the live connection was down. The server translates a line
@@ -424,13 +425,30 @@ export class RoomFeed {
   // Earlier lines in a language no phone read before: asks the server to
   // translate them, a page at a time, and waits while another phone's
   // request is doing the same work.
+  //
+  // One run per language at a time. A phone that comes back often has two
+  // reasons to catch up at once: the page comes back to the front, then its
+  // live connection comes back. A second run would find the server's claim
+  // on the language, held by the first run's request, and wait out the rest
+  // of the 30 second claim. So the second reason finds the run going and
+  // leaves the lines to it.
   private async backfill(): Promise<void> {
     const readerId = this.options.readerId;
-    if (readerId === null || !isTranslationLanguage(this.lang)) return;
-    const run = (this.backfillRun += 1);
     const lang = this.lang;
+    if (readerId === null || !isTranslationLanguage(lang) || this.backfilling.has(lang)) return;
+    this.backfilling.add(lang);
+    try {
+      await this.backfillRounds(readerId, lang);
+    } finally {
+      this.backfilling.delete(lang);
+    }
+  }
+
+  private async backfillRounds(readerId: string, lang: string): Promise<void> {
     for (let round = 0; round < BACKFILL_ROUNDS; round += 1) {
-      if (this.stopped || run !== this.backfillRun || this.lacking().length === 0) return;
+      // The run stops once the phone reads another language. Picked again
+      // before that, the language keeps its run.
+      if (this.stopped || lang !== this.lang || this.lacking().length === 0) return;
       let answer;
       try {
         answer = await this.options.api.backfill(this.options.roomId, readerId, lang);
@@ -453,7 +471,7 @@ export class RoomFeed {
         // them in after this phone fetched them. Fetch those once more (no
         // translation, so no spending). Not after a shortfall, when the
         // server stored nothing new.
-        if (answer.reason === null && run === this.backfillRun && !this.stopped) {
+        if (answer.reason === null && lang === this.lang && !this.stopped) {
           await this.refreshLacking();
         }
         return;
