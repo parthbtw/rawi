@@ -37,6 +37,9 @@ function api(): WakeLockApi | null {
 export class ScreenWakeLock {
   private sentinel: Sentinel | null = null;
   private wanted = false;
+  // Counts the stops. A lock asked for before the last stop arrives too
+  // late for the session it was asked for.
+  private cycle = 0;
   private waitingForTap = false;
   private current: WakeLockState = "off";
   private readonly onChange: (state: WakeLockState) => void;
@@ -60,6 +63,7 @@ export class ScreenWakeLock {
 
   disable(): void {
     this.wanted = false;
+    this.cycle += 1;
     this.stopWaitingForTap();
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", this.onVisibility);
@@ -110,16 +114,21 @@ export class ScreenWakeLock {
       return;
     }
     if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+    const cycle = this.cycle;
     try {
       const sentinel = await wakeLock.request("screen");
-      if (!this.wanted) {
+      // A lock that arrives after a stop, even one followed by a new start,
+      // or while another lock is held already, is let go at once. Only the
+      // lock kept here is let go by disable().
+      if (cycle !== this.cycle || this.sentinel !== null) {
         void sentinel.release().catch(() => {});
         return;
       }
       this.sentinel = sentinel;
       sentinel.addEventListener("release", () => {
-        if (this.sentinel === sentinel) this.sentinel = null;
-        if (!this.wanted) return;
+        // A lock let go by disable() is no longer the one kept here.
+        if (this.sentinel !== sentinel) return;
+        this.sentinel = null;
         this.set("off");
         // Hidden pages lose the lock; it comes back with the page. A lock
         // the system took back from a page in view comes back at a tap.
@@ -129,7 +138,8 @@ export class ScreenWakeLock {
       });
       this.set("on");
     } catch {
-      if (!this.wanted) return;
+      // A no for an earlier session, or while a lock is held, changes nothing.
+      if (cycle !== this.cycle || this.sentinel !== null) return;
       this.set("refused");
       // Low power mode says no until it is turned off; a browser that
       // wanted a tap says yes inside one. Either way, ask at the next tap.

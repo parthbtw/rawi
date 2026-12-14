@@ -333,6 +333,164 @@ describe("LiveCaptioner", () => {
     ]);
   });
 
+  it("matches held words against every line the shared audio fell into", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    // The model split the shared audio over two lines on each side of the cut.
+    answer(live.service.transcribeCalls[0], [
+      { id: 0, start: 0.3, end: length - 4, text: "كان أبوي يقول" },
+      { id: 1, start: length - 3.8, end: length - 1.3, text: "ذهبنا إلى السوق" },
+      { id: 2, start: length - 1.2, end: length - 0.2, text: "واشترينا" },
+    ]);
+    await elapse(0);
+    // Every word that may lie in the shared audio waits, over both lines.
+    expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول", "ذهبنا إلى"]);
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 0.6, text: "السوق" },
+      { id: 1, start: 0.7, end: 2.5, text: "واشترينا السمك والرطب" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا إلى",
+      "السوق واشترينا السمك والرطب",
+    ]);
+    expect(live.lines.map((line) => line.piece)).toEqual([0, 0, 1]);
+  });
+
+  it("finds the held words in the next piece's second line when its first is a broken word", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(live.service.transcribeCalls[0], [
+      { id: 0, start: 0.3, end: length - 4.2, text: "كان أبوي يقول" },
+      { id: 1, start: length - 4, end: length - 0.2, text: "ذهبنا إلى السوق واشترينا السمك" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول", "ذهبنا إلى السوق"]);
+    // Piece 1 starts inside a word, and the model gave that piece a line.
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 0.4, text: "سوق" },
+      { id: 1, start: 0.5, end: 2.5, text: "واشترينا السمك والرطب" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا إلى السوق",
+      "واشترينا السمك والرطب",
+    ]);
+  });
+
+  it("holds every line that lies in the shared audio, not only the last", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(live.service.transcribeCalls[0], [
+      { id: 0, start: 0.3, end: length - 2, text: "كان أبوي يقول" },
+      { id: 1, start: length - 1.4, end: length - 0.9, text: "ذهبنا للسوق" },
+      { id: 2, start: length - 0.8, end: length - 0.2, text: "واشترينا السمك" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول"]);
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 0.5, text: "للسوق" },
+      { id: 1, start: 0.6, end: 2.5, text: "واشترينا السمك والرطب" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا للسوق واشترينا",
+      "السمك والرطب",
+    ]);
+    expect(live.lines.map((line) => line.piece)).toEqual([0, 0, 1]);
+  });
+
+  it("shows the held words as the piece before's own when the next piece heard nothing new", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(
+      live.service.transcribeCalls[0],
+      longPhraseLines(length, "ذهبنا إلى السوق واشترينا السمك"),
+    );
+    await elapse(0);
+    answer(live.service.transcribeCalls[1], [{ id: 0, start: 0, end: 0.8, text: "السمك" }]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا إلى السوق",
+      "واشترينا السمك",
+    ]);
+    expect(live.lines.map((line) => line.piece)).toEqual([0, 0, 0]);
+    expect(live.captioner.getSnapshot().pieces[1].delayMs).toBeNull();
+  });
+
+  it("keeps words said again after the shared audio", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(
+      live.service.transcribeCalls[0],
+      longPhraseLines(length, "ذهبنا إلى السوق واشترينا السمك"),
+    );
+    await elapse(0);
+    // The line at 2 s starts after the shared audio: its words are new.
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 0.5, text: "السمك" },
+      { id: 1, start: 2, end: 2.5, text: "واشترينا السمك" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا إلى السوق",
+      "واشترينا السمك واشترينا السمك",
+    ]);
+  });
+
+  it("holds words that end just before the shared audio too, as their times are estimates", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    // Five words of five letters, 0.6 s each: the third ends 1.4 s before
+    // the end, 0.2 s before the shared audio.
+    answer(live.service.transcribeCalls[0], [
+      { id: 0, start: 0.3, end: length - 3.4, text: "كان أبوي يقول" },
+      { id: 1, start: length - 3.2, end: length - 0.2, text: "كتبوا سمعنا ركضوا جلسوا دخلوا" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول", "كتبوا سمعنا"]);
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 2.5, text: "ركضوا جلسوا دخلوا وصلنا" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "كتبوا سمعنا",
+      "ركضوا جلسوا دخلوا وصلنا",
+    ]);
+  });
+
+  it("holds the last words even when their times say they ended before the shared audio", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(live.service.transcribeCalls[0], [
+      { id: 0, start: 0.3, end: length - 2.5, text: "كان أبوي يقول ذهبنا للسوق" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول"]);
+    // Piece 1 heard للسوق too.
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 2.5, text: "للسوق واشترينا السمك" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا للسوق واشترينا السمك",
+    ]);
+  });
+
   it("measures held words against the piece they came from", async () => {
     const live = setup();
     const first = await playLongPhrase(live);

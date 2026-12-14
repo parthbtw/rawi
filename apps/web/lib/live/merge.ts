@@ -194,3 +194,86 @@ export function splitAtTime(
     time,
   };
 }
+
+// Words in a caption, counted as mergeShared counts them.
+export function countWords(text: string): number {
+  return words(text).length;
+}
+
+// Takes the first `count` words off a run of caption lines, counting the
+// lines' words as one text, as mergeShared does when it is given them
+// joined. Lines left with no words are dropped.
+export function dropLeadingWords<T extends { text: string }>(
+  lines: readonly T[],
+  count: number,
+): T[] {
+  let seen = 0;
+  const kept = lines.map((line) => {
+    const tokens: string[] = [];
+    for (const token of line.text.split(/\s+/)) {
+      if (token === "") continue;
+      // Punctuation on its own goes with the word before it, as in words().
+      if (seen === 0 || normalise(token).replace(/\s+/g, "") !== "") seen += 1;
+      if (seen > count) tokens.push(token);
+    }
+    return tokens.join(" ");
+  });
+  return lines.flatMap((line, index) =>
+    kept[index] === "" ? [] : [{ ...line, text: kept[index] }],
+  );
+}
+
+// A caption line and the seconds it runs from and to.
+export type TimedLine = { start: number; end: number; text: string };
+
+export type HeldTail<T extends TimedLine> = {
+  // The lines to show now. The last may be the first part of a line.
+  shown: T[];
+  // The words that wait, as one line, or null when none wait.
+  held: T | null;
+  // True when the waiting words are the rest of a line shown in part.
+  rest: boolean;
+};
+
+// Splits a piece's lines at `at`, the moment from which the next piece
+// heard the audio too. Every word that may lie past it waits, however many
+// lines that audio spans: lines that start after it wait whole, and a line
+// that runs past it waits from the first word estimated to end after it.
+// At least `minWords` words wait.
+export function holdTail<T extends TimedLine>(
+  lines: readonly T[],
+  at: number,
+  minWords: number,
+): HeldTail<T> {
+  const shown = [...lines];
+  const held: T[] = [];
+  let count = 0;
+  while (shown.length > 0 && (shown[shown.length - 1] as T).start >= at) {
+    const line = shown.pop() as T;
+    held.unshift(line);
+    count += countWords(line.text);
+  }
+  let rest = false;
+  const last = shown.at(-1);
+  if (last !== undefined && (last.end > at || count < minWords)) {
+    const split = splitAtTime(last.text, last.start, last.end, at, Math.max(0, minWords - count));
+    if (split.second !== "") {
+      shown.pop();
+      if (split.first !== "") {
+        shown.push({ ...last, end: split.time, text: split.first });
+        rest = true;
+      }
+      held.unshift({ ...last, start: split.time, text: split.second });
+    }
+  }
+  if (held.length === 0) return { shown, held: null, rest: false };
+  return {
+    shown,
+    held: {
+      ...held[0],
+      end: (held[held.length - 1] as T).end,
+      text: held.map((line) => line.text).join(" "),
+    },
+    rest,
+  };
+}

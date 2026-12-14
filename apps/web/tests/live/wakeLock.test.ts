@@ -12,6 +12,10 @@ class FakeSentinel {
   }
 
   async release() {
+    if (fake.lateRelease) {
+      fake.releasing.push(this);
+      return;
+    }
     this.drop();
   }
 
@@ -30,16 +34,36 @@ class FakeWakeLock {
   sentinels: FakeSentinel[] = [];
   needsTap = false;
   inTap = false;
+  // While true, each request waits for `answer`, first asked first answered.
+  deferred = false;
+  // While true, a released lock says so only at `finishReleases`.
+  lateRelease = false;
+  releasing: FakeSentinel[] = [];
+  private readonly waiting: Array<(granted: boolean) => void> = [];
 
   async request(type: "screen") {
     expect(type).toBe("screen");
     this.requests += 1;
-    if (this.needsTap && !this.inTap) {
+    let granted = !this.needsTap || this.inTap;
+    if (this.deferred) {
+      granted = await new Promise<boolean>((resolve) => this.waiting.push(resolve));
+    }
+    if (!granted) {
       throw new DOMException("Permission was denied", "NotAllowedError");
     }
     const sentinel = new FakeSentinel();
     this.sentinels.push(sentinel);
     return sentinel;
+  }
+
+  answer(granted = true) {
+    const next = this.waiting.shift();
+    if (!next) throw new Error("No request is waiting.");
+    next(granted);
+  }
+
+  finishReleases() {
+    for (const sentinel of this.releasing.splice(0)) sentinel.drop();
   }
 }
 
@@ -134,6 +158,110 @@ describe("ScreenWakeLock", () => {
     tap();
     await settle();
     expect(fake.requests).toBe(1);
+  });
+
+  it("lets go of a lock that arrives after a stop", async () => {
+    fake.deferred = true;
+    const { lock, states } = setup();
+    lock.enable();
+    lock.disable();
+    fake.answer();
+    await settle();
+    expect(fake.sentinels[0].released).toBe(true);
+    expect(lock.state).toBe("off");
+    expect(states).toEqual([]);
+  });
+
+  it("keeps only the newest lock when a stop and a start come before the first one", async () => {
+    fake.deferred = true;
+    const { lock, states } = setup();
+    lock.enable();
+    lock.disable();
+    lock.enable();
+    expect(fake.requests).toBe(2);
+    fake.answer();
+    await settle();
+    // The lock asked for before the stop is let go at once.
+    expect(fake.sentinels[0].released).toBe(true);
+    fake.answer();
+    await settle();
+    expect(fake.sentinels[1].released).toBe(false);
+    expect(states).toEqual(["on"]);
+    lock.disable();
+    expect(fake.sentinels.map((sentinel) => sentinel.released)).toEqual([true, true]);
+  });
+
+  it("ignores a no that arrives for a session already stopped", async () => {
+    fake.deferred = true;
+    const { lock, states } = setup();
+    lock.enable();
+    lock.disable();
+    lock.enable();
+    fake.answer(false);
+    await settle();
+    fake.answer();
+    await settle();
+    expect(states).toEqual(["on"]);
+    // Not waiting for a tap: the no was not for this session.
+    tap();
+    await settle();
+    expect(fake.requests).toBe(2);
+    lock.disable();
+  });
+
+  it("keeps one lock when the page coming back and a tap both ask for it", async () => {
+    const { lock, states } = setup();
+    lock.enable();
+    await settle();
+    fake.sentinels[0].drop();
+    fake.deferred = true;
+    document.dispatchEvent(new Event("visibilitychange"));
+    tap();
+    expect(fake.requests).toBe(3);
+    fake.answer();
+    await settle();
+    fake.answer();
+    await settle();
+    // The second lock came while the first was held, so it is let go.
+    expect(fake.sentinels.map((sentinel) => sentinel.released)).toEqual([true, false, true]);
+    expect(states).toEqual(["on", "off", "on"]);
+    lock.disable();
+    expect(fake.sentinels.every((sentinel) => sentinel.released)).toBe(true);
+  });
+
+  it("stays on when a second ask is refused while a lock is held", async () => {
+    const { lock, states } = setup();
+    lock.enable();
+    await settle();
+    fake.sentinels[0].drop();
+    fake.deferred = true;
+    document.dispatchEvent(new Event("visibilitychange"));
+    tap();
+    fake.answer();
+    await settle();
+    fake.answer(false);
+    await settle();
+    expect(states).toEqual(["on", "off", "on"]);
+    expect(lock.state).toBe("on");
+    lock.disable();
+  });
+
+  it("is not thrown off by a lock it let go saying so late", async () => {
+    const { lock, states } = setup();
+    lock.enable();
+    await settle();
+    fake.lateRelease = true;
+    lock.disable();
+    lock.enable();
+    await settle();
+    expect(states).toEqual(["on", "off", "on"]);
+    // The first lock says it was released only now, after the new one came.
+    fake.finishReleases();
+    expect(lock.state).toBe("on");
+    expect(states).toEqual(["on", "off", "on"]);
+    fake.lateRelease = false;
+    lock.disable();
+    expect(fake.sentinels[1].released).toBe(true);
   });
 
   it("says so when the browser has no wake lock", async () => {
