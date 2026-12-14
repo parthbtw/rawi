@@ -355,7 +355,7 @@ describe("Majlis join card", () => {
       expect(shown).not.toMatch(/^https?:/);
       const value = screen.getByText(shown);
       expect(value.getAttribute("title")).toBe(shown);
-      expect(value.closest("dd")?.getAttribute("dir")).toBe("auto");
+      expect(value.closest("[dir]")?.getAttribute("dir")).toBe("auto");
       expect(value.closest("dd")?.previousElementSibling?.textContent).toBe(label);
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: `Copy: ${label}` }));
@@ -376,7 +376,7 @@ describe("Majlis join card", () => {
     expect(screen.getByText(ar.majlis.joinLink)).toBeTruthy();
     expect(screen.getByText(ar.majlis.stageLink)).toBeTruthy();
     const shown = `${window.location.host}${stagePath(ROOM_ID)}`;
-    expect(screen.getByText(shown).closest("dd")?.getAttribute("dir")).toBe("auto");
+    expect(screen.getByText(shown).closest("[dir]")?.getAttribute("dir")).toBe("auto");
     // The code's digits stay in order, and its line follows the page, so it
     // lines up with its label at the right edge.
     const digits = screen.getByText("123 456");
