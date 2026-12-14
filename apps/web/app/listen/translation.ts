@@ -94,19 +94,32 @@ export class TranslationQueue {
     return this.results.get(id);
   }
 
-  // Queues a final caption line. Each id is translated once.
+  // Queues one final caption line. Each id is translated once.
   add(line: TranslateLine): void {
-    if (this.disposed || this.results.has(line.id)) return;
-    const text = line.text.trim();
-    if (text === "" || text.length > MAX_CHARS_PER_LINE || this.health === "unavailable") {
-      this.results.set(line.id, { status: "failed" });
-      this.onChange();
-      return;
+    this.addAll([line]);
+  }
+
+  // Queues final caption lines that arrived together, such as the lines of
+  // one piece. They go in one request, so they spend one share of the
+  // budget between them, not one each.
+  addAll(lines: readonly TranslateLine[]): void {
+    if (this.disposed) return;
+    let changed = false;
+    let queued = false;
+    for (const line of lines) {
+      if (this.results.has(line.id)) continue;
+      changed = true;
+      const text = line.text.trim();
+      if (text === "" || text.length > MAX_CHARS_PER_LINE || this.health === "unavailable") {
+        this.results.set(line.id, { status: "failed" });
+        continue;
+      }
+      this.results.set(line.id, { status: "waiting" });
+      this.queue.push({ id: line.id, text, attempts: 0 });
+      queued = true;
     }
-    this.results.set(line.id, { status: "waiting" });
-    this.queue.push({ id: line.id, text, attempts: 0 });
-    this.onChange();
-    this.pump();
+    if (changed) this.onChange();
+    if (queued) this.pump();
   }
 
   // Tries again at once, for example when the phone is back online.

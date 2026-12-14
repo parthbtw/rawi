@@ -104,6 +104,42 @@ describe("TranslationQueue", () => {
     expect(h.requests.at(-1)?.lines.map((line) => line.id)).toEqual([10, 11]);
   });
 
+  it("sends lines that arrive together in one request, for one share of the budget", async () => {
+    const h = harness({ burst: 2 });
+    h.queue.addAll([
+      { id: 0, text: "السلام عليكم" },
+      { id: 1, text: "أنا من الظفرة" },
+    ]);
+    expect(h.requests).toHaveLength(1);
+    expect(h.requests[0].lines.map((line) => line.id)).toEqual([0, 1]);
+    expect(h.changes).toHaveBeenCalledTimes(1);
+    await h.requests[0].answer(h.english(h.requests[0].lines));
+    expect(h.queue.get(1)).toEqual({ status: "done", text: "English 1" });
+
+    // A line already asked for and an empty line are left out of the next.
+    h.queue.addAll([
+      { id: 1, text: "أنا من الظفرة" },
+      { id: 2, text: "كنا نسكن في ليوا" },
+      { id: 3, text: "  " },
+      { id: 4, text: "بين النخيل" },
+    ]);
+    expect(h.requests).toHaveLength(2);
+    expect(h.requests[1].lines.map((line) => line.id)).toEqual([2, 4]);
+    expect(h.queue.get(3)).toEqual({ status: "failed" });
+    await h.requests[1].answer(h.english(h.requests[1].lines));
+
+    // Two pieces spent the budget of two requests, so the next waits.
+    h.queue.addAll([{ id: 5, text: "في الصيف نجني الرطب" }]);
+    expect(h.requests).toHaveLength(2);
+    expect(h.queue.get(5)).toEqual({ status: "waiting" });
+
+    // Lines it has all seen already change nothing.
+    const before = h.changes.mock.calls.length;
+    h.queue.addAll([{ id: 0, text: "السلام عليكم" }]);
+    h.queue.addAll([]);
+    expect(h.changes).toHaveBeenCalledTimes(before);
+  });
+
   it("stays under the route's 30 requests in 10 minutes", async () => {
     const h = harness();
     for (let second = 0; second < 600; second += 2) {

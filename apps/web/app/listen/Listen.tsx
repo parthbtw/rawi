@@ -248,8 +248,10 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
   // the counter rolls as it lands.
   const handleLines = useEffectEvent(() => {
     const travel = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    for (const line of session.unseen(snapshot.lines)) {
-      session.translations.add({ id: line.id, text: line.text });
+    const arrived = session.unseen(snapshot.lines);
+    // The lines of one piece arrive together and ask for English together.
+    session.translations.addAll(arrived.map((line) => ({ id: line.id, text: line.text })));
+    for (const line of arrived) {
       // Saved captions are placeholders, not what was said: nothing heard.
       if (saved) continue;
       const marks = marksOf(line);

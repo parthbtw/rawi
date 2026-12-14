@@ -218,6 +218,33 @@ describe("Listen", () => {
     expect(lines[1].querySelectorAll("[data-term-id=liwa]")).toHaveLength(1);
   });
 
+  it("asks for the English of all the lines of one piece in one request", async () => {
+    const send = vi.fn<SendBatch>(async (lines) => ({
+      ok: true,
+      lines: lines.map((line) => ({ id: line.id, text_en: `English for ${line.id}` })),
+    }));
+    const { service, source } = setup(send);
+    await act(async () => service.healthy());
+    await start(service);
+    await play(source(), SPEECH);
+    await act(async () =>
+      answer(service.transcribeCalls[0], [
+        { id: 0, start: 0, end: 1, text: "السلام عليكم ورحمة الله" },
+        { id: 1, start: 1, end: 2, text: "أنا من أهل الظفرة" },
+      ]),
+    );
+    await elapse(0);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].map((line) => line.text)).toEqual([
+      "السلام عليكم ورحمة الله",
+      "أنا من أهل الظفرة",
+    ]);
+    const lines = screen.getAllByTestId("listen-line");
+    expect(lines).toHaveLength(2);
+    expect(within(lines[0]).getByText("English for 0")).toBeTruthy();
+    expect(within(lines[1]).getByText("English for 1")).toBeTruthy();
+  });
+
   it("keeps the English space while it waits, and drops English the server cannot give", async () => {
     const send = vi.fn<SendBatch>(async () => ({ ok: false, code: "translation_unavailable" }));
     const { service, source } = setup(send);
