@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { createRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Button,
@@ -12,10 +12,12 @@ import {
   CodeField,
   DragSheet,
   ErrorState,
+  FloatingPill,
   formatNumber,
   InfoRows,
   Keypad,
   LoadingState,
+  type MarkHandle,
   QrCode,
   Segmented,
   SheetHost,
@@ -231,6 +233,62 @@ describe("controls", () => {
     expect(screen.getByRole("radiogroup", { name: "Length" }).getAttribute("aria-label")).toBe("Length");
   });
 
+  it("waits in the recorder with the folding mark, and Stop does nothing until the wait ends", () => {
+    const onStop = vi.fn();
+    const meterRef = createRef<MarkHandle>();
+    const pill = (busy?: boolean) => (
+      <FloatingPill
+        label="Navigation"
+        homeLabel="Home"
+        recordLabel="Record"
+        moreLabel="More"
+        recording={{ seconds: 3, onStop, stopLabel: "Stop recording", timerLabel: "3 seconds", busy }}
+        meterRef={meterRef}
+      />
+    );
+    // The recorder's mark is the one outside the inert navigation.
+    const recorderMark = () =>
+      [...document.querySelectorAll("svg[data-state]")].find((svg) => !svg.closest("[inert]"));
+
+    const { rerender } = render(pill());
+    const stop = screen.getByRole("button", { name: "Stop recording" });
+    const mark = recorderMark();
+    const handle = meterRef.current;
+    expect(mark?.getAttribute("data-state")).toBe("meter");
+    expect(stop.hasAttribute("aria-disabled")).toBe(false);
+    expect(handle).not.toBeNull();
+
+    rerender(pill(true));
+    expect(recorderMark()?.getAttribute("data-state")).toBe("loading");
+    expect(stop.getAttribute("aria-disabled")).toBe("true");
+    expect(stop.getAttribute("aria-busy")).toBe("true");
+    // No tap ring on a press that does nothing.
+    expect(stop.hasAttribute("data-no-tap-ring")).toBe(true);
+    // Not the disabled attribute: Stop keeps focus through a long wait.
+    expect((stop as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(stop);
+    expect(onStop).not.toHaveBeenCalled();
+    // One mark and one button for both states, so the meter stays attached.
+    expect(recorderMark()).toBe(mark);
+    expect(screen.getByRole("button", { name: "Stop recording" })).toBe(stop);
+    expect(meterRef.current).toBe(handle);
+
+    rerender(pill(false));
+    expect(recorderMark()?.getAttribute("data-state")).toBe("meter");
+    expect(stop.hasAttribute("aria-disabled")).toBe(false);
+    expect(stop.hasAttribute("data-no-tap-ring")).toBe(false);
+    fireEvent.click(stop);
+    expect(onStop).toHaveBeenCalledTimes(1);
+
+    const css = readFileSync(join(__dirname, "..", "..", "components/ui/FloatingPill.module.css"), "utf8");
+    expect(css).toMatch(/\.stop\[aria-disabled="true"\] \{[^}]*opacity: var\(--opacity-disabled\);/);
+    // Stop fades both ways, which needs its entry animation not to hold
+    // opacity once it ends: fill backwards, never both or forwards.
+    const stopRule = /(?:^|\n)\.stop \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(stopRule).toMatch(/transition: opacity var\(--duration-quick\)/);
+    expect(stopRule).toMatch(/animation: rec-in [^;]* backwards;/);
+  });
+
   it("moves between tabs with the arrow keys, Home and End", () => {
     const onChange = vi.fn();
     const items = [
@@ -353,5 +411,52 @@ describe("content", () => {
     expect(container.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 11 11");
     const squares = [...container.querySelectorAll("path")].map((p) => (p.getAttribute("d")?.match(/M/g) ?? []).length);
     expect(squares.reduce((a, b) => a + b, 0)).toBe(5);
+  });
+
+  it("keeps a long link on one line, copies all of it, and sits flush inside a card", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const full = "https://rawi-captions.vercel.app/stage/c3f89372-9ad1-4d5e-a82b-97ef1afe843a";
+    const shown = full.replace("https://", "");
+    const { container } = render(
+      <InfoRows
+        flush
+        rows={[
+          { label: "Big screen link", value: shown, copy: full, oneLine: true },
+          { label: "Source", value: "Abu Dhabi Media Office", href: "https://www.mediaoffice.abudhabi/", oneLine: true },
+          { label: "Place", value: "Madinat Zayed" },
+        ]}
+      />,
+    );
+    const text = screen.getByText(shown);
+    expect(text.className).toMatch(/oneLineText/);
+    expect(text.getAttribute("title")).toBe(shown);
+    // The value keeps its own direction, so a link stays left to right in Arabic.
+    expect(text.closest("dd")?.getAttribute("dir")).toBe("auto");
+    // A link keeps its touch area: the ellipsis box sits inside it.
+    const link = screen.getByRole("link", { name: "Abu Dhabi Media Office" });
+    expect(link.firstElementChild?.className).toMatch(/oneLineText/);
+    // The dd carries oneLine, so the link becomes a block and the ellipsis can come.
+    expect(link.closest("dd")?.className).toMatch(/oneLine/);
+    // Rows without oneLine are as before.
+    const plain = screen.getByText("Madinat Zayed");
+    expect(plain.tagName).toBe("DD");
+    expect(plain.hasAttribute("dir")).toBe(false);
+    expect(container.querySelector("section")?.className).toMatch(/flush/);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Big screen link/ }));
+    });
+    expect(writeText).toHaveBeenCalledWith(full);
+
+    const css = readFileSync(join(__dirname, "..", "..", "components/ui/InfoRows.module.css"), "utf8");
+    const rule = (selector: string) => new RegExp(`(?:^|\\n)${selector.replace(/[.]/g, "\\.")} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    // Overflow and the ellipsis only work on a block box.
+    expect(rule(".oneLineText")).toMatch(/display: block;/);
+    expect(rule(".oneLineText")).toMatch(/white-space: nowrap;/);
+    expect(rule(".oneLineText")).toMatch(/overflow: hidden;/);
+    expect(rule(".oneLineText")).toMatch(/text-overflow: ellipsis;/);
+    expect(rule(".oneLine .link")).toMatch(/display: block;/);
+    expect(rule(".flush")).toMatch(/padding-inline: 0;/);
   });
 });

@@ -44,7 +44,7 @@ Every interactive component has the states it can be in, drawn and tested:
 | `Sheet`, `SectionHeader` | The white sheet with its grabber, and a section title with an action | |
 | `DragSheet`, `SheetHost` | A sheet that rises over the page | Wrap the screen in `SheetHost`. Escape and the close button close it; focus goes back to the opener. A second sheet can open on top. The page behind follows the finger back while the sheet is pulled down. |
 | `ListRow`, `ListGroup`, `ListRowSkeleton` | Rows with an icon tile, title, subtitle and a value | Rows arrive one after another. `ListGroup note` carries what every row needs said, such as where examples come from. |
-| `InfoRows`, `CopyButton` | Label and value rows, such as Card info | A missing value is loading; an empty one shows `emptyValue`. Values can be copied or be links. |
+| `InfoRows`, `CopyButton` | Label and value rows, such as Card info | A missing value is loading; an empty one shows `emptyValue`. Values can be copied or be links. A row with `oneLine` keeps a long value, such as a link, on one line ending in an ellipsis, in its own direction; copy still gives all of it (pass the full link as `copy` and show it without `https://`). `flush` leaves out the side margins for rows inside a card that has its own padding. |
 | `SearchField`, `SearchRow` | The search pill | Grows when focused. |
 | `Segmented`, `SwapText` | The language switch and text that swaps in place | Arrow keys follow the reading direction. |
 | `ChoiceGroup`, `Band` | Choices as outlined pills or cards, on the grey band | Radio group semantics. An optional `title` heads the choices (inside the band for cards, as title 2 at the page margin) and names the group when no `label` is given. |
@@ -54,7 +54,7 @@ Every interactive component has the states it can be in, drawn and tested:
 | `QrCode` | A QR code drawn from a matrix | `draw` makes it draw itself. The Voice card thread makes the matrix. |
 | `RollingNumber`, `formatNumber` | Numbers that roll | `integer`, `time` (0:42) or `decimal`. Western digits in both languages. |
 | `CaptionLine`, `CaptionList`, `flyTo` | Live and saved captions | Words arrive blurred to sharp; final lines never move; heritage words are marks or buttons; `translationState` and `translationLines` keep the translation's space. `CaptionList` follows new lines and announces each final line once. |
-| `FloatingPill` | Home, record and more, floating at the bottom | `recording` turns it into the recorder, with the mark as meter and a stop button. |
+| `FloatingPill` | Home, record and more, floating at the bottom | `recording` turns it into the recorder, with the mark as meter and a stop button. `recording.busy` covers a wait (the microphone opening, or the last captions after Stop): the mark folds and unfolds as the loading state, and Stop is dimmed and does nothing. Stop keeps focus through the wait (`aria-disabled`, not `disabled`). |
 | `LivePill` | The live Majlis pill | The mark as meter and the number of phones. |
 | `StageGround`, `StagePanel`, `StageLights`, `LanguageBadge` | The stage screen at 1920 by 1080 | One light per phone, one badge per reading language. |
 | `Keypad`, `CodeField` | The room code keypad and field | Works with a hardware keyboard too. States `typing`, `checking`, `wrong` (shakes, `role="alert"`), `right`. |
