@@ -43,7 +43,7 @@ vi.mock("next/navigation", () => ({
 // The pill has its own tests (homePill.test.tsx). Here it stays out of the way.
 vi.mock("@/components/app/HomePill", () => ({ HomePill: () => null }));
 
-const OTHER_THREADS = ["listen", "majlisJoin", "majlisStart", "voiceCardNew", "passport", "results"];
+const OTHER_THREADS = ["listen", "majlis", "majlisJoin", "majlisStart", "voiceCardNew", "passport", "results"];
 
 beforeEach(() => {
   for (const id of OTHER_THREADS) ready[id] = false;
@@ -95,13 +95,13 @@ describe("Home's action tiles", () => {
 
   it("grow to Listen, Clip, Majlis, Voice card and More once those screens are in", () => {
     ready.listen = true;
-    ready.majlisStart = true;
+    ready.majlis = true;
     ready.voiceCardNew = true;
     inLanguage(<HomeScreen />);
     expect(tiles()).toEqual([
       ["Listen", "/listen"],
       ["Clip", "/clip"],
-      ["Majlis", "/majlis/new"],
+      ["Majlis", "/majlis"],
       ["Voice card", "/card/new"],
       ["More", "/more"],
     ]);

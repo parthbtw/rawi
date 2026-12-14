@@ -278,15 +278,18 @@ new heritage words fly to the passport icon (`flyTo`) and go into the Word
 passport (`collect(ids, "listen")`, once per final line, never for saved
 captions), and states show as `Banner`s over the controls.
 
-English comes from `POST /api/translate`, which lets one address make 30
-requests that reach OpenAI in 10 minutes. Listen finishes a line every few
-seconds, so `app/listen/translation.ts` sends one request at a time from a
-small budget: 4 at once, then one every 25 seconds, each carrying every
-line that waited (at most 20 lines and 6,000 characters). After the first
-lines, English can trail by up to 25 seconds. A 429 waits as long as it
-asks, a lost connection backs off from 5 to 60 seconds, and a server
-without translation turns English off for the session. Every number is at
-the top of that file.
+English comes from `POST /api/translate`, which lets one address make 200
+requests that reach OpenAI in 10 minutes. `app/listen/translation.ts` asks
+for each phrase's English as soon as the phrase is final, one request at a
+time, from a budget of 20 that refills by one every 3.6 seconds: at most
+186 requests in 10 minutes, which leaves room for a `/clip` session on the
+same phone. One person talking normally finishes a phrase every 3 to 5
+seconds and never empties it. A long burst of fast speech can, and then the
+lines that wait go together in the next request (at most 20 lines and 6,000
+characters), at most 3.6 seconds later. A 429 waits as long as it asks, a
+lost connection backs off from 5 to 60 seconds, and a server without
+translation turns English off for the session. Every number is at the top
+of that file.
 
 ## Delay from the end of a phrase to its caption
 
