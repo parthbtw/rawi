@@ -142,6 +142,35 @@ test("a word has its own page", async ({ page }) => {
   await expect(page.getByText("This page could not be found.")).toBeVisible();
 });
 
+/** -1 when the button's icon is drawn mirrored, 1 when not, counting every flip. */
+function mirroring(button: Locator) {
+  return button.evaluate((element) => {
+    let sign = 1;
+    for (let node = element.querySelector("svg") as Element | null; node; node = node.parentElement) {
+      const scaleX = /^matrix\(([^,]+)/.exec(getComputedStyle(node).transform);
+      if (scaleX && Number(scaleX[1]) < 0) sign = -sign;
+      if (node === element) break;
+    }
+    return sign;
+  });
+}
+
+test("back arrows point back in English and in Arabic", async ({ page }) => {
+  await page.goto("/more");
+  for (const [lang, expected] of [
+    ["en", 1],
+    ["ar", -1],
+  ] as const) {
+    await page.evaluate((value) => window.localStorage.setItem("rawi.lang", value), lang);
+    for (const path of ["/clip", "/story/heritage-2", "/word/bisht", "/more"]) {
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      const back = page.getByRole("button", { name: /^(Back|رجوع)$/ }).filter({ visible: true }).first();
+      await expect.poll(() => mirroring(back), { message: `${lang} ${path}` }).toBe(expected);
+    }
+  }
+});
+
 test("a story reached by taps opens and plays again offline", async ({ page, context }) => {
   // Screens reached through links never reach the service worker as page
   // loads, so each screen asks it to keep the page and its build files.

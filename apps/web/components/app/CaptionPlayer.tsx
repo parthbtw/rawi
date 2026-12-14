@@ -253,7 +253,6 @@ export function CaptionPlayer({
                 name="back"
                 label={t.common.back}
                 tone="onDark"
-                className="flip-rtl"
                 onClick={onBack ?? back}
               />
               <PassportBadge />

@@ -16,7 +16,7 @@ export function WordScreen({ id }: { id: string }) {
   return (
     <main className={styles.screen}>
       <div className={styles.bar}>
-        <IconButton name="back" label={t.common.back} tone="onLight" className="flip-rtl" onClick={back} />
+        <IconButton name="back" label={t.common.back} tone="onLight" onClick={back} />
         <PassportBadge tone="onLight" />
       </div>
       {term ? <WordInfo term={term} level={1} /> : <p className={styles.missing}>{t.word.notFound}</p>}

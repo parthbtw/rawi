@@ -26,7 +26,7 @@ export function MoreScreen() {
   return (
     <main className={styles.screen}>
       <header className={styles.bar}>
-        <IconButton name="back" label={t.common.back} tone="onLight" className="flip-rtl" onClick={back} />
+        <IconButton name="back" label={t.common.back} tone="onLight" onClick={back} />
         <h1 className={styles.title}>{t.more.title}</h1>
         <span className={styles.barEnd} aria-hidden="true" />
       </header>
