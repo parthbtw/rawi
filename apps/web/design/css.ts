@@ -33,6 +33,22 @@ export function grainImage(t: AllTokens): string {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
+/**
+ * The Welcome grain: the same noise as grey specks around middle grey, both
+ * darker and lighter, fully opaque. In the soft-light blend middle grey
+ * changes nothing, so the specks show most in the middle tones of the fold
+ * and fade out in the black and the palest blue.
+ */
+export function grainImageFold(t: AllTokens): string {
+  const tile = parseInt(t.grain.tile.value, 10);
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${tile}' height='${tile}'>` +
+    `<filter id='g' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='${t.grain.frequency.value}' numOctaves='2' stitchTiles='stitch'/>` +
+    `<feColorMatrix values='1.8 0 0 0 -0.4 1.8 0 0 0 -0.4 1.8 0 0 0 -0.4 0 0 0 0 1'/></filter>` +
+    `<rect width='100%' height='100%' filter='url(#g)'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
 function arabicLine(style: TypeStyle, leading: number): number {
   return Math.max(style.line, Math.round(style.size * leading));
 }
@@ -71,6 +87,7 @@ export function renderCss(t: AllTokens): string {
     }
   }
   lines.push(`  --grain-image: ${grainImage(t)};`);
+  lines.push(`  --grain-image-fold: ${grainImageFold(t)};`);
   lines.push(`  --font-sans: ${t.font.stack.value};`);
   lines.push(`  --font-urdu: ${t.font.urduStack.value};`);
   lines.push(`  --arabic-leading: ${t.arabicLeading.value};`);

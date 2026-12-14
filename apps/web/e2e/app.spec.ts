@@ -66,12 +66,31 @@ test("Home links only to finished screens", async ({ page }) => {
     links.map((link) => new URL((link as HTMLAnchorElement).href).pathname),
   );
   // The unfinished screens follow the flags, so this holds before and after each one lands.
+  // Once every screen is in, the list is empty and nothing is left to hide.
   const unfinished = Object.values(SCREENS)
     .filter((screen) => !screen.ready)
     .map((screen) => screen.href);
-  expect(unfinished.length).toBeGreaterThan(0);
   for (const href of hrefs) {
     expect(unfinished).not.toContain(href);
+  }
+});
+
+test("The icons beside Home's search field open their screens once those are in", async ({ page }) => {
+  await page.goto("/home");
+  const icons = [
+    { screen: SCREENS.majlisJoin, icon: page.getByRole("link", { name: "Join a Majlis" }) },
+    { screen: SCREENS.passport, icon: page.getByTestId("passport-count") },
+  ];
+  for (const { screen, icon } of icons) {
+    if (!screen.ready) {
+      await expect(icon.and(page.locator("a"))).toHaveCount(0);
+      continue;
+    }
+    // The design fades these icons while the search field has focus. A tap
+    // must still reach the icon and not fall through to the field.
+    await page.goto("/home");
+    await icon.filter({ visible: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${screen.href}$`));
   }
 });
 

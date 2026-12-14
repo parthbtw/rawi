@@ -149,7 +149,9 @@ describe("story rows", () => {
     window.localStorage.setItem(LANG_STORAGE_KEY, "ar");
     try {
       inLanguage(<HomeScreen />);
-      const count = screen.getByText("3 كلمات تراثية");
+      // The row wears the Arabic sample title, and its count sits inside it.
+      const row = storyRow(/عرس وغداء وسوق السمك/);
+      const count = within(row).getByText("3 كلمات تراثية");
       expect(count.className).toMatch(/detail/);
     } finally {
       window.localStorage.removeItem(LANG_STORAGE_KEY);

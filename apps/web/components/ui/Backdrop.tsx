@@ -16,7 +16,7 @@ type BackdropProps = {
   gradient: BackdropGradient;
   /** Film grain strength for pale or dark grounds; false for none. */
   grain?: "light" | "dark" | false;
-  /** Thin grid lines; "dark" shows them only in the dark lower part. */
+  /** A very fine grid; "dark" shows it through the Welcome fold and below it, "all" everywhere. */
   grid?: "dark" | "all" | false;
   /** Slow drift, so the gradient feels alive. */
   alive?: boolean;
@@ -71,7 +71,9 @@ export function Backdrop({ gradient, grain = "dark", grid = false, alive = false
       className={[styles.backdrop, alive ? styles.alive : "", className ?? ""].join(" ").trim()}
       aria-hidden="true"
     >
-      <div className={[styles.base, styles[gradient]].join(" ")} />
+      <div className={[styles.base, styles[gradient]].join(" ")}>
+        {gradient === "welcome" ? <div className={styles.streaks} /> : null}
+      </div>
       {daylight ? (
         <>
           <div className={styles.dusk} />
@@ -80,7 +82,9 @@ export function Backdrop({ gradient, grain = "dark", grid = false, alive = false
       ) : null}
       <div className={styles.glow} />
       {grid ? <div className={[styles.grid, grid === "dark" ? styles.gridDark : ""].join(" ")} /> : null}
-      {grain ? <div className={[styles.grain, styles[grain]].join(" ")} /> : null}
+      {grain ? (
+        <div className={[styles.grain, styles[grain], gradient === "welcome" ? styles.grainFold : ""].join(" ").trim()} />
+      ) : null}
     </div>
   );
 }

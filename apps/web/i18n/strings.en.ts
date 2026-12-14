@@ -646,6 +646,12 @@ export const en = {
     stopListening: "Stop listening",
     resume: "Go on",
     needsTap: "The microphone stopped. Tap Go on to listen again.",
+    // The microphone stops by itself after 2 hours (lib/majlis/hostLimit.ts).
+    stopsSoon: {
+      one: "Listening stops in 1 minute, at the 2 hour limit. To go on, tap Start listening when it stops.",
+      other: "Listening stops in {n} minutes, at the 2 hour limit. To go on, tap Start listening when it stops.",
+    } satisfies Plural,
+    stoppedAtLimit: "Listening stopped at the 2 hour limit. Tap Start listening to go on. The phones keep the captions.",
     practiceMode: "Practice mode: this version of Rawi is not connected to the speech model, so placeholder lines are sent.",
     activity: {
       off: "Not listening",
@@ -765,6 +771,11 @@ export const en = {
     start: "Start",
     notReady: "The study is not ready yet. The English lines of its clips are missing.",
     noAudio: "This page is not connected to the clip store, so the clips cannot play.",
+    sourceTitle: "Where the clips come from",
+    source:
+      "The ten clips are real Emirati speech from Mixat, a dataset by Maryam Khalifa Al Ali and Hanan Aldarmaki (2024), licence CC BY-NC-SA 4.0. Each clip is one whole row of its test split, converted to mono 16 bit WAV and otherwise unchanged, under the same licence. The practice clip is a computer voice made for this project.",
+    sourceDataset: "Mixat on Hugging Face",
+    sourceLicence: "Licence text",
     onPhone: "Answers on this phone",
     person: "Person {n}",
     finished: "Finished",
