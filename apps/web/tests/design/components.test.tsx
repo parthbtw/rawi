@@ -262,6 +262,8 @@ describe("controls", () => {
     expect(recorderMark()?.getAttribute("data-state")).toBe("loading");
     expect(stop.getAttribute("aria-disabled")).toBe("true");
     expect(stop.getAttribute("aria-busy")).toBe("true");
+    // No tap ring on a press that does nothing.
+    expect(stop.hasAttribute("data-no-tap-ring")).toBe(true);
     // Not the disabled attribute: Stop keeps focus through a long wait.
     expect((stop as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(stop);
@@ -274,11 +276,17 @@ describe("controls", () => {
     rerender(pill(false));
     expect(recorderMark()?.getAttribute("data-state")).toBe("meter");
     expect(stop.hasAttribute("aria-disabled")).toBe(false);
+    expect(stop.hasAttribute("data-no-tap-ring")).toBe(false);
     fireEvent.click(stop);
     expect(onStop).toHaveBeenCalledTimes(1);
 
     const css = readFileSync(join(__dirname, "..", "..", "components/ui/FloatingPill.module.css"), "utf8");
     expect(css).toMatch(/\.stop\[aria-disabled="true"\] \{[^}]*opacity: var\(--opacity-disabled\);/);
+    // Stop fades both ways, which needs its entry animation not to hold
+    // opacity once it ends: fill backwards, never both or forwards.
+    const stopRule = /(?:^|\n)\.stop \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(stopRule).toMatch(/transition: opacity var\(--duration-quick\)/);
+    expect(stopRule).toMatch(/animation: rec-in [^;]* backwards;/);
   });
 
   it("moves between tabs with the arrow keys, Home and End", () => {
