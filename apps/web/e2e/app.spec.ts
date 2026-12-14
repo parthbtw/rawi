@@ -66,10 +66,10 @@ test("Home links only to finished screens", async ({ page }) => {
     links.map((link) => new URL((link as HTMLAnchorElement).href).pathname),
   );
   // The unfinished screens follow the flags, so this holds before and after each one lands.
+  // Once every screen is in, the list is empty and nothing is left to hide.
   const unfinished = Object.values(SCREENS)
     .filter((screen) => !screen.ready)
     .map((screen) => screen.href);
-  expect(unfinished.length).toBeGreaterThan(0);
   for (const href of hrefs) {
     expect(unfinished).not.toContain(href);
   }
