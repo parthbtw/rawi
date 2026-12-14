@@ -9,10 +9,13 @@ import {
   TRANSLATE_REFILL_MS,
   TranslationQueue,
 } from "../../app/listen/translation";
+import { VISITOR_LIMIT, VISITOR_WINDOW_MS } from "@/lib/translate/limits";
 import type { TranslateLine } from "@/lib/translate/types";
 
-// A clock the test moves by hand, and a route the test answers by hand.
-function harness(options: { burst?: number; refillMs?: number } = {}) {
+// A clock the test moves by hand, and a route the test answers by hand, or
+// that answers by itself after answerAfterMs, the way OpenAI takes a while.
+function harness(options: { burst?: number; refillMs?: number; answerAfterMs?: number } = {}) {
+  const { answerAfterMs, ...queueOptions } = options;
   let now = 1_000_000;
   let timers: { at: number; fn: () => void; id: number }[] = [];
   let nextId = 1;
@@ -27,22 +30,29 @@ function harness(options: { burst?: number; refillMs?: number } = {}) {
       timers = timers.filter((timer) => timer.id !== handle);
     },
   };
-  const requests: { lines: TranslateLine[]; signal: AbortSignal; answer: (result: SendResult) => Promise<void> }[] =
-    [];
+  const requests: {
+    lines: TranslateLine[];
+    signal: AbortSignal;
+    // When the request went out.
+    at: number;
+    answer: (result: SendResult) => Promise<void>;
+  }[] = [];
   const send = (lines: TranslateLine[], signal: AbortSignal) =>
     new Promise<SendResult>((resolve) => {
       requests.push({
         lines,
         signal,
+        at: now,
         answer: async (result) => {
           resolve(result);
           await Promise.resolve();
           await Promise.resolve();
         },
       });
+      if (answerAfterMs !== undefined) clock.setTimeout(() => resolve(english(lines)), answerAfterMs);
     });
   const changes = vi.fn();
-  const queue = new TranslationQueue({ send, clock, onChange: changes, ...options });
+  const queue = new TranslationQueue({ send, clock, onChange: changes, ...queueOptions });
   const advance = async (ms: number) => {
     const until = now + ms;
     for (;;) {
@@ -53,6 +63,7 @@ function harness(options: { burst?: number; refillMs?: number } = {}) {
       now = due.at;
       due.fn();
       await Promise.resolve();
+      await Promise.resolve();
     }
     now = until;
   };
@@ -60,7 +71,7 @@ function harness(options: { burst?: number; refillMs?: number } = {}) {
     ok: true as const,
     lines: lines.map((line) => ({ id: line.id, text_en: `English ${line.id}` })),
   });
-  return { queue, requests, changes, advance, english };
+  return { queue, requests, changes, advance, english, now: () => now };
 }
 
 afterEach(() => {
@@ -94,14 +105,14 @@ describe("TranslationQueue", () => {
       await h.requests[i].answer(h.english(h.requests[i].lines));
     }
     expect(h.requests).toHaveLength(TRANSLATE_BURST);
-    h.queue.add({ id: 10, text: "سطر بعد الميزانية" });
-    h.queue.add({ id: 11, text: "وسطر آخر" });
+    h.queue.add({ id: 100, text: "سطر بعد الميزانية" });
+    h.queue.add({ id: 101, text: "وسطر آخر" });
     expect(h.requests).toHaveLength(TRANSLATE_BURST);
     await h.advance(TRANSLATE_REFILL_MS - 1);
     expect(h.requests).toHaveLength(TRANSLATE_BURST);
     await h.advance(1);
     expect(h.requests).toHaveLength(TRANSLATE_BURST + 1);
-    expect(h.requests.at(-1)?.lines.map((line) => line.id)).toEqual([10, 11]);
+    expect(h.requests.at(-1)?.lines.map((line) => line.id)).toEqual([100, 101]);
   });
 
   it("sends lines that arrive together in one request, for one share of the budget", async () => {
@@ -140,16 +151,61 @@ describe("TranslationQueue", () => {
     expect(h.changes).toHaveBeenCalledTimes(before);
   });
 
-  it("stays under the route's 30 requests in 10 minutes", async () => {
-    const h = harness();
-    for (let second = 0; second < 600; second += 2) {
-      h.queue.add({ id: second, text: `سطر ${second}` });
-      const open = h.requests.at(-1);
-      if (open !== undefined && !open.signal.aborted) await open.answer(h.english(open.lines));
+  it("keeps 10 minutes of its budget under the route's limit, with room for a clip session", () => {
+    const most = TRANSLATE_BURST + Math.floor(VISITOR_WINDOW_MS / TRANSLATE_REFILL_MS);
+    // A tester's whole /clip session makes about 13 requests (README).
+    expect(most + 13).toBeLessThanOrEqual(VISITOR_LIMIT);
+  });
+
+  it("asks for each phrase's English the moment it is final while one person talks normally", async () => {
+    // OpenAI takes about a second; phrases end about 3 seconds apart, with a
+    // breath after every third. Ten minutes of it.
+    const h = harness({ answerAfterMs: 1_000 });
+    const gaps = [3_000, 3_000, 3_000, 6_000];
+    const added = new Map<number, number>();
+    for (let id = 0, elapsed = 0; elapsed < 600_000; id += 1) {
+      added.set(id, h.now());
+      h.queue.add({ id, text: `جملة رقم ${id}` });
+      const gap = gaps[id % gaps.length];
+      await h.advance(gap);
+      elapsed += gap;
+    }
+    expect(added.size).toBe(160);
+    // Every phrase went out alone, the moment it was added, and has English.
+    expect(h.requests).toHaveLength(added.size);
+    for (const request of h.requests) {
+      expect(request.lines).toHaveLength(1);
+      expect(request.at).toBe(added.get(request.lines[0].id));
+    }
+    for (const id of added.keys()) expect(h.queue.get(id)).toEqual({ status: "done", text: `English ${id}` });
+  });
+
+  it("keeps a nonstop fast talker under the route's limit, with no line waiting more than a refill", async () => {
+    // A phrase every 2 seconds for 10 minutes empties the budget.
+    const h = harness({ answerAfterMs: 0 });
+    const added = new Map<number, number>();
+    for (let id = 0; id < 300; id += 1) {
+      added.set(id, h.now());
+      h.queue.add({ id, text: `سطر ${id}` });
       await h.advance(2_000);
     }
-    expect(h.requests.length).toBeLessThanOrEqual(28);
-    expect(h.requests.length).toBeGreaterThanOrEqual(20);
+    await h.advance(TRANSLATE_REFILL_MS);
+    // The most requests in any 10 minutes, wherever the route's window starts.
+    const times = h.requests.map((request) => request.at);
+    let most = 0;
+    for (let first = 0, last = 0; last < times.length; last += 1) {
+      while (times[last] - times[first] >= VISITOR_WINDOW_MS) first += 1;
+      most = Math.max(most, last - first + 1);
+    }
+    expect(most).toBeLessThanOrEqual(TRANSLATE_BURST + Math.floor(VISITOR_WINDOW_MS / TRANSLATE_REFILL_MS));
+    expect(most).toBeLessThan(VISITOR_LIMIT);
+    let longest = 0;
+    for (const request of h.requests) {
+      for (const line of request.lines) longest = Math.max(longest, request.at - (added.get(line.id) ?? request.at));
+    }
+    expect(longest).toBeGreaterThan(0);
+    expect(longest).toBeLessThanOrEqual(TRANSLATE_REFILL_MS);
+    for (const id of added.keys()) expect(h.queue.get(id)?.status).toBe("done");
   });
 
   it("never sends more than the route takes in one request", async () => {
