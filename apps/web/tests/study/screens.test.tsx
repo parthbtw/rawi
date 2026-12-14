@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResultsScreen } from "@/app/results/_parts/ResultsScreen";
 import { CollectScreen } from "@/app/study/_parts/CollectScreen";
+import { resetStudyFrameForTests } from "@/app/study/_parts/StudyFrame";
 import { type ScreenCaptions, StudyScreen } from "@/app/study/_parts/StudyScreen";
 import { LANG_STORAGE_KEY, LanguageProvider } from "@/i18n/LanguageProvider";
 import { modelOf, planFor, PRACTICE_CLIP, STUDY_CLIPS } from "@/lib/study/plan";
@@ -29,10 +30,14 @@ const CAPTIONS: ScreenCaptions = {
 };
 
 let fetchSpy: ReturnType<typeof vi.spyOn>;
+let scrollSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   window.localStorage.clear();
   resetStudyStoreForTests();
+  resetStudyFrameForTests();
+  // jsdom does not scroll: a new step's move to the top is only recorded.
+  scrollSpy = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
   // jsdom has no audio: Play starts at once, and a test ends the clip itself.
   vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(function (this: HTMLMediaElement) {
     this.dispatchEvent(new Event("playing"));
@@ -180,6 +185,35 @@ describe("the study screen", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it("starts every new step at its title: the page moves to the top and the title takes focus", async () => {
+    render(<StudyScreen captions={CAPTIONS} samplesBaseUrl={BASE} />);
+    const title = () => screen.getByRole("heading", { level: 1 });
+    // The first screen keeps the browser's own focus.
+    expect(scrollSpy).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(title().textContent).toBe("Your number");
+    expect(document.activeElement).toBe(title());
+    expect(scrollSpy).toHaveBeenLastCalledWith({ top: 0 });
+
+    typeNumber("1");
+    fireEvent.click(screen.getByRole("button", { name: "Start the practice clip" }));
+    expect(title().textContent).toBe("Practice clip");
+    expect(document.activeElement).toBe(title());
+
+    // Next clip sits at the foot of the page, under the questions: each new
+    // clip opens at its top, where its Play button is.
+    for (const expected of ["Clip 1 of 10", "Clip 2 of 10"]) {
+      await hearAndAnswer();
+      scrollSpy.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "Next clip" }));
+      expect(title().textContent).toBe(expected);
+      expect(document.activeElement).toBe(title());
+      expect(scrollSpy).toHaveBeenCalledWith({ top: 0 });
+    }
+  });
+
   it("refuses a number that finished on this phone, and a number out of range", () => {
     const done = finishedSession(2, () => ({ gist: 0, understood: 5, trust: 5 }));
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ sessions: [done] }));
@@ -286,6 +320,25 @@ describe("the results screen", () => {
   it("says so when the result file cannot be read", () => {
     render(<ResultsScreen sessions={[]} problem="This is not a study answers file." />);
     expect(screen.getByText("This is not a study answers file.")).toBeTruthy();
+  });
+
+  it("joins a name and a number with the Arabic comma in Arabic", () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, "ar");
+    window.history.replaceState(null, "", "/results");
+    const sessions = [1, 2].map((person) =>
+      finishedSession(person, (_clip, kind) => ({ gist: kind === "rawi" ? 0 : 1, understood: 4, trust: 4 }), {
+        start: person * 30,
+      }),
+    );
+    render(
+      <LanguageProvider>
+        <ResultsScreen sessions={sessions} problem={null} />
+      </LanguageProvider>,
+    );
+    // The tab's name for screen readers, and the spread of the answers.
+    expect(screen.getByRole("tab", { name: /التراث، 156/ })).toBeTruthy();
+    expect(document.body.textContent).toMatch(/\d، \d/);
+    expect(document.body.textContent).not.toMatch(/\d, \d/);
   });
 });
 

@@ -20,19 +20,29 @@ type StudyFrameProps = {
   children: ReactNode;
 };
 
+// Whether a study screen has been on show in this tab. Each step is its own
+// component and each clip its own key, so every step mounts a new frame:
+// a ref inside the frame would call every step the first.
+let shownBefore = false;
+
+/** For tests: the next frame counts as the first screen again. */
+export function resetStudyFrameForTests(): void {
+  shownBefore = false;
+}
+
 /**
  * The frame of every study screen, after Home's composition: the dark
  * gradient top with the title, and the white sheet with the content.
  */
 export function StudyFrame({ title, text, mark = "open", barStart, hero, stepKey, children }: StudyFrameProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const firstStep = useRef(true);
 
   useEffect(() => {
-    // A new step starts at its title, for eyes and for screen readers. The
-    // first screen keeps the browser's own focus.
-    if (firstStep.current) {
-      firstStep.current = false;
+    // A new step starts at its title, for eyes and for screen readers: after
+    // Next clip at the foot of a page, the next clip opens at its Play
+    // button. The first screen keeps the browser's own focus.
+    if (!shownBefore) {
+      shownBefore = true;
       return;
     }
     window.scrollTo({ top: 0 });
