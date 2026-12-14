@@ -34,7 +34,7 @@ import { firstReady, hrefOf, type ScreenId, storyHref, voiceCardHref } from "@/l
 import { useMonth } from "@/lib/app/useMonth";
 import { useOnline } from "@/lib/app/useOnline";
 import { useOwnedCards } from "@/lib/app/voiceCards";
-import { STORIES } from "@/lib/stories";
+import { STORIES, type Story } from "@/lib/stories";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { PassportBadge } from "./PassportBadge";
 import { SearchLine } from "./SearchLine";
@@ -97,6 +97,12 @@ export function HomeScreen() {
   const majlisHref = hrefOf("majlisJoin");
   const cardHref = hrefOf("voiceCardNew");
   const searching = query.trim() !== "";
+  // The heritage word count goes under the title, so a long title is never
+  // cut short by a wide column beside it.
+  const storySubtitle = (story: Story) =>
+    story.termIds.length > 0
+      ? `${t.common.savedCaptions} · ${plural(t.home.heritageWords, story.termIds.length)}`
+      : t.common.savedCaptions;
 
   const wordRow = (id: string) => {
     const term = termById(id);
@@ -228,9 +234,8 @@ export function HomeScreen() {
                         <ListRow
                           icon="story"
                           title={titles[story.id] ?? story.title}
-                          subtitle={t.common.savedCaptions}
+                          subtitle={storySubtitle(story)}
                           meta={formatTime(story.duration)}
-                          detail={story.termIds.length > 0 ? plural(t.home.heritageWords, story.termIds.length) : undefined}
                           href={storyHref(story.id)}
                         />
                       </Morph>
@@ -242,9 +247,8 @@ export function HomeScreen() {
                         <ListRow
                           icon="story"
                           title={titles[story.id] ?? story.title}
-                          subtitle={t.common.savedCaptions}
+                          subtitle={storySubtitle(story)}
                           meta={formatTime(story.duration)}
-                          detail={story.termIds.length > 0 ? plural(t.home.heritageWords, story.termIds.length) : undefined}
                           href={storyHref(story.id)}
                         />
                       </Morph>
