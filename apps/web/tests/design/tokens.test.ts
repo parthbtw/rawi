@@ -29,29 +29,93 @@ describe("design tokens", () => {
     expect(welcomePlain.value).not.toMatch(/calc\(|min\(|max\(|clamp\(/);
     const layers = (value: string) => value.split(/,\s*(?=(?:radial|linear)-gradient\()/);
     const colours = (layer: string) => layer.match(/#[0-9A-F]{6}|rgba\([^)]*\)/gi) ?? [];
-    const [fullLight, fullHaze, fullLinear] = layers(welcome.value);
-    const [plainLight, plainHaze, plainLinear] = layers(welcomePlain.value);
-    // The same lights, measured from the bottom edge.
-    expect(colours(plainLight)).toEqual(colours(fullLight));
-    expect(colours(plainHaze)).toEqual(colours(fullHaze));
-    expect(plainLight).toMatch(/ at left 50% bottom \d+px,/);
-    expect(plainHaze).toMatch(/ at left 50% bottom \d+px,/);
-    // The same stops, drawn from the bottom up.
-    expect(plainLinear).toMatch(/^linear-gradient\(to top, /);
-    expect(colours(plainLinear)).toEqual([...colours(fullLinear)].reverse());
-    // The fold under the white text sits the same points above the bottom
-    // edge in both, so the plain version keeps it on every screen height.
-    const fold = [...fullLinear.matchAll(/(#[0-9A-F]{6}) calc\(100% - (\d+)px\)/gi)];
-    const plainStops = new Map([...plainLinear.matchAll(/(#[0-9A-F]{6}) (\d+)px/gi)].map((m) => [m[1], Number(m[2])]));
-    expect(fold).toHaveLength(6);
-    for (const [, colour, points] of fold) expect(plainStops.get(colour)).toBe(Number(points));
+    const full = layers(welcome.value);
+    const plain = layers(welcomePlain.value);
+    expect(plain).toHaveLength(full.length);
+    // The fold lights: the same ellipse and colours, placed the same points
+    // above the bottom edge.
+    let lights = 0;
+    full.forEach((layer, i) => {
+      const at = layer.match(/^radial-gradient\(([^ ]+ \d+px) at ([\d.]+%) calc\(100% - (\d+)px\),/);
+      if (!at) return;
+      lights += 1;
+      expect(plain[i].startsWith(`radial-gradient(${at[1]} at left ${at[2]} bottom ${at[3]}px,`)).toBe(true);
+      expect(colours(plain[i])).toEqual(colours(layer));
+    });
+    expect(lights).toBeGreaterThanOrEqual(6);
+    // The dark under the edge and the long gradient: every stop measured from
+    // the bottom sits at the same points in both, drawn from the bottom up.
+    const linear = (list: string[]) => list.filter((layer) => layer.startsWith("linear-gradient("));
+    const [fullDark, fullBase] = linear(full);
+    const [plainDark, plainBase] = linear(plain);
+    for (const [f, p] of [
+      [fullDark, plainDark],
+      [fullBase, plainBase],
+    ]) {
+      expect(p).toMatch(/^linear-gradient\(to top, /);
+      const stops = [...f.matchAll(/(#[0-9A-F]{6}|rgba\([^)]*\)) calc\(100% - (\d+)px\)/gi)];
+      const plainStops = new Map([...p.matchAll(/(#[0-9A-F]{6}|rgba\([^)]*\)) (\d+)px/gi)].map((m) => [m[1], Number(m[2])]));
+      expect(stops.length).toBeGreaterThanOrEqual(8);
+      for (const [, colour, points] of stops) expect(plainStops.get(colour), colour).toBe(Number(points));
+    }
     const css = readFileSync(join(web, "components", "ui", "Backdrop.module.css"), "utf8");
-    const plain = css.indexOf("background: var(--gradient-welcome-plain);");
+    const plainAt = css.indexOf("background: var(--gradient-welcome-plain);");
     const guard = css.indexOf("@supports (background-image: radial-gradient(10px 10px at 50% calc(100% - 10px)");
-    const full = css.indexOf("background: var(--gradient-welcome);");
-    expect(plain).toBeGreaterThan(-1);
-    expect(guard).toBeGreaterThan(plain);
-    expect(full).toBeGreaterThan(guard);
+    const fullAt = css.indexOf("background: var(--gradient-welcome);");
+    expect(plainAt).toBeGreaterThan(-1);
+    expect(guard).toBeGreaterThan(plainAt);
+    expect(fullAt).toBeGreaterThan(guard);
+  });
+
+  it("keep the Welcome headline at 4.5:1 on the fold, with room for the grain", () => {
+    // The long gradient under the headline, measured in points above the
+    // bottom of the ground: up to 356 points, above the highest headline
+    // with the drift at either end, white keeps 4.5:1 with a margin for the
+    // grain's lighter specks. Chromium checks the whole screen at eight
+    // sizes; this pins the colours.
+    const base = tokens.gradient.welcome.value.split(/,\s*(?=(?:radial|linear)-gradient\()/).at(-1) ?? "";
+    const stops = [...base.matchAll(/(#[0-9A-F]{6}) calc\(100% - (\d+)px\)/gi)].map((m) => [m[1], Number(m[2])] as const);
+    const underHeadline = stops.filter(([, points]) => points <= 356);
+    expect(underHeadline.length).toBeGreaterThanOrEqual(6);
+    for (const [colour] of underHeadline) expect(contrast(c("white"), colour), colour).toBeGreaterThanOrEqual(4.8);
+    // The fold edge sits just under the headline, about 235 points above the
+    // screen's bottom edge on an 852 point phone (17 more on the ground).
+    const dark = tokens.gradient.welcome.value.split(/,\s*(?=(?:radial|linear)-gradient\()/).find((l) => l.startsWith("linear-gradient(180deg, rgba("));
+    expect(dark).toMatch(/^linear-gradient\(180deg, rgba\(42,42,132,0\) calc\(100% - 264px\), #2A2A84 calc\(100% - 254px\)/);
+  });
+
+  it("keep the Welcome streaks above the headline and the fine grid in the fold", () => {
+    const { welcomeStreaks, welcomeStreaksMask } = tokens.gradient;
+    // Streaks: plain points from the bottom, so no fallback is needed, and
+    // nothing below 350 points, where the headline is.
+    expect(welcomeStreaks.value).toMatch(/^linear-gradient\(111deg, /);
+    expect(welcomeStreaksMask.value).not.toMatch(/calc\(/);
+    expect(welcomeStreaksMask.value).toMatch(/^linear-gradient\(to top, rgba\(0,0,0,0\) 0px, rgba\(0,0,0,0\) 350px, /);
+    // A very fine grid: 20 pixels on a 3x phone, dark hairlines.
+    expect(grid.fine.value).toBe("6.6667px");
+    expect(grid.lineFine.value).toMatch(/^rgba\(0,0,12,/);
+    const css = readFileSync(join(web, "components", "ui", "Backdrop.module.css"), "utf8");
+    expect(css).toContain("background-size: var(--grid-fine) var(--grid-fine);");
+    expect(css).toContain("mask-image: var(--grid-fold-mask);");
+    expect(css).toContain("mask-image: var(--gradient-welcome-streaks-mask);");
+    // The Welcome grain wins over the dark grain's strength: it comes later.
+    expect(css.indexOf(".grainFold {")).toBeGreaterThan(css.indexOf(".dark {"));
+    expect(renderCss(tokens)).toContain("--grain-image-fold: url(");
+  });
+
+  it("let the fourth action tile run off the right edge on every phone", () => {
+    // Width = (screen - margin - 3 gaps) / 3.555, between 100 and 116 px.
+    const width = (screen: number) => Math.min(116, Math.max(100, (screen - 18 - 3 * 5.5) / 3.555));
+    expect(tokens.size.tile.value).toBe(
+      "clamp(100px, calc((100vw - var(--space-page-margin) - 3 * var(--space-tile-gap)) / 3.555), 116px)",
+    );
+    for (const screen of [360, 375, 390, 393, 412, 428, 430, 440]) {
+      const w = width(screen);
+      const fourthStart = 18 + 3 * (w + 5.5);
+      expect(fourthStart, `${screen}`).toBeLessThan(screen);
+      expect(fourthStart + w, `${screen}`).toBeGreaterThan(screen);
+    }
+    expect(width(390)).toBeCloseTo(100, 1);
   });
 
   it("say where every token is used", () => {

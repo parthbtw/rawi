@@ -35,17 +35,17 @@ Every interactive component has the states it can be in, drawn and tested:
 | Component | What it is | Notes |
 | --- | --- | --- |
 | `Mark` | The logo, live voice meter and loading state | States `open`, `folded`, `enter`, `leave`, `loading`, `meter`. A ref handle has `setLoudness(rms)` and `setAngle(degrees)`. Small shape below 32 px. See [logo.md](logo.md). |
-| `Backdrop` | A screen's gradient ground with grain, grid and life | Gradients `welcome`, `homeTop` (Home and Listen), `card`, `sheetHeader`, `ground`. `alive` drifts; the ref handle's `setLoudness(rms)` brightens and swells it. `daylight` follows the time of day in Al Dhafra: `true` for the clock, a `Date` for one moment. The welcome gradient falls back to `welcomePlain` where a browser cannot read `calc()` in a gradient. |
+| `Backdrop` | A screen's gradient ground with grain, grid and life | Gradients `welcome`, `homeTop` (Home and Listen), `card`, `sheetHeader`, `ground`. `alive` drifts; the ref handle's `setLoudness(rms)` brightens and swells it. `daylight` follows the time of day in Al Dhafra: `true` for the clock, a `Date` for one moment. The welcome gradient falls back to `welcomePlain` where a browser cannot read `calc()` in a gradient. On Welcome only, light streaks lie in the ground above the headline and drift with it, and the grain is the darker and lighter kind. `grid="dark"` draws the very fine grid through the fold and below it. |
 | `Button` | Pill button or link | Variants `light`, `dark`, `textLight`, `textDark`; `icon`, `loading`, `block`. 48 px high. |
 | `IconButton` | Round icon button or link | Always has a `label`. `plain` or `filled`, `onDark` or `onLight`. 44 px target. |
 | `Icon` | Interface icons | 17 px, square stroke ends. `ICON_NAMES` lists them. Arrows that point somewhere turn round in Arabic. |
-| `ActionTile`, `TileRow` | The square action tiles on Home | Pressed and disabled states. |
+| `ActionTile`, `TileRow` | The square action tiles on Home | Pressed and disabled states. A tile is 100 px wide on phones up to 390 points wide and grows on wider ones up to 116 px (`--size-tile`), so the fourth tile always runs off the right edge. |
 | `Tabs` | Home's tabs on black with rolling counts | Arrow keys, Home and End; the underline slides. |
 | `Sheet`, `SectionHeader` | The white sheet with its grabber, and a section title with an action | |
 | `DragSheet`, `SheetHost` | A sheet that rises over the page | Wrap the screen in `SheetHost`. Escape and the close button close it; focus goes back to the opener. A second sheet can open on top. The page behind follows the finger back while the sheet is pulled down. |
-| `ListRow`, `ListGroup`, `ListRowSkeleton` | Rows with an icon tile, title, subtitle and a value | Rows arrive one after another. `ListGroup note` carries what every row needs said, such as where examples come from. |
+| `ListRow`, `ListGroup`, `ListRowSkeleton` | Rows with an icon tile, title, subtitle and a value | Rows arrive one after another. A long title takes up to two lines and ends with an ellipsis; the subtitle stays on one. `ListGroup note` carries what every row needs said, such as where examples come from. |
 | `InfoRows`, `CopyButton` | Label and value rows, such as Card info | A missing value is loading; an empty one shows `emptyValue`. Values can be copied or be links. A row with `oneLine` keeps a long value, such as a link, on one line ending in an ellipsis, in its own direction; copy still gives all of it (pass the full link as `copy` and show it without `https://`). `flush` leaves out the side margins for rows inside a card that has its own padding. |
-| `SearchField`, `SearchRow` | The search pill | Grows when focused. |
+| `SearchField`, `SearchRow` | The search pill | Grows across the row when the field itself has focus. Pressing an icon beside it leaves the icons in place. |
 | `Segmented`, `SwapText` | The language switch and text that swaps in place | Arrow keys follow the reading direction. |
 | `ChoiceGroup`, `Band` | Choices as outlined pills or cards, on the grey band | Radio group semantics. An optional `title` heads the choices (inside the band for cards, as title 2 at the page margin) and names the group when no `label` is given. |
 | `MiniCard`, `MiniCardRow`, `AddButton` | Small Voice cards on Home and the round plus | Selected state. |

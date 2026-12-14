@@ -1,6 +1,8 @@
 /* The field always spans the row. At rest its dark pill is clipped short of
-   the header icons; on focus the clip opens across the row and the icons
-   fade away, so it grows out of its field without changing layout. */
+   the header icons; when the field itself has focus the clip opens across
+   the row and the icons fade away, so it grows out of its field without
+   changing layout. Only the field's focus counts: an icon link beside it
+   takes focus on press, and it must stay where the finger is. */
 
 .row {
   --search-rest-gap: 80px;
@@ -88,21 +90,21 @@
     transform var(--duration-swap) var(--ease-standard);
 }
 
-.row:focus-within .bg {
+.row:has(.input:focus) .bg {
   clip-path: inset(0 0 0 0 round 18px);
 }
 
-.row:focus-within .input {
+.row:has(.input:focus) .input {
   padding-inline-end: 12px;
 }
 
-.row:focus-within .actions {
+.row:has(.input:focus) .actions {
   opacity: 0;
   pointer-events: none;
   transform: translate(16px, -50%);
 }
 
-[dir="rtl"] .row:focus-within .actions {
+[dir="rtl"] .row:has(.input:focus) .actions {
   transform: translate(-16px, -50%);
 }
 

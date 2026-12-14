@@ -44,17 +44,20 @@ if a generated file is out of date.
 - **Mark.** One stitch of a woven thread: silence is a flat line, and a
   voice opens the diamond. See [logo.md](logo.md).
 - **Colour.** Black and white for text and controls. Deep blues for the
-  Voice card, the app icon and the top of Home. Pale cyan into violet into
-  black on Welcome. A blue to lilac ground for the stage. The mark is always
-  one flat colour: black on pale grounds, white on dark ones.
+  Voice card, the app icon and the top of Home. On Welcome, pale cyan with
+  light streaks, then a violet fold around the headline with a sharp edge
+  under it, then navy into black. A blue to lilac ground for the stage. The
+  mark is always one flat colour: black on pale grounds, white on dark ones.
 - **Type.** Albert Sans for Latin letters and numbers, Readex Pro for
   Arabic. Both are under the SIL Open Font License 1.1 and are served from
   the app itself, so they work offline.
 - **Shape.** Pills for buttons, fields and the floating pill. 20 px corners
   on the tall Voice card, 15 px on the top of a sheet. Square ends on the
   mark and on icon strokes.
-- **Texture.** A fine film grain on every gradient, thin grid lines on
-  black and on the stage ground.
+- **Texture.** A fine film grain on every gradient, strongest on the
+  Welcome fold, where its specks are both darker and lighter. A very fine
+  grid of dark hairlines through the Welcome fold, 6.7 points apart (20
+  pixels on a 3x phone). Wider light grid lines on the stage ground.
 - **Pattern.** The woven pattern on Voice cards is inspired by Al Sadu
   weaving. It is never called real Sadu.
 - **Voice.** Short, plain sentences. Never invent people, quotes, listener

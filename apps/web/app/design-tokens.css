@@ -46,8 +46,10 @@
   --color-ground-lilac: #93A2D0;
   --color-ground-band: #DFEBF5;
   --color-sky: #ECF7FF;
-  --gradient-welcome: radial-gradient(110% 58% at 50% calc((100% - 427px) * 1.163 - 58%), rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%), radial-gradient(140% 20% at 50% calc((100% - 427px) * 0.8), rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%), linear-gradient(180deg, #A9F1F3 0%, #C4EDF4 calc((100% - 427px) * 0.4), #BEE0F0 calc((100% - 427px) * 0.682), #A8BDDC calc((100% - 427px) * 0.875), #9C9ECB calc(100% - 427px), #5E5299 calc(100% - 382px), #4B3C98 calc(100% - 342px), #1F2F5D calc(100% - 287px), #01111E calc(100% - 227px), #00000A calc(100% - 112px), #000000 100%);
-  --gradient-welcome-plain: radial-gradient(110% 494px at left 50% bottom 852px, rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%), radial-gradient(140% 170px at left 50% bottom 512px, rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%), linear-gradient(to top, #000000 0px, #00000A 112px, #01111E 227px, #1F2F5D 287px, #4B3C98 342px, #5E5299 382px, #9C9ECB 427px, #A8BDDC 480px, #BEE0F0 562px, #C4EDF4 682px, #A9F1F3 852px);
+  --gradient-welcome: radial-gradient(14% 40px at 0% calc(100% - 266px), rgba(16,20,80,0.7) 0%, rgba(16,20,80,0) 100%), radial-gradient(12% 44px at 100% calc(100% - 270px), rgba(10,20,100,0.65) 0%, rgba(10,20,100,0) 100%), linear-gradient(180deg, rgba(42,42,132,0) calc(100% - 264px), #2A2A84 calc(100% - 254px), #1A2672 calc(100% - 242px), #142364 calc(100% - 226px), #10204A calc(100% - 212px), #0D1D3E calc(100% - 187px), #0B1A36 calc(100% - 167px), #020D1B calc(100% - 99px), #000409 calc(100% - 57px), #000000 100%), radial-gradient(58% 28px at 40% calc(100% - 260px), rgba(96,62,196,0.55) 0%, rgba(96,62,196,0) 100%), radial-gradient(76% 110px at 42% calc(100% - 262px), rgba(84,66,172,0.35) 0%, rgba(84,66,172,0) 100%), radial-gradient(28% 170px at 0% calc(100% - 300px), rgba(122,104,176,0.42) 0%, rgba(122,104,176,0) 100%), radial-gradient(42% 190px at 100% calc(100% - 330px), rgba(34,74,158,0.42) 0%, rgba(34,74,158,0) 100%), radial-gradient(50% 96px at 45% calc(100% - 440px), rgba(226,236,250,0.38) 0%, rgba(226,236,250,0) 100%), radial-gradient(110% 58% at 50% calc((100% - 469px) * 1.2 - 58%), rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%), radial-gradient(140% 20% at 50% calc((100% - 469px) * 0.8), rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%), linear-gradient(180deg, #A9F1F3 0%, #C4EDF4 calc((100% - 469px) * 0.45), #C2E6F1 calc((100% - 469px) * 0.8), #B6D7EA calc(100% - 469px), #A9C5E1 calc(100% - 440px), #98B0D6 calc(100% - 415px), #8597C8 calc(100% - 392px), #6F7BB7 calc(100% - 372px), #626DAB calc(100% - 356px), #5D65A6 calc(100% - 330px), #5A5DA6 calc(100% - 300px), #504CA0 calc(100% - 280px), #483C98 calc(100% - 264px), #3F318F calc(100% - 254px), #3B2C8C calc(100% - 240px));
+  --gradient-welcome-plain: radial-gradient(14% 40px at left 0% bottom 266px, rgba(16,20,80,0.7) 0%, rgba(16,20,80,0) 100%), radial-gradient(12% 44px at left 100% bottom 270px, rgba(10,20,100,0.65) 0%, rgba(10,20,100,0) 100%), linear-gradient(to top, #000000 0px, #000409 57px, #020D1B 99px, #0B1A36 167px, #0D1D3E 187px, #10204A 212px, #142364 226px, #1A2672 242px, #2A2A84 254px, rgba(42,42,132,0) 264px), radial-gradient(58% 28px at left 40% bottom 260px, rgba(96,62,196,0.55) 0%, rgba(96,62,196,0) 100%), radial-gradient(76% 110px at left 42% bottom 262px, rgba(84,66,172,0.35) 0%, rgba(84,66,172,0) 100%), radial-gradient(28% 170px at left 0% bottom 300px, rgba(122,104,176,0.42) 0%, rgba(122,104,176,0) 100%), radial-gradient(42% 190px at left 100% bottom 330px, rgba(34,74,158,0.42) 0%, rgba(34,74,158,0) 100%), radial-gradient(50% 96px at left 45% bottom 440px, rgba(226,236,250,0.38) 0%, rgba(226,236,250,0) 100%), radial-gradient(110% 494px at left 50% bottom 887px, rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%), radial-gradient(140% 170px at left 50% bottom 546px, rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%), linear-gradient(to top, #3B2C8C 240px, #3F318F 254px, #483C98 264px, #504CA0 280px, #5A5DA6 300px, #5D65A6 330px, #626DAB 356px, #6F7BB7 372px, #8597C8 392px, #98B0D6 415px, #A9C5E1 440px, #B6D7EA 469px, #C2E6F1 546px, #C4EDF4 680px, #A9F1F3 852px);
+  --gradient-welcome-streaks: linear-gradient(111deg, rgba(240,248,255,0) 31.6%, rgba(240,248,255,0.12) 33.4%, rgba(240,248,255,0) 35.2%, rgba(240,248,255,0) 35.8%, rgba(240,248,255,0.07) 37.0%, rgba(240,248,255,0) 38.2%, rgba(240,248,255,0) 39.2%, rgba(240,248,255,0.13) 41.4%, rgba(240,248,255,0) 43.6%, rgba(240,248,255,0) 43.6%, rgba(240,248,255,0.05) 44.6%, rgba(240,248,255,0) 45.6%, rgba(240,248,255,0) 46.8%, rgba(240,248,255,0.1) 48.6%, rgba(240,248,255,0) 50.4%, rgba(240,248,255,0) 51.8%, rgba(240,248,255,0.05) 53.2%, rgba(240,248,255,0) 54.6%, rgba(240,248,255,0) 56.2%, rgba(240,248,255,0.05) 58.2%, rgba(240,248,255,0) 60.2%, rgba(240,248,255,0) 62.0%, rgba(240,248,255,0.04) 63.4%, rgba(240,248,255,0) 64.8%);
+  --gradient-welcome-streaks-mask: linear-gradient(to top, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 350px, rgba(0,0,0,0.35) 390px, rgba(0,0,0,0.75) 450px, #000000 500px, #000000 580px, rgba(0,0,0,0.5) 640px, rgba(0,0,0,0) 720px);
   --gradient-home-top: radial-gradient(70% 30% at 50% 100%, rgba(238,247,255,1) 0%, rgba(238,247,255,0) 100%), linear-gradient(90deg, rgba(0,20,120,0) 35%, rgba(0,32,160,0.42) 100%), linear-gradient(180deg, #000000 0%, #000000 35%, #00003A 44%, #1E2F78 56%, #6F85BC 66%, #95AAD3 72%, #A9C6EA 90%, #B2D1F0 100%);
   --gradient-card: radial-gradient(40% 22% at 100% 85%, rgba(31,36,105,0.85) 0%, rgba(31,36,105,0) 100%), linear-gradient(180deg, #B1D8EA 0%, #A3CFE6 6%, #80B0D3 18%, #669CC6 26%, #4784B6 34%, #2869A2 42%, #0B4585 52%, #001F64 62%, #000045 70%, #00002A 78%, #000013 86%, #000000 94%, #151819 100%);
   --gradient-sheet-header: linear-gradient(180deg, #21235D 0%, #139BD9 100%);
@@ -60,9 +62,13 @@
   --grain-tile: 180px;
   --grain-opacity-light: 0.07;
   --grain-opacity-dark: 0.12;
+  --grain-opacity-fold: 0.42;
   --grain-blend: soft-light;
   --grid-size: 24px;
-  --grid-line-dark: rgba(255,255,255,0.05);
+  --grid-fine: 6.6667px;
+  --grid-line-fine: rgba(0,0,12,0.3);
+  --grid-line-fine-width: 0.5px;
+  --grid-fold-mask: linear-gradient(to top, #000000 0px, #000000 252px, rgba(0,0,0,0.3) 322px, rgba(0,0,0,0.2) 342px, rgba(0,0,0,0.1) 402px, rgba(0,0,0,0.05) 442px, rgba(0,0,0,0) 540px);
   --grid-line-ground: rgba(255,255,255,0.18);
   --grid-band-opacity: 0.42;
   --space-2: 2px;
@@ -89,7 +95,7 @@
   --size-field: 36px;
   --size-icon: 17px;
   --size-tab-icon: 28px;
-  --size-tile: 100px;
+  --size-tile: clamp(100px, calc((100vw - var(--space-page-margin) - 3 * var(--space-tile-gap)) / 3.555), 116px);
   --size-tile-height: 84px;
   --size-tile-icon: 21px;
   --size-row-icon: 36px;
@@ -207,6 +213,7 @@
   --mark-meter-attack: 50;
   --mark-meter-release: 250;
   --grain-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'180'%20height%3D'180'%3E%3Cfilter%20id%3D'g'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.85'%20numOctaves%3D'2'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%200.5%200%200%200%200%200.5%200%200%200%200%200.5%200%200%200%201.6%20-0.3'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23g)'%2F%3E%3C%2Fsvg%3E");
+  --grain-image-fold: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'180'%20height%3D'180'%3E%3Cfilter%20id%3D'g'%20color-interpolation-filters%3D'sRGB'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.85'%20numOctaves%3D'2'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'1.8%200%200%200%20-0.4%201.8%200%200%200%20-0.4%201.8%200%200%200%20-0.4%200%200%200%200%201'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23g)'%2F%3E%3C%2Fsvg%3E");
   --font-sans: var(--font-albert-sans), var(--font-readex-pro), system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
   --font-urdu: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Geeza Pro", "Segoe UI", serif;
   --arabic-leading: 1.6;
