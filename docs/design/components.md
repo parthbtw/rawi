@@ -47,7 +47,7 @@ Every interactive component has the states it can be in, drawn and tested:
 | `InfoRows`, `CopyButton` | Label and value rows, such as Card info | A missing value is loading; an empty one shows `emptyValue`. Values can be copied or be links. |
 | `SearchField`, `SearchRow` | The search pill | Grows when focused. |
 | `Segmented`, `SwapText` | The language switch and text that swaps in place | Arrow keys follow the reading direction. |
-| `ChoiceGroup`, `Band` | Choices as outlined pills or cards, on the grey band | Radio group semantics. |
+| `ChoiceGroup`, `Band` | Choices as outlined pills or cards, on the grey band | Radio group semantics. An optional `title` heads the choices (inside the band for cards, as title 2 at the page margin) and names the group when no `label` is given. |
 | `MiniCard`, `MiniCardRow`, `AddButton` | Small Voice cards on Home and the round plus | Selected state. |
 | `TallCard` | The tall Voice card | Tilts, catches light and flips to its back (the QR code). `badge` labels example cards. A name keeps its own direction inside the page's. |
 | `CardCarousel`, `Pager` | Cards that drag and snap, with the pager | Arrow keys; says "1 of 3". |

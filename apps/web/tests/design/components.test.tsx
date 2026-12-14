@@ -8,6 +8,7 @@ import {
   CaptionLine,
   CaptionList,
   CardCarousel,
+  ChoiceGroup,
   CodeField,
   DragSheet,
   ErrorState,
@@ -194,6 +195,40 @@ describe("controls", () => {
     fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowLeft" });
     expect(onChange).toHaveBeenLastCalledWith("ar");
     document.documentElement.removeAttribute("dir");
+  });
+
+  it("heads a choice group with its title, inside the grey band for cards, and names the group with it", () => {
+    const options = [
+      { value: "15", label: "15 seconds" },
+      { value: "30", label: "30 seconds" },
+    ];
+    const { rerender } = render(
+      <ChoiceGroup title="Length" look="cards" options={options} value="30" onChange={() => undefined} />,
+    );
+    const heading = screen.getByRole("heading", { level: 2, name: "Length" });
+    const group = screen.getByRole("radiogroup", { name: "Length" });
+    expect(group.getAttribute("aria-labelledby")).toBe(heading.id);
+    expect(group.hasAttribute("aria-label")).toBe(false);
+    // The title sits in the band, right above the cards.
+    expect(heading.nextElementSibling).toBe(group);
+    expect(heading.parentElement?.className).toMatch(/band/);
+
+    rerender(<ChoiceGroup title="Length" options={options} value="30" onChange={() => undefined} />);
+    const pillsHeading = screen.getByRole("heading", { level: 2, name: "Length" });
+    expect(pillsHeading.nextElementSibling).toBe(screen.getByRole("radiogroup", { name: "Length" }));
+    expect(pillsHeading.parentElement?.className).not.toMatch(/band/);
+
+    // A label, when given as well, stays the group's name.
+    rerender(
+      <ChoiceGroup label="Length of the recording" title="Length" options={options} value="30" onChange={() => undefined} />,
+    );
+    expect(screen.getByRole("radiogroup", { name: "Length of the recording" }).hasAttribute("aria-labelledby")).toBe(false);
+    expect(screen.getByRole("heading", { level: 2, name: "Length" })).toBeTruthy();
+
+    // Without a title nothing changes: no heading, the label names the group.
+    rerender(<ChoiceGroup label="Length" look="cards" options={options} value="30" onChange={() => undefined} />);
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Length" }).getAttribute("aria-label")).toBe("Length");
   });
 
   it("moves between tabs with the arrow keys, Home and End", () => {

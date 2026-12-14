@@ -139,6 +139,13 @@
   justify-items: start;
 }
 
+.bandNote {
+  margin: 0;
+  padding-inline: var(--space-page-margin);
+  font-size: var(--type-body-long-size);
+  line-height: var(--type-body-long-line);
+}
+
 .small {
   margin: 0;
   font-size: 13px;
