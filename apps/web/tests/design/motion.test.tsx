@@ -1,9 +1,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { createRef, useState, ViewTransition } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CardCarousel, DragSheet, SheetHost, StampPress, swapInPlace } from "@/components/ui";
+import {
+  Backdrop,
+  type BackdropHandle,
+  CardCarousel,
+  DragSheet,
+  Morph,
+  SheetHost,
+  StampPress,
+  swapInPlace,
+} from "@/components/ui";
 import { LanguageProvider, useLanguage } from "@/i18n/LanguageProvider";
 
 type StartViewTransition = (update: () => void) => { ready: Promise<void>; finished: Promise<void> };
@@ -226,6 +235,51 @@ describe("the carousel and its pager", () => {
     fireEvent.pointerUp(track, { clientX: 185, pointerId: 1, pointerType: "touch" });
     expect(group.className).not.toMatch(/dragging/);
     expect(onIndexChange).toHaveBeenCalledWith(1);
+  });
+});
+
+describe("the living gradient", () => {
+  const css = readFileSync(join(__dirname, "..", "..", "components", "ui", "Backdrop.module.css"), "utf8");
+  /** The first rule whose selector is exactly this one, at the start of a line. */
+  const rule = (selector: string, from = css) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?:^|\\n)[ \\t]*${escaped} \\{[^}]*\\}`).exec(from)?.[0] ?? "";
+  };
+
+  it("takes the speaker's loudness as one level, from silence to a full voice", () => {
+    const ground = createRef<BackdropHandle>();
+    const { container } = render(<Backdrop gradient="homeTop" alive ref={ground} />);
+    const root = container.firstElementChild as HTMLElement;
+    const level = () => Number(root.style.getPropertyValue("--level"));
+    act(() => ground.current?.setLoudness(0));
+    expect(level()).toBe(0);
+    act(() => ground.current?.setLoudness(10 ** (-30 / 20)));
+    expect(level()).toBeGreaterThan(0);
+    expect(level()).toBeLessThan(1);
+    act(() => ground.current?.setLoudness(1));
+    expect(level()).toBe(1);
+  });
+
+  it("swells, lifts and brightens with that level, and keeps only the brightening with reduced motion", () => {
+    expect(rule(".base")).toContain("scale: calc(1 + var(--level) * 0.05);");
+    expect(rule(".base")).toContain("translate: 0 calc(var(--level) * -1.5%);");
+    expect(rule(".glow")).toContain("opacity: calc(var(--level) * 0.9);");
+    const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(rule(".alive .base", reduced)).toContain("animation: none;");
+    expect(rule(".base", reduced)).toMatch(/scale: none;\s*translate: none;/);
+    expect(rule(".glow", reduced)).toContain("transform: none;");
+  });
+});
+
+describe("shared elements", () => {
+  it("give the browser a named shared element that only morphs, in the Rawi timing", () => {
+    const element = Morph({ name: "card-7", children: <p>Card</p> });
+    expect(element.type).toBe(ViewTransition);
+    expect(element.props).toMatchObject({ name: "card-7", share: "rawi-morph", default: "none" });
+    render(element);
+    expect(screen.getByText("Card").tagName).toBe("P");
+    const globals = readFileSync(join(__dirname, "..", "..", "app", "globals.css"), "utf8");
+    expect(globals).toContain("::view-transition-group(.rawi-morph)");
   });
 });
 
