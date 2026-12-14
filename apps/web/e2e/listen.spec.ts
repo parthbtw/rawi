@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { SCREENS } from "../lib/app/screens";
 import { build, type Part } from "../tests/live/audio";
 import { encodeWav } from "./wav";
 
@@ -55,6 +56,7 @@ test("Listen captions the microphone with English, collects heritage words and o
 
   await page.goto("/listen");
   await expect(page.getByRole("heading", { name: "Listen" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/home");
   const status = page.getByTestId("listen-status");
   await expect(status).toHaveText("Ready");
   await expect(page.getByTestId("listen-empty")).toBeVisible();
@@ -74,7 +76,10 @@ test("Listen captions the microphone with English, collects heritage words and o
 
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(status).toHaveText("Stopped", { timeout: 15_000 });
-  await expect(page.getByRole("link", { name: "Save as Voice card" })).toHaveAttribute("href", "/card/new");
+  // The card maker's own pull request turns it on (lib/app/screens.ts).
+  const save = page.getByRole("link", { name: "Save as Voice card" });
+  if (SCREENS.voiceCardNew.ready) await expect(save).toHaveAttribute("href", SCREENS.voiceCardNew.href);
+  else await expect(save).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start again" })).toBeVisible();
   expect(outside).toEqual([]);
 });

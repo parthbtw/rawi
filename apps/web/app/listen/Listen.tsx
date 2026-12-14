@@ -35,6 +35,7 @@ import {
 import { duration, num, size } from "@/design/tokens";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import type { Strings } from "@/i18n/strings.en";
+import { hrefOf } from "@/lib/app/screens";
 import {
   handOverRecording,
   type LiveActivity,
@@ -63,10 +64,6 @@ import {
   wordsBefore,
 } from "./session";
 import type { LineTranslation, SendBatch, TranslationHealth } from "./translation";
-
-// The Voice card maker (thread E). It takes the recording from
-// lib/live/handoff.ts as it opens.
-export const CARD_ROUTE = "/card/new";
 
 const WORD_MS = num(duration.captionWord);
 const GAP_MS = num(duration.captionWordGap);
@@ -160,12 +157,16 @@ export type ListenProps = {
 export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
   const { t, plural } = useLanguage();
   const [transport] = useState(() => (saved ? savedCaptionsTransport() : undefined));
+  // The Voice card maker (thread E) takes the recording from
+  // lib/live/handoff.ts as it opens. Listen offers it only once that screen
+  // is in (lib/app/screens.ts), and keeps no audio before then.
+  const cardHref = hrefOf("voiceCardNew");
   // Saved captions are placeholders, not what was said, so they never make
   // a Voice card, and no audio is kept for one.
   const captioner = useLiveCaptioner({
     asrUrl,
     transport,
-    keepAudio: !saved,
+    keepAudio: !saved && cardHref !== null,
     keepSeconds: CARD_SECONDS,
     ...engine,
   });
@@ -344,7 +345,7 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
   const items = listenItems(snapshot.lines, snapshot.missed);
   const health = session.translations.health;
   const shownWords = Math.max(0, passport.words.length - flying);
-  const cardReady = card !== null && card.session === session.id && snapshot.state === "stopped";
+  const cardReady = cardHref !== null && card !== null && card.session === session.id && snapshot.state === "stopped";
   const notes = notesFor({ t, plural, snapshot, saved, running, health, cardReady, elapsed, wakingLong });
   const showPermissionHint =
     permission === "prompt" && !running && snapshot.lines.length === 0 && snapshot.error === null;
@@ -359,7 +360,13 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
           <Backdrop ref={backdropRef} gradient="homeTop" grain="dark" alive />
         </div>
         <header className={styles.topRow}>
-          <IconButton href="/" name="back" label={t.listen.backHome} tone="onDark" className="flip-rtl" />
+          <IconButton
+            href={hrefOf("home") ?? "/"}
+            name="back"
+            label={t.listen.backHome}
+            tone="onDark"
+            className="flip-rtl"
+          />
           <h1 className={styles.title}>{t.listen.title}</h1>
           <span ref={passportRef} className={styles.passport} data-testid="listen-passport" data-count={shownWords}>
             <Icon name="passport" size={17} />
@@ -446,7 +453,7 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
             <Controls
               t={t}
               snapshot={snapshot}
-              cardReady={cardReady}
+              cardHref={cardReady ? cardHref : null}
               onStart={start}
               onStop={() => void captioner.stop()}
               onResume={() => void captioner.resume()}
@@ -568,14 +575,15 @@ export function notesFor(input: NotesInput): Note[] {
 type ControlsProps = {
   t: Strings;
   snapshot: LiveSnapshot;
-  cardReady: boolean;
+  /** Where Save as Voice card leads, while there is a card to save. */
+  cardHref: string | null;
   onStart(): void;
   onStop(): void;
   onResume(): void;
   onSaveCard(): void;
 };
 
-function Controls({ t, snapshot, cardReady, onStart, onStop, onResume, onSaveCard }: ControlsProps) {
+function Controls({ t, snapshot, cardHref, onStart, onStop, onResume, onSaveCard }: ControlsProps) {
   const { state } = snapshot;
   if (snapshot.needsTap) {
     return (
@@ -601,12 +609,17 @@ function Controls({ t, snapshot, cardReady, onStart, onStop, onResume, onSaveCar
   if (state === "stopped" && snapshot.lines.length > 0) {
     return (
       <div className={styles.pair}>
-        {cardReady ? (
-          <Button variant="dark" block icon="voiceCard" href={CARD_ROUTE} onClick={onSaveCard}>
+        {cardHref !== null ? (
+          <Button variant="dark" block icon="voiceCard" href={cardHref} onClick={onSaveCard}>
             {t.listen.actions.saveCard}
           </Button>
         ) : null}
-        <Button variant={cardReady ? "textDark" : "dark"} block icon={cardReady ? undefined : "mic"} onClick={onStart}>
+        <Button
+          variant={cardHref !== null ? "textDark" : "dark"}
+          block
+          icon={cardHref !== null ? undefined : "mic"}
+          onClick={onStart}
+        >
           {t.listen.actions.startAgain}
         </Button>
       </div>

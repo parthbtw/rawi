@@ -1,12 +1,12 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "@/i18n/strings.en";
+import { SCREENS } from "@/lib/app/screens";
+import type { LiveOptions, LiveSnapshot } from "@/lib/live";
 import { takeRecording } from "@/lib/live/handoff";
-import type { LiveSnapshot } from "@/lib/live";
 import { type AudioSource, LiveError, type SourceEvent, type SourceListener } from "@/lib/live/sources/types";
 import { getPassport, resetPassportCacheForTests } from "@/lib/passport/store";
 import {
-  CARD_ROUTE,
   englishStateOf,
   Listen,
   markStateOf,
@@ -14,9 +14,39 @@ import {
   statusOf,
   WAKING_BANNER_MS,
 } from "../../app/listen/Listen";
+import { CARD_SECONDS } from "../../app/listen/card";
 import type { SendBatch, SendResult } from "../../app/listen/translation";
 import { build } from "../live/audio";
 import { answer, FakeService } from "../live/fakeService";
+
+// Listen offers a Voice card only once the card maker is in
+// (lib/app/screens.ts). Each test says whether it is.
+const ready = vi.hoisted(() => ({}) as Record<string, boolean>);
+
+vi.mock("@/lib/app/screens", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/app/screens")>();
+  type Id = keyof typeof actual.SCREENS;
+  const hrefOf = (id: Id): string | null => {
+    const forced = ready[id];
+    if (forced === undefined) return actual.hrefOf(id);
+    return forced ? actual.SCREENS[id].href : null;
+  };
+  return { ...actual, hrefOf };
+});
+
+// What Listen asks of the engine, to see whether it keeps audio.
+const asked = vi.hoisted(() => [] as LiveOptions[]);
+
+vi.mock("@/lib/live", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/live")>();
+  return {
+    ...actual,
+    useLiveCaptioner: (options: LiveOptions) => {
+      asked.push(options);
+      return actual.useLiveCaptioner(options);
+    },
+  };
+});
 
 let clock = 0;
 
@@ -107,6 +137,8 @@ beforeEach(() => {
   }
   window.localStorage.clear();
   resetPassportCacheForTests();
+  ready.voiceCardNew = true;
+  asked.length = 0;
 });
 
 afterEach(() => {
@@ -164,7 +196,7 @@ describe("Listen", () => {
     await elapse(0);
     expect(screen.getByTestId("listen-status").textContent).toBe(en.listen.status.stopped);
     const save = await vi.waitFor(() => screen.getByRole("link", { name: en.listen.actions.saveCard }));
-    expect(save.getAttribute("href")).toBe(CARD_ROUTE);
+    expect(save.getAttribute("href")).toBe(SCREENS.voiceCardNew.href);
     save.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(save);
     const card = takeRecording();
@@ -174,6 +206,41 @@ describe("Listen", () => {
     expect(card?.lines.map((heard) => heard.text)).toEqual(["أنا من أهل الظفرة وبخبركم"]);
     expect(card?.seconds).toBeGreaterThan(1);
     expect(card?.seconds).toBeLessThanOrEqual(60);
+  });
+
+  it("keeps the first minute of audio for a Voice card once the card maker is in", () => {
+    setup();
+    expect(asked.length).toBeGreaterThan(0);
+    for (const options of asked) {
+      expect(options.keepAudio).toBe(true);
+      expect(options.keepSeconds).toBe(CARD_SECONDS);
+    }
+  });
+
+  it("offers no Voice card and keeps no audio while the card maker is not in", async () => {
+    ready.voiceCardNew = false;
+    const { service, source } = setup();
+    expect(asked.length).toBeGreaterThan(0);
+    for (const options of asked) expect(options.keepAudio).toBe(false);
+    await act(async () => service.healthy());
+    await start(service);
+    await play(source(), SPEECH);
+    await act(async () => answer(service.transcribeCalls[0], "أنا من أهل الظفرة وبخبركم"));
+    await elapse(0);
+    expect(screen.getAllByTestId("listen-line")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: en.listen.actions.stop }));
+    await elapse(2_000);
+    expect(screen.getByTestId("listen-status").textContent).toBe(en.listen.status.stopped);
+    expect(screen.queryByRole("link", { name: en.listen.actions.saveCard })).toBeNull();
+    expect(screen.queryByTestId("listen-note-card")).toBeNull();
+    expect(screen.getByRole("button", { name: en.listen.actions.startAgain })).toBeTruthy();
+    expect(takeRecording()).toBeNull();
+    for (const options of asked) expect(options.keepAudio).toBe(false);
+  });
+
+  it("goes back to Home", () => {
+    setup();
+    expect(screen.getByRole("link", { name: en.listen.backHome }).getAttribute("href")).toBe("/home");
   });
 
   it("lights the living gradient with the voice, as loud as the mark shows it, and rests it on stop", async () => {
