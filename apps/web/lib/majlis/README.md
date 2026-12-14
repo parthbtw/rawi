@@ -126,6 +126,10 @@ every line after the last one it holds.
   every 400 milliseconds, and with more than 32 phones at most 80
   deliveries a second: with 100 phones, one broadcast every 1.25 seconds.
   Lines that finish closer together go out in one broadcast.
+- The free plan also allows 200 live connections at once for the whole
+  project, across all rooms: each phone and each big screen holds one. A
+  phone past that number still gets every line by polling, a few seconds
+  later.
 - Limits per address are high, because a hall shares one Wi-Fi address:
   12,000 reads a minute, 2,000 joins, heartbeats, backfills and questions a
   minute,
@@ -161,7 +165,7 @@ Docker. In the cloud sandbox, start Docker with `sudo dockerd &` first.
    ```
 
    To check the database rules (who can reach what, codes, pace, spending
-   caps and the purge), run the 39 checks in `supabase/tests/majlis.test.sql`:
+   caps and the purge), run the checks in `supabase/tests/majlis.test.sql`:
 
    ```bash
    docker exec -i rawi-majlis-db psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/majlis.test.sql
