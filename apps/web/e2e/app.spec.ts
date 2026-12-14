@@ -107,6 +107,19 @@ test("The icons beside Home's search field open their screens once those are in"
   }
 });
 
+test("Home's Majlis tile opens the Majlis page, where joining comes first", async ({ page }) => {
+  test.skip(!SCREENS.majlis.ready, "The Majlis page is not in yet.");
+  await page.goto("/home");
+  const row = page.getByRole("navigation", { name: "Actions" }).filter({ visible: true });
+  const tile = row.getByRole("link", { name: "Majlis", exact: true });
+  await expect(tile).toHaveAttribute("href", "/majlis");
+  await tile.click();
+  await expect(page).toHaveURL(/\/majlis$/);
+  // A visitor told to join lands where Join a Majlis is offered, not on the
+  // host's page.
+  await expect(page.locator('main a[href="/majlis/join"]').filter({ visible: true })).toBeVisible();
+});
+
 test("Search finds words, stories and places", async ({ page }) => {
   await page.goto("/search");
   await page.getByRole("searchbox").fill("scholarship");
