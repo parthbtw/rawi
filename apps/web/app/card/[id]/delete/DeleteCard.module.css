@@ -1,0 +1,44 @@
+.screen {
+  --card-top: calc(env(safe-area-inset-top, 0px) + 80px);
+  position: relative;
+  min-height: 100dvh;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-48));
+  background: var(--color-white);
+  color: var(--color-black);
+}
+
+.header {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--card-top);
+  overflow: hidden;
+}
+
+.topBar {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top, 0px) + var(--space-12)) var(--space-page-margin) auto;
+  display: flex;
+  z-index: 1;
+}
+
+.content {
+  position: relative;
+  display: grid;
+  gap: var(--space-16);
+  padding: calc(var(--card-top) + var(--space-28)) var(--space-page-margin) 0;
+}
+
+.title {
+  margin: 0;
+}
+
+.text {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.card {
+  display: grid;
+  justify-items: center;
+  padding-block: var(--space-12);
+}

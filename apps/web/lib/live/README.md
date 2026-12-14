@@ -90,6 +90,7 @@ Rules for callers:
 | `asrUrl` | Base address of the speech service. Without it (and without `transport`) `start()` ends in the error `no_service`. |
 | `transport` | Replaces the two HTTP calls. Tests and saved captions pass their own `SpeechTransport`. |
 | `keepAudio` | Keep the session as a 16 kHz WAV for `getRecording()` and the stop result. |
+| `keepSeconds` | With `keepAudio`: keep only this many seconds from the start of the session, for example 60 for a Voice card made from Listen. Left out, the session limit, at most 10 minutes (`MAX_KEPT_AUDIO_SECONDS`). Listening goes on past it. |
 | `maxSeconds` | Stop by itself after this much audio (`endedBy: "max_length"`). Left out, 30 minutes (`SESSION_LIMIT_SECONDS`); `null` (or 0) for no limit. |
 | `quietStopSeconds` | Stop by itself after this much audio without speech (`endedBy: "no_speech"`). Left out, 2 minutes (`QUIET_STOP_SECONDS`); `null` (or 0) to keep listening. |
 | `wakeLock` | Keep the screen on while listening. On by default. |
@@ -257,6 +258,35 @@ own through `quietStopSeconds` and `maxSeconds`.
   It lives in memory only: a reload or a new tab starts with nothing, so
   the screen that takes it must also work without it. `hasRecording()`
   looks without taking.
+- Voice card from Listen: Listen keeps the first minute
+  (`keepSeconds: 60`) while it listens on. After Stop it cuts that minute
+  at the end of its last whole line, plus half a second
+  (`app/listen/card.ts`), and "Save as Voice card" passes it on with
+  `handOverRecording()` before it opens `/card/new`. The card screen calls
+  `takeRecording()` once as it opens. `handoff.ts` keeps it in memory only:
+  a reload or a new tab starts without it, and nothing is stored or sent.
+  Its lines carry numeric ids and times in seconds from the start of that
+  audio. Saved captions are placeholders, so they never make a card.
+
+## The Listen screen
+
+`app/listen` puts the engine together with the design system
+(`components/ui`): the mark is the voice meter (`Mark state="meter"`) and
+the loading state, the `homeTop` gradient glows with the voice, captions
+come in `CaptionList` and `CaptionLine` with their heritage words marked,
+new heritage words fly to the passport icon (`flyTo`) and go into the Word
+passport (`collect(ids, "listen")`, once per final line, never for saved
+captions), and states show as `Banner`s over the controls.
+
+English comes from `POST /api/translate`, which lets one address make 30
+requests that reach OpenAI in 10 minutes. Listen finishes a line every few
+seconds, so `app/listen/translation.ts` sends one request at a time from a
+small budget: 4 at once, then one every 25 seconds, each carrying every
+line that waited (at most 20 lines and 6,000 characters). After the first
+lines, English can trail by up to 25 seconds. A 429 waits as long as it
+asks, a lost connection backs off from 5 to 60 seconds, and a server
+without translation turns English off for the session. Every number is at
+the top of that file.
 
 ## Delay from the end of a phrase to its caption
 

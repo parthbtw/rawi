@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { exampleCard } from "@/lib/voicecard/examples";
 import type { PublicCard } from "@/lib/voicecard/types";
-import { cardPath, cardUrl, cardView, lineAt, linesEndedBetween } from "@/lib/voicecard/view";
+import {
+  cardAddress,
+  cardMorphName,
+  cardPath,
+  cardUrl,
+  cardView,
+  displayWhatsAppNumber,
+  lineAt,
+  linesEndedBetween,
+} from "@/lib/voicecard/view";
 
 const ORIGIN = "https://rawi-captions.vercel.app";
 const ID = "0b6f3a2e-1c4d-4e5f-8a9b-0c1d2e3f4a5b";
@@ -101,6 +110,11 @@ describe("cardView", () => {
     );
     expect(cardPath("a b")).toBe("/card/a%20b");
   });
+
+  it("names a card's shared element the way the design gallery does", () => {
+    expect(cardMorphName(ID)).toBe(`card-${ID}`);
+    expect(cardMorphName("example-heritage-2")).toBe("card-example-heritage-2");
+  });
 });
 
 describe("following the playback", () => {
@@ -121,5 +135,19 @@ describe("following the playback", () => {
     expect(linesEndedBetween(view.lines, 0, 3).map((line) => line.id)).toEqual([0, 1]);
     // Seeking back finds nothing.
     expect(linesEndedBetween(view.lines, 2.9, 1.0)).toEqual([]);
+  });
+});
+
+describe("card info", () => {
+  it("shows the card's whole address without https://, for a row that ends in an ellipsis", () => {
+    expect(cardAddress(`${ORIGIN}/card/${ID}`)).toBe(`rawi-captions.vercel.app/card/${ID}`);
+    expect(cardAddress(`${ORIGIN}/card/example-heritage-2`)).toBe("rawi-captions.vercel.app/card/example-heritage-2");
+    expect(cardAddress("http://127.0.0.1:3100/card/short")).toBe("127.0.0.1:3100/card/short");
+  });
+
+  it("writes a WhatsApp number with a plus, and a UAE mobile in its usual groups", () => {
+    expect(displayWhatsAppNumber("971501234567")).toBe("+971 50 123 4567");
+    expect(displayWhatsAppNumber("447700900123")).toBe("+447700900123");
+    expect(displayWhatsAppNumber("97121234567")).toBe("+97121234567");
   });
 });
