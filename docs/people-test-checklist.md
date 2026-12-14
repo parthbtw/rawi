@@ -266,10 +266,10 @@ Common messages and what they mean:
   minutes.
 - In Listen, **English lines have stopped until tomorrow: today's
   translation budget is used up. The Arabic captions carry on.**, or on
-  Clip **English lines have stopped until tomorrow: today's translation
-  budget is used up.**: everyone together has used today's English. Carry
-  on with the Arabic captions, note it, and send the note to the project
-  chat.
+  Clip **English lines are missing: English lines have stopped until
+  tomorrow: today's translation budget is used up.**: everyone together
+  has used today's English. Carry on with the Arabic captions, note it,
+  and send the note to the project chat.
 - **Saved captions** in Listen, or **Practice mode** on the Majlis host
   page: this is not the live address, so nothing reaches the speech model.
   Open the address for testers again. A task done there does not count.
