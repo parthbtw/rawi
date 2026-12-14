@@ -1,0 +1,15 @@
+.ring {
+  position: fixed;
+  z-index: var(--layer-ring);
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid rgb(255 255 255 / 0.95);
+  border-radius: 50%;
+  background: rgb(255 255 255 / var(--opacity-ring-fill));
+  box-shadow: 0 0 0 0.75px rgb(0 0 0 / 0.18);
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+}

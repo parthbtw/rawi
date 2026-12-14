@@ -29,14 +29,14 @@ test("a file close to the size limit is captioned by the live service", async ({
   expect(big.length).toBeLessThanOrEqual(25 * 1024 * 1024);
 
   await page.goto("/clip");
-  await page.getByLabel(/upload your own audio file/).setInputFiles({
+  await page.getByLabel(/upload your own audio file/i).setInputFiles({
     name: "near-limit.wav",
     mimeType: "audio/wav",
     buffer: big,
   });
 
   await expect(page.getByTestId("caption-line").first()).toBeVisible({ timeout: 240_000 });
-  await expect(page.getByTestId("caption-ar").first()).not.toBeEmpty();
+  await expect(page.getByTestId("caption-line").locator('p[lang="ar"]').first()).not.toBeEmpty();
   const modelId = await page.getByTestId("model-id").textContent();
   console.log(`model_id shown on the page: ${modelId}`);
   console.log(`captions: ${await page.getByTestId("caption-line").count()}`);

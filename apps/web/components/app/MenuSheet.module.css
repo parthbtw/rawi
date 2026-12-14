@@ -1,0 +1,11 @@
+.menu {
+  padding-bottom: max(calc(var(--safe-bottom) + 8px), 20px);
+}
+
+.title {
+  margin: 4px var(--space-page-margin) 10px;
+}
+
+.language {
+  margin: 0 var(--space-page-margin) 8px;
+}

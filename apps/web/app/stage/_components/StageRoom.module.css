@@ -1,0 +1,162 @@
+/* The big screen: a 1920 by 1080 picture on the stage ground, scaled to fit
+   the window and centred. The layout inside follows the stage specimen on
+   /gallery: captions on a panel, lights and language badges at the side. */
+
+.viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: center;
+}
+
+.layout {
+  position: absolute;
+  inset: 96px;
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: var(--space-64);
+  align-items: end;
+}
+
+/* The full height inside the margins: a question and the captions share
+   it, and the captions give way when a question shows. */
+.main {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-24);
+  height: 888px;
+  min-width: 0;
+}
+
+.captions {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+/* The panel itself may shrink; its lines are clipped inside it. */
+.captions > * {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The newest lines stay at the bottom; older ones leave at the top (the
+   page hides those that do not fit whole). */
+.lines {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  flex: 1 1 auto;
+  gap: var(--space-12);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--type-stage-translation-size);
+  line-height: var(--type-stage-translation-line);
+  font-weight: var(--type-stage-translation-weight);
+}
+
+.side {
+  display: grid;
+  gap: var(--space-32);
+  align-content: end;
+}
+
+.join {
+  display: grid;
+  gap: var(--space-16);
+  justify-items: start;
+}
+
+.readAlong {
+  margin: 0;
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-line);
+  font-weight: var(--type-display-weight);
+}
+
+.scan {
+  margin: 0;
+  font-size: var(--type-title-1-size);
+  line-height: var(--type-title-1-line);
+  font-weight: var(--type-title-1-weight);
+  overflow-wrap: anywhere;
+}
+
+.code {
+  margin: 0;
+  font-size: var(--type-stage-caption-size);
+  line-height: 1;
+  font-weight: var(--type-number-xl-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+.question {
+  display: grid;
+  gap: var(--space-8);
+}
+
+/* The design system has no label style for the stage yet; the display
+   style is the nearest that reads from the back of a hall. */
+.questionLabel {
+  margin: 0;
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-line);
+  font-weight: var(--type-display-weight);
+}
+
+.questionArabic {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--type-stage-caption-size);
+  line-height: var(--type-stage-caption-line);
+  font-weight: var(--type-display-weight);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.asked {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--type-stage-translation-size);
+  line-height: var(--type-stage-translation-line);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.corner {
+  position: absolute;
+  top: var(--space-24);
+  inset-inline-end: var(--space-24);
+  z-index: 2;
+}
+
+.message {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: var(--space-24);
+}

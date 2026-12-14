@@ -1,0 +1,411 @@
+/* The host's page: one column on a phone, two on a laptop. */
+
+.screen {
+  min-height: 100dvh;
+  padding-bottom: calc(var(--safe-bottom) + var(--space-32));
+  background: var(--color-white);
+  color: var(--color-black);
+}
+
+.goneScreen {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--space-24) var(--space-page-margin);
+}
+
+/* The header is a band of the living gradient that follows the host's
+   voice. It ends in a hard edge to the white page, like the card detail
+   header. */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-header);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-12);
+  padding: calc(var(--safe-top) + var(--space-10)) var(--space-page-margin) var(--space-10);
+  overflow: hidden;
+  background: var(--color-black);
+  color: var(--color-white);
+}
+
+/* Only the dark top of the gradient shows behind the header, as on the
+   story player: its pale lower part would take white text under 4.5 to 1.
+   The glow that follows the voice stops at 0.8 (lib/majlis/hostGround.ts),
+   which keeps every header text at 4.9 to 1 or more. */
+.header .headerGround {
+  bottom: auto;
+  height: 175%;
+}
+
+.meter,
+.headerText,
+.phones {
+  position: relative;
+  z-index: 1;
+}
+
+/* The meter stays white: a flat mark means silence. */
+.meter {
+  display: inline-flex;
+  color: var(--color-white);
+}
+
+.headerText {
+  min-width: 0;
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  margin: 0;
+  color: var(--color-white);
+  font-size: var(--type-caps-size);
+  line-height: var(--type-caps-line);
+  font-weight: var(--type-caps-weight);
+}
+
+/* Heritage green is under 4.5 to 1 on black, so the live tag takes its
+   glow. */
+.liveTag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--color-heritage-glow);
+}
+
+.liveDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  animation: live-pulse var(--duration-breathe) var(--ease-breathe) infinite alternate;
+}
+
+.title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phones {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0 var(--space-12);
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--color-night);
+  color: var(--color-white);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: 600;
+}
+
+.columns {
+  display: grid;
+  gap: var(--space-16);
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-16) var(--space-page-margin) 0;
+}
+
+.column {
+  display: grid;
+  align-content: start;
+  gap: var(--space-16);
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .columns {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: var(--space-24);
+    padding-top: var(--space-24);
+  }
+
+  .column {
+    gap: var(--space-24);
+  }
+}
+
+.card {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+  padding: var(--space-18);
+  border-radius: var(--radius-card);
+  background: var(--color-white);
+  box-shadow: inset 0 0 0 1px var(--color-outline);
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--color-heritage);
+  color: var(--color-white);
+  font-size: var(--type-small-size);
+  line-height: 1;
+  font-weight: 700;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+/* How people join. */
+
+.invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.qr {
+  flex: none;
+  padding: var(--space-8);
+  border-radius: var(--radius-tile);
+  background: var(--color-white);
+  box-shadow: inset 0 0 0 1px var(--color-outline);
+  color: var(--color-black);
+}
+
+.codeBox {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.codeLabel {
+  margin: 0;
+  color: var(--color-ink-label);
+  font-size: var(--type-caps-size);
+  line-height: var(--type-caps-line);
+  font-weight: var(--type-caps-weight);
+}
+
+.code {
+  margin: 0;
+  font-size: var(--type-number-xl-size);
+  line-height: var(--type-number-xl-line);
+  font-weight: var(--type-number-xl-weight);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.goTo {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  overflow-wrap: anywhere;
+}
+
+.cardActions,
+.panelActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+}
+
+/* The source of the captions. */
+
+.panel {
+  display: grid;
+  gap: var(--space-12);
+  padding-top: var(--space-4);
+}
+
+.activity {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: 600;
+}
+
+.activity[data-activity="listening"],
+.activity[data-activity="hearing"],
+.activity[data-activity="captioning"] {
+  color: var(--color-heritage);
+}
+
+.clip {
+  display: grid;
+  gap: var(--space-10);
+  padding: var(--space-12);
+  border-radius: var(--radius-tile);
+  background: var(--color-tile);
+}
+
+.clipName {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What went to the room. */
+
+.sentList {
+  max-height: min(60vh, 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sentItem {
+  padding: var(--space-10) 0;
+}
+
+.sentItem + .sentItem {
+  border-top: 1px solid var(--color-band);
+}
+
+/* Visitors' questions. */
+
+.questions {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.question {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-12);
+  border-radius: var(--radius-tile);
+  background: var(--color-tile);
+}
+
+.question[data-status="rejected"] {
+  opacity: 0.6;
+}
+
+.questionText {
+  margin: 0;
+  font-size: var(--type-body-long-size);
+  line-height: var(--type-body-long-line);
+  font-weight: var(--type-body-long-weight);
+  overflow-wrap: anywhere;
+}
+
+.questionArabic {
+  margin: 0;
+  font-size: var(--type-body-long-size);
+  line-height: var(--arabic-leading);
+  font-weight: 600;
+}
+
+.decided {
+  margin: 0;
+  color: var(--color-ink-label);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  font-weight: 600;
+}
+
+/* The room's controls. */
+
+.facts {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.factLabel {
+  margin: 0;
+  color: var(--color-ink-label);
+  font-size: var(--type-caps-size);
+  line-height: var(--type-caps-line);
+  font-weight: var(--type-caps-weight);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-10);
+  border-radius: var(--radius-pill);
+  background: var(--color-tile);
+  font-size: var(--type-small-size);
+  line-height: 1;
+  font-weight: 600;
+}
+
+.spending {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.confirm {
+  display: grid;
+  gap: var(--space-10);
+  padding: var(--space-12);
+  border-radius: var(--radius-tile);
+  background: var(--color-tile);
+  box-shadow: inset 0 0 0 1px var(--color-danger);
+}
+
+.confirm p {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: 600;
+}
+
+@keyframes live-pulse {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liveDot {
+    animation: none;
+  }
+
+  .meter {
+    transition: none;
+  }
+}

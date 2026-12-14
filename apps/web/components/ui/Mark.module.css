@@ -1,0 +1,134 @@
+/* The live mark. Each diamond side is a bar that turns about its outer
+   vertex and stretches so the sides always meet in a mitred point:
+   length = a / cos(angle) + (stroke / 2) * tan(angle). --mark-theta is a
+   registered angle (see globals.css), so it animates smoothly. */
+
+.mark {
+  --mark-theta: 45deg;
+  display: block;
+  overflow: visible;
+  fill: currentColor;
+  flex: none;
+}
+
+.mark rect {
+  transform-box: view-box;
+}
+
+.ul,
+.lr {
+  transform: rotate(calc(-1 * var(--mark-theta)))
+    scaleX(
+      calc(1 / cos(var(--mark-theta)) + var(--mark-k) * tan(var(--mark-theta)) + var(--mark-eps))
+    );
+}
+
+.ll,
+.ur {
+  transform: rotate(var(--mark-theta))
+    scaleX(
+      calc(1 / cos(var(--mark-theta)) + var(--mark-k) * tan(var(--mark-theta)) + var(--mark-eps))
+    );
+}
+
+.open {
+  --mark-theta: 45deg;
+}
+
+.folded,
+.meter {
+  --mark-theta: 0deg;
+}
+
+.enter {
+  animation:
+    mark-open var(--duration-mark-open) var(--ease-mark-open) both,
+    mark-fade-in var(--duration-mark-fade) linear both;
+}
+
+.leave {
+  animation: mark-leave var(--duration-leave) var(--ease-leave) forwards;
+}
+
+.loading {
+  animation: mark-breathe var(--duration-breathe) var(--ease-breathe) infinite;
+}
+
+@keyframes mark-open {
+  from {
+    --mark-theta: 0deg;
+    transform: scale(var(--scale-mark-from));
+  }
+  to {
+    --mark-theta: 45deg;
+    transform: scale(1);
+  }
+}
+
+@keyframes mark-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mark-leave {
+  from {
+    --mark-theta: 45deg;
+    transform: scale(1);
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.5;
+  }
+  to {
+    --mark-theta: 0deg;
+    transform: scale(var(--scale-mark-leave));
+    opacity: 0;
+  }
+}
+
+@keyframes mark-breathe {
+  0%,
+  100% {
+    --mark-theta: 6deg;
+  }
+  50% {
+    --mark-theta: 45deg;
+  }
+}
+
+@keyframes mark-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    --mark-theta: 45deg;
+    animation: mark-fade-in var(--duration-mark-fade) linear both;
+  }
+
+  .leave {
+    --mark-theta: 45deg;
+    animation: mark-fade-out var(--duration-leave) linear forwards;
+  }
+
+  .loading {
+    --mark-theta: 45deg;
+    animation: mark-pulse var(--duration-breathe) var(--ease-breathe) infinite;
+  }
+}
+
+@keyframes mark-fade-out {
+  to {
+    opacity: 0;
+  }
+}

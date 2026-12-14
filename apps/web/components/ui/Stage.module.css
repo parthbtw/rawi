@@ -1,0 +1,112 @@
+/* The whole screen on the stage page. A preview box of fixed size (such as
+   the gallery's) sets --stage-min-height: 0 and the ground fills the box. */
+.ground {
+  position: relative;
+  height: 100%;
+  min-height: var(--stage-min-height, 100dvh);
+  overflow: hidden;
+  background: var(--gradient-ground);
+  color: var(--color-white);
+  isolation: isolate;
+}
+
+.bands {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--color-ground-band);
+  opacity: var(--grid-band-opacity);
+}
+
+.grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--grid-line-ground) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line-ground) 1px, transparent 1px);
+  background-size: calc(var(--grid-size) * 2) calc(var(--grid-size) * 2);
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain-image);
+  background-size: var(--grain-tile) var(--grain-tile);
+  mix-blend-mode: var(--grain-blend);
+  opacity: var(--grain-opacity-dark);
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  min-height: var(--stage-min-height, 100dvh);
+}
+
+/* Navy glass behind stage captions: white text keeps 4.5:1 on any part of
+   the ground, including its pale corner. */
+.panel {
+  padding: 32px 40px;
+  border-radius: 28px;
+  background: rgb(1 0 69 / 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.lights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 480px;
+}
+
+.light {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-cyan-100);
+  box-shadow: 0 0 12px rgb(215 254 254 / 0.8);
+  animation: light-in var(--duration-enter) var(--ease-rise) both;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  background: var(--color-white);
+  color: var(--color-black);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  animation: badge-in var(--duration-enter) var(--ease-sheet) both;
+}
+
+@keyframes light-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@keyframes badge-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .light,
+  .badge {
+    animation-name: stage-fade;
+  }
+}
+
+@keyframes stage-fade {
+  from {
+    opacity: 0;
+  }
+}

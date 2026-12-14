@@ -1,0 +1,194 @@
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--size-hit-min);
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--color-band);
+  color: var(--color-black);
+  font-size: var(--type-link-size);
+  line-height: var(--type-link-line);
+  font-weight: var(--type-link-weight);
+  animation: banner-in var(--duration-swap) var(--ease-rise) both;
+}
+
+.bannerIcon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  flex: none;
+}
+
+.bannerText {
+  flex: 1;
+  min-width: 0;
+}
+
+.bannerAction {
+  min-height: var(--size-hit-min);
+  margin-block: -8px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.error {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+.offline {
+  background: var(--color-black);
+  color: var(--color-white);
+}
+
+.success {
+  background: var(--color-success-tint);
+  color: var(--color-heritage);
+}
+
+.onDark.banner {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--color-white);
+}
+
+.onDark.error {
+  background: rgb(255 138 128 / 0.14);
+  color: var(--color-danger-on-dark);
+}
+
+.onDark.success {
+  background: rgb(163 224 122 / 0.14);
+  color: var(--color-heritage-glow);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px var(--space-page-margin);
+  color: var(--color-black);
+  text-align: center;
+}
+
+.state.onDark {
+  color: var(--color-white);
+}
+
+.stateMark {
+  margin-bottom: 8px;
+}
+
+.stateTitle {
+  margin: 0;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.stateText {
+  max-width: 300px;
+  margin: 0 0 8px;
+  color: var(--color-ink-muted);
+  font-size: var(--type-body-long-size);
+  line-height: var(--type-body-long-line);
+}
+
+.onDark .stateText {
+  color: rgb(255 255 255 / 0.8);
+}
+
+.errorIcon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+.onDark .errorIcon {
+  background: rgb(255 138 128 / 0.14);
+  color: var(--color-danger-on-dark);
+}
+
+.skeleton {
+  display: block;
+  background: var(--color-band);
+  animation: pulse var(--duration-breathe) var(--ease-breathe) infinite alternate;
+}
+
+.toastWrap {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(max(33px, var(--safe-bottom)) + 56px);
+  z-index: var(--layer-toast);
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--space-page-margin);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--duration-quick) var(--ease-standard),
+    transform var(--duration-swap) var(--ease-rise);
+}
+
+.toastOpen {
+  opacity: 1;
+  transform: none;
+}
+
+.toast {
+  max-width: 340px;
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: var(--color-black);
+  color: var(--color-white);
+  box-shadow: var(--shadow-pill);
+  font-size: var(--type-link-size);
+  line-height: var(--type-link-line);
+  font-weight: var(--type-link-weight);
+}
+
+.toastLight {
+  background: var(--color-white);
+  color: var(--color-black);
+}
+
+@keyframes banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner {
+    animation: none;
+  }
+
+  .skeleton {
+    animation: none;
+  }
+
+  .toastWrap {
+    transform: none;
+  }
+}

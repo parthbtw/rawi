@@ -1,0 +1,37 @@
+.about {
+  padding-bottom: 8px;
+  border-top: 1px solid var(--color-outline);
+}
+
+.line,
+.credit {
+  margin: 0 var(--space-page-margin) 8px;
+  color: var(--color-ink-muted);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.line:lang(ar) {
+  line-height: 20px;
+}
+
+.code {
+  color: var(--color-black);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.credit a {
+  position: relative;
+  color: var(--color-black);
+  font-weight: 500;
+  text-underline-offset: 2px;
+}
+
+/* The link stays inside its sentence; its touch area reaches 44 points. */
+.credit a::after {
+  content: "";
+  position: absolute;
+  inset: calc((100% - var(--size-hit-min)) / 2) -4px;
+}

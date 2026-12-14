@@ -1,0 +1,346 @@
+/* The gallery page. Plain layout around the components; the components
+   bring their own look. */
+
+.page {
+  min-height: 100dvh;
+  background: var(--color-white);
+  color: var(--color-black);
+}
+
+.header {
+  display: grid;
+  gap: 16px;
+  padding: calc(var(--safe-top) + 24px) var(--space-page-margin) 20px;
+  border-block-end: 1px solid var(--color-outline);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.motion {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.contents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+}
+
+.contents a {
+  color: var(--color-ink-soft);
+  text-underline-offset: 3px;
+}
+
+.main {
+  padding: 0 var(--space-page-margin) calc(var(--safe-bottom) + 160px);
+}
+
+.section {
+  padding-block: 32px 8px;
+  scroll-margin-top: 16px;
+}
+
+.sectionTitle {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.sectionNote {
+  margin: 0 0 18px;
+  max-width: 64ch;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-ink-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.specimen {
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.stagebox {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  align-content: center;
+  justify-items: stretch;
+  min-height: 96px;
+  padding: 20px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.light {
+  background: var(--color-white);
+  box-shadow: inset 0 0 0 1px var(--color-outline);
+}
+
+.dark {
+  background: var(--color-black);
+  color: var(--color-white);
+}
+
+.band {
+  background: var(--color-white);
+  box-shadow: inset 0 0 0 1px var(--color-outline);
+  padding-inline: 0;
+}
+
+/* A transform makes fixed children (pills, toasts) stay inside the cell. */
+.contain {
+  transform: translateZ(0);
+  min-height: 180px;
+}
+
+.caption {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-ink-soft);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+}
+
+.column {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+/* A stand-in for a passport stamp: a word on a tile with a heritage ring. */
+.stampTile {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  width: 76px;
+  height: 76px;
+  border-radius: 10px;
+  background: var(--color-tile);
+  box-shadow: inset 0 0 0 1.5px var(--color-heritage);
+  color: var(--color-heritage);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.stampTile svg {
+  color: var(--color-black);
+}
+
+.bandNote {
+  margin: 0;
+  padding-inline: var(--space-page-margin);
+  font-size: var(--type-body-long-size);
+  line-height: var(--type-body-long-line);
+}
+
+.small {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.swatch {
+  display: block;
+  height: 40px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+
+.typeRow {
+  display: grid;
+  gap: 8px;
+}
+
+.groundBox {
+  position: relative;
+  height: 340px;
+  margin: -20px;
+  overflow: hidden;
+}
+
+/* A phone screen at half size: the welcome gradient is drawn at 390 by 844
+   points, as on a phone, then scaled. */
+.phoneGround {
+  position: relative;
+  width: 195px;
+  height: 422px;
+  margin: -8px auto;
+  overflow: hidden;
+  border-radius: 14px;
+  direction: ltr;
+}
+
+.phoneScreen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 390px;
+  height: 844px;
+  transform: scale(0.5);
+  transform-origin: 0 0;
+}
+
+.iconGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 16px 8px;
+}
+
+.iconCell {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--color-ink-soft);
+}
+
+.iconCell svg {
+  color: var(--color-black);
+}
+
+.keypadBox {
+  display: grid;
+  gap: 16px;
+  max-width: 393px;
+  margin-inline: auto;
+  width: 100%;
+}
+
+.cardBox {
+  display: grid;
+  justify-items: center;
+  padding-block: 12px;
+}
+
+.carouselBox {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding-block: 12px;
+  overflow: hidden;
+}
+
+.captionListBox {
+  height: 260px;
+  display: grid;
+}
+
+.passportChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.sheetBody {
+  display: grid;
+  gap: 16px;
+  padding: 8px var(--space-page-margin) calc(var(--safe-bottom) + 24px);
+}
+
+.sheetBody h3 {
+  margin: 0;
+}
+
+.sheetBody p {
+  margin: 0;
+}
+
+/* A card as wide as a phone's content, where long links would otherwise wrap. */
+.infoCard {
+  max-width: 354px;
+  padding: 18px;
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-card);
+  background: var(--color-white);
+  box-sizing: border-box;
+}
+
+.pillBox {
+  position: relative;
+  height: 140px;
+}
+
+.pillControls {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+}
+
+.stageBox {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.stageInner {
+  --stage-min-height: 0;
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  transform-origin: top left;
+}
+
+[dir="rtl"] .stageInner {
+  transform-origin: top right;
+}
+
+.stageLayout {
+  position: absolute;
+  inset: 96px;
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 64px;
+  align-items: end;
+}
+
+.stageSide {
+  display: grid;
+  gap: 32px;
+  align-content: end;
+}
+
+/* Captions take the full width of their cell, as on a screen. */
+.lines {
+  display: grid;
+  gap: 12px;
+}
+
+.colours {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+}

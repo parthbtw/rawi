@@ -139,6 +139,27 @@ model.
 
 The entry is submitted from this repository, with its full history.
 
+## Round 3: who owns which folders
+
+Several threads work in `apps/web` at the same time. Each one changes only
+its own folders. Shared files (`docs/research.md`, `apps/web/package.json`,
+the lock file, `apps/web/playwright.config.ts`) take small additions from
+any thread. A thread that adds a new folder lists it here in the same PR.
+
+| Thread | Owns |
+| --- | --- |
+| Design | `docs/design`, `apps/web/design`, `apps/web/components/ui`, `apps/web/i18n` (all interface text, in English and Arabic), `apps/web/app/gallery`, the global styles (`apps/web/app/globals.css`, `apps/web/app/design-tokens.css`), `apps/web/app/fonts`, the icons (`apps/web/app/icon.svg`, `apple-icon.png`, `favicon.ico`, `apps/web/public/icons`), and the fonts, language and icon parts of `apps/web/app/layout.tsx` and `apps/web/app/manifest.ts` |
+| App screens | `apps/web/app/page.tsx`, `apps/web/app/(app)` (home, clip, story, word, search, more), `apps/web/app/clip`, `apps/web/app/story`, the offline page (`apps/web/public/offline.html`) and `apps/web/public/sw.js`, `apps/web/lib/app`, `apps/web/lib/stories` (the saved stories), `apps/web/scripts/save-stories.mjs`, `apps/web/components/app`, `apps/web/components/clip`, `apps/web/tests/app`, `apps/web/e2e/app.spec.ts` and `apps/web/e2e/clip.spec.ts` |
+| Live captions | `apps/web/lib/live`, `apps/web/app/listen`, `apps/web/tests/live`, `apps/web/tests/listen`, `apps/web/e2e/live.spec.ts`, `apps/web/e2e/listen.spec.ts` |
+| Majlis | `apps/web/app/majlis`, `apps/web/app/stage`, `apps/web/app/api/majlis`, `apps/web/lib/majlis`, `supabase/migrations/*majlis*`, `supabase/tests/majlis.test.sql` |
+| Voice card | `apps/web/app/card`, `apps/web/app/cards`, `apps/web/app/api/cards`, `apps/web/lib/voicecard`, `apps/web/tests/voicecard`, `supabase/migrations/*cards*`, `supabase/tests/cards_*` |
+| Word passport and glossary | `packages/glossary`, `apps/web/app/passport`, `apps/web/lib/passport`, `apps/web/tests/passport` |
+| Study | `apps/web/app/study`, `apps/web/app/results`, `apps/web/lib/study` |
+
+Other threads send new interface text to the design thread, which adds it
+to both language files (the Majlis and study threads send theirs as
+patches).
+
 ## Later rounds (not started, not yet scheduled)
 
 Nothing below is planned before the final submission:
