@@ -20,7 +20,15 @@ import { connectRoom, type LiveStatus } from "@/lib/majlis/realtime";
 //                          every line arrives by polling
 //   MAJLIS_LOAD_STAGE_LANGS  languages translated for the stage, default en;
 //                          empty for a room with no translation at all
+//   MAJLIS_LOAD_JOIN_AT_ONCE  set to 1 to have every phone join and connect
+//                          at the same moment, instead of one after another
 //   MAJLIS_LOAD_REPORT     optional path for the JSON report
+//
+// The report also counts Realtime messages the way Supabase counts them
+// against its limit: every message a phone receives or sends on its live
+// connection, and every broadcast the server sends. Joining and the
+// heartbeat every 25 seconds are counted apart, because Supabase's Realtime
+// server does not count them as messages.
 
 const BASE = process.env.MAJLIS_LOAD_BASE_URL;
 const PHONES = Number(process.env.MAJLIS_LOAD_PHONES ?? 100);
@@ -29,6 +37,7 @@ const GAP_MS = Number(process.env.MAJLIS_LOAD_GAP_MS ?? 2500);
 const LANGS = (process.env.MAJLIS_LOAD_LANGS ?? "ar,en,hi,ur").split(",");
 const POLL_ONLY = process.env.MAJLIS_LOAD_POLL_ONLY === "1";
 const STAGE_LANGS = (process.env.MAJLIS_LOAD_STAGE_LANGS ?? "en").split(",").filter(Boolean);
+const JOIN_AT_ONCE = process.env.MAJLIS_LOAD_JOIN_AT_ONCE === "1";
 
 const SENTENCES = [
   "العريس لبس البشت يوم عرسه.",
@@ -46,6 +55,66 @@ function percentile(sorted: number[], p: number): number {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Joining, leaving and the heartbeat keep a connection going. Supabase's
+// Realtime server does not count them as messages.
+const UPKEEP = new Set(["phx_join", "phx_reply", "phx_leave", "phx_close", "phx_error", "heartbeat"]);
+
+function eventOf(data: unknown): string {
+  if (typeof data === "string") {
+    try {
+      const parsed: unknown = JSON.parse(data);
+      if (Array.isArray(parsed)) return String(parsed[3]);
+      if (parsed !== null && typeof parsed === "object" && "event" in parsed) {
+        return String((parsed as { event: unknown }).event);
+      }
+    } catch {
+      // Not JSON, so it is counted as text.
+    }
+    return "text";
+  }
+  // Protocol 2.0.0 sends broadcasts as binary frames that start with their
+  // kind: 2 and 4 are broadcasts a client receives, 3 one it sends.
+  const bytes =
+    data instanceof ArrayBuffer
+      ? new Uint8Array(data)
+      : ArrayBuffer.isView(data)
+        ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+        : null;
+  if (bytes !== null && bytes.length > 0 && bytes[0] >= 2 && bytes[0] <= 4) return "broadcast";
+  return "binary";
+}
+
+// The most messages in any one second, over every window, not only whole
+// seconds of the clock.
+function busiestSecond(times: number[]): number {
+  const sorted = [...times].sort((a, b) => a - b);
+  let best = 0;
+  let first = 0;
+  for (let last = 0; last < sorted.length; last += 1) {
+    while (sorted[last] - sorted[first] >= 1000) first += 1;
+    best = Math.max(best, last - first + 1);
+  }
+  return best;
+}
+
+// Supabase's Realtime server checks its limit every 5 seconds, as the
+// average per second over the last 12 of those 5 second counts (one minute,
+// fewer at the start). This takes the highest such average, for every way
+// the 5 seconds could fall.
+function busiestMinuteAverage(times: number[], from: number, to: number): number {
+  const TICK_MS = 5_000;
+  let best = 0;
+  for (let offset = 0; offset < TICK_MS; offset += 1_000) {
+    const counts: number[] = [];
+    for (let tick = from + offset; tick <= to + TICK_MS; tick += TICK_MS) {
+      counts.push(times.filter((at) => at >= tick - TICK_MS && at < tick).length);
+      const recent = counts.slice(-12);
+      best = Math.max(best, recent.reduce((sum, count) => sum + count, 0) / (recent.length * 5));
+    }
+  }
+  return Math.round(best * 10) / 10;
+}
+
 describe.skipIf(!BASE)("Majlis load test", () => {
   it(
     `delivers every line to ${PHONES} phones`,
@@ -62,9 +131,27 @@ describe.skipIf(!BASE)("Majlis load test", () => {
         live: LiveStatus;
         arrivals: Map<number, { at: number; source: ArrivalSource }>;
       };
+      // Count every message on the phones' live connections.
+      const frames: { at: number; event: string }[] = [];
+      const NativeWebSocket = globalThis.WebSocket;
+      class CountingWebSocket extends NativeWebSocket {
+        constructor(url: string | URL, protocols?: string | string[]) {
+          super(url, protocols);
+          this.addEventListener("message", (event: MessageEvent) => {
+            frames.push({ at: performance.now(), event: eventOf(event.data) });
+          });
+        }
+        send(data: string | ArrayBufferLike | Blob | ArrayBufferView): void {
+          frames.push({ at: performance.now(), event: eventOf(data) });
+          super.send(data);
+        }
+      }
+      globalThis.WebSocket = CountingWebSocket;
+      const broadcastsSent: number[] = [];
+
       const phones: Phone[] = [];
       const joinStarted = performance.now();
-      for (let i = 0; i < PHONES; i += 1) {
+      const joinPhone = async (i: number): Promise<Phone> => {
         const lang = LANGS[i % LANGS.length];
         const joined = await api.join({ code, lang });
         const phone: Phone = { lang, feed: null as unknown as RoomFeed, live: "connecting", arrivals: new Map() };
@@ -90,8 +177,18 @@ describe.skipIf(!BASE)("Majlis load test", () => {
             phone.arrivals.set(seq, { at: performance.now(), source });
           },
         });
-        phone.feed.start();
-        phones.push(phone);
+        return phone;
+      };
+      if (JOIN_AT_ONCE) {
+        // Every phone joins at the same moment, then all connect together.
+        phones.push(...(await Promise.all(Array.from({ length: PHONES }, (_, i) => joinPhone(i)))));
+        for (const phone of phones) phone.feed.start();
+      } else {
+        for (let i = 0; i < PHONES; i += 1) {
+          const phone = await joinPhone(i);
+          phone.feed.start();
+          phones.push(phone);
+        }
       }
       const joinSeconds = (performance.now() - joinStarted) / 1000;
 
@@ -109,6 +206,7 @@ describe.skipIf(!BASE)("Majlis load test", () => {
       const pushedAt = new Map<number, number>();
       const answeredAt = new Map<number, number>();
       let senderState: SenderState | null = null;
+      let lastAnswer: SenderState["last"] = null;
       const sender = new HostSender({
         api,
         roomId,
@@ -116,6 +214,11 @@ describe.skipIf(!BASE)("Majlis load test", () => {
         nextSeq: 0,
         onChange: (state) => {
           senderState = state;
+          // Each answer stands for one broadcast the server sent.
+          if (state.last !== null && state.last !== lastAnswer) {
+            lastAnswer = state.last;
+            if (state.last.delivered) broadcastsSent.push(performance.now());
+          }
           for (const line of state.last?.lines ?? []) {
             if (!answeredAt.has(line.seq)) answeredAt.set(line.seq, performance.now());
           }
@@ -162,12 +265,36 @@ describe.skipIf(!BASE)("Majlis load test", () => {
       const lastLines = phones[0]?.feed.state().lines ?? [];
       const translatedLines = lastLines.filter((line) => Object.keys(line.tr).length > 0).length;
 
+      const counted = [
+        ...frames.filter((frame) => !UPKEEP.has(frame.event)).map((frame) => frame.at),
+        ...broadcastsSent,
+      ];
+      const everything = [...frames.map((frame) => frame.at), ...broadcastsSent];
+      const firstAt = Math.min(...everything);
+      const lastAt = Math.max(...everything);
+      const byEvent: Record<string, number> = { "broadcast sent by the server": broadcastsSent.length };
+      for (const frame of frames) byEvent[frame.event] = (byEvent[frame.event] ?? 0) + 1;
+      const messages = {
+        counted_by_supabase: {
+          total: counted.length,
+          busiest_second: busiestSecond(counted),
+          busiest_minute_average_per_s: busiestMinuteAverage(counted, firstAt, lastAt),
+        },
+        with_joining_and_heartbeats: {
+          total: everything.length,
+          busiest_second: busiestSecond(everything),
+          busiest_minute_average_per_s: busiestMinuteAverage(everything, firstAt, lastAt),
+        },
+        by_event: byEvent,
+      };
+
       const report = {
         phones: PHONES,
         lines: LINES,
         line_gap_ms: GAP_MS,
         langs: LANGS,
         stage_langs: STAGE_LANGS,
+        join_at_once: JOIN_AT_ONCE,
         join_seconds: Math.round(joinSeconds * 10) / 10,
         poll_only: POLL_ONLY,
         live_at_start: liveAtStart,
@@ -189,6 +316,7 @@ describe.skipIf(!BASE)("Majlis load test", () => {
           max: Math.round(serverMs.at(-1) ?? Number.NaN),
         },
         lines_with_translations_on_phone_1: translatedLines,
+        messages,
         sender: senderState,
       };
       console.log(JSON.stringify(report, null, 2));
@@ -197,8 +325,12 @@ describe.skipIf(!BASE)("Majlis load test", () => {
       }
 
       for (const phone of phones) phone.feed.stop();
+      globalThis.WebSocket = NativeWebSocket;
       await api.hostAction(roomId, created.host_token, "delete");
       expect(missing).toBe(0);
+      // Supabase's free plan allows 100 messages a second, as its server
+      // measures them (see busiestMinuteAverage).
+      expect(messages.counted_by_supabase.busiest_minute_average_per_s).toBeLessThan(100);
     },
     20 * 60_000,
   );

@@ -153,10 +153,15 @@ down.
   project's owner adds them, pinned, in the SQL editor.
 - Supabase's free plan counts one message for each broadcast plus one for
   every phone that receives it, allows 100 a second for the whole project
-  and includes 2 million a month. A room therefore broadcasts at most once
-  every 400 milliseconds, and with more than 32 phones at most 80
-  deliveries a second: with 100 phones, one broadcast every 1.25 seconds.
-  Lines that finish closer together go out in one broadcast.
+  and includes 2 million a month. The Realtime server we test with
+  (`v2.177.1`) checks that limit every 5 seconds, as the average per second
+  over the last minute, so one line to 100 phones (101 messages at the same
+  moment) is within it. A room broadcasts at most once every 400
+  milliseconds, and with more than 32 phones at most 80 deliveries a
+  second: with 100 phones, at most one broadcast every 1.25 seconds. The
+  gap counts from when the last broadcast went out, so a slow translation
+  cannot put two broadcasts back to back. Lines that finish closer together
+  go out in one broadcast.
 - The free plan also allows 200 live connections at once for the whole
   project, across all rooms: each phone and each big screen holds one. A
   phone past that number still gets every line by polling, a few seconds
@@ -235,7 +240,11 @@ Docker. In the cloud sandbox, start Docker with `sudo dockerd &` first.
    ```
 
    The settings are at the top of `tests/majlis-load.test.ts`. Set
-   `MAJLIS_LOAD_POLL_ONLY=1` to test polling alone.
+   `MAJLIS_LOAD_POLL_ONLY=1` to test polling alone, and
+   `MAJLIS_LOAD_JOIN_AT_ONCE=1` to have every phone join at the same
+   moment. The report counts Realtime messages the way Supabase does: the
+   busiest second, and the busiest one minute average, which is what its
+   server checks.
 
 6. Stop the copy with `bash apps/web/lib/majlis/tools/local-stack.sh stop`.
 
@@ -275,9 +284,28 @@ and all 100 phones live again by the end.
 
 Almost all of the 1 second is the stand-in's translation time: with no
 translation a line reaches 100 phones in about 20 milliseconds. With fast
-speech, lines wait for the room's pace (one broadcast every 1.25 seconds
-with 100 phones), so some go out together in one broadcast. In the outage
-run every phone was back on the live connection by the end.
+speech, lines wait for the room's pace (with 100 phones, 1.25 seconds after
+the last broadcast went out), so some go out together in one broadcast. In
+the outage run every phone was back on the live connection by the end.
+
+Run again on 14 December 2026 after the pace changed to count from when
+the last broadcast went out, same setup, 100 phones:
+
+| Run | Lines | Delivered | Live / by polling | Delay p50 | p90 | p99 | Max |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Live connection | 30 | 3000 of 3000 | 3000 / 0 | 1.02 s | 1.03 s | 1.03 s | 1.03 s |
+| Fast speech, a line every second | 40 | 4000 of 4000 | 3998 / 2 | 2.15 s | 3.05 s | 3.26 s | 3.26 s |
+| Fast speech, all 100 phones joining in the same half second | 40 | 4000 of 4000 | 4000 / 0 | 2.20 s | 3.10 s | 3.30 s | 3.31 s |
+
+With fast speech a line now waits about half a second longer in the middle
+and about 1 second longer at worst than on 13 December, because each
+broadcast waits the whole gap after the one before instead of overlapping
+with the next translation. In the last run Supabase would count 1,818
+messages: 18 broadcasts sent and 1,800 deliveries. The busiest second held
+101 of them, one line reaching all 100 phones, and the busiest one minute
+average was 43.3 a second. Joining and the heartbeats added 400 WebSocket
+messages that Supabase's server does not count. Every phone stayed on the
+live connection.
 
 Not covered by these runs: the hosted Supabase project and its Realtime
 servers, real OpenAI calls, real phones on a hall's Wi-Fi, and Vercel's CDN.
