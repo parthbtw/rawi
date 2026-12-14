@@ -83,7 +83,12 @@ export const en = {
       savedCaptions:
         "Saved captions: this build cannot reach the speech model, so every phrase shows a placeholder sentence, not what was said.",
       englishUnavailable: "English lines are not available right now.",
-      englishLimited: "English lines are paused for a moment and follow soon.",
+      englishLimited:
+        "English lines are paused for a few minutes because many people are asking for English at once. The Arabic captions carry on.",
+      // The day's translation budget for everyone is used up; English stops
+      // until the next day in the UAE.
+      englishSpent:
+        "English lines have stopped until tomorrow: today's translation budget is used up. The Arabic captions carry on.",
       englishOffline: "English lines follow when the connection is back.",
       missed: "Some words here could not be captioned.",
       screenOnRefused: "The phone did not keep the screen on. It asks again at your next tap.",
@@ -477,6 +482,7 @@ export const en = {
       invalid_request: "The translation request was refused.",
       request_too_large: "The lines were too long to translate.",
       rate_limited: "Too many translation requests. Try again in a few minutes.",
+      daily_limit: "English lines have stopped until tomorrow: today's translation budget is used up.",
       translation_unavailable: "Translation is not set up on this server.",
       translation_failed: "The translation service did not answer. Try again.",
       network: "English lines are not available right now.",
