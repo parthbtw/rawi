@@ -13,6 +13,7 @@ import { CONSENT_VERSION, en } from "@/i18n/strings.en";
 import { handOverRecording, hasRecording } from "@/lib/live/handoff";
 import { CURRENT_CONSENT_VERSION } from "@/lib/voicecard/consent";
 import { fill } from "@/lib/voicecard/format";
+import { MAX_LINE_CHARS } from "@/lib/voicecard/limits";
 import { OWNED_CARDS_KEY, ownedCards } from "@/lib/voicecard/owned";
 import { flatPattern } from "@/lib/voicecard/pattern";
 import type { CreateCardResponse, PublicCard } from "@/lib/voicecard/types";
@@ -314,6 +315,31 @@ describe("the card page", () => {
     inLanguage("ar", <CardScreen lookup={{ found: false, reason: "not_found" }} origin={ORIGIN} />);
     expect(screen.getByText(ar.voiceCard.notFound)).toBeTruthy();
   });
+
+  it("has one page heading that names the open card, for screen readers", () => {
+    const person = inLanguage("en", <CardScreen lookup={{ found: true, card: PERSON }} origin={ORIGIN} />);
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.textContent).toBe(en.homeScreen.voiceCardLabel.replace("{name}", "Umm Saeed"));
+    expect(heading.className).toBe("sr-only");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    // The whole screen is the page's main landmark: the heading, the top
+    // buttons, the card and its info.
+    const main = screen.getByRole("main");
+    expect(main.contains(heading)).toBe(true);
+    expect(main.contains(screen.getByRole("link", { name: en.nav.home }))).toBe(true);
+    expect(main.contains(screen.getByRole("heading", { name: en.voiceCard.cardInfo }))).toBe(true);
+    person.unmount();
+
+    const example = inLanguage("ar", <CardScreen lookup={{ found: true, card: EXAMPLE }} origin={ORIGIN} />);
+    const exampleName = (ar.sampleTitles as Record<string, string>)["heritage-2"] ?? ar.common.example;
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      ar.homeScreen.voiceCardLabel.replace("{name}", exampleName),
+    );
+    example.unmount();
+
+    inLanguage("ar", <CardScreen lookup={{ found: false, reason: "not_found" }} origin={ORIGIN} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(ar.home.voiceCard);
+  });
 });
 
 describe("the print page", () => {
@@ -458,6 +484,111 @@ describe("making a card", () => {
     expect(ownedCards(window.localStorage)).toMatchObject([{ id: ID, place: "Liwa", pattern: PERSON.pattern }]);
   });
 
+  it("shows an emptied line empty, and goes on only once a line keeps its words", async () => {
+    const calls = vi.fn(async () => new Response("unexpected", { status: 500 }));
+    vi.stubGlobal("fetch", calls);
+    fakeLive.setRecording(new Blob([encodeWav(new Int16Array(32000), 16000)], { type: "audio/wav" }));
+    inLanguage("en", <CardMaker asrUrl={null} savedCaptions />);
+    fireEvent.click(screen.getAllByRole("button", { name: en.voiceCard.start })[0]);
+    await act(async () => {
+      await fakeLive.captioner.stop();
+    });
+    expect(await screen.findByRole("heading", { name: en.voiceCard.checkTitle })).toBeTruthy();
+    const next = () => screen.getByRole("button", { name: en.voiceCard.next }) as HTMLButtonElement;
+    expect(next().disabled).toBe(false);
+
+    // Empty both lines, one to nothing and one to a space. A line takes no
+    // more than a card can hold.
+    for (const [index, value] of [
+      [0, ""],
+      [1, " "],
+    ] as const) {
+      fireEvent.click(screen.getAllByRole("button", { name: en.voiceCard.fixLine })[index]);
+      const box = screen.getByRole("textbox", { name: en.voiceCard.fixLine }) as HTMLTextAreaElement;
+      expect(box.maxLength).toBe(MAX_LINE_CHARS);
+      fireEvent.change(box, { target: { value } });
+      fireEvent.click(screen.getByRole("button", { name: en.common.close }));
+    }
+    // An emptied line shows as it goes on the card: empty, not the model's
+    // words. With no words left there is nothing to publish.
+    expect(document.body.textContent).not.toContain("السلام عليكم");
+    expect(document.body.textContent).not.toContain("أنا من أهل الظفرة");
+    expect(next().disabled).toBe(true);
+
+    // Words in one line again: the card goes on without the empty line.
+    fireEvent.click(screen.getAllByRole("button", { name: en.voiceCard.fixLine })[1]);
+    fireEvent.change(screen.getByRole("textbox", { name: en.voiceCard.fixLine }), {
+      target: { value: "أنا من أهل الظفرة" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: en.common.close }));
+    expect(next().disabled).toBe(false);
+    fireEvent.click(next());
+    expect(screen.getByRole("heading", { name: en.voiceCard.detailsTitle })).toBeTruthy();
+    expect(calls).not.toHaveBeenCalled();
+  });
+
+  it("finishes publishing while the person is on another screen, and shows the card when they come back", async () => {
+    // The publish request waits until the test answers it. Like a browser,
+    // it fails at once if the maker gives up on it.
+    let answer: (response: Response) => void = () => {};
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        calls.push(`${method} ${url.split("?")[0]}`);
+        if (method === "POST" && url === "/api/cards") return json(CREATED, 201);
+        if (method === "PUT") return new Response("{}", { status: 200 });
+        if (url === `/api/cards/${ID}/publish`) {
+          return new Promise<Response>((resolve, reject) => {
+            answer = resolve;
+            init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+          });
+        }
+        return new Response("unexpected", { status: 500 });
+      }),
+    );
+    fakeLive.setRecording(new Blob([encodeWav(new Int16Array(32000), 16000)], { type: "audio/wav" }));
+    window.localStorage.setItem(LANG_STORAGE_KEY, "en");
+    const page = (mode: "visible" | "hidden") => (
+      <LanguageProvider>
+        <Activity mode={mode}>
+          <CardMaker asrUrl={null} savedCaptions />
+        </Activity>
+      </LanguageProvider>
+    );
+    const { rerender } = render(page("visible"));
+    fireEvent.click(screen.getAllByRole("button", { name: en.voiceCard.start })[0]);
+    await act(async () => {
+      await fakeLive.captioner.stop();
+    });
+    fireEvent.click(await screen.findByRole("button", { name: en.voiceCard.next }));
+    fireEvent.change(screen.getByLabelText(en.voiceCard.name), { target: { value: "Umm Saeed" } });
+    fireEvent.change(screen.getByLabelText(en.voiceCard.place), { target: { value: "Liwa" } });
+    fireEvent.click(screen.getByRole("button", { name: en.voiceCard.agree }));
+
+    // The card is on its way when the person taps Home. Next.js keeps the
+    // maker mounted but hidden, and the server answers meanwhile.
+    await waitFor(() => expect(calls).toContain(`POST /api/cards/${ID}/publish`));
+    expect(screen.getByRole("link", { name: en.nav.home }).getAttribute("href")).toBe("/home");
+    rerender(page("hidden"));
+    await act(async () => {
+      answer(json({ ...PERSON, lines: PERSON.lines }));
+    });
+
+    // Back on the maker: the finished card, kept on the phone too.
+    rerender(page("visible"));
+    const open = await screen.findByRole("link", { name: en.voiceCard.openCard });
+    expect(open.getAttribute("href")).toBe(`/card/${ID}`);
+    expect(calls).toEqual([
+      "POST /api/cards",
+      `PUT https://storage.test/upload/${ID}.wav`,
+      `POST /api/cards/${ID}/publish`,
+    ]);
+    expect(ownedCards(window.localStorage)).toMatchObject([{ id: ID }]);
+  });
+
   it("shows the floating pill only while recording, so it never covers Start", async () => {
     fakeLive.setRecording(new Blob([encodeWav(new Int16Array(32000), 16000)], { type: "audio/wav" }));
     inLanguage("en", <CardMaker asrUrl={null} savedCaptions />);
@@ -566,5 +697,24 @@ describe("making a card", () => {
     fireEvent.click(screen.getAllByRole("button", { name: ar.voiceCard.start })[0]);
     act(() => fakeLive.set({ state: "error", error: "permission_denied" }));
     await waitFor(() => expect(screen.getByText(ar.voiceCard.micBlocked)).toBeTruthy());
+  });
+});
+
+describe("the way home", () => {
+  it("takes every Home button on the Voice card screens to Home, not to Welcome", () => {
+    const pages: [string, React.ReactNode][] = [
+      ["maker", <CardMaker key="maker" asrUrl={null} savedCaptions />],
+      ["card", <CardScreen key="card" lookup={{ found: true, card: PERSON }} origin={ORIGIN} />],
+      ["no card", <CardScreen key="none" lookup={{ found: false, reason: "not_found" }} origin={ORIGIN} />],
+      ["delete", <DeleteCard key="delete" id={ID} lookup={{ found: true, card: PERSON }} />],
+      ["print", <PrintCards key="print" cards={[PERSON]} asked={1} unavailable={false} origin={ORIGIN} />],
+    ];
+    for (const [name, page] of pages) {
+      const view = inLanguage("en", page);
+      const links = screen.getAllByRole("link", { name: en.nav.home });
+      expect(links.length, name).toBeGreaterThan(0);
+      for (const link of links) expect(link.getAttribute("href"), name).toBe("/home");
+      view.unmount();
+    }
   });
 });

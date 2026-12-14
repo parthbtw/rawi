@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Backdrop, Button, EmptyState, ErrorState, IconButton, Skeleton } from "@/components/ui";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { SCREENS } from "@/lib/app/screens";
 import { deleteCard } from "@/lib/voicecard/client";
 import type { CardLookup } from "@/lib/voicecard/handlers";
 import { forgetOwnedCard, tokenFromHash } from "@/lib/voicecard/owned";
@@ -76,20 +77,20 @@ export function DeleteCard({ id, lookup }: { id: string; lookup: CardLookup }) {
         <Backdrop gradient="sheetHeader" grain="dark" />
       </div>
       <div className={styles.topBar}>
-        <IconButton name="home" label={t.nav.home} href="/" tone="onDark" />
+        <IconButton name="home" label={t.nav.home} href={SCREENS.home.href} tone="onDark" />
       </div>
       <main className={styles.content}>
         {phase === "deleted" ? (
-          <EmptyState title={t.voiceCard.deleted} action={{ label: t.nav.home, href: "/" }} />
+          <EmptyState title={t.voiceCard.deleted} action={{ label: t.nav.home, href: SCREENS.home.href }} />
         ) : phase === "failed" ? (
           <ErrorState
             title={t.common.error}
             action={{ label: t.common.tryAgain, onClick: () => void remove() }}
           />
         ) : unavailable ? (
-          <EmptyState title={t.voiceCard.errors.unavailable} action={{ label: t.nav.home, href: "/" }} />
+          <EmptyState title={t.voiceCard.errors.unavailable} action={{ label: t.nav.home, href: SCREENS.home.href }} />
         ) : broken ? (
-          <EmptyState title={t.voiceCard.deleteLinkBroken} action={{ label: t.nav.home, href: "/" }} />
+          <EmptyState title={t.voiceCard.deleteLinkBroken} action={{ label: t.nav.home, href: SCREENS.home.href }} />
         ) : lookup.found ? (
           <>
             <h1 className={`type-title-1 ${styles.title}`}>{t.voiceCard.deleteTitle}</h1>
