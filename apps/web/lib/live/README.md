@@ -247,6 +247,14 @@ own through `quietStopSeconds` and `maxSeconds`.
 - Voice card: `useLiveCaptioner({ asrUrl, keepAudio: true, maxSeconds: 60 })`,
   with `warmUp()` when the recorder opens. `stop()` (or the 60 second
   limit) gives the lines and a 16 kHz mono WAV.
+- Handing a recording to another screen: `handoff.ts`. One screen calls
+  `handOverRecording({ lines, audio, seconds, modelId, from })` right
+  before it navigates; the next screen calls `takeRecording()` once as it
+  opens, in an effect, and keeps the answer only when it is not null
+  (effects run twice in development, and again when a kept page shows).
+  It lives in memory only: a reload or a new tab starts with nothing, so
+  the screen that takes it must also work without it. `hasRecording()`
+  looks without taking.
 - Voice card from Listen: Listen keeps the first minute
   (`keepSeconds: 60`) while it listens on. After Stop it cuts that minute
   at the end of its last whole line, plus half a second
@@ -255,7 +263,7 @@ own through `quietStopSeconds` and `maxSeconds`.
   `takeRecording()` once as it opens. `handoff.ts` keeps it in memory only:
   a reload or a new tab starts without it, and nothing is stored or sent.
   Its lines carry numeric ids and times in seconds from the start of that
-  audio.
+  audio. Saved captions are placeholders, so they never make a card.
 
 ## The Listen screen
 
@@ -282,9 +290,11 @@ the top of that file.
 Each piece reports, in milliseconds from the last voiced sound of the
 phrase: the wait for the pause (`pauseWaitMs`), the time before the piece
 went out (`queueMs`), the request (`requestMs`) and the total until the
-caption was handed out (`delayMs`). Pieces that waited for a wake or the
-connection are marked `waited` and left out of the summary (median, slowest
-1 in 10, slowest).
+caption was handed out (`delayMs`). When a long phrase is cut without a
+pause, the last words of a piece wait for the next piece (both heard them),
+so that piece's delay runs until those words show. Pieces that waited for a
+wake or the connection are marked `waited` and left out of the summary
+(median, slowest 1 in 10, slowest).
 
 Measured so far, with Chromium's fake microphone and the stub speech
 service on the same machine: 0.49 to 0.56 seconds in all, of which about
