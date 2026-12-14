@@ -1,0 +1,172 @@
+.backdrop {
+  --level: 0;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* With the speaker's voice the gradient also swells a little and lifts:
+   scale and translate are separate from the drift's transform, so both run
+   together. */
+.base {
+  position: absolute;
+  inset: 0;
+  scale: calc(1 + var(--level) * 0.05);
+  translate: 0 calc(var(--level) * -1.5%);
+  transition:
+    scale 120ms linear,
+    translate 120ms linear;
+}
+
+/* Overscan for the drift: 2 percent above and below, 4 percent at the sides. */
+.alive .base {
+  inset: -2% -4%;
+  animation: drift var(--duration-drift) var(--ease-breathe) infinite alternate;
+}
+
+/* The welcome gradient places its stops and lights with calc(). A browser
+   that could not read calc() inside a gradient would drop the whole ground
+   and leave white text on white, so it gets the plain version instead: the
+   same gradient measured in points from the bottom edge, so the fold under
+   the white text is the same on every screen height. */
+.welcome {
+  background: var(--gradient-welcome-plain);
+}
+
+@supports (background-image: radial-gradient(10px 10px at 50% calc(100% - 10px), #000, #fff)) and
+  (background-image: linear-gradient(#000 calc(100% - 10px), #fff)) {
+  .welcome {
+    background: var(--gradient-welcome);
+  }
+}
+
+.homeTop {
+  background: var(--gradient-home-top);
+}
+
+.card {
+  background: var(--gradient-card);
+}
+
+.sheetHeader {
+  background: var(--gradient-sheet-header);
+}
+
+.ground {
+  background: var(--gradient-ground);
+}
+
+/* The time of day in Al Dhafra (daylight): warm light at sunrise and
+   sunset, laid on in the color blend mode, which takes its hue and keeps
+   the lightness of the ground, so text keeps its contrast; and deep blue at
+   night, laid on with multiply, so black stays black and white text only
+   gains contrast. --dusk and --night run from 0 to 1; only opacity changes. */
+.dusk,
+.night {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--duration-enter) var(--ease-standard);
+}
+
+.dusk {
+  background: var(--gradient-dusk);
+  mix-blend-mode: color;
+  opacity: calc(var(--dusk, 0) * var(--opacity-dusk));
+}
+
+.night {
+  background: var(--gradient-night);
+  mix-blend-mode: multiply;
+  opacity: calc(var(--night, 0) * var(--opacity-night));
+}
+
+/* Brightens with the speaker's loudness: opacity and scale only. */
+.glow {
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(60% 45% at 50% 45%, rgb(190 235 255 / 0.55), rgb(190 235 255 / 0) 100%);
+  opacity: calc(var(--level) * 0.9);
+  transform: scale(calc(0.9 + var(--level) * 0.2));
+  transition:
+    opacity 120ms linear,
+    transform 120ms linear;
+}
+
+/* A very fine grid of dark hairlines. Dark lines show most in the middle
+   tones and fade into black, like the fold under them. */
+.grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--grid-line-fine) var(--grid-line-fine-width), transparent var(--grid-line-fine-width)),
+    linear-gradient(to bottom, var(--grid-line-fine) var(--grid-line-fine-width), transparent var(--grid-line-fine-width));
+  background-size: var(--grid-fine) var(--grid-fine);
+}
+
+/* Faint in the pale blue, stronger through the fold and full below its
+   edge, measured from the bottom edge like the fold. */
+.gridDark {
+  -webkit-mask-image: var(--grid-fold-mask);
+  mask-image: var(--grid-fold-mask);
+}
+
+/* Light streaks between the mark and the headline on Welcome. They lie in
+   the ground, so they drift with it. */
+.streaks {
+  position: absolute;
+  inset: 0;
+  background: var(--gradient-welcome-streaks);
+  -webkit-mask-image: var(--gradient-welcome-streaks-mask);
+  mask-image: var(--gradient-welcome-streaks-mask);
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain-image);
+  background-size: var(--grain-tile) var(--grain-tile);
+  mix-blend-mode: var(--grain-blend);
+}
+
+.light {
+  opacity: var(--grain-opacity-light);
+}
+
+.dark {
+  opacity: var(--grain-opacity-dark);
+}
+
+/* Welcome, after .dark so its strength wins: specks both darker and
+   lighter, strongest in the middle tones of the fold, faint in the pale top
+   and the black. */
+.grainFold {
+  background-image: var(--grain-image-fold);
+  opacity: var(--grain-opacity-fold);
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(-2.5%, -1%, 0);
+  }
+  to {
+    transform: translate3d(2.5%, 1%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alive .base {
+    animation: none;
+  }
+
+  .base {
+    scale: none;
+    translate: none;
+  }
+
+  .glow {
+    transform: none;
+    transition: opacity 120ms linear;
+  }
+}

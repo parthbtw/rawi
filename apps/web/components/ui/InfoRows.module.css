@@ -1,0 +1,142 @@
+.section {
+  padding-inline: var(--space-page-margin);
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+}
+
+.rows {
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 151px) minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: var(--size-info-row-pitch);
+  column-gap: 0;
+  /* Backwards fill: an arrived row is no stacking context, so a link's
+     44 px touch area is not covered by the next row. */
+  animation: row-in var(--duration-rows) var(--ease-rise) backwards;
+  animation-delay: calc(var(--row, 0) * var(--duration-stagger));
+}
+
+.label {
+  color: var(--color-ink-label);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: 400;
+}
+
+.value {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--type-body-weight);
+}
+
+.value:lang(ar),
+.label:lang(ar) {
+  line-height: 24px;
+}
+
+.link {
+  position: relative;
+  /* One box even when the name wraps, so the touch area below covers the
+     whole link and not only its last line. */
+  display: inline-block;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+/* The touch target reaches 44 px high without changing the row. */
+.link::after {
+  content: "";
+  position: absolute;
+  inset: calc((100% - var(--size-hit-min)) / 2) -4px;
+}
+
+/* A long value, such as a link, on one line that ends in an ellipsis. The
+   ellipsis sits on an inner box, so a link's touch area is not clipped. */
+.oneLineText {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.oneLine .link {
+  display: block;
+}
+
+/* Rows inside a card that has its own padding. */
+.flush {
+  padding-inline: 0;
+}
+
+.empty {
+  color: var(--color-ink-soft);
+  font-weight: 400;
+}
+
+.skeleton {
+  display: inline-block;
+  width: 60%;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-band);
+  animation: pulse var(--duration-breathe) var(--ease-breathe) infinite alternate;
+}
+
+.copy {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size-hit-min);
+  height: var(--size-hit-min);
+  margin-inline-end: -15px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-black);
+  cursor: pointer;
+}
+
+.copy:active {
+  transform: scale(0.9);
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    animation: row-fade var(--duration-quick) linear backwards;
+  }
+
+  .skeleton {
+    animation: none;
+  }
+}
+
+@keyframes row-fade {
+  from {
+    opacity: 0;
+  }
+}
