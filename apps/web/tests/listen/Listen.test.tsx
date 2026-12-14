@@ -173,6 +173,33 @@ describe("Listen", () => {
     expect(card?.seconds).toBeLessThanOrEqual(60);
   });
 
+  it("lights the living gradient with the voice, as loud as the mark shows it, and rests it on stop", async () => {
+    const { service, source } = setup();
+    await act(async () => service.healthy());
+    await start(service);
+    // The gradient's loudness is the --level its root carries.
+    const level = () => {
+      for (const element of document.querySelectorAll<HTMLElement>('[aria-hidden="true"]')) {
+        const value = element.style.getPropertyValue("--level");
+        if (value !== "") return Number(value);
+      }
+      return null;
+    };
+    await play(
+      source(),
+      build([
+        { kind: "room", seconds: 0.5 },
+        { kind: "speech", seconds: 1 },
+      ]),
+    );
+    const speaking = level();
+    expect(speaking).not.toBeNull();
+    expect(speaking as number).toBeGreaterThan(0.2);
+    fireEvent.click(screen.getByRole("button", { name: en.listen.actions.stop }));
+    await elapse(0);
+    expect(level()).toBe(0);
+  });
+
   it("collects a word only the first time it is heard", async () => {
     const { service, source } = setup();
     await act(async () => service.healthy());

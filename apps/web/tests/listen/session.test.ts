@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { angleForLoudness, OPEN_ANGLE } from "@/design/mark";
 import type { LiveLine, MissedPhrase } from "@/lib/live";
 import {
   englishReserve,
-  glowAsRms,
   ListenSession,
   listenItems,
   marksOf,
@@ -134,16 +132,5 @@ describe("englishReserve", () => {
     expect(englishReserve("ا".repeat(500), 40)).toBe(4);
     // A very narrow line still counts at least ten letters a line.
     expect(englishReserve("ا".repeat(20), 0)).toBe(3);
-  });
-});
-
-describe("glowAsRms", () => {
-  it("gives back the loudness the mark maps to the same opening", () => {
-    expect(glowAsRms(0)).toBe(0);
-    expect(glowAsRms(Number.NaN)).toBe(0);
-    for (const glow of [0.1, 0.25, 0.5, 0.75, 1]) {
-      expect(angleForLoudness(glowAsRms(glow)) / OPEN_ANGLE).toBeCloseTo(glow, 6);
-    }
-    expect(glowAsRms(3)).toBeCloseTo(glowAsRms(1), 12);
   });
 });

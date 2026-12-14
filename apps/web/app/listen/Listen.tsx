@@ -56,7 +56,6 @@ import { CARD_SECONDS, type CardPart, cardPart } from "./card";
 import styles from "./Listen.module.css";
 import {
   englishReserve,
-  glowAsRms,
   ListenSession,
   listenItems,
   marksOf,
@@ -206,11 +205,12 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
 
   useEffect(() => () => session.dispose(), [session]);
 
-  // The voice drives the mark and the glow of the gradient, 50 times a
-  // second, without a render.
+  // The voice drives the mark and the living gradient with the same
+  // loudness, 50 times a second, without a render. The engine sends a
+  // silent frame when the audio stops, so both come to rest.
   useLoudness(captioner, (frame) => {
     if (markStateRef.current === "meter") markRef.current?.setLoudness(frame.rms);
-    backdropRef.current?.setLoudness(glowAsRms(frame.glow));
+    backdropRef.current?.setLoudness(frame.rms);
   });
 
   // Leaving the meter, the mark settles to its still shape.
@@ -313,8 +313,9 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
     if (sheet === null || controls === null || typeof ResizeObserver === "undefined") return;
     const measure = () => {
       // The controls have the page margin on both sides. It is 18 px, more
-      // beside a notch, so it is read as laid out, not from the token.
-      const margin = parseFloat(getComputedStyle(controls).paddingLeft) || 18;
+      // beside a notch, so it is read as laid out, not from the token
+      // (docs/design/README.md, rule 12).
+      const margin = parseFloat(getComputedStyle(controls).paddingInlineStart) || 18;
       const width = sheet.clientWidth - 2 * margin;
       if (width > 0) setCharsPerLine(Math.floor(width / ENGLISH_CHAR_PX));
       sheet.style.setProperty("--controls-height", `${controls.offsetHeight}px`);

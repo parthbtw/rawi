@@ -144,12 +144,3 @@ export function englishReserve(text: string, charsPerLine: number): number {
   const estimate = Math.ceil((text.trim().length * 1.35) / Math.max(10, charsPerLine));
   return Math.min(4, Math.max(1, estimate));
 }
-
-// The Backdrop maps loudness itself (as the mark does); the engine's glow
-// is already measured against the room and smoothed. This turns the glow
-// back into the loudness that maps to the same brightness.
-export function glowAsRms(glow: number, floorDb = -55, ceilingDb = -12): number {
-  if (!(glow > 0)) return 0;
-  const level = Math.min(1, glow);
-  return 10 ** ((floorDb + level * (ceilingDb - floorDb)) / 20);
-}
