@@ -314,6 +314,31 @@ describe("the card page", () => {
     inLanguage("ar", <CardScreen lookup={{ found: false, reason: "not_found" }} origin={ORIGIN} />);
     expect(screen.getByText(ar.voiceCard.notFound)).toBeTruthy();
   });
+
+  it("has one page heading that names the open card, for screen readers", () => {
+    const person = inLanguage("en", <CardScreen lookup={{ found: true, card: PERSON }} origin={ORIGIN} />);
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.textContent).toBe(en.homeScreen.voiceCardLabel.replace("{name}", "Umm Saeed"));
+    expect(heading.className).toBe("sr-only");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    // The whole screen is the page's main landmark: the heading, the top
+    // buttons, the card and its info.
+    const main = screen.getByRole("main");
+    expect(main.contains(heading)).toBe(true);
+    expect(main.contains(screen.getByRole("link", { name: en.nav.home }))).toBe(true);
+    expect(main.contains(screen.getByRole("heading", { name: en.voiceCard.cardInfo }))).toBe(true);
+    person.unmount();
+
+    const example = inLanguage("ar", <CardScreen lookup={{ found: true, card: EXAMPLE }} origin={ORIGIN} />);
+    const exampleName = (ar.sampleTitles as Record<string, string>)["heritage-2"] ?? ar.common.example;
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      ar.homeScreen.voiceCardLabel.replace("{name}", exampleName),
+    );
+    example.unmount();
+
+    inLanguage("ar", <CardScreen lookup={{ found: false, reason: "not_found" }} origin={ORIGIN} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(ar.home.voiceCard);
+  });
 });
 
 describe("the print page", () => {
