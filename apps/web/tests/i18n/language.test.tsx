@@ -37,8 +37,10 @@ describe("language", () => {
   it("knows which pages are still English only", () => {
     expect(isEnglishOnly("/listen")).toBe(true);
     expect(isEnglishOnly("/listen/check")).toBe(true);
-    expect(isEnglishOnly("/results")).toBe(true);
-    // Welcome, Clip and the story player take their text from the strings files.
+    // Welcome, Clip, the story player, the study and the results take their
+    // text from the strings files.
+    expect(isEnglishOnly("/results")).toBe(false);
+    expect(isEnglishOnly("/study/collect")).toBe(false);
     expect(isEnglishOnly("/")).toBe(false);
     expect(isEnglishOnly("/clip")).toBe(false);
     expect(isEnglishOnly("/story/heritage-2")).toBe(false);

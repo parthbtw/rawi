@@ -33,7 +33,7 @@ export const SCREENS: Record<ScreenId, Screen> = {
   majlisStart: { href: "/majlis/new", ready: false },
   voiceCardNew: { href: "/card/new", ready: false },
   passport: { href: "/passport", ready: false },
-  results: { href: "/results", ready: false },
+  results: { href: "/results", ready: true },
 };
 
 /** The address of a screen, or null while it is not ready. */
