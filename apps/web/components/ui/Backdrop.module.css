@@ -7,9 +7,17 @@
   z-index: 0;
 }
 
+/* With the speaker's voice the gradient also swells a little and lifts:
+   scale and translate are separate from the drift's transform, so both run
+   together. */
 .base {
   position: absolute;
   inset: 0;
+  scale: calc(1 + var(--level) * 0.05);
+  translate: 0 calc(var(--level) * -1.5%);
+  transition:
+    scale 120ms linear,
+    translate 120ms linear;
 }
 
 /* Overscan for the drift: 2 percent above and below, 4 percent at the sides. */
@@ -94,6 +102,11 @@
 @media (prefers-reduced-motion: reduce) {
   .alive .base {
     animation: none;
+  }
+
+  .base {
+    scale: none;
+    translate: none;
   }
 
   .glow {

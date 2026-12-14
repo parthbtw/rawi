@@ -22,6 +22,7 @@ export { formatNumber, RollingNumber } from "./RollingNumber";
 export { SearchField, SearchRow } from "./SearchField";
 export { Segmented, type SegmentedOption, SwapText } from "./Segmented";
 export { SectionHeader, Sheet } from "./Sheet";
+export { swapInPlace } from "./swapInPlace";
 export { LanguageBadge, StageGround, StageLights, StagePanel } from "./Stage";
 export { Banner, EmptyState, ErrorState, LoadingState, Skeleton, Toast } from "./States";
 export { type TabItem, Tabs } from "./Tabs";
