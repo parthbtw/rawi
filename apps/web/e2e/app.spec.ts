@@ -154,7 +154,13 @@ test("Cancel stays in view and takes a tap while the search field has focus", as
 });
 
 test("More keeps the caption size and the reading language", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/more");
+  // The three text sizes fit one row at 390 points.
+  const sizes = page.getByRole("radiogroup", { name: "Text size" }).getByRole("radio");
+  await expect(sizes).toHaveCount(3);
+  const tops = await sizes.evaluateAll((radios) => radios.map((radio) => Math.round(radio.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
   await page.getByRole("radio", { name: "Larger" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-text-size", "larger");
   await page.getByRole("radio", { name: "Arabic only" }).click();

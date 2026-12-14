@@ -316,31 +316,11 @@ export function ClipScreen({ asrUrl }: ClipScreenProps) {
           </div>
         </div>
       </div>
-      <Sheet className={styles.sheet} labelledBy="clip-stories">
+      <Sheet className={styles.sheet} labelledBy="clip-own">
         {!online ? <Banner tone="offline">{t.clip.offlineUpload}</Banner> : null}
-        <SectionHeader id="clip-stories" title={t.clip.savedStories} />
-        <p className={styles.note}>{t.clip.savedNote}</p>
-        <div className={styles.rows}>
-          <ListGroup label={t.common.exampleComputerVoice}>{storyRows("synthetic")}</ListGroup>
-          <ListGroup label={t.common.realSpeechMixat} note={t.common.chosenExamples}>
-            {storyRows("mixat")}
-          </ListGroup>
-        </div>
-        <p className={styles.credit} lang="en" dir="ltr">
-          {SOURCE_NOTES.synthetic}{" "}
-          {SOURCE_NOTES.mixat}
-          {SOURCE_LINKS.mixat.map((link) => (
-            <Fragment key={link.href}>
-              {" "}
-              <a href={link.href} target="_blank" rel="noreferrer noopener">
-                {link.label}
-              </a>
-              .
-            </Fragment>
-          ))}
-        </p>
-
-        <section className={styles.own} aria-labelledby="clip-own">
+        {/* The visitor's own clip comes first, so a tester sees the upload
+            on an 844 point screen without scrolling. */}
+        <section aria-labelledby="clip-own">
           <SectionHeader id="clip-own" title={t.clip.yourClip} />
           <label className={[styles.upload, busy ? styles.uploadBusy : ""].join(" ")}>
             <span className={styles.uploadTitle}>{t.clip.uploadLabel}</span>
@@ -368,6 +348,29 @@ export function ClipScreen({ asrUrl }: ClipScreenProps) {
               </Banner>
             </div>
           ) : null}
+        </section>
+        <section className={styles.stories} aria-labelledby="clip-stories">
+          <SectionHeader id="clip-stories" title={t.clip.savedStories} />
+          <p className={styles.note}>{t.clip.savedNote}</p>
+          <div className={styles.rows}>
+            <ListGroup label={t.common.exampleComputerVoice}>{storyRows("synthetic")}</ListGroup>
+            <ListGroup label={t.common.realSpeechMixat} note={t.common.chosenExamples}>
+              {storyRows("mixat")}
+            </ListGroup>
+          </div>
+          <p className={styles.credit} lang="en" dir="ltr">
+            {SOURCE_NOTES.synthetic}{" "}
+            {SOURCE_NOTES.mixat}
+            {SOURCE_LINKS.mixat.map((link) => (
+              <Fragment key={link.href}>
+                {" "}
+                <a href={link.href} target="_blank" rel="noreferrer noopener">
+                  {link.label}
+                </a>
+                .
+              </Fragment>
+            ))}
+          </p>
         </section>
         <div className={styles.end} />
       </Sheet>

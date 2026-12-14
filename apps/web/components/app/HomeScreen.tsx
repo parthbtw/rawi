@@ -32,6 +32,7 @@ import { hrefOf, type ScreenId, voiceCardHref } from "@/lib/app/screens";
 import { useMonth } from "@/lib/app/useMonth";
 import { useOnline } from "@/lib/app/useOnline";
 import { useOwnedCards, voiceCardMorphName } from "@/lib/app/voiceCards";
+import { wordName } from "@/lib/app/words";
 import { STORIES } from "@/lib/stories";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { HomePill } from "./HomePill";
@@ -102,6 +103,8 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenPr
   const majlisHref = hrefOf("majlisJoin");
   const cardHref = hrefOf("voiceCardNew");
   const searching = query.trim() !== "";
+  const openTerm = open?.kind === "word" ? termById(open.id) : undefined;
+  const openWordName = openTerm ? wordName(openTerm, lang) : "";
 
   const wordRow = (id: string) => {
     const term = termById(id);
@@ -281,7 +284,7 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenPr
       <DragSheet
         open={open !== null}
         onClose={close}
-        label={open?.kind === "word" ? (termById(open.id)?.transliteration ?? "") : t.home.places}
+        label={open?.kind === "word" ? openWordName : t.home.places}
       >
         {sheetBody}
       </DragSheet>
