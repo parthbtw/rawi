@@ -7,8 +7,9 @@ build against it.
 It changes only through a pull request that updates this file and both sides
 in the same change.
 
-Version: 4 (14 December 2026). Version 4 adds Majlis rooms to the database
-(sections 2.7 and 2.8). The speech service part is unchanged.
+Version: 4 (14 December 2026). Version 3 added Voice cards to the database
+(sections 2.5 and 2.6) and version 4 adds Majlis rooms (sections 2.7 and
+2.8). The speech service part is unchanged.
 
 ## 1. Speech service
 
@@ -288,6 +289,95 @@ A private bucket named `audio` holds story recordings.
 - Allowed types: the same audio types as section 1.2.
 - The browser plays audio through short lived signed URLs that the web app
   creates on the server.
+
+### 2.5 voice_cards
+
+A Voice card: a recording of at most 60 seconds with its captions,
+published under the speaker's name, with the place and, if the speaker
+wants, a WhatsApp number. Anyone with the card's link or QR code can see it.
+The web app makes a row only after the person has agreed to the consent
+text, so no name or voice is stored without consent.
+
+A card starts as `uploading`. Nobody can read it until the web app has
+checked the recording and set it to `published`. Only the web app's server
+reads or writes this table, with the secret key.
+
+The table refuses a new row when 200 cards were made in the last 24 hours
+or 400 cards are stored, with the error code `PT429` and the message
+`voice_cards_full` (the Data API answers 429). It checks under a lock, so
+rows that arrive together cannot pass these caps. The daily cap counts the
+table `voice_card_creations`, which keeps only the time each card was made,
+for a day, and nothing else about it. So a deleted card still counts toward
+its day, while it no longer counts toward the 400.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | Primary key, made by the web app. Used in the route `/card/[id]`. |
+| `created_at` | timestamptz | Set on insert. |
+| `status` | text | `uploading`, then `published`. |
+| `published_at` | timestamptz | Set when the card is published, null before. |
+| `consent_given` | boolean | Must be true. |
+| `consent_version` | text | Version of the consent text the person agreed to, for example `1`. The text of each version is kept with the interface strings. |
+| `consent_language` | text | `ar` or `en`: the language the consent text was shown in. |
+| `consent_at` | timestamptz | When the person agreed. |
+| `owner_token_hash` | text | SHA-256 of the owner's private token, as 64 lowercase hex digits. The token itself is never stored. |
+| `speaker_name` | text | Required, 1 to 60 characters. |
+| `place` | text | 1 to 80 characters. The web app always asks for it. |
+| `whatsapp` | text | Optional. Digits only, in full international format without a plus sign, as WhatsApp's click to chat link `https://wa.me/<number>` needs it. |
+| `model_id` | text | The `model_id` the speech service reported for the captions. |
+| `lines` | jsonb | Array of 1 to 60 card lines, see below. |
+| `terms` | text array | Ids from `packages/glossary/glossary.json` found in the card, each once. |
+| `audio_path` | text | Always `cards/{id}.wav` in the `voice-cards` bucket. |
+| `audio_bytes` | integer | Size of the WAV file, set when published. |
+| `duration` | double precision | Length in seconds, at most 60.5, set when published. |
+| `pattern` | jsonb | The card's woven pattern, set when published, see below. |
+
+A card line:
+
+```json
+{
+  "id": 0,
+  "start": 0.3,
+  "end": 2.4,
+  "text_ar": "...",
+  "model_text_ar": "...",
+  "terms": ["bisht"],
+  "translations": { "en": "..." }
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id`, `start`, `end` | as in section 1.2 | From the speech service. |
+| `text_ar` | string | The caption the card shows, after the speaker's fixes. |
+| `model_text_ar` | string | What the speech model wrote. The card says a line was edited when the two differ. |
+| `terms` | array of strings | Glossary ids found in `text_ar`. |
+| `translations` | object | Translations by language code. A language is missing when its translation was not available at publishing. The card goes public in Arabic first; the request that published it then adds the English, so a card is translated once. |
+
+The woven pattern is `{ "version": 1, "columns": [...] }` with 60 whole
+numbers from 0 to 8, made from the recording by
+`apps/web/lib/voicecard/pattern.ts`. The same recording always gives the
+same pattern. It is inspired by Al Sadu weaving and is not real Sadu.
+
+### 2.6 Storage bucket: voice-cards
+
+A private bucket named `voice-cards` holds the recordings of Voice cards.
+
+- Object path: `cards/{card_id}.wav`, stored in `voice_cards.audio_path`.
+- Format: WAV with 16 bit PCM samples, mono, 16000 samples per second,
+  1 to 60.5 seconds long.
+- File size limit: 2 MiB. Allowed type: `audio/wav` only.
+- No storage policies. The browser uploads the file straight to storage
+  with one `PUT` to a signed upload URL that the web app's server makes,
+  because a Vercel function takes at most 4.5 MB in a request. The URL works
+  for 2 hours and cannot replace a file that is already there.
+- Visitors play the audio through signed URLs that the server makes, each
+  working for 1 hour.
+- The owner's private delete link removes the file and then the row. In
+  the file's place it leaves an empty WAV (a 44 byte header, no sound), so
+  the card's upload link, which may still work, cannot store a new file.
+- A file whose card row is gone is removed once it is older than the upload
+  link (2 hours, plus 10 minutes for clocks), when someone makes a card.
 
 ### 2.7 Majlis tables
 

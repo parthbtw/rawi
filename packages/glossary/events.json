@@ -1,0 +1,638 @@
+{
+  "$schema": "./events.schema.json",
+  "version": 1,
+  "checked_on": "2026-12-13",
+  "places": [
+    {
+      "id": "madinat-zayed",
+      "names_en": [
+        "Madinat Zayed"
+      ],
+      "name_ar": "مدينة زايد",
+      "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-the-uae-president-19th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
+      "glossary_id": "madinat-zayed"
+    },
+    {
+      "id": "al-dhafra-racetrack",
+      "names_en": [
+        "Al Dhafra Racetrack"
+      ],
+      "name_ar": "ميدان الظفرة",
+      "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/sport/hamdan-bin-zayed-attends-3rd-al-dhafra-camel-racing-festival-and-honours-winners-of-romooz-races/",
+      "glossary_id": null
+    },
+    {
+      "id": "liwa",
+      "names_en": [
+        "Liwa"
+      ],
+      "name_ar": "ليوا",
+      "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+      "glossary_id": "liwa"
+    },
+    {
+      "id": "tal-moreeb",
+      "names_en": [
+        "Tal Moreeb",
+        "Moreeb Dune"
+      ],
+      "name_ar": "تل مرعب",
+      "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+      "glossary_id": "tal-moreeb"
+    },
+    {
+      "id": "dalma",
+      "names_en": [
+        "Dalma Island",
+        "Dalma"
+      ],
+      "name_ar": "جزيرة دلما",
+      "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-9th-historic-dalma-race-festival-to-take-place-in-abu-dhabi/",
+      "glossary_id": "dalma"
+    },
+    {
+      "id": "sir-bani-yas",
+      "names_en": [
+        "Sir Bani Yas"
+      ],
+      "name_ar": "صير بني ياس",
+      "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-9th-historic-dalma-race-festival-to-take-place-in-abu-dhabi/",
+      "glossary_id": "sir-bani-yas"
+    },
+    {
+      "id": "al-sila",
+      "names_en": [
+        "Al Sila",
+        "Sila City"
+      ],
+      "name_ar": "السلع",
+      "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-sila-marine-festival-to-take-place-in-al-dhafra-region/",
+      "glossary_id": null
+    },
+    {
+      "id": "al-mugheirah",
+      "names_en": [
+        "Al Mugheirah",
+        "Al Mugheira"
+      ],
+      "name_ar": "المغيرة",
+      "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-16th-al-dhafra-maritime-festival-to-take-place/",
+      "glossary_id": null
+    },
+    {
+      "id": "ghayathi",
+      "names_en": [
+        "Ghayathi"
+      ],
+      "name_ar": "غياثي",
+      "spelling_seen_at": "https://ar.wikipedia.org/wiki/منطقة_الظفرة",
+      "glossary_id": "ghayathi"
+    },
+    {
+      "id": "al-dhafra-region",
+      "names_en": [
+        "Al Dhafra Region",
+        "Al Dhafra"
+      ],
+      "name_ar": "منطقة الظفرة",
+      "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/hazza-bin-hamdan-bin-zayed-honours-winners-of-al-dhafra-festival-camel-mazayna/",
+      "glossary_id": "al-dhafra"
+    }
+  ],
+  "events": [
+    {
+      "id": "al-dhafra-festival",
+      "names_en": [
+        "Al Dhafra Festival"
+      ],
+      "name_ar": "مهرجان الظفرة",
+      "name_ar_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "glossary_id": "mahrajan-al-dhafra",
+      "place": "madinat-zayed",
+      "months": [
+        12,
+        1
+      ],
+      "link": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "link_ar": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "source": "Abu Dhabi Media Office",
+      "editions": [
+        {
+          "label": "20th edition, Madinat Zayed stage",
+          "start": "2026-12-03",
+          "end": "2026-12-10",
+          "dates_cover": "stage",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+              "quote": "the 20th edition of the Al Dhafra Festival will be held as part of the Camel Mazayna Season in the Emirate of Abu Dhabi."
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+              "quote": "The third stage will take place in Madinat Zayed from 3rd to 10th December 2026"
+            }
+          ]
+        },
+        {
+          "label": "19th edition, final",
+          "start": "2026-01-03",
+          "end": "2026-01-22",
+          "dates_cover": "stage",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-19th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
+              "quote": "The grand finale will be the Al Dhafra Festival Mazayna, held from 3-22 January 2026."
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/hazza-bin-hamdan-bin-zayed-honours-winners-of-al-dhafra-festival-camel-mazayna/",
+              "quote": "held as part of the Camel Mazayna final round at the 19th Al Dhafra Festival, organised by the Abu Dhabi Heritage Authority in Madinat Zayed in Al Dhafra Region"
+            }
+          ]
+        },
+        {
+          "label": "19th edition, Madinat Zayed stage",
+          "start": "2025-12-13",
+          "end": "2025-12-20",
+          "dates_cover": "stage",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-19th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
+              "quote": "the 19th edition of the Al Dhafra Festival will be launched by the Abu Dhabi Heritage Authority as part of the Camel Mazayna Season in Abu Dhabi. The festival will run from 27 October 2025 until 22 January 2026."
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-19th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
+              "quote": "followed by the Madinat Zayed Mazayna from 13-20 December"
+            }
+          ]
+        },
+        {
+          "label": "18th edition, final",
+          "start": "2025-01-11",
+          "end": "2025-01-30",
+          "dates_cover": "stage",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-18th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
+              "quote": "The series will culminate with the Al Dhafra Festival Mazayna from 11 January to 30 January 2025."
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/hamdan-bin-zayed-honours-winners-of-al-dhafra-festival-camel-mazayna/",
+              "quote": "as part of the Camel Mazayna at the 18th Al Dhafra Festival"
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/hamdan-bin-zayed-honours-winners-of-al-dhafra-festival-camel-mazayna/",
+              "quote": "Organised by the Abu Dhabi Heritage Authority in Madinat Zayed in Al Dhafra Region"
+            }
+          ]
+        },
+        {
+          "label": "18th edition, Madinat Zayed stage",
+          "start": "2024-12-12",
+          "end": "2024-12-19",
+          "dates_cover": "stage",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-18th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
+              "quote": "the 18th edition of Al Dhafra Festival will begin on 21 October 2024."
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-18th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
+              "quote": "the Madinat Zayed Mazayna from 12 December to 19 December 2024"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "al-dhafra-camel-racing-festival",
+      "names_en": [
+        "Al Dhafra Camel Racing Festival"
+      ],
+      "name_ar": "مهرجان الظفرة لسباقات الهجن",
+      "name_ar_seen_at": "https://www.mediaoffice.abudhabi/ar/sport/hamdan-bin-zayed-attends-3rd-al-dhafra-camel-racing-festival-and-honours-winners-of-romooz-races/",
+      "glossary_id": null,
+      "place": "al-dhafra-racetrack",
+      "months": [
+        10
+      ],
+      "link": "https://www.mediaoffice.abudhabi/en/sport/hamdan-bin-zayed-attends-final-day-of-4th-al-dhafra-camel-racing-festival-and-honours-winners-of-romooz-races/",
+      "link_ar": "https://www.mediaoffice.abudhabi/ar/sport/hamdan-bin-zayed-attends-final-day-of-4th-al-dhafra-camel-racing-festival-and-honours-winners-of-romooz-races/",
+      "source": "Abu Dhabi Media Office",
+      "editions": [
+        {
+          "label": "4th edition, final day",
+          "start": "2026-10-25",
+          "end": "2026-10-25",
+          "dates_cover": "day",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/sport/hamdan-bin-zayed-attends-final-day-of-4th-al-dhafra-camel-racing-festival-and-honours-winners-of-romooz-races/",
+              "quote": "25 October 2026"
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/sport/hamdan-bin-zayed-attends-final-day-of-4th-al-dhafra-camel-racing-festival-and-honours-winners-of-romooz-races/",
+              "quote": "has attended the final day of the fourth Al Dhafra Camel Racing Festival at Al Dhafra Racetrack."
+            }
+          ]
+        },
+        {
+          "label": "3rd edition, first day",
+          "start": "2025-10-23",
+          "end": "2025-10-23",
+          "dates_cover": "day",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/sport/hamdan-bin-zayed-attends-3rd-al-dhafra-camel-racing-festival-and-honours-winners-of-romooz-races/",
+              "quote": "23 October 2025"
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/sport/hamdan-bin-zayed-attends-3rd-al-dhafra-camel-racing-festival-and-honours-winners-of-romooz-races/",
+              "quote": "has attended the 3rd Al Dhafra Camel Racing Festival, where His Highness witnessed the Haqayeq category race, held at the Madinat Zayed’s Al Dhafra Racetrack."
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/ar/sport/hamdan-bin-zayed-attends-3rd-al-dhafra-camel-racing-festival-and-honours-winners-of-romooz-races/",
+              "quote": "ضمن فعاليات اليوم الأول من مهرجان الظفرة لسباقات الهجن في نسخته الثالثة"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "liwa-date-festival",
+      "names_en": [
+        "Liwa Date Festival",
+        "Liwa Dates Festival"
+      ],
+      "name_ar": "مهرجان ليوا للرطب",
+      "name_ar_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-mansour-bin-zayed-22nd-liwa-dates-festival-to-take-place-in-al-dhafra-region/",
+      "glossary_id": "mahrajan-liwa-lil-rutab",
+      "place": "liwa",
+      "months": [
+        7
+      ],
+      "link": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-mansour-bin-zayed-22nd-liwa-dates-festival-to-take-place-in-al-dhafra-region/",
+      "link_ar": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-mansour-bin-zayed-22nd-liwa-dates-festival-to-take-place-in-al-dhafra-region/",
+      "source": "Abu Dhabi Media Office",
+      "editions": [
+        {
+          "label": "22nd edition",
+          "start": "2026-07-14",
+          "end": "2026-07-23",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-mansour-bin-zayed-22nd-liwa-dates-festival-to-take-place-in-al-dhafra-region/",
+              "quote": "the 22nd Liwa Dates Festival will launch in the city of Liwa, Al Dhafra Region, from 14 to 23 July 2026"
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
+              "quote": "The 22nd edition of the Liwa Dates Festival, organised by the Abu Dhabi Heritage Authority from 14 July to 23 July in Liwa City, Al Dhafra Region, attracted record-breaking participation and visitor numbers."
+            }
+          ]
+        },
+        {
+          "label": "21st edition",
+          "start": "2025-07-14",
+          "end": "2025-07-27",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-mansour-bin-zayed-21st-liwa-date-festival-to-take-place-in-al-dhafra-region/",
+              "quote": "the 21st Liwa Date Festival will take place from 14-27 July 2025 in Liwa City, Al Dhafra Region"
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/hamdan-bin-zayed-visits-21st-liwa-dates-festival/",
+              "quote": "has visited the 21st Liwa Dates Festival, organised by the Abu Dhabi Heritage Authority and underway in Al Dhafra Region until 27 July 2025."
+            }
+          ]
+        },
+        {
+          "label": "20th edition",
+          "start": "2024-07-15",
+          "end": "2024-07-28",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-mansour-bin-zayed-20th-liwa-date-festival-to-take-place-in-abu-dhabi/",
+              "quote": "the 20th Liwa Date Festival will take place in Liwa City, Al Dhafra Region from 15-28 July 2024"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "al-dhafra-dates-festival",
+      "names_en": [
+        "Al Dhafra Dates Festival"
+      ],
+      "name_ar": "مهرجان الظفرة للتمور",
+      "name_ar_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-5th-al-dhafra-dates-festival-to-take-place-in-al-dhafra-region/",
+      "glossary_id": "mahrajan-al-dhafra-lil-tumoor",
+      "place": "madinat-zayed",
+      "months": [
+        10
+      ],
+      "link": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-5th-al-dhafra-dates-festival-to-take-place-in-al-dhafra-region/",
+      "link_ar": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-5th-al-dhafra-dates-festival-to-take-place-in-al-dhafra-region/",
+      "source": "Abu Dhabi Media Office",
+      "editions": [
+        {
+          "label": "5th edition",
+          "start": "2026-10-16",
+          "end": "2026-10-25",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-5th-al-dhafra-dates-festival-to-take-place-in-al-dhafra-region/",
+              "quote": "the fifth edition of the Al Dhafra Dates Festival in Madinat Zayed, Al Dhafra Region, from 16 to 25 October 2026"
+            }
+          ]
+        },
+        {
+          "label": "4th edition",
+          "start": "2025-10-17",
+          "end": "2025-10-26",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-4th-al-dhafra-date-festival-and-auction-to-take-place-in-al-dhafra-region/",
+              "quote": "the fourth edition of Al Dhafra Dates Festival and Auction, organised by the Abu Dhabi Heritage Authority, will take place from 17 to 26 October 2025 in Madinat Zayed, Al Dhafra, Abu Dhabi"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "liwa-international-festival",
+      "names_en": [
+        "Liwa International Festival"
+      ],
+      "name_ar": "مهرجان ليوا الدولي",
+      "name_ar_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+      "glossary_id": "mahrajan-liwa-al-dawli",
+      "place": "liwa",
+      "months": [
+        12,
+        1
+      ],
+      "link": "https://visitabudhabi.ae/en/events/liwa-international-festival",
+      "link_ar": "https://visitabudhabi.ae/ar/events/liwa-international-festival",
+      "source": "Visit Abu Dhabi",
+      "editions": [
+        {
+          "label": "Liwa 2027",
+          "start": "2026-12-11",
+          "end": "2027-01-02",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
+              "quote": "Liwa International Festival 2027 (Liwa 2027) will take place from 11 December 2026 to 2 January 2027 at Liwa desert in Al Dhafra Region"
+            }
+          ]
+        },
+        {
+          "label": "Liwa 2026",
+          "start": "2025-12-12",
+          "end": "2026-01-03",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/tourism/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2026-liwa-2026-to-take-place-in-al-dhafra-region/",
+              "quote": "Liwa International Festival 2026 (Liwa 2026) will take place from 12 December 2025 to 3 January 2026 in Liwa, Al Dhafra Region"
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/liwa-international-festival-2026-liwa-2026-highlights-al-dhafra-region-as-leading-winter-tourism-destination-in-abu-dhabi/",
+              "quote": "Held from 12 December 2025 to 3 January 2026, the festival once again transformed the area surrounding Tal Moreeb"
+            }
+          ]
+        },
+        {
+          "label": "Liwa 2025",
+          "start": "2024-12-13",
+          "end": "2025-01-04",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/tourism/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2025-liwa-2025-to-be-held-in-abu-dhabi/",
+              "quote": "the third edition of the Liwa International Festival 2025 will take place from 13 December 2024 to 4 January 2025 at Liwa, in the Al Dhafra region"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "al-dhafra-book-festival",
+      "names_en": [
+        "Al Dhafra Book Festival"
+      ],
+      "name_ar": "مهرجان الظفرة للكتاب",
+      "name_ar_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-dhafra-book-festival-to-take-place/",
+      "glossary_id": "mahrajan-al-dhafra-lil-kitab",
+      "place": "madinat-zayed",
+      "months": [
+        12,
+        1
+      ],
+      "link": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-dhafra-book-festival-to-take-place/",
+      "link_ar": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-dhafra-book-festival-to-take-place/",
+      "source": "Abu Dhabi Media Office",
+      "editions": [
+        {
+          "label": "6th edition",
+          "start": "2026-01-19",
+          "end": "2026-01-25",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-dhafra-book-festival-to-take-place/",
+              "quote": "the sixth edition of Al Dhafra Book Festival, organised by the Abu Dhabi Arabic Language Centre (ALC), will be held under the theme Al Dhafra: Celebrating a Cultural Legacy. The festival is set to take place from January 19 to 25, 2026, at the Public Park in Madinat Zayed in Al Dhafra Region."
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/nahyan-bin-mubarak-visits-al-dhafra-book-festival-2026/",
+              "quote": "has visited the Al Dhafra Book Festival 2026, held under the patronage of His Highness Sheikh Hamdan bin Zayed Al Nahyan, Ruler’s Representative in Al Dhafra Region, and organised by the Abu Dhabi Arabic Language Centre (ALC) until 25 January at the Public Park in Madinat Zayed, Al Dhafra."
+            }
+          ]
+        },
+        {
+          "label": "5th edition",
+          "start": "2024-12-09",
+          "end": "2024-12-15",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-5th-al-dhafra-book-festival-to-take-place-in-abu-dhabi/",
+              "quote": "the fifth Al Dhafra Book Festival at Madinat Zayed Public Park in Al Dhafra from 9-15 December 2024."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "historic-dalma-race-festival",
+      "names_en": [
+        "Historic Dalma Race Festival",
+        "Dalma Historic Race Festival",
+        "Dalma Race Festival"
+      ],
+      "name_ar": "مهرجان سباق دلما التاريخي",
+      "name_ar_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-9th-historic-dalma-race-festival-to-take-place-in-abu-dhabi/",
+      "glossary_id": "mahrajan-sibaq-dalma",
+      "place": "dalma",
+      "months": [
+        4,
+        5,
+        6,
+        10,
+        11
+      ],
+      "link": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-9th-historic-dalma-race-festival-to-take-place-in-abu-dhabi/",
+      "link_ar": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-9th-historic-dalma-race-festival-to-take-place-in-abu-dhabi/",
+      "source": "Abu Dhabi Media Office",
+      "editions": [
+        {
+          "label": "9th edition",
+          "start": "2026-10-30",
+          "end": "2026-11-15",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-9th-historic-dalma-race-festival-to-take-place-in-abu-dhabi/",
+              "quote": "the ninth edition of the Dalma Historic Race Festival will take place from 30 October to 15 November 2026 on Dalma Island in Al Dhafra Region."
+            }
+          ]
+        },
+        {
+          "label": "8th edition",
+          "start": "2025-05-16",
+          "end": "2025-06-01",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/sport/under-the-patronage-of-hamdan-bin-zayed-8th-historic-dalma-race-festival-to-take-place-in-abu-dhabi/",
+              "quote": "the 8th Historic Dalma Race Festival will be held from 16 May until 1 June 2025."
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/sport/under-the-patronage-of-hamdan-bin-zayed-8th-historic-dalma-race-festival-to-take-place-in-abu-dhabi/",
+              "quote": "the event will take place on Dalma Island, located in the Al Dhafra Region, Abu Dhabi."
+            }
+          ]
+        },
+        {
+          "label": "7th edition",
+          "start": "2024-04-26",
+          "end": "2024-05-05",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/sport/under-the-patronage-of-hamdan-bin-zayed-7th-historic-dalma-racing-festival-to-take-place-in-the-emirate/",
+              "quote": "the seventh Historic Dalma Race Festival, organised by Abu Dhabi Heritage Authority and Abu Dhabi Marine Sports Club, is set to take place from 26 April until 5 May 2024 at Dalma Island in Al Dhafra, Abu Dhabi."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "al-sila-marine-festival",
+      "names_en": [
+        "Al Sila Marine Festival"
+      ],
+      "name_ar": "مهرجان السلع البحري",
+      "name_ar_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-sila-marine-festival-to-take-place-in-al-dhafra-region/",
+      "glossary_id": "mahrajan-al-sila-al-bahri",
+      "place": "al-sila",
+      "months": [
+        11,
+        12
+      ],
+      "link": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-sila-marine-festival-to-take-place-in-al-dhafra-region/",
+      "link_ar": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-sila-marine-festival-to-take-place-in-al-dhafra-region/",
+      "source": "Abu Dhabi Media Office",
+      "editions": [
+        {
+          "label": "6th edition",
+          "start": "2026-12-02",
+          "end": "2026-12-07",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-sila-marine-festival-to-take-place-in-al-dhafra-region/",
+              "quote": "the sixth edition of the Al Sila Marine Festival will take place from 2-7 December 2026 along the waterfront of Sila City in Abu Dhabi’s Al Dhafra Region"
+            }
+          ]
+        },
+        {
+          "label": "5th edition",
+          "start": "2025-11-07",
+          "end": "2025-11-16",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-5th-al-sila-marine-festival-to-take-place-in-al-dhafra-region/",
+              "quote": "the fifth edition of the Al Sila Marine Festival will be held from 7-16 November in Al Sila Waterfront, Al Dhafra Region."
+            },
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-5th-al-sila-marine-festival-to-take-place-in-al-dhafra-region/",
+              "quote": "الدورة الخامسة من مهرجان السلع البحري في الفترة من 7 إلى 16 نوفمبر 2025"
+            }
+          ]
+        },
+        {
+          "label": "4th edition",
+          "start": "2024-12-04",
+          "end": "2024-12-08",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-4th-al-sila-marine-festival-to-take-place-in-al-dhafra-region/",
+              "quote": "the 4th edition of the Al Sila Marine Festival will take place from 4-8 December 2024 at Al Sila Beach in Al Dhafra Region"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "al-dhafra-maritime-festival",
+      "names_en": [
+        "Al Dhafra Maritime Festival",
+        "Al Dhafra Water Festival"
+      ],
+      "name_ar": "مهرجان الظفرة البحري",
+      "name_ar_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-16th-al-dhafra-maritime-festival-to-take-place/",
+      "glossary_id": null,
+      "place": "al-mugheirah",
+      "months": [
+        2
+      ],
+      "link": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-16th-al-dhafra-maritime-festival-to-take-place/",
+      "link_ar": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-the-patronage-of-hamdan-bin-zayed-16th-al-dhafra-maritime-festival-to-take-place/",
+      "source": "Abu Dhabi Media Office",
+      "editions": [
+        {
+          "label": "16th edition",
+          "start": "2025-02-14",
+          "end": "2025-02-23",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-16th-al-dhafra-maritime-festival-to-take-place/",
+              "quote": "the 16th edition of the Al Dhafra Maritime Festival is set to take place from 14-23 February 2025 on the coast of Al Mugheirah, Al Dhafra, Abu Dhabi."
+            }
+          ]
+        },
+        {
+          "label": "15th edition",
+          "start": "2024-02-16",
+          "end": "2024-02-25",
+          "dates_cover": "edition",
+          "evidence": [
+            {
+              "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-15th-al-dhafra-water-festival-to-take-place-in-abu-dhabi/",
+              "quote": "the 15th edition of the Al Dhafra Water Festival, organised by Abu Dhabi Heritage Authority and Abu Dhabi Marine Sports Club, will take place from 16-25 February 2024 at Al Mugheira Beach in Al Dhafra Region."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
