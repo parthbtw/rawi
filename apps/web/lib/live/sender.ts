@@ -187,7 +187,6 @@ export class PieceSender {
       !this.entries.some((entry) => entry.state === "sending")
     ) {
       // The model may have gone to sleep. Wake it before sending.
-      for (const entry of this.entries) entry.timing.waited = true;
       this.setStatus("waking");
       this.checkHealth();
       return;
@@ -224,6 +223,12 @@ export class PieceSender {
 
   private setStatus(status: ServiceStatus): void {
     if (status === this.status) return;
+    if (this.status === "ready") {
+      // Every piece not shown yet waits for the service now, also those
+      // queued behind the one that failed, so their delay says nothing
+      // about the normal delay.
+      for (const entry of this.entries) entry.timing.waited = true;
+    }
     this.status = status;
     this.events.status(status, this.modelId);
   }

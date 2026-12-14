@@ -292,6 +292,14 @@ function joinWords(first: string, second: string): string {
   return [first, second].filter((part) => part !== "").join(" ");
 }
 
+// Exactly zero: what a muted or ended microphone sends. A real room never is.
+function isSilent(samples: Float32Array): boolean {
+  for (let i = 0; i < samples.length; i += 1) {
+    if (samples[i] !== 0) return false;
+  }
+  return true;
+}
+
 function defaultSource(request: SourceRequest): AudioSource {
   return request.kind === "clip"
     ? createClipSource(request.audio, { playAloud: request.playAloud })
@@ -321,10 +329,17 @@ export class LiveCaptioner {
   private anchors: { sample: number; at: number }[] = [];
   private infos = new Map<number, PieceInfo>();
   private held: DraftLine | null = null;
+  // The piece whose last words are held, to measure them against its own
+  // speech once they show.
+  private heldFrom: { piece: number; speechEndAt: number } | null = null;
   private reports: PieceReport[] = [];
   private nextLineId = 0;
   private lastChunkAt = 0;
   private zeroSince: number | null = null;
+  // After an interruption: the source ended for good (only a tap brings it
+  // back), or said that audio flows again.
+  private sourceEnded = false;
+  private sourceResumed = false;
   // Session seconds at the last frame of an open phrase.
   private lastSpeechSeconds = 0;
   private recording: Int16Array[] = [];
@@ -639,9 +654,12 @@ export class LiveCaptioner {
     this.anchors = [];
     this.infos = new Map();
     this.held = null;
+    this.heldFrom = null;
     this.reports = [];
     this.nextLineId = 0;
     this.zeroSince = null;
+    this.sourceEnded = false;
+    this.sourceResumed = false;
     this.lastSpeechSeconds = 0;
     this.recording = [];
     this.recordedSamples = 0;
@@ -685,6 +703,8 @@ export class LiveCaptioner {
       return;
     }
     this.lastChunkAt = this.now();
+    this.sourceEnded = false;
+    this.sourceResumed = false;
     this.update({ state: "listening", needsTap: false, captureKind: source.captureKind });
     this.startWatchdog();
   }
@@ -700,6 +720,7 @@ export class LiveCaptioner {
         break;
       case "resumed":
         // Audio will flow again; the next chunk brings the state back.
+        this.sourceResumed = true;
         break;
       case "ended":
         void this.finish("clip_end");
@@ -710,6 +731,11 @@ export class LiveCaptioner {
   private onChunk(samples: Float32Array, sampleRate: number, at: number): void {
     const state = this.snapshot.state;
     if (state !== "listening" && state !== "interrupted" && state !== "starting") return;
+    if (state === "interrupted" && (this.sourceEnded || (!this.sourceResumed && isSilent(samples)))) {
+      // A muted or ended microphone still sends zeros. They are not audio
+      // coming back: the state stays, and they are not part of the session.
+      return;
+    }
     if (state === "listening" && at - this.lastChunkAt > STALL_MS) {
       // Audio stopped and came back before the stall check saw it (timers
       // sleep in a hidden page). The phrase before the gap ends there.
@@ -747,14 +773,7 @@ export class LiveCaptioner {
   }
 
   private checkSignal(samples: Float32Array, at: number): void {
-    let silent = true;
-    for (let i = 0; i < samples.length; i += 1) {
-      if (samples[i] !== 0) {
-        silent = false;
-        break;
-      }
-    }
-    if (!silent) {
+    if (!isSilent(samples)) {
       this.zeroSince = null;
       if (this.snapshot.noSignal) this.update({ noSignal: false });
       return;
@@ -851,6 +870,9 @@ export class LiveCaptioner {
       this.update({ pending });
       return;
     }
+    // Words held back from the piece before show with this answer.
+    const heldFrom = this.held !== null ? this.heldFrom : null;
+    this.heldFrom = null;
     const shown: DraftLine[] = [];
     if (result.ok) {
       let lines: DraftLine[] = result.segments
@@ -918,6 +940,22 @@ export class LiveCaptioner {
       }
     }
     const shownAt = this.now();
+    if (heldFrom !== null) {
+      // The piece the held words came from is complete only now, so its
+      // delay runs to this moment, and a wait for this answer is its too.
+      this.reports = this.reports.map((earlier) =>
+        earlier.piece === heldFrom.piece && earlier.ok
+          ? {
+              ...earlier,
+              delayMs: shownAt - heldFrom.speechEndAt,
+              waited: earlier.waited || result.timing.waited,
+            }
+          : earlier,
+      );
+    }
+    // Lines of this piece's own speech; held words of the one before are
+    // measured against that one.
+    const own = shown.filter((line) => line.piece === index).length;
     const report: PieceReport = {
       piece: index,
       reason: info.reason,
@@ -931,12 +969,13 @@ export class LiveCaptioner {
         result.timing.sentAt === null || result.timing.answeredAt === null
           ? null
           : result.timing.answeredAt - result.timing.sentAt,
-      delayMs: result.ok && shown.length > 0 ? shownAt - info.speechEndAt : null,
+      delayMs: result.ok && own > 0 ? shownAt - info.speechEndAt : null,
       attempts: result.timing.attempts,
       waited: result.timing.waited,
     };
     this.reports.push(report);
     if (this.reports.length > MAX_REPORTS) this.reports.shift();
+    if (this.held !== null) this.heldFrom = { piece: index, speechEndAt: info.speechEndAt };
     const missed = result.ok
       ? this.snapshot.missed
       : [
@@ -968,13 +1007,19 @@ export class LiveCaptioner {
   private interrupt(final: boolean): void {
     const state = this.snapshot.state;
     if (state === "interrupted") {
-      if (final && !this.snapshot.needsTap) this.update({ needsTap: true });
+      if (final) {
+        this.sourceEnded = true;
+        this.sourceResumed = false;
+        if (!this.snapshot.needsTap) this.update({ needsTap: true });
+      }
       return;
     }
     if (state !== "listening") return;
     // The phrase cut off by the interruption is sent as it is.
     this.endStretch();
     this.quiet();
+    this.sourceEnded = final;
+    this.sourceResumed = false;
     this.update({ state: "interrupted", needsTap: final, phrase: null });
     if (!final) this.armResumeCheck();
   }
