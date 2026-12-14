@@ -1,13 +1,17 @@
-"""Re-check evidence.json against the live source pages.
+"""Re-check evidence.json and events.json against the live source pages.
 
 For every glossary entry this downloads the pages named in evidence.json and
 confirms that each quoted passage is still on its page, and that the Arabic
-spelling is still on the page where it was seen. It needs internet access, so
-CI does not run it. Run it by hand after editing the glossary:
+spelling is still on the page where it was seen. For events.json it confirms
+that every quoted passage about an edition is still on its page, that every
+Arabic name is still on the page where it was seen, and that every event
+link still opens. It needs internet access, so CI does not run it. Run it by
+hand after editing the glossary or the events:
 
     python3 packages/glossary/scripts/check_evidence.py
 
-Use --cache DIR to keep the downloaded pages between runs.
+Use --cache DIR to keep the downloaded pages between runs. With --only, only
+the named glossary entries are checked and events.json is skipped.
 """
 
 from __future__ import annotations
@@ -118,11 +122,9 @@ def fetch(url: str, cache_dir: Path | None) -> str:
     return html_to_text(raw)
 
 
-def check(glossary: dict, evidence: list[dict], cache_dir: Path | None) -> list[str]:
-    """Return one line per problem found. An empty list means all is well."""
-    terms = {entry["id"]: entry for entry in glossary["terms"]}
+def _page_reader(cache_dir: Path | None, problems: list[str]):
+    """Return a function that opens each page once and notes pages that fail."""
     pages: dict[str, str | None] = {}
-    problems: list[str] = []
 
     def page(url: str) -> str | None:
         if url not in pages:
@@ -133,12 +135,25 @@ def check(glossary: dict, evidence: list[dict], cache_dir: Path | None) -> list[
                 problems.append(f"could not open {url}: {error}")
         return pages[url]
 
+    return page
+
+
+def check(glossary: dict, evidence: list[dict], cache_dir: Path | None) -> list[str]:
+    """Return one line per problem found. An empty list means all is well."""
+    terms = {entry["id"]: entry for entry in glossary["terms"]}
+    problems: list[str] = []
+    page = _page_reader(cache_dir, problems)
+
     for record in evidence:
         entry = terms.get(record["id"])
         if entry is None:
             problems.append(f"{record['id']}: not in glossary.json")
             continue
-        passages = [*record["quotes"], *record["connection_evidence"]]
+        passages = [
+            *record["quotes"],
+            *record["connection_evidence"],
+            *record.get("visit_evidence", []),
+        ]
         for passage in passages:
             text = page(passage["source_url"])
             if text is not None and not quote_is_on_page(passage["quote"], text):
@@ -155,6 +170,34 @@ def check(glossary: dict, evidence: list[dict], cache_dir: Path | None) -> list[
     return problems
 
 
+def check_events(events_file: dict, cache_dir: Path | None) -> list[str]:
+    """Check events.json. Returns one line per problem, like check."""
+    problems: list[str] = []
+    page = _page_reader(cache_dir, problems)
+
+    def name_is_on(kind: str, item_id: str, name: str, url: str) -> None:
+        text = page(url)
+        if text is not None and not spelling_is_on_page([name], text):
+            problems.append(f"{kind} {item_id}: Arabic name not found on {url}")
+
+    for place in events_file["places"]:
+        name_is_on("place", place["id"], place["name_ar"], place["spelling_seen_at"])
+    for event in events_file["events"]:
+        name_is_on("event", event["id"], event["name_ar"], event["name_ar_seen_at"])
+        for url in (event["link"], event["link_ar"]):
+            if url:
+                page(url)
+        for edition in event["editions"]:
+            for passage in edition["evidence"]:
+                text = page(passage["source_url"])
+                if text is not None and not quote_is_on_page(passage["quote"], text):
+                    problems.append(
+                        f"event {event['id']}, {edition['label']}: quote not found on "
+                        f"{passage['source_url']}: {passage['quote'][:60]}"
+                    )
+    return problems
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--cache", type=Path, help="folder for downloaded pages")
@@ -166,9 +209,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.only:
         evidence = [record for record in evidence if record["id"] in args.only]
     problems = check(glossary, evidence, args.cache)
+    checked = f"{len(evidence)} entries"
+    if not args.only:
+        events_file = json.loads(
+            (PACKAGE_DIR / "events.json").read_text(encoding="utf-8")
+        )
+        problems += check_events(events_file, args.cache)
+        checked += f" and {len(events_file['events'])} events"
     for problem in problems:
         print(problem)
-    print(f"{len(evidence)} entries checked, {len(problems)} problems")
+    print(f"{checked} checked, {len(problems)} problems")
     return 1 if problems else 0
 
 
