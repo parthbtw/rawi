@@ -211,6 +211,15 @@ Docker. In the cloud sandbox, start Docker with `sudo dockerd &` first.
    docker exec -i rawi-majlis-db psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/majlis.test.sql
    ```
 
+   A room takes at most 1,000 phones. Two phones that join a room with one
+   place left at the same moment need two database sessions to test, so
+   they have a check of their own. One gets in, the other hears that the
+   room is full:
+
+   ```bash
+   bash apps/web/lib/majlis/tools/join-race-check.sh
+   ```
+
 2. Start the gateway, which serves the copy at the same paths as a hosted
    project and writes the web app's settings to
    `/tmp/rawi-majlis-local/app.env`:

@@ -29,9 +29,9 @@ export const SCREENS: Record<ScreenId, Screen> = {
   more: { href: "/more", ready: true },
   // Built by other threads. Each flips to ready when its screen lands.
   listen: { href: "/listen", ready: true },
-  majlisJoin: { href: "/majlis/join", ready: false },
-  majlisStart: { href: "/majlis/new", ready: false },
-  voiceCardNew: { href: "/card/new", ready: false },
+  majlisJoin: { href: "/majlis/join", ready: true },
+  majlisStart: { href: "/majlis/new", ready: true },
+  voiceCardNew: { href: "/card/new", ready: true },
   passport: { href: "/passport", ready: true },
   results: { href: "/results", ready: false },
 };

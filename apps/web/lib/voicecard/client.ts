@@ -175,26 +175,41 @@ export type Published = {
   deletePath: string;
 };
 
+// A card made by an earlier try, and whether its recording already arrived.
+export type ResumeCard = { card: CreateCardResponse; uploaded: boolean };
+
 // Makes the card, uploads the recording and publishes it. `onStep` tells
 // the screen what is happening, for the publishing animation. `onCreated`
 // gets the owner's token as soon as it exists, so the page can keep it
-// even if a later step fails.
+// even if a later step fails, and `onUploaded` says the recording is in
+// storage. Trying again after a failure passes that card as `resume`, so
+// no second card is made and a recording that arrived is not sent again.
+// The upload of a file that is already there counts as done, and a
+// publish that does not find the file sends it once more.
 export async function publishRecording(
   input: { request: CreateCardRequest; wav: Blob },
   options: ClientOptions & {
     onStep?: (step: PublishStep) => void;
     onCreated?: (created: CreateCardResponse) => void;
+    onUploaded?: () => void;
+    resume?: ResumeCard | null;
   } = {},
 ): Promise<Result<Published>> {
+  const resume = options.resume ?? null;
   options.onStep?.("saving");
-  const created = await withRetries(() => createCard(input.request, options), options);
+  const created: Result<CreateCardResponse> = resume
+    ? { ok: true, value: resume.card }
+    : await withRetries(() => createCard(input.request, options), options);
   if (!created.ok) return created;
-  options.onCreated?.(created.value);
+  if (!resume) options.onCreated?.(created.value);
 
   options.onStep?.("uploading");
   const upload = () => uploadRecording(created.value.upload, input.wav, options);
-  const uploaded = await withRetries(upload, options);
-  if (!uploaded.ok) return uploaded;
+  if (!resume?.uploaded) {
+    const uploaded = await withRetries(upload, options);
+    if (!uploaded.ok) return uploaded;
+    options.onUploaded?.();
+  }
 
   options.onStep?.("weaving");
   const publish = () => publishCard(created.value.id, created.value.owner_token, options);
