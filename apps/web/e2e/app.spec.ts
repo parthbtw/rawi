@@ -142,6 +142,42 @@ test("a word has its own page", async ({ page }) => {
   await expect(page.getByText("This page could not be found.")).toBeVisible();
 });
 
+test("a story reached by taps opens and plays again offline", async ({ page, context }) => {
+  // Screens reached through links never reach the service worker as page
+  // loads, so each screen asks it to keep the page and its build files.
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.getByRole("link", { name: "Start listening" }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.getByRole("link", { name: /A wedding, lunch and the fish market/ }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/story\/heritage-2$/);
+  await expect(page.getByTestId("play-button").filter({ visible: true })).toBeEnabled();
+  const kept = () =>
+    page.evaluate(async () => {
+      const cache = await caches.open("rawi-v2-pages");
+      return (await cache.keys()).map((request) => new URL(request.url).pathname);
+    });
+  await expect.poll(kept, { timeout: 15_000 }).toEqual(expect.arrayContaining(["/", "/home", "/story/heritage-2"]));
+
+  await context.setOffline(true);
+  try {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Start listening" }).click();
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.getByRole("tab").filter({ visible: true })).toHaveCount(3);
+    await page.getByRole("link", { name: /A wedding, lunch and the fish market/ }).filter({ visible: true }).click();
+    await expect(page).toHaveURL(/\/story\/heritage-2$/);
+    const play = page.getByTestId("play-button").filter({ visible: true });
+    await expect(play).toBeEnabled();
+    await play.click();
+    await expect
+      .poll(() => page.locator("audio").first().evaluate((audio) => (audio as HTMLAudioElement).currentTime))
+      .toBeGreaterThan(0.3);
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
 test("the offline page speaks both languages", async ({ request }) => {
   const response = await request.get("/offline.html");
   expect(response.status()).toBe(200);
