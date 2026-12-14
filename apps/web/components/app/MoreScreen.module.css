@@ -12,7 +12,7 @@
   display: grid;
   grid-template-columns: var(--size-hit-min) 1fr var(--size-hit-min);
   align-items: center;
-  padding: max(calc(var(--safe-top) - 4.75px), 8px) 8px 6px;
+  padding: max(calc(var(--safe-top) - 4.75px), 8px) calc(var(--space-page-margin) - 10px) 6px;
 }
 
 .title {

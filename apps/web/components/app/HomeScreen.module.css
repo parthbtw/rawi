@@ -35,7 +35,8 @@
 
 .big {
   margin: 17px 0 0;
-  padding-inline: 19px;
+  /* One point in from the page margin, as the digits' side bearing needs. */
+  padding-inline: calc(var(--space-page-margin) + 1px);
   color: var(--color-white);
 }
 

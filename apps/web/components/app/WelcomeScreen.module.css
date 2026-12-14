@@ -10,7 +10,9 @@
   position: relative;
   z-index: 1;
   padding-top: calc(max(var(--safe-top), 12px) + 7px);
-  padding-inline: 8px;
+  /* 8 px upright; it grows with the page margin to clear the notch when
+     the phone is on its side. */
+  padding-inline: calc(var(--space-page-margin) - 10px);
 }
 
 .menu {
