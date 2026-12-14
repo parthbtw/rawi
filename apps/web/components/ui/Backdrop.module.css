@@ -28,8 +28,9 @@
 
 /* The welcome gradient places its stops and lights with calc(). A browser
    that could not read calc() inside a gradient would drop the whole ground
-   and leave white text on white, so it gets the plain version, placed for
-   an 852 point screen, instead. */
+   and leave white text on white, so it gets the plain version instead: the
+   same gradient measured in points from the bottom edge, so the fold under
+   the white text is the same on every screen height. */
 .welcome {
   background: var(--gradient-welcome-plain);
 }

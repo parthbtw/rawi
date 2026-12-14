@@ -124,7 +124,7 @@ Safari on a Mac and Safari on an iPhone unless the row says otherwise.
 | Gradient drift, the mark's angle | Registered custom properties (`@property`) | 16.4 | The drift and the angle step instead of gliding; the voice meter still moves |
 | Gradient swell, stamp press | `scale`, `rotate` and `translate` as their own properties | 14.1 | No swell or turn; the stamp still fades in |
 | Time of day | `mix-blend-mode: color` and `multiply` | 10 and 8 | |
-| Welcome gradient | `calc()` in gradient stops (6) and positions | Checked by `@supports` | The plain gradient, placed for an 852 point screen |
+| Welcome gradient | `calc()` in gradient stops (6) and positions | Checked by `@supports` | The plain gradient, measured in points from the bottom edge: the same fold under the white text at every height, a little less or more of the pale top |
 | Page margins, notch | `min()`, `max()` | 13.1 (iPhone 13.4) | |
 | Sheets | Pointer events (13), `inert` (15.5) | 15.5 | Without `inert` the page behind stays reachable by keyboard |
 | Screen heights | `dvh` | 15.4 | |
