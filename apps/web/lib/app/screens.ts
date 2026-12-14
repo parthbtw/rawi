@@ -10,6 +10,7 @@ export type ScreenId =
   | "search"
   | "more"
   | "listen"
+  | "majlis"
   | "majlisJoin"
   | "majlisStart"
   | "voiceCardNew"
@@ -29,6 +30,8 @@ export const SCREENS: Record<ScreenId, Screen> = {
   more: { href: "/more", ready: true },
   // Built by other threads. Each flips to ready when its screen lands.
   listen: { href: "/listen", ready: true },
+  // The Majlis page offers Join a Majlis first and Start a Majlis under it.
+  majlis: { href: "/majlis", ready: true },
   majlisJoin: { href: "/majlis/join", ready: true },
   majlisStart: { href: "/majlis/new", ready: true },
   voiceCardNew: { href: "/card/new", ready: true },
