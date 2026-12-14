@@ -34,6 +34,7 @@ import {
   startSession,
   submitCurrent,
 } from "@/lib/study/session";
+import { LICENCE_URL, MIXAT_URL } from "@/lib/study/source";
 import { fill } from "@/lib/study/text";
 import { useOnline } from "@/lib/study/useOnline";
 import { saveSession, useKeepsAnswers, useStoredSessions } from "@/lib/study/useStudyStore";
@@ -257,6 +258,14 @@ function IntroStep({
           </ListGroup>
         </section>
       ) : null}
+
+      <section className={styles.section} aria-labelledby="study-source">
+        <SectionHeader id="study-source" title={t.study.sourceTitle} />
+        <ListGroup note={t.study.source}>
+          <ListRow icon="link" title={t.study.sourceDataset} href={MIXAT_URL} />
+          <ListRow icon="link" title={t.study.sourceLicence} href={LICENCE_URL} />
+        </ListGroup>
+      </section>
       <div className={styles.end} />
     </StudyFrame>
   );

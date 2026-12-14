@@ -6,6 +6,7 @@ import { type ScreenCaptions, StudyScreen } from "@/app/study/_parts/StudyScreen
 import { LANG_STORAGE_KEY, LanguageProvider } from "@/i18n/LanguageProvider";
 import { modelOf, planFor, PRACTICE_CLIP, STUDY_CLIPS } from "@/lib/study/plan";
 import type { Session } from "@/lib/study/session";
+import { LICENCE_URL, MIXAT_URL } from "@/lib/study/source";
 import { STORAGE_KEY } from "@/lib/study/storage";
 import { makeAnswersFile } from "@/lib/study/transfer";
 import { resetStudyStoreForTests } from "@/lib/study/useStudyStore";
@@ -100,6 +101,17 @@ describe("the study screen", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listener study");
     expect(screen.getByText(/English lines of its clips are missing/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("names where the clips come from, with links to Mixat and its licence", () => {
+    render(<StudyScreen captions={CAPTIONS} samplesBaseUrl={BASE} />);
+    expect(screen.getByRole("heading", { name: "Where the clips come from" })).toBeTruthy();
+    const credit = screen.getByText(/real Emirati speech from Mixat/);
+    expect(credit.textContent).toContain("Maryam Khalifa Al Ali and Hanan Aldarmaki");
+    expect(credit.textContent).toContain("CC BY-NC-SA 4.0");
+    expect(credit.textContent).toContain("otherwise unchanged");
+    expect(screen.getByRole("link", { name: /Mixat on Hugging Face/ }).getAttribute("href")).toBe(MIXAT_URL);
+    expect(screen.getByRole("link", { name: /Licence text/ }).getAttribute("href")).toBe(LICENCE_URL);
   });
 
   it("does not start without the clip store", () => {
