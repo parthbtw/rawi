@@ -730,7 +730,10 @@ end;
 $$;
 
 -- Second half of sending lines: stores them, settles the budget and keeps
--- fresh clip translations in the cache. Returns the stored lines.
+-- fresh clip translations in the cache. Returns the stored lines. The lines
+-- are broadcast right after this, so it also marks the room's last line:
+-- the pace then counts from the delivery, not only from when the send
+-- began, and a slow translation cannot put two broadcasts back to back.
 create function public.majlis_commit_lines(
   p_room_id uuid,
   p_lines jsonb,
@@ -767,7 +770,8 @@ begin
   get diagnostics v_inserted = row_count;
 
   update public.majlis_rooms
-  set line_count = line_count + v_inserted
+  set line_count = line_count + v_inserted,
+    last_line_at = greatest(last_line_at, now())
   where id = p_room_id;
 
   perform public.majlis_settle(p_room_id, p_reserved, p_actual);

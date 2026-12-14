@@ -154,9 +154,6 @@ export class HostSender {
 
   private async send(batch: OutgoingLine[]): Promise<void> {
     this.inFlight = true;
-    // The server counts its pace from when a send starts, so the next send
-    // may go one gap after this one started, even if translating took long.
-    const startedAt = this.timers.now();
     try {
       const answer = await this.options.api.sendLines(this.options.roomId, this.options.token, batch);
       this.queue.splice(0, batch.length);
@@ -165,7 +162,10 @@ export class HostSender {
       this.phones = answer.phones;
       this.langs = answer.langs;
       this.last = answer;
-      this.notBefore = startedAt + answer.gap_ms + PACE_MARGIN_MS;
+      // The answer comes back after the lines were broadcast, so the next
+      // broadcast waits one gap from now, however long translating took. The
+      // server counts its pace from the last delivery too.
+      this.notBefore = this.timers.now() + answer.gap_ms + PACE_MARGIN_MS;
     } catch (error) {
       this.handleFailure(error, batch);
     } finally {

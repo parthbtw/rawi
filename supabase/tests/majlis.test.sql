@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(100);
+select plan(105);
 
 -- Access: only the web app's server reaches Majlis data.
 
@@ -223,6 +223,52 @@ select is(
   0,
   'a line sent again is not stored twice'
 );
+
+-- The pace also counts from the last delivery, so a send whose translation
+-- took long still keeps the next broadcast one gap away.
+update public.majlis_rooms set last_line_at = now() - interval '10 seconds'
+where id = (select room1 from v_ids);
+select public.majlis_commit_lines((select room1 from v_ids), '[]', '[]', 0, 0);
+select is(
+  (select last_line_at from public.majlis_rooms where id = (select room1 from v_ids)),
+  now(),
+  'storing lines marks the room''s last line, even when the send began long before'
+);
+create temp table t_after_delivery as
+select public.majlis_begin_lines(
+  (select room1 from v_ids), repeat('a', 64), array[1], array['سطر آخر'],
+  1000, 1000000000, 4000, 150, 400, 80
+) as b;
+select is(
+  (select b ->> 'error' from t_after_delivery),
+  'too_soon',
+  'a send inside the gap after a delivery is refused'
+);
+select is(
+  (select (b ->> 'retry_after_ms')::int from t_after_delivery),
+  400,
+  'the refusal asks to wait the whole gap from the delivery'
+);
+update public.majlis_rooms set last_line_at = now() - interval '401 milliseconds'
+where id = (select room1 from v_ids);
+create temp table t_gap_passed as
+select public.majlis_begin_lines(
+  (select room1 from v_ids), repeat('a', 64), array[1], array['سطر آخر'],
+  0, 1000000000, 4000, 150, 400, 80
+) as b;
+select ok(
+  (select (b ->> 'error') is null and (b ? 'topic') from t_gap_passed),
+  'a send once the gap after a delivery has passed goes ahead'
+);
+update public.majlis_rooms set last_line_at = now() + interval '1 second'
+where id = (select room1 from v_ids);
+select public.majlis_commit_lines((select room1 from v_ids), '[]', '[]', 0, 0);
+select is(
+  (select last_line_at from public.majlis_rooms where id = (select room1 from v_ids)),
+  now() + interval '1 second',
+  'storing lines never moves the room''s last line back'
+);
+update public.majlis_rooms set last_line_at = now() where id = (select room1 from v_ids);
 select ok(
   not public.majlis_reserve((select room1 from v_ids), 500000, 1000000000),
   'a room cannot reserve past its cap'

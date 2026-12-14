@@ -1530,16 +1530,33 @@ describe("Majlis host sender, when a send fails", () => {
     expect(setup.api.sendLines.mock.calls[1][2]).toMatchObject([{ ar: "ثاني" }]);
   });
 
-  it("counts the gap from when a send started, even when translating took long", async () => {
+  it("counts the gap from when the answer came back, even when translating took long", async () => {
     const setup = senderSetup();
     setup.api.sendLines.mockImplementationOnce(async (_room, _token, lines) => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
       return sent(lines, 400);
     });
     setup.sender.push({ ar: "أول" });
     await vi.advanceTimersByTimeAsync(100);
     setup.sender.push({ ar: "ثاني" });
-    await vi.advanceTimersByTimeAsync(340);
+    // The first answer comes back at 3 seconds, after its broadcast, so the
+    // next send waits the gap and the margin from then: 3000 + 400 + 25 ms.
+    await vi.advanceTimersByTimeAsync(3_324);
+    expect(setup.api.sendLines).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(setup.api.sendLines).toHaveBeenCalledTimes(2);
+    expect(setup.api.sendLines.mock.calls[1][2].map((item: { seq: number }) => item.seq)).toEqual([1]);
+  });
+
+  it("waits the time a too soon answer gives, then sends again", async () => {
+    const setup = senderSetup();
+    setup.api.sendLines.mockRejectedValueOnce(new MajlisApiError("wait", 429, "too_soon", 700));
+    setup.sender.push({ ar: "أول" });
+    await vi.advanceTimersByTimeAsync(699);
+    expect(setup.api.sendLines).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(setup.api.sendLines).toHaveBeenCalledTimes(2);
+    expect(setup.api.sendLines.mock.calls[1][2].map((item: { seq: number }) => item.seq)).toEqual([0]);
+    expect(setup.latest()).toMatchObject({ sent: 1, waiting: 0, retrying: false });
   });
 });
