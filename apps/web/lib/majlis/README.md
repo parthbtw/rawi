@@ -44,7 +44,10 @@ screens (host, join keypad and QR, reader, stage) come later.
    comes back after being away (its page in the background, or its network
    or live connection down) says it is reading again and asks the same way
    for the lines said meanwhile, because the server translates only into
-   the languages of phones seen in the last 150 seconds.
+   the languages of phones seen in the last 150 seconds. When the server
+   has nothing left to translate but the phone still holds lines without
+   its language (another phone's request filled them in), the phone
+   fetches those lines again.
 6. A visitor may send a question of at most 200 characters. The server puts
    it in simple standard Arabic. The host approves or rejects it, and an
    approved question goes to every phone and to the stage, labelled as

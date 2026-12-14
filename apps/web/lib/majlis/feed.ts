@@ -447,7 +447,17 @@ export class RoomFeed {
         await this.refreshLacking();
         continue;
       }
-      if (!answer.remaining) return;
+      if (!answer.remaining) {
+        // The server has nothing more to translate, yet lines this phone
+        // holds can still lack the language: another phone's request filled
+        // them in after this phone fetched them. Fetch those once more (no
+        // translation, so no spending). Not after a shortfall, when the
+        // server stored nothing new.
+        if (answer.reason === null && run === this.backfillRun && !this.stopped) {
+          await this.refreshLacking();
+        }
+        return;
+      }
     }
   }
 
