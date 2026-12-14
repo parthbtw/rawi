@@ -372,6 +372,8 @@ describe("Majlis join", () => {
     for (let i = 0; i < 3; i += 1) {
       const wrong = await handlers.join(post("/api/majlis/join", { code: "000000", lang: "en" }));
       expect(wrong.status).toBe(404);
+      // The join page marks the code wrong on this code (JoinFlow).
+      expect((await wrong.json()).error.code).toBe("room_not_found");
     }
     const blocked = await handlers.join(post("/api/majlis/join", { code: "000000", lang: "en" }));
     expect(blocked.status).toBe(429);

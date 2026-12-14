@@ -23,6 +23,8 @@ export const READING_LANGUAGES: readonly ReadingLanguage[] = [
 
 // A phone that reads the Arabic captions only. It needs no translation.
 export const ARABIC_ONLY = "ar";
+// Arabic named in its own script, next to the reading languages' names.
+export const ARABIC_NATIVE_NAME = "\u0627\u0644\u0639\u0631\u0628\u064a\u0629";
 
 const BY_CODE = new Map(READING_LANGUAGES.map((language) => [language.code, language]));
 
