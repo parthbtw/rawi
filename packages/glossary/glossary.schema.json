@@ -37,6 +37,8 @@
         "category",
         "distinctive",
         "al_dhafra_connection",
+        "place",
+        "events",
         "source_url",
         "status"
       ],
@@ -91,6 +93,27 @@
           "description": "How the term connects to the Al Dhafra region.",
           "type": "string",
           "minLength": 1
+        },
+        "place": {
+          "description": "The place in Al Dhafra that this term points a visitor to: a place id from events.json. null when no source ties the term to one place.",
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "events": {
+          "description": "Recurring events in Al Dhafra where a visitor can see or hear this term, best first: event ids from events.json. Empty when no official source ties the term to an event. The months of the first event are the time of year to come back.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          }
         },
         "source_url": {
           "description": "A page that supports the explanation.",

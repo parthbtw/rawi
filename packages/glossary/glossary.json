@@ -13,6 +13,10 @@
       "category": "camels_mazayna",
       "distinctive": true,
       "al_dhafra_connection": "The Al Dhafra Festival is held as part of Abu Dhabi's Camel Mazayna Season, and one of its stages takes place in Madinat Zayed.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -25,6 +29,10 @@
       "category": "camels_mazayna",
       "distinctive": true,
       "al_dhafra_connection": "Majahim is one of the four categories that share the camel mazayna prizes at the Al Dhafra Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-19th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
       "status": "verified"
     },
@@ -37,6 +45,10 @@
       "category": "camels_mazayna",
       "distinctive": true,
       "al_dhafra_connection": "Asayel is one of the four categories that share the camel mazayna prizes at the Al Dhafra Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/part-of-19th-al-dhafra-festival-razeen-mazayna-to-take-place-in-abu-dhabi/",
       "status": "verified"
     },
@@ -49,6 +61,10 @@
       "category": "camels_mazayna",
       "distinctive": false,
       "al_dhafra_connection": "Winners in the local and Majahim categories are honoured at the Al Dhafra Festival final in Madinat Zayed.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/hazza-bin-hamdan-bin-zayed-honours-winners-of-al-dhafra-festival-camel-mazayna/",
       "status": "verified"
     },
@@ -61,6 +77,10 @@
       "category": "camels_mazayna",
       "distinctive": true,
       "al_dhafra_connection": "The Al Dhafra Festival added new rounds for Asayel crossbreds in its 20th edition.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -73,6 +93,10 @@
       "category": "camels_mazayna",
       "distinctive": false,
       "al_dhafra_connection": "Wadh is one of the four categories that share the camel mazayna prizes at the Al Dhafra Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -87,6 +111,10 @@
       "category": "camels_mazayna",
       "distinctive": false,
       "al_dhafra_connection": "The Al Dhafra Festival runs separate camel mazayna rounds for the Mafroodah age group.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/part-of-19th-al-dhafra-festival-razeen-mazayna-to-take-place-in-abu-dhabi/",
       "status": "verified"
     },
@@ -99,6 +127,11 @@
       "category": "camels_mazayna",
       "distinctive": false,
       "al_dhafra_connection": "The Al Dhafra Festival runs separate camel mazayna rounds for the Haqqah age group.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "al-dhafra-camel-racing-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/part-of-19th-al-dhafra-festival-razeen-mazayna-to-take-place-in-abu-dhabi/",
       "status": "verified"
     },
@@ -113,6 +146,11 @@
       "category": "camels_mazayna",
       "distinctive": false,
       "al_dhafra_connection": "The Al Dhafra Festival runs separate camel mazayna rounds for the Laqiyah age group.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "al-dhafra-camel-racing-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/part-of-19th-al-dhafra-festival-razeen-mazayna-to-take-place-in-abu-dhabi/",
       "status": "verified"
     },
@@ -125,6 +163,11 @@
       "category": "camels_mazayna",
       "distinctive": true,
       "al_dhafra_connection": "The Razeen stage of the Al Dhafra Festival lists Yedaa among its six camel age categories.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "al-dhafra-camel-racing-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/part-of-19th-al-dhafra-festival-razeen-mazayna-to-take-place-in-abu-dhabi/",
       "status": "needs_review"
     },
@@ -139,6 +182,10 @@
       "category": "camels_mazayna",
       "distinctive": false,
       "al_dhafra_connection": "The Al Dhafra Festival runs separate camel mazayna rounds for the Thaniyah age group.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -151,6 +198,10 @@
       "category": "camels_mazayna",
       "distinctive": false,
       "al_dhafra_connection": "The Al Dhafra Festival runs separate camel mazayna rounds for the Jada'ah age group.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -163,6 +214,10 @@
       "category": "camels_mazayna",
       "distinctive": false,
       "al_dhafra_connection": "The Al Dhafra Festival runs separate camel mazayna rounds for the Hayel age group.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -175,6 +230,10 @@
       "category": "camels_mazayna",
       "distinctive": false,
       "al_dhafra_connection": "Camels are the centre of the Al Dhafra Festival, whose organisers say it reinforces the role of camels in the UAE's culture and heritage.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/إبل",
       "status": "verified"
     },
@@ -189,6 +248,10 @@
       "category": "camels_mazayna",
       "distinctive": false,
       "al_dhafra_connection": "Camels are the centre of the Al Dhafra Festival, which includes a camel milking competition.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/إبل",
       "status": "verified"
     },
@@ -201,6 +264,10 @@
       "category": "camels_mazayna",
       "distinctive": false,
       "al_dhafra_connection": "Camels are the centre of the Al Dhafra Festival, whose organisers say it reinforces the role of camels in the UAE's culture and heritage.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/إبل",
       "status": "verified"
     },
@@ -213,6 +280,10 @@
       "category": "camels_mazayna",
       "distinctive": true,
       "al_dhafra_connection": "The Al Dhafra Camel Racing Festival is held at Al Dhafra Racetrack.",
+      "place": "al-dhafra-racetrack",
+      "events": [
+        "al-dhafra-camel-racing-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/zayed-national-museum-announces-tracks-through-time-the-camel-in-society-trade-and-art-exhibition-showcasing-camel-history-in-region/",
       "status": "verified"
     },
@@ -227,6 +298,10 @@
       "category": "camels_mazayna",
       "distinctive": true,
       "al_dhafra_connection": "The Al Dhafra Camel Racing Festival is held at Al Dhafra Racetrack.",
+      "place": "al-dhafra-racetrack",
+      "events": [
+        "al-dhafra-camel-racing-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/camel-racing-a-social-practice-and-a-festive-heritage-associated-with-camels-01576",
       "status": "verified"
     },
@@ -239,6 +314,10 @@
       "category": "camels_mazayna",
       "distinctive": false,
       "al_dhafra_connection": "The Al Dhafra Festival holds a contest named after it, Insaf Al Qa'oud, described as a young camel tackling challenge.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -251,6 +330,10 @@
       "category": "camels_mazayna",
       "distinctive": true,
       "al_dhafra_connection": "Camel milking is one of the heritage competitions at the Al Dhafra Festival finale.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -263,6 +346,10 @@
       "category": "camels_mazayna",
       "distinctive": false,
       "al_dhafra_connection": "Camel owners from across the Gulf race their camels at the Al Dhafra Camel Racing Festival.",
+      "place": "al-dhafra-racetrack",
+      "events": [
+        "al-dhafra-camel-racing-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/سباق_الهجن",
       "status": "verified"
     },
@@ -277,6 +364,10 @@
       "category": "camels_mazayna",
       "distinctive": true,
       "al_dhafra_connection": "The Al Dhafra Camel Racing Festival is held at Al Dhafra Racetrack.",
+      "place": "al-dhafra-racetrack",
+      "events": [
+        "al-dhafra-camel-racing-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Camel_racing",
       "status": "needs_review"
     },
@@ -289,6 +380,10 @@
       "category": "camels_mazayna",
       "distinctive": true,
       "al_dhafra_connection": "Camels are the centre of the Al Dhafra Festival, whose organisers say it reinforces the role of camels in the UAE's culture and heritage.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/alheda-a-oral-traditions-of-calling-camel-flocks-01717",
       "status": "verified"
     },
@@ -301,6 +396,10 @@
       "category": "festival_events",
       "distinctive": true,
       "al_dhafra_connection": "It is one of the heritage competitions at the Al Dhafra Festival finale.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -313,6 +412,10 @@
       "category": "festival_events",
       "distinctive": true,
       "al_dhafra_connection": "The Al Dhafra Festival's camel mazayna season ends with the Elite Rounds (Al Romooz).",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -325,6 +428,10 @@
       "category": "festival_events",
       "distinctive": true,
       "al_dhafra_connection": "The Al Naeem Sheep Mazayna is one of the heritage competitions at the Al Dhafra Festival finale.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -337,6 +444,10 @@
       "category": "festival_events",
       "distinctive": true,
       "al_dhafra_connection": "Saktoun rifle shooting is one of the heritage competitions at the Al Dhafra Festival finale.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -349,6 +460,10 @@
       "category": "festival_events",
       "distinctive": true,
       "al_dhafra_connection": "The festival's camel mazayna final is held in Madinat Zayed in the Al Dhafra Region.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -361,6 +476,10 @@
       "category": "festival_events",
       "distinctive": true,
       "al_dhafra_connection": "The festival is held in the city of Liwa in the Al Dhafra Region.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-mansour-bin-zayed-22nd-liwa-dates-festival-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -373,6 +492,10 @@
       "category": "festival_events",
       "distinctive": true,
       "al_dhafra_connection": "The festival is held in Madinat Zayed in the Al Dhafra Region.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-dates-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-5th-al-dhafra-dates-festival-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -387,6 +510,10 @@
       "category": "festival_events",
       "distinctive": true,
       "al_dhafra_connection": "The festival is held on Dalma Island in the Al Dhafra Region.",
+      "place": "dalma",
+      "events": [
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-9th-historic-dalma-race-festival-to-take-place-in-abu-dhabi/",
       "status": "verified"
     },
@@ -399,6 +526,10 @@
       "category": "festival_events",
       "distinctive": true,
       "al_dhafra_connection": "The festival is held on the waterfront of Sila City in the Al Dhafra Region.",
+      "place": "al-sila",
+      "events": [
+        "al-sila-marine-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-sila-marine-festival-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -411,6 +542,10 @@
       "category": "festival_events",
       "distinctive": true,
       "al_dhafra_connection": "The festival is held in the Liwa desert in the Al Dhafra Region, around the Tal Moreeb dune.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -423,6 +558,10 @@
       "category": "festival_events",
       "distinctive": true,
       "al_dhafra_connection": "The festival is held in the public park in Madinat Zayed, Al Dhafra.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-book-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/nahyan-bin-mubarak-visits-al-dhafra-book-festival-2026/",
       "status": "verified"
     },
@@ -437,6 +576,10 @@
       "category": "festival_events",
       "distinctive": true,
       "al_dhafra_connection": "The market runs throughout the final stage of the Al Dhafra Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
       "status": "verified"
     },
@@ -451,6 +594,11 @@
       "category": "festival_events",
       "distinctive": false,
       "al_dhafra_connection": "Both the Liwa International Festival and the Dalma Historic Race Festival have a heritage village.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival",
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -465,6 +613,10 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "The heritage village at the Liwa International Festival is modelled on a traditional fareej.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -479,6 +631,10 @@
       "category": "dates_palms",
       "distinctive": true,
       "al_dhafra_connection": "The Liwa Dates Festival in Al Dhafra held 11 rutab mazayna competitions in 2026.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
       "status": "verified"
     },
@@ -494,6 +650,10 @@
       "category": "dates_palms",
       "distinctive": false,
       "al_dhafra_connection": "The Liwa Dates Festival in Al Dhafra is held to reinforce the date palm's place in Emirati heritage.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/date-palm-knowledge-skills-traditions-and-practices-01902",
       "status": "verified"
     },
@@ -506,6 +666,10 @@
       "category": "dates_palms",
       "distinctive": false,
       "al_dhafra_connection": "The Liwa Dates Festival is held in Liwa every year during the rutab harvest.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
       "status": "verified"
     },
@@ -520,6 +684,10 @@
       "category": "dates_palms",
       "distinctive": false,
       "al_dhafra_connection": "The Al Dhafra Dates Festival in Madinat Zayed shows the quality and variety of Emirati dates.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-dates-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-5th-al-dhafra-dates-festival-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -532,6 +700,10 @@
       "category": "dates_palms",
       "distinctive": false,
       "al_dhafra_connection": "The Liwa Dates Festival in Al Dhafra is timed to the rutab harvest, the stage that follows bisr.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/رطب",
       "status": "verified"
     },
@@ -544,6 +716,10 @@
       "category": "dates_palms",
       "distinctive": true,
       "al_dhafra_connection": "Liwa has long been known for its dates, and Dabbas is the best known of them. It has its own contest at the Liwa Dates Festival.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
       "status": "verified"
     },
@@ -556,6 +732,10 @@
       "category": "dates_palms",
       "distinctive": true,
       "al_dhafra_connection": "Khenaizi has its own rutab mazayna contest at the Liwa Dates Festival in Al Dhafra.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
       "status": "verified"
     },
@@ -568,6 +748,11 @@
       "category": "dates_palms",
       "distinctive": true,
       "al_dhafra_connection": "Bumaan has its own contests at the Liwa Dates Festival and the Al Dhafra Dates Festival.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival",
+        "al-dhafra-dates-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
       "status": "verified"
     },
@@ -580,6 +765,11 @@
       "category": "dates_palms",
       "distinctive": true,
       "al_dhafra_connection": "Shishi has its own contests at the Liwa Dates Festival and the Al Dhafra Dates Festival.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival",
+        "al-dhafra-dates-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
       "status": "verified"
     },
@@ -592,6 +782,11 @@
       "category": "dates_palms",
       "distinctive": true,
       "al_dhafra_connection": "Zamli has its own contests at the Liwa Dates Festival and the Al Dhafra Dates Festival.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival",
+        "al-dhafra-dates-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
       "status": "verified"
     },
@@ -606,6 +801,11 @@
       "category": "dates_palms",
       "distinctive": true,
       "al_dhafra_connection": "Khalas has its own contests at the Liwa Dates Festival and the Al Dhafra Dates Festival.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival",
+        "al-dhafra-dates-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
       "status": "verified"
     },
@@ -618,6 +818,10 @@
       "category": "dates_palms",
       "distinctive": true,
       "al_dhafra_connection": "The Liwa Dates Festival in Al Dhafra holds a competition for the best rutab basket.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-mansour-bin-zayed-21st-liwa-date-festival-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -630,6 +834,10 @@
       "category": "dates_palms",
       "distinctive": true,
       "al_dhafra_connection": "The competition was launched at the Liwa Dates Festival on the directives of the Ruler's Representative in Al Dhafra Region.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-mansour-bin-zayed-22nd-liwa-dates-festival-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -644,6 +852,10 @@
       "category": "dates_palms",
       "distinctive": true,
       "al_dhafra_connection": "Date palm offshoots are sold next to fresh rutab in the market of the Liwa Dates Festival in Al Dhafra.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
       "status": "verified"
     },
@@ -658,6 +870,10 @@
       "category": "dates_palms",
       "distinctive": true,
       "al_dhafra_connection": "The Liwa Dates Festival in Al Dhafra has a competition for the largest date bunch.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/22nd-liwa-dates-festival-attracts-record-breaking-participation-and-visitor-numbers/",
       "status": "verified"
     },
@@ -670,6 +886,10 @@
       "category": "dates_palms",
       "distinctive": true,
       "al_dhafra_connection": "The handicrafts pavilion at the Liwa Dates Festival shows products made from date palm materials.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/نخلة_التمر",
       "status": "verified"
     },
@@ -682,6 +902,10 @@
       "category": "dates_palms",
       "distinctive": false,
       "al_dhafra_connection": "The handicrafts pavilion at the Liwa Dates Festival shows products made from date palm materials.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/نخلة_التمر",
       "status": "verified"
     },
@@ -696,6 +920,11 @@
       "category": "falconry",
       "distinctive": false,
       "al_dhafra_connection": "The Al Dhafra Festival finale includes falconry competitions and a falcon beauty contest.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "liwa-international-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/falconry-a-living-human-heritage-01708",
       "status": "verified"
     },
@@ -710,6 +939,11 @@
       "category": "falconry",
       "distinctive": true,
       "al_dhafra_connection": "Falconers compete at the Al Dhafra Festival and at the falconry championship of the Dalma Historic Race Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/falconry-a-living-human-heritage-01708",
       "status": "verified"
     },
@@ -722,6 +956,10 @@
       "category": "falconry",
       "distinctive": true,
       "al_dhafra_connection": "The Falconry Tent at the Liwa International Festival in Al Dhafra shows how falcons are raised, trained and cared for.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/falconry-a-living-human-heritage-01708",
       "status": "verified"
     },
@@ -736,6 +974,11 @@
       "category": "falconry",
       "distinctive": true,
       "al_dhafra_connection": "Falconry competitions are part of the Al Dhafra Festival finale.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "liwa-international-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/environment-agency-abu-dhabi-announces-2026-2027-falconry-season/",
       "status": "verified"
     },
@@ -748,6 +991,10 @@
       "category": "falconry",
       "distinctive": false,
       "al_dhafra_connection": "The Falconry Tent at the Liwa International Festival in Al Dhafra shows how falcons are raised, trained and cared for.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/شاهين",
       "status": "verified"
     },
@@ -762,6 +1009,10 @@
       "category": "falconry",
       "distinctive": true,
       "al_dhafra_connection": "The Falconry Tent at the Liwa International Festival in Al Dhafra shows how falcons are raised, trained and cared for.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Falconry",
       "status": "verified"
     },
@@ -774,6 +1025,10 @@
       "category": "falconry",
       "distinctive": true,
       "al_dhafra_connection": "In Abu Dhabi's falconry season, only captive-bred houbara may be hunted, in open areas across the emirate. Falconry contests are part of the Al Dhafra Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Falconry",
       "status": "verified"
     },
@@ -786,6 +1041,10 @@
       "category": "falconry",
       "distinctive": false,
       "al_dhafra_connection": "Children make model falcon hoods in workshops at the Liwa International Festival in Al Dhafra.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/صقارة",
       "status": "verified"
     },
@@ -798,6 +1057,10 @@
       "category": "falconry",
       "distinctive": false,
       "al_dhafra_connection": "The Falconry Tent at the Liwa International Festival in Al Dhafra shows the tools used in falconry.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/صقارة",
       "status": "verified"
     },
@@ -810,6 +1073,10 @@
       "category": "falconry",
       "distinctive": true,
       "al_dhafra_connection": "The Falcon Mazayna is one of the heritage competitions at the Al Dhafra Festival finale.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-19th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
       "status": "verified"
     },
@@ -822,6 +1089,10 @@
       "category": "falconry",
       "distinctive": true,
       "al_dhafra_connection": "The Arabian Saluki Championship holds rounds in Al Dhafra, and the Al Dhafra Festival has saluki racing and a saluki beauty contest.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Saluki",
       "status": "verified"
     },
@@ -836,6 +1107,10 @@
       "category": "nabati_poetry",
       "distinctive": true,
       "al_dhafra_connection": "The House of Poetry and Poets at the Liwa International Festival introduces visitors to Nabati poetry, and the Outstanding Poet of Al Dhafra initiative supports young poets.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Nabati",
       "status": "verified"
     },
@@ -851,6 +1126,11 @@
       "category": "nabati_poetry",
       "distinctive": false,
       "al_dhafra_connection": "Poetry sessions at the Liwa International Festival in Al Dhafra introduce visitors to Nabati poetry, and the Al Dhafra Book Festival has programmes on poetry.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival",
+        "al-dhafra-book-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Qasida",
       "status": "verified"
     },
@@ -863,6 +1143,10 @@
       "category": "nabati_poetry",
       "distinctive": true,
       "al_dhafra_connection": "The contest is part of the Al Dhafra Festival and is held at the Al Dhafra Traditional Market.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-19th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
       "status": "verified"
     },
@@ -875,6 +1159,10 @@
       "category": "nabati_poetry",
       "distinctive": true,
       "al_dhafra_connection": "Taghrooda is chanted at festivities, particularly camel races, and Al Dhafra holds the Al Dhafra Camel Racing Festival.",
+      "place": "al-dhafra-racetrack",
+      "events": [
+        "al-dhafra-camel-racing-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/al-taghrooda-traditional-bedouin-chanted-poetry-in-the-united-arab-emirates-and-the-sultanate-of-oman-00744",
       "status": "verified"
     },
@@ -887,6 +1175,10 @@
       "category": "nabati_poetry",
       "distinctive": true,
       "al_dhafra_connection": "Al-Ayyala is practised throughout the UAE, and folk troupes perform at Al Dhafra festivals such as the Liwa Dates Festival.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/al-ayyala-a-traditional-performing-art-of-the-sultanate-of-oman-and-the-united-arab-emirates-01012",
       "status": "verified"
     },
@@ -899,6 +1191,10 @@
       "category": "nabati_poetry",
       "distinctive": true,
       "al_dhafra_connection": "Al-Razfa is practised throughout the UAE, and folk troupes perform at Al Dhafra festivals such as the Liwa Dates Festival.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/al-razfa-a-traditional-performing-art-01078",
       "status": "verified"
     },
@@ -911,6 +1207,10 @@
       "category": "nabati_poetry",
       "distinctive": true,
       "al_dhafra_connection": "A documentation project is recording Al Razeef's performance styles across the UAE, and folk performances are part of Al Dhafra festivals such as the Al Sila Marine Festival.",
+      "place": "al-sila",
+      "events": [
+        "al-sila-marine-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/abu-dhabi-arabic-language-centre-launches-project-to-document-al-razeef-poetic-art-as-living-cultural-asset/",
       "status": "needs_review"
     },
@@ -923,6 +1223,11 @@
       "category": "nabati_poetry",
       "distinctive": true,
       "al_dhafra_connection": "Folk troupes perform at Al Dhafra festivals such as the Liwa Dates Festival and the Al Sila Marine Festival.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival",
+        "al-sila-marine-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/يولة",
       "status": "verified"
     },
@@ -935,6 +1240,11 @@
       "category": "crafts",
       "distinctive": true,
       "al_dhafra_connection": "Traditional Emirati crafts are shown at Al Dhafra festivals, for example at Khanour Fort during the Liwa International Festival and in the heritage village of the Dalma Race Festival.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival",
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/al-sadu-traditional-weaving-skills-in-the-united-arab-emirates-02223",
       "status": "verified"
     },
@@ -947,6 +1257,11 @@
       "category": "crafts",
       "distinctive": true,
       "al_dhafra_connection": "Traditional Emirati crafts are shown at Al Dhafra festivals, for example at Khanour Fort during the Liwa International Festival and in the heritage village of the Dalma Race Festival.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival",
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/al-talli-traditional-embroidery-skills-in-the-united-arab-emirates-01712",
       "status": "verified"
     },
@@ -959,6 +1274,10 @@
       "category": "crafts",
       "distinctive": true,
       "al_dhafra_connection": "Workshops in making khoos products are part of the heritage area at the Liwa International Festival in Al Dhafra.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -973,6 +1292,11 @@
       "category": "crafts",
       "distinctive": true,
       "al_dhafra_connection": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "al-sila-marine-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/bisht-men-s-abaa-skills-and-practices-02233",
       "status": "verified"
     },
@@ -985,6 +1309,11 @@
       "category": "crafts",
       "distinctive": true,
       "al_dhafra_connection": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "al-sila-marine-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Thawb",
       "status": "needs_review"
     },
@@ -997,6 +1326,11 @@
       "category": "crafts",
       "distinctive": true,
       "al_dhafra_connection": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "al-sila-marine-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Keffiyeh",
       "status": "verified"
     },
@@ -1009,6 +1343,11 @@
       "category": "crafts",
       "distinctive": true,
       "al_dhafra_connection": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "al-sila-marine-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Agal_(accessory)",
       "status": "verified"
     },
@@ -1023,6 +1362,11 @@
       "category": "crafts",
       "distinctive": false,
       "al_dhafra_connection": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "al-sila-marine-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/عباءة",
       "status": "verified"
     },
@@ -1035,6 +1379,10 @@
       "category": "crafts",
       "distinctive": true,
       "al_dhafra_connection": "The boats this craft builds race in Al Dhafra: the Dalma Historic Race is a long-distance race for 60-foot sailing mahmals.",
+      "place": "dalma",
+      "events": [
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/5th-maritime-heritage-festival-to-take-place-in-abu-dhabi/",
       "status": "needs_review"
     },
@@ -1049,6 +1397,8 @@
       "category": "desert_life",
       "distinctive": false,
       "al_dhafra_connection": "Ghayathi, a town in Al Dhafra Region, began as a Bedouin settlement.",
+      "place": "ghayathi",
+      "events": [],
       "source_url": "https://en.wikipedia.org/wiki/Bedouin",
       "status": "verified"
     },
@@ -1061,6 +1411,8 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "Ghaf is one of the trees named among the plants of the Liwa area.",
+      "place": "madinat-zayed",
+      "events": [],
       "source_url": "https://en.wikipedia.org/wiki/Prosopis_cineraria",
       "status": "verified"
     },
@@ -1073,6 +1425,8 @@
       "category": "desert_life",
       "distinctive": false,
       "al_dhafra_connection": "Sidr is one of the trees named among the plants of the Liwa area.",
+      "place": "madinat-zayed",
+      "events": [],
       "source_url": "https://en.wikipedia.org/wiki/Ziziphus_spina-christi",
       "status": "verified"
     },
@@ -1087,6 +1441,8 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "There is a falaj at Qasr Al Sarab in the Liwa Oasis.",
+      "place": "liwa",
+      "events": [],
       "source_url": "https://ich.unesco.org/en/RL/al-aflaj-traditional-irrigation-network-system-in-the-uae-oral-traditions-knowledge-and-skills-of-construction-maintenance-and-equitable-water-distribution-01577",
       "status": "verified"
     },
@@ -1099,6 +1455,10 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "The Liwa Oasis lies on the northern edge of the Rub' al Khali, and Tal Moreeb near Liwa is one of its dunes.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Rub'_al_Khali",
       "status": "verified"
     },
@@ -1111,6 +1471,10 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "The Liwa International Festival is held around Tal Moreeb in the Liwa desert in Al Dhafra Region.",
+      "place": "tal-moreeb",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -1125,6 +1489,10 @@
       "category": "desert_life",
       "distinctive": false,
       "al_dhafra_connection": "Tal Moreeb, a large sand dune near the Liwa Oasis in Al Dhafra, is more than 300 metres high.",
+      "place": "tal-moreeb",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/تل_مرعب",
       "status": "verified"
     },
@@ -1137,6 +1505,11 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "Liwa is in Al Dhafra Region and hosts the Liwa Dates Festival.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival",
+        "liwa-international-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Liwa_Oasis",
       "status": "verified"
     },
@@ -1151,6 +1524,8 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "This is the region itself. Its capital is Madinat Zayed.",
+      "place": "al-dhafra-region",
+      "events": [],
       "source_url": "https://en.wikipedia.org/wiki/Al_Dhafra_Region",
       "status": "verified"
     },
@@ -1163,6 +1538,12 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "Madinat Zayed is the capital of Al Dhafra Region. It hosts the Al Dhafra Dates Festival and the final of the Al Dhafra Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "al-dhafra-dates-festival",
+        "al-dhafra-book-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Madinat_Zayed",
       "status": "verified"
     },
@@ -1175,6 +1556,8 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "Ghayathi is a town in Al Dhafra Region.",
+      "place": "ghayathi",
+      "events": [],
       "source_url": "https://en.wikipedia.org/wiki/Ghayathi",
       "status": "verified"
     },
@@ -1189,6 +1572,8 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "About half of the Bani Yas lived in the Liwa Oasis, and men from Liwa were pearl divers on the coast in summer.",
+      "place": "liwa",
+      "events": [],
       "source_url": "https://en.wikipedia.org/wiki/Bani_Yas",
       "status": "verified"
     },
@@ -1201,6 +1586,10 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "The Liwa Dates Festival in Al Dhafra is held during the rutab harvest season, when dates are picked fresh.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hazza-bin-zayed-12th-traditional-handicrafts-festival-underway-in-al-ain-region/",
       "status": "verified"
     },
@@ -1213,6 +1602,10 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "The Liwa Dates Festival judges model farms in two groups, Western and Eastern Liwa Mahadhir.",
+      "place": "liwa",
+      "events": [
+        "liwa-date-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/واحة_ليوا",
       "status": "needs_review"
     },
@@ -1227,6 +1620,10 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "Tila is one of the folk games in the heritage area of the Liwa International Festival in Al Dhafra.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -1241,6 +1638,11 @@
       "category": "desert_life",
       "distinctive": true,
       "al_dhafra_connection": "Karabi is one of the folk games in the heritage area of the Liwa International Festival in Al Dhafra.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival",
+        "al-dhafra-maritime-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -1253,6 +1655,8 @@
       "category": "pearling_sea",
       "distinctive": false,
       "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "place": "dalma",
+      "events": [],
       "source_url": "https://en.wikipedia.org/wiki/Pearl_hunting",
       "status": "verified"
     },
@@ -1265,6 +1669,8 @@
       "category": "pearling_sea",
       "distinctive": true,
       "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "place": "dalma",
+      "events": [],
       "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
       "status": "verified"
     },
@@ -1277,6 +1683,8 @@
       "category": "pearling_sea",
       "distinctive": false,
       "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "place": "dalma",
+      "events": [],
       "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
       "status": "verified"
     },
@@ -1289,6 +1697,8 @@
       "category": "pearling_sea",
       "distinctive": true,
       "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "place": "dalma",
+      "events": [],
       "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
       "status": "verified"
     },
@@ -1301,6 +1711,8 @@
       "category": "pearling_sea",
       "distinctive": true,
       "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "place": "dalma",
+      "events": [],
       "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
       "status": "verified"
     },
@@ -1313,6 +1725,8 @@
       "category": "pearling_sea",
       "distinctive": true,
       "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "place": "dalma",
+      "events": [],
       "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
       "status": "verified"
     },
@@ -1325,6 +1739,8 @@
       "category": "pearling_sea",
       "distinctive": true,
       "al_dhafra_connection": "Dalma Island in Al Dhafra was for centuries a marketplace for the pearl trade.",
+      "place": "dalma",
+      "events": [],
       "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
       "status": "verified"
     },
@@ -1337,6 +1753,8 @@
       "category": "pearling_sea",
       "distinctive": false,
       "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "place": "dalma",
+      "events": [],
       "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
       "status": "verified"
     },
@@ -1349,6 +1767,8 @@
       "category": "pearling_sea",
       "distinctive": false,
       "al_dhafra_connection": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+      "place": "dalma",
+      "events": [],
       "source_url": "https://ar.wikipedia.org/wiki/لؤلؤ",
       "status": "verified"
     },
@@ -1363,6 +1783,8 @@
       "category": "pearling_sea",
       "distinctive": true,
       "al_dhafra_connection": "The Noukhthat Abu Dhabi summer programme trained young sailors in traditional sailing and dhow handling, with activities at Al Mirfa and on Dalma Island in Al Dhafra.",
+      "place": "dalma",
+      "events": [],
       "source_url": "https://ar.wikipedia.org/wiki/نوخذة",
       "status": "verified"
     },
@@ -1377,6 +1799,10 @@
       "category": "pearling_sea",
       "distinctive": false,
       "al_dhafra_connection": "The Dalma Historic Race in Al Dhafra is a long-distance race for 60-foot sailing mahmals.",
+      "place": "dalma",
+      "events": [
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/الغوص_على_اللؤلؤ",
       "status": "verified"
     },
@@ -1389,6 +1815,10 @@
       "category": "pearling_sea",
       "distinctive": true,
       "al_dhafra_connection": "Traditional sailing dhows race from Dalma Island in Al Dhafra at the Dalma Race Festival.",
+      "place": "dalma",
+      "events": [
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Dhow",
       "status": "verified"
     },
@@ -1404,6 +1834,10 @@
       "category": "pearling_sea",
       "distinctive": true,
       "al_dhafra_connection": "Traditional sailing dhows race from Dalma Island in Al Dhafra at the Dalma Race Festival.",
+      "place": "dalma",
+      "events": [
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Dhow",
       "status": "verified"
     },
@@ -1416,6 +1850,10 @@
       "category": "pearling_sea",
       "distinctive": false,
       "al_dhafra_connection": "Traditional sailing dhows race from Dalma Island in Al Dhafra at the Dalma Race Festival.",
+      "place": "dalma",
+      "events": [
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Dhow",
       "status": "verified"
     },
@@ -1430,6 +1868,10 @@
       "category": "pearling_sea",
       "distinctive": false,
       "al_dhafra_connection": "The Dalma Historic Race in Al Dhafra is a long-distance race for sailing dhows.",
+      "place": "dalma",
+      "events": [
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/5th-maritime-heritage-festival-to-take-place-in-abu-dhabi/",
       "status": "verified"
     },
@@ -1442,6 +1884,11 @@
       "category": "pearling_sea",
       "distinctive": false,
       "al_dhafra_connection": "The Al Sila Marine Festival in Al Dhafra is led by a race for 40-foot traditional rowing boats.",
+      "place": "al-sila",
+      "events": [
+        "al-sila-marine-festival",
+        "al-dhafra-maritime-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-6th-al-sila-marine-festival-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     },
@@ -1454,6 +1901,8 @@
       "category": "pearling_sea",
       "distinctive": true,
       "al_dhafra_connection": "Fishing is part of Al Dhafra's sea heritage. The Al Dhafra Grand Kingfish Championships are fishing contests named after the region.",
+      "place": "al-dhafra-region",
+      "events": [],
       "source_url": "https://ar.wikipedia.org/wiki/قرقور",
       "status": "verified"
     },
@@ -1466,6 +1915,8 @@
       "category": "pearling_sea",
       "distinctive": true,
       "al_dhafra_connection": "The Abu Dhabi Heritage Authority runs the Al Dhafra Grand Kingfish Championships, whose Arabic name uses this word.",
+      "place": "al-dhafra-region",
+      "events": [],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-hamdan-bin-zayed-al-dhafra-grand-kingfish-championships-to-take-place-in-abu-dhabi/",
       "status": "verified"
     },
@@ -1480,6 +1931,10 @@
       "category": "pearling_sea",
       "distinctive": true,
       "al_dhafra_connection": "Dalma Island is in Al Dhafra Region and hosts the Dalma Race Festival.",
+      "place": "dalma",
+      "events": [
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Dalma_(island)",
       "status": "verified"
     },
@@ -1492,6 +1947,8 @@
       "category": "pearling_sea",
       "distinctive": true,
       "al_dhafra_connection": "Sir Bani Yas is one of the islands of Al Dhafra Region, and the Dalma dhow race passes it.",
+      "place": "sir-bani-yas",
+      "events": [],
       "source_url": "https://en.wikipedia.org/wiki/Sir_Bani_Yas",
       "status": "verified"
     },
@@ -1504,6 +1961,10 @@
       "category": "food_hospitality",
       "distinctive": false,
       "al_dhafra_connection": "A live workshop at the Liwa International Festival in Al Dhafra shows how Emirati gahwa is presented and served.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/arabic-coffee-a-symbol-of-generosity-02111",
       "status": "verified"
     },
@@ -1516,6 +1977,10 @@
       "category": "food_hospitality",
       "distinctive": true,
       "al_dhafra_connection": "A live workshop at the Liwa International Festival in Al Dhafra shows how Emirati gahwa is presented and served.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Dallah_(coffee_pot)",
       "status": "verified"
     },
@@ -1531,6 +1996,10 @@
       "category": "food_hospitality",
       "distinctive": false,
       "al_dhafra_connection": "A live workshop at the Liwa International Festival in Al Dhafra shows how Emirati gahwa is presented and served.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Arabic_coffee",
       "status": "verified"
     },
@@ -1543,6 +2012,10 @@
       "category": "food_hospitality",
       "distinctive": false,
       "al_dhafra_connection": "A live workshop at the Liwa International Festival in Al Dhafra shows how Emirati gahwa is presented and served.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Arabic_coffee",
       "status": "verified"
     },
@@ -1555,6 +2028,11 @@
       "category": "food_hospitality",
       "distinctive": true,
       "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/harees-dish-know-how-skills-and-practices-02399",
       "status": "verified"
     },
@@ -1567,6 +2045,11 @@
       "category": "food_hospitality",
       "distinctive": true,
       "al_dhafra_connection": "Al Dhafra festivals hold best dessert contests, at the Dalma Race Festival and the Al Sila Marine Festival.",
+      "place": "dalma",
+      "events": [
+        "historic-dalma-race-festival",
+        "al-sila-marine-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Emirati_cuisine",
       "status": "verified"
     },
@@ -1579,6 +2062,11 @@
       "category": "food_hospitality",
       "distinctive": false,
       "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Emirati_cuisine",
       "status": "needs_review"
     },
@@ -1593,6 +2081,11 @@
       "category": "food_hospitality",
       "distinctive": false,
       "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Emirati_cuisine",
       "status": "verified"
     },
@@ -1607,6 +2100,11 @@
       "category": "food_hospitality",
       "distinctive": true,
       "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/مجبوس",
       "status": "verified"
     },
@@ -1619,6 +2117,11 @@
       "category": "food_hospitality",
       "distinctive": true,
       "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/المطبخ_الإماراتي",
       "status": "verified"
     },
@@ -1631,6 +2134,11 @@
       "category": "food_hospitality",
       "distinctive": true,
       "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/بلاليط",
       "status": "verified"
     },
@@ -1645,6 +2153,11 @@
       "category": "food_hospitality",
       "distinctive": true,
       "al_dhafra_connection": "Al Dhafra festivals hold best dessert contests, at the Dalma Race Festival and the Al Sila Marine Festival.",
+      "place": "dalma",
+      "events": [
+        "historic-dalma-race-festival",
+        "al-sila-marine-festival"
+      ],
       "source_url": "https://ar.wikipedia.org/wiki/المطبخ_الإماراتي",
       "status": "verified"
     },
@@ -1657,6 +2170,11 @@
       "category": "food_hospitality",
       "distinctive": true,
       "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Saloona",
       "status": "verified"
     },
@@ -1671,6 +2189,10 @@
       "category": "food_hospitality",
       "distinctive": false,
       "al_dhafra_connection": "The Al Dhafra Festival holds a sour milk contest alongside its cooking and traditional dress contests.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-the-uae-president-19th-al-dhafra-festival-to-take-place-in-abu-dhabi/",
       "status": "verified"
     },
@@ -1683,6 +2205,11 @@
       "category": "food_hospitality",
       "distinctive": true,
       "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hazza-bin-zayed-12th-traditional-handicrafts-festival-underway-in-al-ain-region/",
       "status": "verified"
     },
@@ -1695,6 +2222,11 @@
       "category": "food_hospitality",
       "distinctive": true,
       "al_dhafra_connection": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival",
+        "historic-dalma-race-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hazza-bin-zayed-12th-traditional-handicrafts-festival-underway-in-al-ain-region/",
       "status": "verified"
     },
@@ -1709,6 +2241,10 @@
       "category": "food_hospitality",
       "distinctive": false,
       "al_dhafra_connection": "The Al Dhafra Dates Festival in Madinat Zayed includes a competition for cooking with dates and date products.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-dates-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Date_honey",
       "status": "verified"
     },
@@ -1723,6 +2259,10 @@
       "category": "food_hospitality",
       "distinctive": false,
       "al_dhafra_connection": "The Al Dhafra Festival holds camel milking competitions.",
+      "place": "madinat-zayed",
+      "events": [
+        "al-dhafra-festival"
+      ],
       "source_url": "https://en.wikipedia.org/wiki/Camel_milk",
       "status": "verified"
     },
@@ -1737,6 +2277,10 @@
       "category": "food_hospitality",
       "distinctive": false,
       "al_dhafra_connection": "An Emirati Majlis in the Heritage Village of the Liwa International Festival in Al Dhafra teaches visitors majlis manners.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://ich.unesco.org/en/RL/majlis-a-cultural-and-social-space-01076",
       "status": "verified"
     },
@@ -1749,6 +2293,10 @@
       "category": "food_hospitality",
       "distinctive": true,
       "al_dhafra_connection": "The Heritage Village at the Liwa International Festival in Al Dhafra teaches sana' through an Emirati Majlis.",
+      "place": "liwa",
+      "events": [
+        "liwa-international-festival"
+      ],
       "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-the-patronage-of-hamdan-bin-zayed-liwa-international-festival-2027-liwa-2027-to-take-place-in-al-dhafra-region/",
       "status": "verified"
     }

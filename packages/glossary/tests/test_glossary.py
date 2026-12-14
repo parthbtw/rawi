@@ -21,6 +21,8 @@ SAMPLE_ENTRY = {
     "category": "food_hospitality",
     "distinctive": False,
     "al_dhafra_connection": "Test connection.",
+    "place": "sample-place",
+    "events": ["sample-event"],
     "source_url": "https://example.com/source",
     "status": "needs_review",
 }
@@ -115,6 +117,12 @@ def test_schema_requires_every_field(validator, field):
         ("distinctive", 1),
         ("distinctive", None),
         ("al_dhafra_connection", ""),
+        ("place", "Sample Place"),
+        ("place", ""),
+        ("events", "sample-event"),
+        ("events", ["sample-event", "sample-event"]),
+        ("events", ["Sample Event"]),
+        ("events", None),
         ("source_url", "example.com/source"),
         ("source_url", ""),
         ("status", "done"),
@@ -135,6 +143,11 @@ def test_schema_accepts_both_distinctive_values(validator, flag):
 def test_schema_rejects_unknown_fields(validator):
     entry = {**SAMPLE_ENTRY, "notes": "extra"}
     assert not validator.is_valid(document(entry))
+
+
+def test_schema_accepts_a_term_with_no_place_and_no_events(validator):
+    entry = {**SAMPLE_ENTRY, "place": None, "events": []}
+    assert validator.is_valid(document(entry))
 
 
 def test_schema_accepts_multi_word_terms_and_empty_variants(validator):

@@ -13,7 +13,7 @@ const STATES: { state: MarkState; label: string }[] = [
   { state: "loading", label: "Loading: opens and folds" },
 ];
 const GROUNDS: { gradient: BackdropGradient; label: string; alive?: boolean; grid?: "dark" | "all" }[] = [
-  { gradient: "welcome", label: "welcome, alive, grid in the dark part", alive: true, grid: "dark" },
+  { gradient: "welcome", label: "welcome, alive, streaks and the fine grid through the fold", alive: true, grid: "dark" },
   { gradient: "homeTop", label: "homeTop" },
   { gradient: "card", label: "card" },
   { gradient: "sheetHeader", label: "sheetHeader" },
