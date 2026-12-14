@@ -462,6 +462,18 @@ describe("controls", () => {
     expect(onIndexChange).toHaveBeenCalledWith(1);
     expect(screen.getByText("1 of 3")).toBeTruthy();
   });
+
+  it("lets the keyboard reach a carousel whose cards hold nothing to focus", () => {
+    render(
+      <CardCarousel index={0} onIndexChange={() => undefined} label="Your Voice cards" pager>
+        {[<p key="a">A</p>, <p key="b">B</p>]}
+      </CardCarousel>,
+    );
+    const group = screen.getByRole("group", { name: "Your Voice cards" });
+    expect(group.tabIndex).toBe(0);
+    group.focus();
+    expect(document.activeElement).toBe(group);
+  });
 });
 
 describe("content", () => {
