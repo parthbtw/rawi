@@ -141,48 +141,83 @@ export function SheetSection() {
   );
 }
 
+/** The demo recorder: a wait for the microphone, recording, a wait for the last captions. */
+type RecorderPhase = "idle" | "opening" | "recording" | "finishing";
+
 export function PillSection() {
   const { t, plural } = useLanguage();
   const meter = useRef<MarkHandle>(null);
+  const waitingMeter = useRef<MarkHandle>(null);
   const live = useRef<MarkHandle>(null);
-  const [recording, setRecording] = useState(false);
+  const [phase, setPhase] = useState<RecorderPhase>("idle");
   const [seconds, setSeconds] = useState(0);
   const [phones, setPhones] = useState(4);
   useDemoVoice(true, (rms) => {
     meter.current?.setLoudness(rms);
+    // Fed like any meter: the waiting state shows over the voice.
+    waitingMeter.current?.setLoudness(rms);
     live.current?.setLoudness(rms);
   });
   useEffect(() => {
-    if (!recording) return;
-    const id = window.setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => window.clearInterval(id);
-  }, [recording]);
+    if (phase === "recording") {
+      const id = window.setInterval(() => setSeconds((s) => s + 1), 1000);
+      return () => window.clearInterval(id);
+    }
+    if (phase === "opening" || phase === "finishing") {
+      const next = phase === "opening" ? "recording" : "idle";
+      const id = window.setTimeout(() => setPhase(next), phase === "opening" ? 1200 : 2400);
+      return () => window.clearTimeout(id);
+    }
+  }, [phase]);
+  const pillLabels = {
+    label: t.pill.navigation,
+    homeLabel: t.pill.home,
+    recordLabel: t.pill.record,
+    moreLabel: t.pill.more,
+    homeHref: "/gallery",
+    moreHref: "/gallery",
+  };
   return (
-    <Section id="pills" title="Pills" note="The mark in the floating pill grows into the recorder in place. During a Majlis the live pill stays at the top of every screen. The voice here is made up and silent.">
+    <Section
+      id="pills"
+      title="Pills"
+      note="The mark in the floating pill grows into the recorder in place. While it waits for the microphone, and for the last captions after Stop, the mark folds and unfolds and Stop is dimmed. During a Majlis the live pill stays at the top of every screen. The voice here is made up and silent."
+    >
       <Specimen label="Floating pill" contain wide>
         <div className={styles.pillBox}>
           <FloatingPill
-            label={t.pill.navigation}
-            homeLabel={t.pill.home}
-            recordLabel={t.pill.record}
-            moreLabel={t.pill.more}
-            homeHref="/gallery"
-            moreHref="/gallery"
+            {...pillLabels}
             onRecord={() => {
               setSeconds(0);
-              setRecording(true);
+              setPhase("opening");
             }}
             recording={
-              recording
-                ? {
+              phase === "idle"
+                ? null
+                : {
                     seconds,
-                    onStop: () => setRecording(false),
+                    busy: phase !== "recording",
+                    onStop: () => setPhase("finishing"),
                     stopLabel: t.pill.stopRecording,
                     timerLabel: plural(t.pill.recordingFor, seconds),
                   }
-                : null
             }
             meterRef={meter}
+          />
+        </div>
+      </Specimen>
+      <Specimen label="Floating pill: waiting (busy)" contain wide>
+        <div className={styles.pillBox}>
+          <FloatingPill
+            {...pillLabels}
+            recording={{
+              seconds: 42,
+              busy: true,
+              onStop: () => {},
+              stopLabel: t.pill.stopRecording,
+              timerLabel: plural(t.pill.recordingFor, 42),
+            }}
+            meterRef={waitingMeter}
           />
         </div>
       </Specimen>
