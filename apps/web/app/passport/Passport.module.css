@@ -184,9 +184,8 @@
   text-align: center;
 }
 
-/* Room below the last line for the phone's home indicator. */
-.endSpace {
-  height: calc(var(--space-24) + env(safe-area-inset-bottom, 0px));
+.pillSpace {
+  height: 110px;
 }
 
 /* The word sheet's content, inside the shared drag sheet. */

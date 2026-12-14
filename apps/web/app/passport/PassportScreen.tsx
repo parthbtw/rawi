@@ -6,6 +6,7 @@ import {
   Backdrop,
   Banner,
   EmptyState,
+  FloatingPill,
   IconButton,
   ListGroup,
   ListRow,
@@ -16,6 +17,8 @@ import {
   SheetHost,
 } from "@/components/ui";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { useBack } from "@/lib/app/navigation";
+import { firstReady, hrefOf } from "@/lib/app/screens";
 import { GLOSSARY_TERMS } from "@/lib/glossary/terms";
 import {
   type PassportGroup,
@@ -43,6 +46,7 @@ const BROWSER_ONLY = "The Word passport is kept in this browser's localStorage."
 /** The Word passport: every heritage word heard on this phone, by category. */
 export function PassportScreen() {
   const { t } = useLanguage();
+  const back = useBack("/home");
   return (
     <SheetHost>
       <div className={styles.screen}>
@@ -50,7 +54,7 @@ export function PassportScreen() {
           <Backdrop gradient="homeTop" grain="dark" />
           <div className={styles.topContent}>
             <div className={styles.bar}>
-              <IconButton name="back" label={t.common.back} tone="onDark" href="/" />
+              <IconButton name="back" label={t.common.back} tone="onDark" onClick={back} />
               <h1 className={styles.title}>{t.passport.title}</h1>
             </div>
             <Suspense fallback={<CountPlaceholder />}>
@@ -64,8 +68,18 @@ export function PassportScreen() {
           <Suspense fallback={<WordsPlaceholder label={t.passport.loading} />}>
             <PassportWords />
           </Suspense>
-          <div className={styles.endSpace} />
+          <div className={styles.pillSpace} />
         </Sheet>
+        <FloatingPill
+          label={t.pill.navigation}
+          homeLabel={t.pill.home}
+          recordLabel={t.pill.record}
+          moreLabel={t.pill.more}
+          homeHref="/home"
+          recordHref={firstReady("listen", "clip")}
+          moreHref={hrefOf("more") ?? undefined}
+          current={null}
+        />
       </div>
     </SheetHost>
   );
@@ -148,7 +162,7 @@ function PassportWords() {
         <EmptyState
           title={t.passport.empty.title}
           text={t.passport.empty.body}
-          action={{ label: t.passport.empty.action, href: "/clip" }}
+          action={{ label: t.passport.empty.action, href: firstReady("clip") }}
         />
       ) : null}
       {/* The rows arrive in turn on their own (ListRow). */}

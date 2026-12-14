@@ -1,7 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import PassportLayout from "@/app/passport/layout";
 import { PassportScreen } from "@/app/passport/PassportScreen";
 import { LANG_STORAGE_KEY, LanguageProvider } from "@/i18n/LanguageProvider";
+import { resetNavigationForTests, useNoteNavigation } from "@/lib/app/navigation";
+import { firstReady } from "@/lib/app/screens";
 import { ar } from "@/i18n/strings.ar";
 import { en } from "@/i18n/strings.en";
 import { GLOSSARY_TERMS } from "@/lib/glossary/terms";
@@ -16,7 +19,9 @@ import {
   resetPassportCacheForTests,
 } from "@/lib/passport/store";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/passport" }));
+const router = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn() }));
+const location = vi.hoisted(() => ({ path: "/passport" }));
+vi.mock("next/navigation", () => ({ usePathname: () => location.path, useRouter: () => router }));
 // jsdom cannot draw or share; the picture and the share sheet have their own
 // tests.
 vi.mock("@/lib/passport/picture", async (importOriginal) => ({
@@ -76,9 +81,19 @@ function finishClosing(dialog: HTMLElement) {
   }
 }
 
+// Another screen of the app, as the app layout notes it.
+function OtherScreen() {
+  useNoteNavigation();
+  return null;
+}
+
 beforeEach(() => {
   window.localStorage.clear();
   resetPassportCacheForTests();
+  resetNavigationForTests();
+  location.path = "/passport";
+  router.push.mockReset();
+  router.back.mockReset();
   vi.mocked(makePicture).mockResolvedValue(PICTURE);
   vi.mocked(sharePicture).mockResolvedValue("shared");
 });
@@ -110,9 +125,38 @@ describe("the Word passport screen", () => {
     expect(makePicture).not.toHaveBeenCalled();
   });
 
-  it("goes back to the start page", () => {
+  it("links its pill to Home, the first finished way to record and More", () => {
     renderPassport();
-    expect(screen.getByRole("link", { name: "Back" }).getAttribute("href")).toBe("/");
+    const pill = screen.getByRole("navigation", { name: "Main" });
+    const hrefs = within(pill)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(hrefs).toEqual(["/home", firstReady("listen", "clip"), "/more"]);
+  });
+
+  it("goes Home from Back when the passport was opened from a link", () => {
+    renderPassport();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(router.push).toHaveBeenCalledWith("/home");
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it("goes back the way the visitor came, as its layout notes the screens", () => {
+    location.path = "/home";
+    render(<OtherScreen />);
+    cleanup();
+    location.path = "/passport";
+    window.localStorage.setItem(LANG_STORAGE_KEY, "en");
+    render(
+      <LanguageProvider>
+        <PassportLayout>
+          <PassportScreen />
+        </PassportLayout>
+      </LanguageProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("groups heard words by category, with where and when to come back", () => {
