@@ -61,6 +61,8 @@ export type FeedState = {
   phones: number;
   questions: PublicQuestion[];
   lang: string;
+  // Earlier lines are being translated into the language just picked.
+  catchingUp: boolean;
 };
 
 export type Timers = {
@@ -89,7 +91,7 @@ export type FeedOptions = {
   connect: ((handlers: RoomHandlers) => RoomConnection) | null;
   onChange: (state: FeedState) => void;
   // Called once per line, when it first arrives.
-  onArrival?: (seq: number, source: ArrivalSource) => void;
+  onArrival?: (seq: number, source: ArrivalSource, line: MajlisLine) => void;
   timers?: Timers;
   // For tests: a number from 0 up to 1, used to spread polls.
   random?: () => number;
@@ -122,6 +124,7 @@ export class RoomFeed {
   private stopped = false;
   // Languages with a catch up going: one run per language at a time.
   private readonly backfilling = new Set<string>();
+  private catchingUp = false;
   private everLive = false;
   // The phone may have been away: the page was in the background, or the
   // network or the live connection was down. The server translates a line
@@ -291,6 +294,7 @@ export class RoomFeed {
         (a.decided_at ?? "").localeCompare(b.decided_at ?? ""),
       ),
       lang: this.lang,
+      catchingUp: this.catchingUp,
     };
   }
 
@@ -309,7 +313,7 @@ export class RoomFeed {
       const merged = mergeLine(old, line);
       this.lines.set(line.seq, merged);
       if (old === undefined) {
-        this.options.onArrival?.(line.seq, source);
+        this.options.onArrival?.(line.seq, source, line);
         if (chaseLate && (source === "live" || source === "poll") && !merged.tr[this.lang]) late = true;
       }
     }
@@ -503,18 +507,37 @@ export class RoomFeed {
   private async backfill(): Promise<void> {
     const readerId = this.options.readerId;
     const lang = this.lang;
-    if (readerId === null || !isTranslationLanguage(lang) || this.backfilling.has(lang)) return;
+    if (readerId === null || !isTranslationLanguage(lang)) {
+      this.setCatchingUp(false);
+      return;
+    }
+    // The run going for this language covers these lines too. The note
+    // shows again if the reader came back to the language while it ran.
+    if (this.backfilling.has(lang)) {
+      this.setCatchingUp(this.lacking().length > 0);
+      return;
+    }
     this.backfilling.add(lang);
+    this.setCatchingUp(this.lacking().length > 0);
     try {
       await this.backfillRounds(readerId, lang);
     } finally {
       this.backfilling.delete(lang);
+      // A run for a language the reader left leaves the note to the run of
+      // the language it reads now.
+      if (lang === this.lang) this.setCatchingUp(false);
       // A late line came while this run was going: one more run for it.
       if (this.lateRunWaiting && lang === this.lang && !this.stopped) {
         this.lateRunWaiting = false;
         if (this.lacking().length > 0) this.catchUpLateLines();
       }
     }
+  }
+
+  private setCatchingUp(value: boolean): void {
+    if (this.catchingUp === value) return;
+    this.catchingUp = value;
+    if (!this.stopped) this.emit();
   }
 
   private async backfillRounds(readerId: string, lang: string): Promise<void> {

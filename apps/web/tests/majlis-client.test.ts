@@ -1042,6 +1042,78 @@ describe("Majlis room feed, one catch up per language", () => {
 // A host's request takes its languages from the phones the server knows
 // when it begins. Lines of a request that was going when a phone joined,
 // picked a language or came back arrive without that phone's language.
+describe("Majlis room feed, the catching up note", () => {
+  it("shows the note while the one run goes, and hides it when the run ends", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    const send = heldAnswer(setup);
+    setup.serverLines.push(line(1), line(2));
+
+    // The page comes back to the front, then its live connection comes back.
+    setup.feed.resume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.latest().catchingUp).toBe(true);
+    setup.handlers().onStatus("down");
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+    expect(setup.latest().catchingUp).toBe(true);
+
+    send({ lines: [line(1, { hi: "एक" }), line(2, { hi: "दो" })], busy: false, remaining: false, reason: null });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.latest().lines.map((item) => item.tr.hi)).toEqual(["शून्य", "एक", "दो"]);
+    expect(setup.latest().catchingUp).toBe(false);
+    setup.feed.stop();
+  });
+
+  it("leaves the note to the run of a newly picked language", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0)], serverLines: [line(0)] });
+    const sendHindi = heldAnswer(setup);
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.latest().catchingUp).toBe(true);
+
+    const sendUrdu = heldAnswer(setup);
+    const changed = setup.feed.setLang("ur");
+    await vi.advanceTimersByTimeAsync(10);
+    // The Hindi run stops while the Urdu one goes on: the note stays.
+    sendHindi({ lines: [], busy: false, remaining: true, reason: null });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.latest().catchingUp).toBe(true);
+
+    sendUrdu({ lines: [line(0, { ur: "صفر" })], busy: false, remaining: false, reason: null });
+    await vi.advanceTimersByTimeAsync(10);
+    await changed;
+    expect(setup.latest().catchingUp).toBe(false);
+    setup.feed.stop();
+  });
+
+  it("shows the note again when the reader picks its language back while its run goes", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0)], serverLines: [line(0)] });
+    const send = heldAnswer(setup);
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.latest().catchingUp).toBe(true);
+
+    await setup.feed.setLang("ar");
+    expect(setup.latest().catchingUp).toBe(false);
+    await setup.feed.setLang("hi");
+    expect(setup.latest().catchingUp).toBe(true);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(1);
+
+    send({ lines: [line(0, { hi: "शून्य" })], busy: false, remaining: false, reason: null });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.latest().lines.map((item) => item.tr.hi)).toEqual(["शून्य"]);
+    expect(setup.latest().catchingUp).toBe(false);
+    setup.feed.stop();
+  });
+});
+
+// A host's request takes its languages from the phones the server knows
+// when it begins. Lines of a request that was going when a phone joined,
+// picked a language or came back arrive without that phone's language.
 describe("Majlis room feed, lines on their way when the phone joined", () => {
   const hindiOf = (setup: ReturnType<typeof feedSetup>) => setup.latest().lines.map((item) => item.tr.hi ?? null);
   const failed = { lines: [], busy: false, remaining: false, reason: "failed" };
