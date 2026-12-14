@@ -1,0 +1,36 @@
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+/* SearchRow keeps room for its icons at the end of the field's pill. With
+   the Cancel outside the row there are none, so the pill spans its row. */
+.full {
+  --search-rest-gap: 0px;
+}
+
+.cancel {
+  flex: none;
+  min-width: var(--size-hit-min);
+  min-height: var(--size-hit-min);
+  margin-inline-end: -4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-white);
+  font: inherit;
+  font-size: var(--type-link-size);
+  font-weight: var(--type-link-weight);
+  cursor: pointer;
+}
+
+.cancel:focus-visible {
+  outline-color: var(--color-focus-on-dark);
+}
