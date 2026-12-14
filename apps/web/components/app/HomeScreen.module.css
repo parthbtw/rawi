@@ -68,19 +68,6 @@
   height: 110px;
 }
 
-.cancel {
-  min-width: var(--size-hit-min);
-  min-height: var(--size-hit-min);
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--color-white);
-  font: inherit;
-  font-size: var(--type-link-size);
-  font-weight: var(--type-link-weight);
-  cursor: pointer;
-}
-
 .panel {
   min-height: 40vh;
 }

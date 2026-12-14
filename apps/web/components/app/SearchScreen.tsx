@@ -5,12 +5,8 @@ import {
   Backdrop,
   DragSheet,
   EmptyState,
-  IconButton,
   ListGroup,
   ListRow,
-  Morph,
-  SearchField,
-  SearchRow,
   Sheet,
   SheetHost,
 } from "@/components/ui";
@@ -19,6 +15,7 @@ import { useBack } from "@/lib/app/navigation";
 import { placeById } from "@/lib/app/places";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { SEARCH_MORPH } from "./HomeScreen";
+import { SearchLine } from "./SearchLine";
 import { SearchResultsList } from "./SearchResultsList";
 import { WordInfo } from "./WordInfo";
 import styles from "./SearchScreen.module.css";
@@ -41,24 +38,18 @@ export function SearchScreen() {
         <div className={styles.top}>
           <Backdrop gradient="homeTop" grain="dark" />
           <div className={styles.topContent}>
-            <SearchRow
-              field={
-                <Morph name={SEARCH_MORPH}>
-                  <SearchField
-                    label={t.home.search}
-                    placeholder={t.home.search}
-                    value={query}
-                    autoFocus
-                    onChange={(event) => setQuery(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") setQuery("");
-                    }}
-                  />
-                </Morph>
-              }
-            >
-              <IconButton name="close" label={t.search.cancel} tone="onDark" onClick={back} />
-            </SearchRow>
+            <SearchLine
+              morphName={SEARCH_MORPH}
+              label={t.home.search}
+              placeholder={t.home.search}
+              value={query}
+              autoFocus
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setQuery("");
+              }}
+              cancel={{ label: t.search.cancel, onCancel: back }}
+            />
           </div>
         </div>
         <Sheet className={styles.sheet} labelledBy="search-title">

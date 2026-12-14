@@ -17,8 +17,6 @@ import {
   MiniCardRow,
   Morph,
   RollingNumber,
-  SearchField,
-  SearchRow,
   SectionHeader,
   Sheet,
   SheetHost,
@@ -39,6 +37,7 @@ import { useOwnedCards } from "@/lib/app/voiceCards";
 import { STORIES } from "@/lib/stories";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { PassportBadge } from "./PassportBadge";
+import { SearchLine } from "./SearchLine";
 import { SearchResultsList } from "./SearchResultsList";
 import { storyMorphName } from "./StoryScreen";
 import { WordInfo } from "./WordInfo";
@@ -149,34 +148,25 @@ export function HomeScreen() {
           <Backdrop gradient="homeTop" grain="dark" />
           <div className={styles.topContent}>
             <div className={styles.search}>
-              <SearchRow
-                field={
-                  <Morph name={SEARCH_MORPH}>
-                    <SearchField
-                      label={t.home.search}
-                      placeholder={t.home.search}
-                      value={query}
-                      onChange={(event) => setQuery(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape") setQuery("");
-                      }}
-                    />
-                  </Morph>
-                }
-              >
-                {searching ? (
-                  <button type="button" className={styles.cancel} onClick={() => setQuery("")}>
-                    {t.search.cancel}
-                  </button>
-                ) : (
+              <SearchLine
+                morphName={SEARCH_MORPH}
+                label={t.home.search}
+                placeholder={t.home.search}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setQuery("");
+                }}
+                cancel={searching ? { label: t.search.cancel, onCancel: () => setQuery("") } : null}
+                actions={
                   <>
                     {majlisHref ? (
                       <IconButton name="majlis" label={t.home.joinMajlis} tone="onDark" href={majlisHref} />
                     ) : null}
                     <PassportBadge />
                   </>
-                )}
-              </SearchRow>
+                }
+              />
             </div>
             <div className={styles.tabs}>
               <Tabs label={t.home.tabs} items={items} value={tab} onChange={(id) => setTab(id as TabId)} idPrefix="home" />

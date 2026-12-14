@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import glossary from "@rawi/glossary";
 import saved from "../lib/stories/saved.json";
 
@@ -79,6 +79,45 @@ test("Home's search field shows results in place", async ({ page }) => {
   await page.getByRole("searchbox").fill("liwa");
   await expect(page.getByTestId("search-results")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Liwa/ }).first()).toBeVisible();
+});
+
+/** Whether the element is fully shown and a tap on its middle reaches it. */
+function tappable(locator: Locator) {
+  return locator.evaluate((element) => {
+    let opacity = 1;
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      opacity *= Number(getComputedStyle(node).opacity);
+    }
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return { opacity, reached: hit !== null && element.contains(hit), big: box.width >= 44 && box.height >= 44 };
+  });
+}
+
+test("Cancel stays in view and takes a tap while the search field has focus", async ({ page }) => {
+  // Home: Cancel clears the search and brings the collections back.
+  await page.goto("/home");
+  const homeField = page.getByRole("searchbox");
+  await homeField.fill("liwa");
+  await expect(homeField).toBeFocused();
+  const homeCancel = page.getByRole("button", { name: "Cancel" });
+  await expect.poll(() => tappable(homeCancel)).toEqual({ opacity: 1, reached: true, big: true });
+  await homeCancel.click();
+  await expect(homeField).toHaveValue("");
+  await expect(page.getByTestId("search-results")).toHaveCount(0);
+  await expect(page.getByRole("tab")).toHaveCount(3);
+
+  // Search opens with its field focused; Cancel leaves it.
+  await page.goto("/search");
+  const field = page.getByRole("searchbox");
+  await expect(field).toBeFocused();
+  const cancel = page.getByRole("button", { name: "Cancel" });
+  await expect.poll(() => tappable(cancel)).toEqual({ opacity: 1, reached: true, big: true });
+  await field.fill("liwa");
+  await expect(field).toBeFocused();
+  await expect.poll(() => tappable(cancel)).toEqual({ opacity: 1, reached: true, big: true });
+  await cancel.click();
+  await expect(page).toHaveURL(/\/home$/);
 });
 
 test("More keeps the caption size and the reading language", async ({ page }) => {
