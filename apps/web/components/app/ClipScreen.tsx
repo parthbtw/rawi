@@ -311,7 +311,7 @@ export function ClipScreen({ asrUrl }: ClipScreenProps) {
   return (
     <main className={styles.screen}>
       <div className={styles.top}>
-        <Backdrop gradient="homeTop" grain="dark" alive />
+        <Backdrop gradient="homeTop" grain="dark" alive className={styles.backdrop} />
         <div className={styles.topContent}>
           <div className={styles.bar}>
             <IconButton name="back" label={t.common.back} tone="onDark" className="flip-rtl" onClick={back} />

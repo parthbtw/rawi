@@ -246,7 +246,7 @@ export function CaptionPlayer({
     <SheetHost>
       <main className={styles.screen}>
         <div className={styles.top}>
-          <Backdrop ref={backdropRef} gradient="homeTop" grain="dark" alive />
+          <Backdrop ref={backdropRef} gradient="homeTop" grain="dark" alive className={styles.backdrop} />
           <div className={styles.topContent}>
             <div className={styles.bar}>
               <IconButton

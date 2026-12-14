@@ -13,6 +13,18 @@
   isolation: isolate;
 }
 
+/* White text stays on the dark part of the gradient: the gradient is drawn
+   taller than the header, so its pale end lies below the header's edge and
+   every line of white text keeps 4.5 to 1 or more, through the drift. */
+.top {
+  overflow: hidden;
+}
+
+.top .backdrop {
+  inset: 0 0 auto;
+  height: 175%;
+}
+
 .topContent {
   position: relative;
   z-index: 1;
