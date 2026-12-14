@@ -13,6 +13,7 @@ import {
   StampPress,
   swapInPlace,
 } from "@/components/ui";
+import { angleForLoudness, OPEN_ANGLE } from "@/design/mark";
 import { LanguageProvider, useLanguage } from "@/i18n/LanguageProvider";
 
 type StartViewTransition = (update: () => void) => { ready: Promise<void>; finished: Promise<void> };
@@ -253,9 +254,13 @@ describe("the living gradient", () => {
     const level = () => Number(root.style.getPropertyValue("--level"));
     act(() => ground.current?.setLoudness(0));
     expect(level()).toBe(0);
-    act(() => ground.current?.setLoudness(10 ** (-30 / 20)));
-    expect(level()).toBeGreaterThan(0);
-    expect(level()).toBeLessThan(1);
+    // Normal speech sits in the middle: the level follows the mark's own
+    // decibel scale, not the raw RMS (which would be 0.03 here).
+    const speech = 10 ** (-30 / 20);
+    act(() => ground.current?.setLoudness(speech));
+    expect(level()).toBeCloseTo(angleForLoudness(speech) / OPEN_ANGLE, 3);
+    expect(level()).toBeGreaterThan(0.5);
+    expect(level()).toBeLessThan(0.65);
     act(() => ground.current?.setLoudness(1));
     expect(level()).toBe(1);
   });
@@ -276,8 +281,10 @@ describe("shared elements", () => {
     const element = Morph({ name: "card-7", children: <p>Card</p> });
     expect(element.type).toBe(ViewTransition);
     expect(element.props).toMatchObject({ name: "card-7", share: "rawi-morph", default: "none" });
-    render(element);
-    expect(screen.getByText("Card").tagName).toBe("P");
+    const { container } = render(element);
+    // No wrapper: the child is the element the browser morphs.
+    expect(container.firstElementChild).toBe(screen.getByText("Card"));
+    expect(container.firstElementChild?.tagName).toBe("P");
     const globals = readFileSync(join(__dirname, "..", "..", "app", "globals.css"), "utf8");
     expect(globals).toContain("::view-transition-group(.rawi-morph)");
   });
