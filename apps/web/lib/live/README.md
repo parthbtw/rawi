@@ -278,18 +278,21 @@ new heritage words fly to the passport icon (`flyTo`) and go into the Word
 passport (`collect(ids, "listen")`, once per final line, never for saved
 captions), and states show as `Banner`s over the controls.
 
-English comes from `POST /api/translate`, which lets one address make 200
-requests that reach OpenAI in 10 minutes. `app/listen/translation.ts` asks
-for each phrase's English as soon as the phrase is final, one request at a
-time, from a budget of 20 that refills by one every 3.6 seconds: at most
-186 requests in 10 minutes, which leaves room for a `/clip` session on the
-same phone. One person talking normally finishes a phrase every 3 to 5
-seconds and never empties it. A long burst of fast speech can, and then the
-lines that wait go together in the next request (at most 20 lines and 6,000
-characters), at most 3.6 seconds later. A 429 waits as long as it asks, a
-lost connection backs off from 5 to 60 seconds, and a server without
-translation turns English off for the session. Every number is at the top
-of that file.
+English comes from `POST /api/translate`, which lets one address make
+1,200 requests that reach OpenAI in 10 minutes, shared by the phones on one
+Wi-Fi. `app/listen/translation.ts` asks for each phrase's English as soon
+as the phrase is final, one request at a time, from a budget of 20 that
+refills by one every 3.6 seconds: at most 186 requests in 10 minutes, so 5
+phones on one Wi-Fi fit with room for `/clip` sessions. One person talking
+normally finishes a phrase every 3 to 5 seconds and never empties it. A
+long burst of fast speech can, and then the lines that wait go together in
+the next request (at most 20 lines and 6,000 characters), at most 3.6
+seconds later. A 429 `rate_limited` waits as long as it asks and says why,
+a lost connection backs off from 5 to 60 seconds, and a server without
+translation turns English off for the session. When the route's spending
+cap for the day is used up (429 `daily_limit`), English stops for the
+session, the captions carry on in Arabic and a note says why. Every number
+is at the top of that file.
 
 ## Delay from the end of a phrase to its caption
 

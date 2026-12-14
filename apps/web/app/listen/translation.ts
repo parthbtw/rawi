@@ -1,12 +1,14 @@
 // English under each Listen caption line, from POST /api/translate.
 //
-// The route lets one address make 200 requests that reach OpenAI in 10
-// minutes (lib/translate/limits.ts). One person talking normally finishes
-// a phrase every 3 to 5 seconds, so Listen asks for each phrase's English
-// as soon as the phrase is final: one request at a time, from a budget of
-// 20 that refills by one every 3.6 seconds. Only a long burst of fast
-// speech can empty it, and then waiting lines go together in the next
-// request, at most one refill later. Every number is here.
+// The route lets one address make 1,200 requests that reach OpenAI in 10
+// minutes (lib/translate/limits.ts), shared by the phones on one Wi-Fi.
+// One person talking normally finishes a phrase every 3 to 5 seconds, so
+// Listen asks for each phrase's English as soon as the phrase is final:
+// one request at a time, from a budget of 20 that refills by one every 3.6
+// seconds. Only a long burst of fast speech can empty it, and then waiting
+// lines go together in the next request, at most one refill later. When
+// the route's spending cap for the day is used up, English stops for the
+// session and the captions carry on in Arabic. Every number is here.
 
 import {
   MAX_CHARS_PER_LINE,
@@ -16,8 +18,8 @@ import {
 import type { TranslateErrorCode, TranslateLine } from "@/lib/translate/types";
 
 // Requests that may go at once, then one more every REFILL_MS: at most
-// 20 + 166 = 186 in 10 minutes, under the route's 200, which leaves room
-// for a /clip session on the same phone (about 13 requests).
+// 20 + 166 = 186 in 10 minutes, so 5 phones on one Wi-Fi stay under the
+// route's 1,200 with room for /clip sessions (about 13 requests each).
 export const TRANSLATE_BURST = 20;
 export const TRANSLATE_REFILL_MS = 3_600;
 // Waits after a refused or failed request. A 429 says how long itself.
@@ -32,7 +34,8 @@ export type LineTranslation =
   | { status: "failed" };
 
 // How English lines are doing: "working", or why they wait or stopped.
-export type TranslationHealth = "working" | "limited" | "offline" | "unavailable";
+// "spent": the route's budget for the day is used up, so English stops.
+export type TranslationHealth = "working" | "limited" | "offline" | "unavailable" | "spent";
 
 export type SendResult =
   | { ok: true; lines: { id: number; text_en: string }[] }
@@ -111,7 +114,7 @@ export class TranslationQueue {
       if (this.results.has(line.id)) continue;
       changed = true;
       const text = line.text.trim();
-      if (text === "" || text.length > MAX_CHARS_PER_LINE || this.health === "unavailable") {
+      if (text === "" || text.length > MAX_CHARS_PER_LINE || this.stopped()) {
         this.results.set(line.id, { status: "failed" });
         continue;
       }
@@ -125,10 +128,16 @@ export class TranslationQueue {
 
   // Tries again at once, for example when the phone is back online.
   retryNow(): void {
-    if (this.disposed || this.health === "unavailable") return;
+    if (this.disposed || this.stopped()) return;
     this.holdUntil = 0;
     this.offlineTries = 0;
     this.pump();
+  }
+
+  // English has stopped for this session: no translation on this server,
+  // or no budget left today.
+  private stopped(): boolean {
+    return this.health === "unavailable" || this.health === "spent";
   }
 
   dispose(): void {
@@ -210,9 +219,10 @@ export class TranslationQueue {
       }
       this.health = "working";
       this.offlineTries = 0;
-    } else if (result.code === "translation_unavailable") {
-      // No translation on this server (a preview, or no key): stop asking.
-      this.health = "unavailable";
+    } else if (result.code === "translation_unavailable" || result.code === "daily_limit") {
+      // No translation on this server (a preview, or no key), or none left
+      // today for anyone: stop asking. The captions carry on in Arabic.
+      this.health = result.code === "daily_limit" ? "spent" : "unavailable";
       for (const line of [...batch, ...this.queue]) this.results.set(line.id, { status: "failed" });
       this.queue = [];
     } else if (result.code === "rate_limited") {
