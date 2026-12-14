@@ -24,6 +24,7 @@ import {
   Toast,
 } from "@/components/ui";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { SCREENS } from "@/lib/app/screens";
 import { formatTime } from "@/lib/clip/samples";
 import { termById } from "@/lib/glossary/terms";
 import { collect } from "@/lib/passport/store";
@@ -89,7 +90,7 @@ function CardProblem({ reason }: { reason: "not_found" | "unavailable" | "failed
         <Backdrop gradient="sheetHeader" grain="dark" />
       </div>
       <div className={styles.topBar}>
-        <IconButton name="home" label={t.nav.home} href="/" tone="onDark" />
+        <IconButton name="home" label={t.nav.home} href={SCREENS.home.href} tone="onDark" />
       </div>
       <div className={styles.problem}>
         {reason === "failed" ? (
@@ -100,7 +101,7 @@ function CardProblem({ reason }: { reason: "not_found" | "unavailable" | "failed
         ) : (
           <EmptyState
             title={reason === "unavailable" ? t.voiceCard.errors.unavailable : t.voiceCard.notFound}
-            action={{ label: t.nav.home, href: "/" }}
+            action={{ label: t.nav.home, href: SCREENS.home.href }}
           />
         )}
       </div>
@@ -290,7 +291,7 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
           <Backdrop gradient="sheetHeader" grain="dark" />
         </div>
         <div className={styles.topBar}>
-          <IconButton name="home" label={t.nav.home} href="/" tone="onDark" />
+          <IconButton name="home" label={t.nav.home} href={SCREENS.home.href} tone="onDark" />
           <IconButton name="more" label={t.pill.more} onClick={() => setActionsOpen(true)} tone="onDark" />
         </div>
         <div className={styles.cardSlot}>
