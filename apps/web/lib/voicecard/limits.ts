@@ -11,6 +11,8 @@ export const CARD_CREATIONS_TABLE = "voice_card_creations";
 // second on top allows for the recorder stopping a little late.
 export const CARD_SAMPLE_RATE = 16000;
 export const MAX_RECORDING_SECONDS = 60;
+// The lengths a person can choose before recording; the longest is the cap.
+export const RECORDING_LENGTHS = [15, 30, MAX_RECORDING_SECONDS] as const;
 export const MAX_AUDIO_SECONDS = 60.5;
 export const MIN_AUDIO_SECONDS = 1;
 // The bucket refuses anything larger (2 MiB holds 65 seconds).

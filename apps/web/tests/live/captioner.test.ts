@@ -491,6 +491,51 @@ describe("LiveCaptioner", () => {
     ]);
   });
 
+  it("matches a next line that starts just after the shared audio, as line times are estimates", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(
+      live.service.transcribeCalls[0],
+      longPhraseLines(length, "ذهبنا إلى السوق واشترينا السمك"),
+    );
+    await elapse(0);
+    // The shared audio ends 1.2 s into piece 1; its second line starts at 1.3 s.
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 0.4, text: "سوق" },
+      { id: 1, start: 1.3, end: 2.5, text: "واشترينا السمك والرطب" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا إلى السوق",
+      "واشترينا السمك والرطب",
+    ]);
+  });
+
+  it("drops words by the pace of all the matched lines when no word agrees", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(
+      live.service.transcribeCalls[0],
+      longPhraseLines(length, "ذهبنا إلى السوق واشترينا السم"),
+    );
+    await elapse(0);
+    // No word agrees. Five words over 2.5 s put one in the 0.6 s before the
+    // cut; the short broken first line alone would make it four.
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 0.3, text: "رينا" },
+      { id: 1, start: 0.4, end: 2.5, text: "سمكا طازجا من البحر" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا إلى السوق",
+      "واشترينا سمكا طازجا من البحر",
+    ]);
+  });
+
   it("measures held words against the piece they came from", async () => {
     const live = setup();
     const first = await playLongPhrase(live);
@@ -516,6 +561,32 @@ describe("LiveCaptioner", () => {
     const longer = (held.delayMs as number) - (next.delayMs as number);
     expect(Math.abs(longer - (14.5 - first.end) * 1000)).toBeLessThanOrEqual(40);
     expect(live.captioner.getSnapshot().delay.count).toBe(2);
+  });
+
+  it("marks a held piece as waited when the answer that shows its words waited", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(
+      live.service.transcribeCalls[0],
+      longPhraseLines(length, "ذهبنا إلى السوق واشترينا السم"),
+    );
+    await elapse(0);
+    // The model falls asleep before piece 1 is answered.
+    live.service.transcribeCalls[1].resolve({ ok: false, code: "timeout" });
+    await elapse(0);
+    expect(live.captioner.getSnapshot().service).toBe("waking");
+    live.service.healthy();
+    await elapse(0);
+    answer(live.service.transcribeCalls[2], [
+      { id: 0, start: 0, end: 2.5, text: "واشترينا السمك والرطب" },
+    ]);
+    await elapse(0);
+    const [held, next] = live.captioner.getSnapshot().pieces;
+    expect(next.waited).toBe(true);
+    expect(held.waited).toBe(true);
+    // Neither says anything about the normal delay.
+    expect(live.captioner.getSnapshot().delay).toMatchObject({ count: 0, waited: 2 });
   });
 
   it("gives no delay to a piece whose answer shows only the words held from the one before", async () => {
@@ -578,6 +649,25 @@ describe("LiveCaptioner", () => {
     expect(recording).not.toBeNull();
     const wav = decodeWav(Buffer.from(await (recording as Blob).arrayBuffer()));
     expect(wav.samples.length).toBe(3 * 16_000);
+  });
+
+  it("keeps only the first keepSeconds of audio and goes on listening", async () => {
+    const live = setup({ keepAudio: true, keepSeconds: 2 });
+    await startReady(live);
+    await play(live.source(), build([{ kind: "room", seconds: 4 }]));
+    await elapse(0);
+    expect(live.captioner.getSnapshot().state).toBe("listening");
+    const recording = live.captioner.getRecording();
+    expect(recording).not.toBeNull();
+    const wav = decodeWav(Buffer.from(await (recording as Blob).arrayBuffer()));
+    expect(wav.samples.length).toBe(2 * 16_000);
+    // A new session starts its kept audio again from its own start.
+    await live.captioner.stop();
+    await live.captioner.start();
+    await elapse(0);
+    await play(live.source(), build([{ kind: "room", seconds: 1 }]));
+    const again = decodeWav(Buffer.from(await (live.captioner.getRecording() as Blob).arrayBuffer()));
+    expect(again.samples.length).toBe(16_000);
   });
 
   it("notices when the audio stops, waits for it, then asks for a tap", async () => {
