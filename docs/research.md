@@ -257,6 +257,14 @@ the text to speech voices are recorded by the thread that owns `ml/heritage`.
 | The sun's height from the Astronomical Almanac's low precision formulas puts civil dawn, sunrise, solar noon (43.13 degrees), sunset and civil dusk at Zayed City on 14 December 2026 within 0.01 degrees of where the published times put them (06:34:14, 06:58:56, 12:19:46, 17:40:33 and 18:05:14, UTC+4). The review thread checked it against an independent NOAA calculation: within a minute. | sunrise-sunset.org for 23.65416 N, 53.705219 E on 14 December 2026; `apps/web/tests/design/daylight.test.tsx` |
 | In the test DOM (jsdom 31.1) there is no `AnimationEvent`, so React listens for `webkitAnimationEnd`; a test that ends an animation dispatches that event. | A probe test in `apps/web` with Vitest 5.1.2 and React 19.3.1 |
 
+### The Welcome ground and the search row
+
+| Fact | Source |
+| --- | --- |
+| `mask-image` works without a prefix in Safari and iOS Safari from 15.4, Chrome and Edge from 120 and Firefox from 53. Safari from 4 (iOS 3.2) and Chrome before 120 read `-webkit-mask-image`. The Welcome streaks and the fine grid's fold mask set both. | caniuse data for CSS Masks, `features-json/css-masks.json` in github.com/Fyrd/caniuse, read 14 December 2026 |
+| `:has()` works in Safari and iOS Safari from 15.4, Chrome and Edge from 105 and Firefox from 121. The search row opens its field with `.row:has(.input:focus)`, so an icon link beside the field, which takes focus when pressed, stays under the finger. Where `:has()` is missing the field does not open across the row and the icons stay. | caniuse data for `:has()`, `features-json/css-has.json` in the same repository, read 14 December 2026; a press on the search row's icon in Chromium 158 keeps its `pointer-events` and opacity, and focusing the field still hides the icons |
+| With the rebuilt Welcome ground (the fold, the streaks, the fine grid and the grain at 0.42 with darker and lighter specks), the 5th percentile of the pixels behind every Welcome text run gives white text at least 4.5:1 in English and Arabic at 393 by 852, 390 by 844, 430 by 932, 375 by 812, 375 by 667, 360 by 740, 375 by 553 and 390 by 659, at both ends of the drift, on the full gradient and on the plain fallback forced on. The lowest is 4.54, the English headline at 430 by 932. The fallback differs from the full gradient by at most 14 levels, all in the pale top. These figures replace the ones in the fallback row above, which were taken before the rebuild. | The ground and the text captured apart in the sandbox's Chromium 158.0.8127.88; scripts and logs in the project files, `design/scripts/welcome-v6/` |
+
 ### Voice cards
 
 | Fact | Source |
