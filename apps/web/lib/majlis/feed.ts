@@ -34,6 +34,20 @@ const BACKFILL_ROUNDS = 8;
 // the server says.
 export const BUSY_RECHECK_MS = 3_000;
 const BUSY_RECHECK_FLOOR_MS = 500;
+// The server translates a host's lines into the languages of the phones it
+// knows when the host's request begins. A phone that joins, picks a
+// language or comes back while such a request is going gets its lines
+// without its language. The request ends within the lines route's 30
+// seconds, and its lines reach the phone by the next check at the latest,
+// so for this long the phone catches up lines that arrive without its
+// language.
+export const LATE_LINES_MS = 60_000;
+// And at most this many times. A host has one request going at a time, so
+// one is usually enough; the second covers a failed one. After that, or
+// later, a line without the language is one the server could not translate
+// (a failed call or a spent budget), and asking again for each such line
+// would pay for them line after line.
+export const LATE_LINE_RUNS = 2;
 // The questions the host chose come by live message only, so the feed asks
 // the room for them when it starts, each time the live connection comes up
 // (one chosen while it was down came with no message), and this often
@@ -115,6 +129,14 @@ export class RoomFeed {
   // said meanwhile can lack this phone's language. After the next good
   // check, the feed says the phone is reading again and asks for them.
   private catchUp = false;
+  // For a while after the phone joins, picks a language or comes back,
+  // lines that arrive without its language are caught up, a few times at
+  // most (see LATE_LINES_MS).
+  private lateLinesTimer: unknown = null;
+  private lateRunsLeft = 0;
+  // A late line arrived while a catch up was going, which may have taken
+  // its lines before that one was stored: one more run once it ends.
+  private lateRunWaiting = false;
   private readonly timers: Timers;
   private readonly random: () => number;
 
@@ -139,6 +161,7 @@ export class RoomFeed {
     this.schedulePoll(this.live === "down" ? 0 : FAST_POLL_MS);
     this.scheduleHeartbeat();
     this.askQuestions();
+    this.watchLateLines();
     void this.backfill();
     this.emit();
   }
@@ -233,8 +256,10 @@ export class RoomFeed {
     this.clearQuestionTimer();
     if (this.pollTimer !== null) this.timers.clearTimeout(this.pollTimer);
     if (this.heartbeatTimer !== null) this.timers.clearTimeout(this.heartbeatTimer);
+    if (this.lateLinesTimer !== null) this.timers.clearTimeout(this.lateLinesTimer);
     this.pollTimer = null;
     this.heartbeatTimer = null;
+    this.lateLinesTimer = null;
     const connection = this.connection;
     this.connection = null;
     void connection?.close().catch(() => {});
@@ -252,6 +277,7 @@ export class RoomFeed {
         this.noteFailure(error);
       }
     }
+    this.watchLateLines();
     await this.backfill();
   }
 
@@ -272,13 +298,20 @@ export class RoomFeed {
     this.options.onChange(this.state());
   }
 
-  private merge(lines: MajlisLine[], source: ArrivalSource): void {
+  // New lines without the phone's language start a catch up while the
+  // phone watches for late lines, unless the caller asks for them itself.
+  private merge(lines: MajlisLine[], source: ArrivalSource, chaseLate = true): void {
     let gap = false;
+    let late = false;
     for (const line of lines) {
       if (!Number.isInteger(line.seq)) continue;
       const old = this.lines.get(line.seq);
-      this.lines.set(line.seq, mergeLine(old, line));
-      if (old === undefined) this.options.onArrival?.(line.seq, source);
+      const merged = mergeLine(old, line);
+      this.lines.set(line.seq, merged);
+      if (old === undefined) {
+        this.options.onArrival?.(line.seq, source);
+        if (chaseLate && (source === "live" || source === "poll") && !merged.tr[this.lang]) late = true;
+      }
     }
     while (this.lines.has(this.cursor + 1)) this.cursor += 1;
     for (const line of lines) {
@@ -286,6 +319,7 @@ export class RoomFeed {
     }
     // A live message skipped a line: fetch what is missing now.
     if (gap && source === "live") this.schedulePoll(0);
+    if (late) this.catchUpLateLines();
   }
 
   private schedulePoll(ms: number): void {
@@ -317,7 +351,9 @@ export class RoomFeed {
       this.failures = 0;
       this.phones = answer.room.phones;
       if (this.roomStatus !== "deleted") this.roomStatus = answer.room.status;
-      this.merge(answer.lines, "poll");
+      // On a return, readAgain asks for the lines without the language once
+      // the server knows the phone reads again.
+      this.merge(answer.lines, "poll", !catchUp);
       // The server has nothing between the cursor and the last line it sent.
       const last = answer.lines.at(-1)?.seq;
       if (last !== undefined && last > this.cursor) this.cursor = last;
@@ -414,7 +450,33 @@ export class RoomFeed {
       this.noteFailure(error);
       return;
     }
+    this.watchLateLines();
     if (this.lacking().length > 0) await this.backfill();
+  }
+
+  // From now on the server knows the phone's language, but a request the
+  // host began before may still bring lines without it.
+  private watchLateLines(): void {
+    if (this.stopped || this.options.readerId === null) return;
+    if (this.lateLinesTimer !== null) this.timers.clearTimeout(this.lateLinesTimer);
+    this.lateRunsLeft = LATE_LINE_RUNS;
+    this.lateRunWaiting = false;
+    this.lateLinesTimer = this.timers.setTimeout(() => {
+      this.lateLinesTimer = null;
+      this.lateRunsLeft = 0;
+      this.lateRunWaiting = false;
+    }, LATE_LINES_MS);
+  }
+
+  // A line arrived without the phone's language.
+  private catchUpLateLines(): void {
+    if (this.stopped || this.lateRunsLeft <= 0 || !isTranslationLanguage(this.lang)) return;
+    if (this.backfilling.has(this.lang)) {
+      this.lateRunWaiting = true;
+      return;
+    }
+    this.lateRunsLeft -= 1;
+    void this.backfill();
   }
 
   private noteFailure(error: unknown): void {
@@ -447,6 +509,11 @@ export class RoomFeed {
       await this.backfillRounds(readerId, lang);
     } finally {
       this.backfilling.delete(lang);
+      // A late line came while this run was going: one more run for it.
+      if (this.lateRunWaiting && lang === this.lang && !this.stopped) {
+        this.lateRunWaiting = false;
+        if (this.lacking().length > 0) this.catchUpLateLines();
+      }
     }
   }
 

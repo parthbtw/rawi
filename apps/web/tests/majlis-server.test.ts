@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi, type Mock } from "vitest";
 import { linesBudget, questionBudget } from "@/lib/majlis/budget";
 import { costMicroUsd, maxOutputTokens, PROMPT_TOKENS } from "@/lib/majlis/cost";
+import { LATE_LINES_MS, SAFETY_POLL_MS } from "@/lib/majlis/feed";
 import {
   coverage,
   createMajlisHandlers,
@@ -51,6 +52,7 @@ import { createSupabaseServer, SupabaseError } from "@/lib/majlis/supabase";
 import type { MajlisLine, MajlisRoom } from "@/lib/majlis/types";
 import { FixedWindowLimiter } from "@/lib/translate/rateLimit";
 import { maxDuration as backfillMaxDuration } from "@/app/api/majlis/rooms/[roomId]/backfill/route";
+import { maxDuration as linesMaxDuration } from "@/app/api/majlis/rooms/[roomId]/lines/route";
 
 const ROOM_ID = "0b6f8f0e-8a8e-4d0c-9d43-1f0a2b3c4d5e";
 const READER_ID = "7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
@@ -660,6 +662,13 @@ describe("Majlis late joiners", () => {
     expect(BACKFILL_CLAIM_S * 1000).toBeGreaterThanOrEqual(longest + 10_000);
     // Vercel stops the route at its maxDuration, so no request outlives it.
     expect(backfillMaxDuration).toBeLessThanOrEqual(BACKFILL_CLAIM_S);
+  });
+
+  it("watches for late lines for as long as the host's request and the phone's next check can take", () => {
+    // A host's request that began before a phone joined ends within the
+    // lines route's maxDuration; its lines reach the phone at once, or by
+    // the next safety check, which is spread by up to a quarter.
+    expect(LATE_LINES_MS).toBeGreaterThanOrEqual(linesMaxDuration * 1000 + SAFETY_POLL_MS * 1.25);
   });
 
   it("tells a phone to wait while another phone's request does the work", async () => {

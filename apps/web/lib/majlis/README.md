@@ -54,7 +54,15 @@ screens (host, join keypad and QR, reader, stage) come later.
    fetches those lines again. A phone runs one catch up per language at a
    time: when its page and its live connection come back together, the
    second reason finds the first run going and leaves the lines to it,
-   instead of waiting on the first run's claim.
+   instead of waiting on the first run's claim. The host's line that was
+   being translated when a phone joined, picked a language or came back
+   was meant for the languages in use before, so it arrives without the
+   phone's language. For a minute after each of those moments (the lines
+   route runs at most 30 seconds, and a line reaches a phone by its next
+   check at the latest), a line that arrives without the phone's language
+   starts a catch up, twice at most. A line without the language after
+   that is one the server could not translate, and asking for each such
+   line would pay for them one by one.
 6. A visitor may send a question of at most 200 characters. The server puts
    it in simple standard Arabic. The host approves or rejects it, and an
    approved question goes to every phone and to the stage, labelled as

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMajlisApi, MajlisApiError } from "@/lib/majlis/client";
 import {
   FAST_POLL_MS,
+  LATE_LINES_MS,
   QUESTION_POLL_MS,
   RECONNECT_FIRST_MS,
   RECONNECT_MAX_MS,
@@ -194,15 +195,15 @@ function feedSetup(
 
 describe("Majlis room feed", () => {
   it("shows live lines and fetches a line the live connection skipped", async () => {
-    const setup = feedSetup({ lines: [line(0)], serverLines: [line(0)] });
+    const setup = feedSetup({ lines: [line(0, { en: "Zero" })], serverLines: [line(0, { en: "Zero" })] });
     setup.feed.start();
     setup.handlers().onStatus("live");
     await vi.advanceTimersByTimeAsync(0);
     setup.api.linesAfter.mockClear();
 
     // Line 1 never arrived live; line 2 did.
-    setup.serverLines.push(line(1), line(2));
-    setup.handlers().onLines({ v: 1, lines: [line(2)], phones: 7 });
+    setup.serverLines.push(line(1, { en: "One" }), line(2, { en: "Two" }));
+    setup.handlers().onLines({ v: 1, lines: [line(2, { en: "Two" })], phones: 7 });
     await vi.advanceTimersByTimeAsync(0);
     expect(setup.api.linesAfter).toHaveBeenCalledWith(ROOM_ID, 0, 100);
     expect(setup.latest().lines.map((item) => item.seq)).toEqual([0, 1, 2]);
@@ -500,6 +501,9 @@ describe("Majlis room feed, coming back", () => {
     setup.handlers().onStatus("live");
     await vi.advanceTimersByTimeAsync(10);
     expect(setup.api.touch).not.toHaveBeenCalled();
+    // Later, once lines on their way when the phone joined have come.
+    await vi.advanceTimersByTimeAsync(LATE_LINES_MS);
+    setup.api.touch.mockClear();
 
     setup.handlers().onStatus("down");
     setup.serverLines.push(...missed());
@@ -590,7 +594,7 @@ describe("Majlis room feed, lines another phone filled in", () => {
     const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
     setup.feed.start();
     setup.handlers().onStatus("live");
-    await vi.advanceTimersByTimeAsync(10);
+    await vi.advanceTimersByTimeAsync(10 + LATE_LINES_MS);
     // Lines 1 and 2 came by message while no phone read Hindi; another Hindi
     // phone's request has filled them in by the time this one comes back.
     setup.handlers().onLines({ v: 1, lines: [line(1), line(2)], phones: 2 });
@@ -862,9 +866,9 @@ describe("Majlis room feed, one catch up per language", () => {
     setup.feed.stop();
   });
 
-  // Each way a run can end, and what makes it end that way. After each, a
-  // new line comes that lacks Hindi and the page comes back: a new run must
-  // start, so no run leaves its language marked as going.
+  // Each way a run can end, and what makes it end that way. After each, the
+  // page comes back with a new line that lacks Hindi: a new run must start,
+  // so no run leaves its language marked as going.
   const endings: [string, (setup: ReturnType<typeof feedSetup>) => void][] = [
     [
       "every line has the language (another phone filled them in while it waited)",
@@ -914,7 +918,6 @@ describe("Majlis room feed, one catch up per language", () => {
     const before = setup.api.backfill.mock.calls.length;
     expect(before).toBeGreaterThan(0);
 
-    setup.handlers().onLines({ v: 1, lines: [line(1)], phones: 2 });
     setup.serverLines.push(line(1));
     setup.feed.resume();
     await vi.advanceTimersByTimeAsync(10);
@@ -1033,6 +1036,158 @@ describe("Majlis room feed, one catch up per language", () => {
     await vi.advanceTimersByTimeAsync(SAFETY_POLL_MS);
     expect(setup.api.backfill).toHaveBeenCalledTimes(1);
     expect(setup.api.linesAfter).not.toHaveBeenCalled();
+  });
+});
+
+// A host's request takes its languages from the phones the server knows
+// when it begins. Lines of a request that was going when a phone joined,
+// picked a language or came back arrive without that phone's language.
+describe("Majlis room feed, lines on their way when the phone joined", () => {
+  const hindiOf = (setup: ReturnType<typeof feedSetup>) => setup.latest().lines.map((item) => item.tr.hi ?? null);
+  const failed = { lines: [], busy: false, remaining: false, reason: "failed" };
+  // The host's line that was being translated when the phone joined.
+  const lateLine = (setup: ReturnType<typeof feedSetup>, seq: number, tr: Record<string, string> = {}) => {
+    setup.serverLines.push(line(seq, tr));
+    setup.handlers().onLines({ v: 1, lines: [line(seq, tr)], phones: 2 });
+  };
+
+  it("gets a line stored after it joined in its language, with one paid request", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
+    const server = serveEarlierLines(setup, 1_000);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(server.answers).toEqual([]);
+
+    lateLine(setup, 1);
+    expect(hindiOf(setup)).toEqual(["शून्य", null]);
+    await vi.advanceTimersByTimeAsync(1_100);
+    expect(hindiOf(setup)).toEqual(["शून्य", "hi 1"]);
+    expect(server.answers).toEqual([{ lang: "hi", busy: false, seqs: [1] }]);
+    setup.feed.stop();
+  });
+
+  it("runs once more when such a line comes while a catch up is going", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0)], serverLines: [line(0)] });
+    const server = serveEarlierLines(setup, 2_000);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(500);
+    // The run for the earlier lines took them before line 1 was stored.
+    lateLine(setup, 1);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(hindiOf(setup)).toEqual(["hi 0", "hi 1"]);
+    expect(server.answers).toEqual([
+      { lang: "hi", busy: false, seqs: [0] },
+      { lang: "hi", busy: false, seqs: [1] },
+    ]);
+    setup.feed.stop();
+  });
+
+  it("asks twice at most when the translator keeps failing, however many lines come without the language", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
+    setup.api.backfill.mockResolvedValue(failed as never);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    for (let seq = 1; seq <= 15; seq += 1) {
+      await vi.advanceTimersByTimeAsync(3_000);
+      lateLine(setup, seq);
+    }
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(2);
+    setup.feed.stop();
+  });
+
+  it("gives a newly picked language its own two asks, even within the first minute", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
+    setup.api.backfill.mockResolvedValue(failed as never);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    for (let seq = 1; seq <= 3; seq += 1) {
+      await vi.advanceTimersByTimeAsync(2_000);
+      lateLine(setup, seq);
+    }
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(2);
+
+    // Urdu: one ask for the earlier lines, then up to two for late lines.
+    await setup.feed.setLang("ur");
+    expect(setup.api.backfill).toHaveBeenCalledTimes(3);
+    for (let seq = 4; seq <= 6; seq += 1) {
+      await vi.advanceTimersByTimeAsync(2_000);
+      lateLine(setup, seq);
+    }
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(5);
+    expect(setup.api.backfill).toHaveBeenLastCalledWith(ROOM_ID, READER_ID, "ur");
+    setup.feed.stop();
+  });
+
+  it.each([
+    [59_000, 1],
+    [61_000, 0],
+  ])("for a line that arrives %i ms after it joined, asks %i times", async (after, asks) => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(after);
+    lateLine(setup, 1);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(asks);
+    setup.feed.stop();
+  });
+
+  it("gets such a line after picking a language no phone read", async () => {
+    const setup = feedSetup({
+      lang: "en",
+      lines: [line(0, { en: "Zero", ur: "صفر" })],
+      serverLines: [line(0, { en: "Zero", ur: "صفر" })],
+    });
+    const server = serveEarlierLines(setup, 1_000);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    // Long after it joined: only the new language's minute counts.
+    await vi.advanceTimersByTimeAsync(LATE_LINES_MS + 10);
+    await setup.feed.setLang("ur");
+    expect(server.answers).toEqual([]);
+
+    lateLine(setup, 1, { en: "One" });
+    await vi.advanceTimersByTimeAsync(1_100);
+    expect(setup.latest().lines.map((item) => item.tr.ur)).toEqual(["صفر", "ur 1"]);
+    expect(server.answers).toEqual([{ lang: "ur", busy: false, seqs: [1] }]);
+    setup.feed.stop();
+  });
+
+  it("gets such a line after coming back", async () => {
+    const setup = feedSetup({ lang: "hi", lines: [line(0, { hi: "शून्य" })], serverLines: [line(0, { hi: "शून्य" })] });
+    const server = serveEarlierLines(setup, 1_000);
+    setup.feed.start();
+    setup.handlers().onStatus("live");
+    await vi.advanceTimersByTimeAsync(LATE_LINES_MS + 10);
+    setup.feed.resume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.touch).toHaveBeenLastCalledWith(ROOM_ID, READER_ID, "hi");
+    expect(server.answers).toEqual([]);
+
+    lateLine(setup, 1);
+    await vi.advanceTimersByTimeAsync(1_100);
+    expect(hindiOf(setup)).toEqual(["शून्य", "hi 1"]);
+    expect(server.answers).toEqual([{ lang: "hi", busy: false, seqs: [1] }]);
+    setup.feed.stop();
+  });
+
+  it("asks nothing for the big screen or a phone reading Arabic only", async () => {
+    const stage = feedSetup({ lang: "en", readerId: null, lines: [line(0)], serverLines: [line(0)] });
+    const arabic = feedSetup({ lang: "ar", lines: [line(0)], serverLines: [line(0)] });
+    for (const setup of [stage, arabic]) {
+      setup.feed.start();
+      setup.handlers().onStatus("live");
+      await vi.advanceTimersByTimeAsync(1_000);
+      lateLine(setup, 1);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(setup.api.backfill).not.toHaveBeenCalled();
+      setup.feed.stop();
+    }
   });
 });
 
@@ -1225,7 +1380,7 @@ describe("Majlis room feed, polling", () => {
   });
 
   it("asks again at once while the server has a full page more", async () => {
-    const many = Array.from({ length: PAGE_LINES + 20 }, (_, seq) => line(seq));
+    const many = Array.from({ length: PAGE_LINES + 20 }, (_, seq) => line(seq, { en: `Line ${seq}` }));
     const setup = feedSetup({ offline: true, serverLines: many });
     setup.feed.start();
     await vi.advanceTimersByTimeAsync(10);
