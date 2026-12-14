@@ -18,6 +18,7 @@ import {
   Sheet,
 } from "@/components/ui";
 import { type Lang, useLanguage } from "@/i18n/LanguageProvider";
+import { SCREENS } from "@/lib/app/screens";
 import { formatTime } from "@/lib/clip/samples";
 import {
   hasRecording,
@@ -28,8 +29,21 @@ import {
   useLoudness,
 } from "@/lib/live";
 import { publishRecording } from "@/lib/voicecard/client";
-import { buildDraft, type CardDraft, detailsProblems, editedLineIds, toCreateRequest } from "@/lib/voicecard/draft";
-import { MAX_NAME_CHARS, MAX_PLACE_CHARS, MAX_RECORDING_SECONDS, RECORDING_LENGTHS } from "@/lib/voicecard/limits";
+import {
+  buildDraft,
+  type CardDraft,
+  detailsProblems,
+  editedLineIds,
+  linesReady,
+  toCreateRequest,
+} from "@/lib/voicecard/draft";
+import {
+  MAX_LINE_CHARS,
+  MAX_NAME_CHARS,
+  MAX_PLACE_CHARS,
+  MAX_RECORDING_SECONDS,
+  RECORDING_LENGTHS,
+} from "@/lib/voicecard/limits";
 import { LiveWeaver } from "@/lib/voicecard/liveWeave";
 import {
   initialMakerState,
@@ -191,9 +205,13 @@ export function CardMaker({ asrUrl, savedCaptions }: CardMakerProps) {
     void live.start();
   };
 
-  // Publishing runs from the tap that agreed, and stops if the page closes.
+  // Publishing runs from the tap that agreed. Hiding the page does not stop
+  // it: Next.js keeps the maker mounted while the person is on another
+  // screen (its effects end, its state stays), so someone who taps Home
+  // and comes back finds the card on its way or finished, never a publish
+  // stopped halfway with no way to try again. A page Next.js lets go of
+  // finishes too, and the phone keeps the card with the person's others.
   const publishing = useRef<AbortController | null>(null);
-  useEffect(() => () => publishing.current?.abort(), []);
 
   const publish = async (from: MakerState) => {
     if (from.step !== "publishing") return;
@@ -305,7 +323,7 @@ function ReceivingStep() {
     <div className={styles.night}>
       <Sheet as="main" grabber="dark" className={styles.sheet} labelledBy="maker-receiving">
         <div className={styles.titleRow}>
-          <IconButton name="close" label={t.nav.home} href="/" className={styles.titleAction} />
+          <IconButton name="close" label={t.nav.home} href={SCREENS.home.href} className={styles.titleAction} />
           <h1 id="maker-receiving" className={styles.title}>
             {t.voiceCard.makeTitle}
           </h1>
@@ -382,7 +400,7 @@ function RecordStep({
     <div className={styles.night}>
       <Sheet as="main" grabber="dark" className={styles.sheet} labelledBy="maker-title">
         <div className={styles.titleRow}>
-          <IconButton name="close" label={t.nav.home} href="/" className={styles.titleAction} />
+          <IconButton name="close" label={t.nav.home} href={SCREENS.home.href} className={styles.titleAction} />
           <h1 id="maker-title" className={styles.title}>
             {t.voiceCard.makeTitle}
           </h1>
@@ -480,7 +498,7 @@ function CheckStep({ draft, onFix, onNext, onRecordAgain }: CheckStepProps) {
     <div className={styles.night}>
       <Sheet as="main" grabber="dark" className={styles.sheet} labelledBy="maker-check">
         <div className={styles.titleRow}>
-          <IconButton name="close" label={t.nav.home} href="/" className={styles.titleAction} />
+          <IconButton name="close" label={t.nav.home} href={SCREENS.home.href} className={styles.titleAction} />
           <h1 id="maker-check" className={styles.title}>
             {t.voiceCard.checkTitle}
           </h1>
@@ -501,6 +519,7 @@ function CheckStep({ draft, onFix, onNext, onRecordAgain }: CheckStepProps) {
                       lang="ar"
                       dir="rtl"
                       rows={3}
+                      maxLength={MAX_LINE_CHARS}
                       autoFocus
                     />
                     <Button variant="textDark" icon="check" onClick={() => setEditing(null)}>
@@ -509,9 +528,10 @@ function CheckStep({ draft, onFix, onNext, onRecordAgain }: CheckStepProps) {
                   </div>
                 ) : (
                   // Tapping anywhere on the line opens it. The pencil button is
-                  // the same action for keyboards and screen readers.
+                  // the same action for keyboards and screen readers. A line
+                  // the person emptied shows empty: it is left off the card.
                   <div className={styles.lineRow} onClick={() => setEditing(line.id)}>
-                    <CaptionLine text={line.text || line.modelText} final animate={false} />
+                    <CaptionLine text={line.text} final animate={false} />
                     <IconButton name="edit" label={t.voiceCard.fixLine} onClick={() => setEditing(line.id)} />
                   </div>
                 )}
@@ -520,7 +540,9 @@ function CheckStep({ draft, onFix, onNext, onRecordAgain }: CheckStepProps) {
             ))}
           </ol>
           <div className={styles.actions}>
-            <Button variant="dark" block onClick={onNext}>
+            {/* Not until at least one line keeps its words, and no line is
+                longer than a card takes. */}
+            <Button variant="dark" block onClick={onNext} disabled={!linesReady(draft)}>
               {t.voiceCard.next}
             </Button>
             <Button variant="textDark" icon="mic" onClick={onRecordAgain}>
@@ -753,7 +775,7 @@ function PublishStep({ state, onRetry, onBack, onRecordAgain }: PublishStepProps
         <Backdrop gradient="sheetHeader" grain="dark" />
       </div>
       <div className={styles.topBar}>
-        <IconButton name="home" label={t.nav.home} href="/" tone="onDark" />
+        <IconButton name="home" label={t.nav.home} href={SCREENS.home.href} tone="onDark" />
       </div>
       <div className={styles.cardSlot}>
         <CardFace

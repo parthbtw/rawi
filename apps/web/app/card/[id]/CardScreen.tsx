@@ -24,6 +24,7 @@ import {
   Toast,
 } from "@/components/ui";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { SCREENS } from "@/lib/app/screens";
 import { formatTime } from "@/lib/clip/samples";
 import { termById } from "@/lib/glossary/terms";
 import { collect } from "@/lib/passport/store";
@@ -57,7 +58,7 @@ import styles from "./CardScreen.module.css";
 
 export function CardScreenLoading() {
   return (
-    <div className={styles.screen} aria-busy="true">
+    <main className={styles.screen} aria-busy="true">
       <div className={styles.header}>
         <Backdrop gradient="sheetHeader" grain="dark" />
       </div>
@@ -69,7 +70,7 @@ export function CardScreenLoading() {
         <Skeleton height={14} width="60%" />
         <Skeleton height={18} width="70%" />
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -83,12 +84,13 @@ export function CardScreen({ lookup, origin }: { lookup: CardLookup; origin: str
 function CardProblem({ reason }: { reason: "not_found" | "unavailable" | "failed" }) {
   const { t } = useLanguage();
   return (
-    <div className={styles.screen}>
+    <main className={styles.screen}>
+      <h1 className="sr-only">{t.home.voiceCard}</h1>
       <div className={[styles.header, styles.shortHeader].join(" ")}>
         <Backdrop gradient="sheetHeader" grain="dark" />
       </div>
       <div className={styles.topBar}>
-        <IconButton name="home" label={t.nav.home} href="/" tone="onDark" />
+        <IconButton name="home" label={t.nav.home} href={SCREENS.home.href} tone="onDark" />
       </div>
       <div className={styles.problem}>
         {reason === "failed" ? (
@@ -99,11 +101,11 @@ function CardProblem({ reason }: { reason: "not_found" | "unavailable" | "failed
         ) : (
           <EmptyState
             title={reason === "unavailable" ? t.voiceCard.errors.unavailable : t.voiceCard.notFound}
-            action={{ label: t.nav.home, href: "/" }}
+            action={{ label: t.nav.home, href: SCREENS.home.href }}
           />
         )}
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -276,15 +278,20 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
   const current = view !== null && (playing || time > 0) ? lineAt(view.lines, time) : null;
   const showsEnglish = view !== null && view.lines.some((line) => line.translation !== null);
   const savedOn = view === null ? null : (view.captionsSavedOn ?? view.publishedAt);
+  // The page's heading names the open card, as the page title does. The
+  // card face shows the name, so the heading is for screen readers only.
+  const openName = faceOf(openId).name;
+  const heading = openName ? fill(t.homeScreen.voiceCardLabel, { name: openName }) : t.home.voiceCard;
 
   return (
     <SheetHost>
-      <div className={styles.screen}>
+      <main className={styles.screen}>
+        <h1 className="sr-only">{heading}</h1>
         <div className={styles.header}>
           <Backdrop gradient="sheetHeader" grain="dark" />
         </div>
         <div className={styles.topBar}>
-          <IconButton name="home" label={t.nav.home} href="/" tone="onDark" />
+          <IconButton name="home" label={t.nav.home} href={SCREENS.home.href} tone="onDark" />
           <IconButton name="more" label={t.pill.more} onClick={() => setActionsOpen(true)} tone="onDark" />
         </div>
         <div className={styles.cardSlot}>
@@ -368,7 +375,7 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
         </div>
         {audioFailed ? <p className={styles.notice}>{t.player.audioFailed}</p> : null}
 
-        <main className={styles.content}>
+        <div className={styles.content}>
           {failed === openId ? (
             <ErrorState
               title={t.common.error}
@@ -470,10 +477,10 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
               ) : null}
             </>
           )}
-        </main>
+        </div>
 
         <Toast open={toast !== null}>{toast?.text}</Toast>
-      </div>
+      </main>
       <DragSheet open={actionsOpen} onClose={() => setActionsOpen(false)} label={t.pill.more}>
         <ListGroup>
           <ListRow

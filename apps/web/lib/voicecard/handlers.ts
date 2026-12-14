@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { findTermSpans } from "@/lib/glossary/match";
 import type { Translator } from "@/lib/translate/openai";
 import type { FixedWindowLimiter } from "@/lib/translate/rateLimit";
@@ -401,6 +402,9 @@ export function createCardHandlers(deps: CardDeps) {
         ? { found: false, reason: "not_found" }
         : { found: true, card: toPublicCard(row) };
     } catch (error) {
+      // Next.js ending its prerender of the card page is not a failed read:
+      // its error goes back to Next.js.
+      unstable_rethrow(error);
       log(`reading a card failed: ${message(error)}`);
       return { found: false, reason: "failed" };
     }

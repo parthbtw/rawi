@@ -90,6 +90,9 @@ export function CardCarousel({ children, index, onIndexChange, label, pager }: C
       role="group"
       aria-roledescription={t.carousel.roleDescription}
       aria-label={label}
+      // The row itself takes focus, so the arrow keys reach it even when the
+      // cards and the pager hold nothing else to focus.
+      tabIndex={0}
       onKeyDown={onKeyDown}
     >
       <div
