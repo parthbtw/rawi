@@ -547,6 +547,19 @@ describe("LiveCaptioner", () => {
     expect(live.sources).toHaveLength(1);
   });
 
+  it("does not take sound already on its way for the microphone coming back", async () => {
+    const live = setup();
+    await startReady(live);
+    await play(live.source(), build([{ kind: "room", seconds: 1 }]));
+    live.source().emit({ type: "interrupted", final: false });
+    // Buffers heard before the mute still arrive for a moment, then zeros.
+    await play(live.source(), build([{ kind: "room", seconds: 0.1 }]));
+    await play(live.source(), new Float32Array(16_000 * 1));
+    expect(live.captioner.getSnapshot()).toMatchObject({ state: "interrupted", needsTap: false });
+    await play(live.source(), new Float32Array(16_000 * 1.2));
+    expect(live.captioner.getSnapshot()).toMatchObject({ state: "interrupted", needsTap: true });
+  });
+
   it("takes zeros as audio again once the source says it flows", async () => {
     // A clip can hold exact zeros, and an unmuted microphone may start with
     // a few: after the source's word, they count.

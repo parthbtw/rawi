@@ -24,6 +24,7 @@ import {
 } from "@/lib/live/sources/types";
 import {
   AUTO_RESUME_MS,
+  INTERRUPT_GRACE_MS,
   DEFAULT_SENDER_SETTINGS,
   DIGITAL_SILENCE_MS,
   FRAME_SECONDS,
@@ -336,8 +337,9 @@ export class LiveCaptioner {
   private nextLineId = 0;
   private lastChunkAt = 0;
   private zeroSince: number | null = null;
-  // After an interruption: the source ended for good (only a tap brings it
-  // back), or said that audio flows again.
+  // After an interruption: when it came, whether the source ended for good
+  // (only a tap brings it back), and whether it said audio flows again.
+  private interruptedAt = 0;
   private sourceEnded = false;
   private sourceResumed = false;
   // Session seconds at the last frame of an open phrase.
@@ -731,9 +733,8 @@ export class LiveCaptioner {
   private onChunk(samples: Float32Array, sampleRate: number, at: number): void {
     const state = this.snapshot.state;
     if (state !== "listening" && state !== "interrupted" && state !== "starting") return;
-    if (state === "interrupted" && (this.sourceEnded || (!this.sourceResumed && isSilent(samples)))) {
-      // A muted or ended microphone still sends zeros. They are not audio
-      // coming back: the state stays, and they are not part of the session.
+    if (state === "interrupted" && !this.audioBack(samples, at)) {
+      // Not part of the session: the state stays as it is.
       return;
     }
     if (state === "listening" && at - this.lastChunkAt > STALL_MS) {
@@ -764,6 +765,17 @@ export class LiveCaptioner {
     ) {
       void this.finish("no_speech");
     }
+  }
+
+  // Whether a buffer heard while interrupted means the audio is back. Never
+  // from a source that ended. Always once the source says audio flows
+  // again. Otherwise only real sound, since a muted or ended microphone
+  // still sends zeros, and only after the buffers that were already on
+  // their way when the interruption came.
+  private audioBack(samples: Float32Array, at: number): boolean {
+    if (this.sourceEnded) return false;
+    if (this.sourceResumed) return true;
+    return at - this.interruptedAt >= INTERRUPT_GRACE_MS && !isSilent(samples);
   }
 
   // An option left out takes its default; null or 0 turns the limit off.
@@ -1018,6 +1030,7 @@ export class LiveCaptioner {
     // The phrase cut off by the interruption is sent as it is.
     this.endStretch();
     this.quiet();
+    this.interruptedAt = this.now();
     this.sourceEnded = final;
     this.sourceResumed = false;
     this.update({ state: "interrupted", needsTap: final, phrase: null });

@@ -126,6 +126,10 @@ export const DIGITAL_SILENCE_MS = 3_000;
 // After the page comes back into view, the engine waits this long for the
 // microphone to start again on its own before it asks for a tap.
 export const AUTO_RESUME_MS = 2_000;
+// Audio buffers already on their way when an interruption comes can still
+// arrive for a moment after it. Sound in this window does not count as the
+// microphone coming back.
+export const INTERRUPT_GRACE_MS = 300;
 // Stop waits at most this long for the last captions. A sleeping model can
 // take minutes to wake.
 export const STOP_DEADLINE_MS = 180_000;
