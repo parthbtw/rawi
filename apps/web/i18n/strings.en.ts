@@ -511,7 +511,7 @@ export const en = {
     },
     startPractice: "Start the practice clip",
     practiceTitle: "Practice clip",
-    practiceNote: "This clip is for practice. Its answers are not counted.",
+    practiceNote: "This clip is for practice. Its voice is a computer voice, and its answers are not counted.",
     clipTitle: "Clip {n} of {total}",
     play: "Play the clip",
     playAgain: "Play again",

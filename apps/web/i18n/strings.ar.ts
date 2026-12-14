@@ -507,7 +507,7 @@ export const ar: Strings = {
     },
     startPractice: "ابدأ المقطع التجريبي",
     practiceTitle: "مقطع تجريبي",
-    practiceNote: "هذا المقطع للتجربة فقط. إجاباته لا تُحسب.",
+    practiceNote: "هذا المقطع للتدريب. صوته صوت حاسوبي، ولا تُحسب إجاباته.",
     clipTitle: "المقطع {n} من {total}",
     play: "شغّل المقطع",
     playAgain: "شغّله مرة أخرى",

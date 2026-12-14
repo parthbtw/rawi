@@ -49,7 +49,6 @@ describe("app routes", () => {
     ["Listen", ListenPage],
     ["Clip", ClipPage],
     ["Stage", StagePage],
-    ["Study", StudyPage],
   ])("renders the %s placeholder with its heading", (title, Page) => {
     render(<Page />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
@@ -58,8 +57,11 @@ describe("app routes", () => {
     ).toBe("/");
   });
 
-  it("renders the results screen with its heading", () => {
-    render(<ResultsPage />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Results");
+  it.each([
+    ["Listener study", StudyPage],
+    ["Results", ResultsPage],
+  ])("renders the %s screen with its heading", (title, Page) => {
+    render(<Page />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
   });
 });
