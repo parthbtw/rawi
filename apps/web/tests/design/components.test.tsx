@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { createRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  Backdrop,
   Button,
   CaptionLine,
   CaptionList,
@@ -34,6 +35,27 @@ describe("motion read in script", () => {
       const source = readFileSync(join(__dirname, "..", "..", file), "utf8");
       expect(source).not.toMatch(/parseFloat\(getComputedStyle/);
     }
+  });
+});
+
+describe("Backdrop", () => {
+  it("gives only the Welcome ground its streaks and its darker and lighter grain", () => {
+    const parts = (gradient: "welcome" | "homeTop") => {
+      const { container } = render(<Backdrop gradient={gradient} grain="dark" grid="dark" alive />);
+      const root = container.firstElementChild as HTMLElement;
+      const base = root.querySelector('[class*="base"]') as HTMLElement;
+      const grain = root.querySelector('[class*="grain"]') as HTMLElement;
+      const found = {
+        streaks: base.querySelector('[class*="streaks"]') !== null,
+        grainFold: /grainFold/.test(grain.className),
+        grainDark: /(^|\s)\S*dark\S*/.test(grain.className),
+        grid: root.querySelector('[class*="gridDark"]') !== null,
+      };
+      cleanup();
+      return found;
+    };
+    expect(parts("welcome")).toEqual({ streaks: true, grainFold: true, grainDark: true, grid: true });
+    expect(parts("homeTop")).toEqual({ streaks: false, grainFold: false, grainDark: true, grid: true });
   });
 });
 
