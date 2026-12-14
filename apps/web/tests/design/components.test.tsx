@@ -482,3 +482,31 @@ describe("content", () => {
     expect(rule(".flush")).toMatch(/padding-inline: 0;/);
   });
 });
+
+describe("SearchRow and ListRow styles", () => {
+  const cssOf = (name: string) => readFileSync(join(__dirname, "..", "..", "components/ui", name), "utf8");
+
+  it("open the search field only for its own focus, so an icon beside it takes a tap", () => {
+    const css = cssOf("SearchField.module.css");
+    // An icon link in the row takes focus on press. With :focus-within the
+    // icons slid away and stopped taking pointers under the finger.
+    expect(css).not.toMatch(/\.row:focus-within/);
+    for (const part of [".bg", ".input", ".actions"]) {
+      expect(css).toContain(`.row:has(.input:focus) ${part} {`);
+    }
+    expect(css).toContain('[dir="rtl"] .row:has(.input:focus) .actions {');
+  });
+
+  it("let a long row title take two lines, and keep the subtitle on one", () => {
+    const css = cssOf("ListRow.module.css");
+    // Every block whose selector list ends with this selector, joined.
+    const rule = (selector: string) =>
+      [...css.matchAll(new RegExp(`(?:^|\\n)${selector.replace(/[.]/g, "\\.")} \\{([^}]*)\\}`, "g"))].map((m) => m[1]).join("\n");
+    expect(rule(".title")).toMatch(/display: -webkit-box;/);
+    expect(rule(".title")).toMatch(/-webkit-box-orient: vertical;/);
+    expect(rule(".title")).toMatch(/-webkit-line-clamp: 2;/);
+    expect(rule(".title")).not.toMatch(/white-space: nowrap/);
+    expect(rule(".subtitle")).toMatch(/white-space: nowrap;/);
+    expect(rule(".text")).toMatch(/padding-block: 6px;/);
+  });
+});

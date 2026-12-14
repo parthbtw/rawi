@@ -43,9 +43,9 @@ Every interactive component has the states it can be in, drawn and tested:
 | `Tabs` | Home's tabs on black with rolling counts | Arrow keys, Home and End; the underline slides. |
 | `Sheet`, `SectionHeader` | The white sheet with its grabber, and a section title with an action | |
 | `DragSheet`, `SheetHost` | A sheet that rises over the page | Wrap the screen in `SheetHost`. Escape and the close button close it; focus goes back to the opener. A second sheet can open on top. The page behind follows the finger back while the sheet is pulled down. |
-| `ListRow`, `ListGroup`, `ListRowSkeleton` | Rows with an icon tile, title, subtitle and a value | Rows arrive one after another. `ListGroup note` carries what every row needs said, such as where examples come from. |
+| `ListRow`, `ListGroup`, `ListRowSkeleton` | Rows with an icon tile, title, subtitle and a value | Rows arrive one after another. A long title takes up to two lines and ends with an ellipsis; the subtitle stays on one. `ListGroup note` carries what every row needs said, such as where examples come from. |
 | `InfoRows`, `CopyButton` | Label and value rows, such as Card info | A missing value is loading; an empty one shows `emptyValue`. Values can be copied or be links. A row with `oneLine` keeps a long value, such as a link, on one line ending in an ellipsis, in its own direction; copy still gives all of it (pass the full link as `copy` and show it without `https://`). `flush` leaves out the side margins for rows inside a card that has its own padding. |
-| `SearchField`, `SearchRow` | The search pill | Grows when focused. |
+| `SearchField`, `SearchRow` | The search pill | Grows across the row when the field itself has focus. Pressing an icon beside it leaves the icons in place. |
 | `Segmented`, `SwapText` | The language switch and text that swaps in place | Arrow keys follow the reading direction. |
 | `ChoiceGroup`, `Band` | Choices as outlined pills or cards, on the grey band | Radio group semantics. An optional `title` heads the choices (inside the band for cards, as title 2 at the page margin) and names the group when no `label` is given. |
 | `MiniCard`, `MiniCardRow`, `AddButton` | Small Voice cards on Home and the round plus | Selected state. |
