@@ -207,7 +207,7 @@ export const space = {
   s32: t("32px", "Large gaps"),
   s48: t("48px", "Space above a primary button"),
   s64: t("64px", "Space between screen parts on the stage"),
-  pageMargin: t("18px", "Left and right margin of every phone screen"),
+  pageMargin: t("18px", "Left and right margin of every phone screen; it grows to clear the notch when the phone is on its side"),
   tileGap: t("5.5px", "Gap between action tiles"),
   tabGap: t("25px", "Gap between Home tabs"),
   pillGap: t("5px", "Gap between outlined pills"),
@@ -245,6 +245,7 @@ export const size = {
   markCard: t("150px", "The mark on a tall card"),
   markPill: t("22px", "The mark in the floating pill"),
   markTiny: t("14px", "The mark on a small card"),
+  markShort: t("64px", "The mark meter on a screen shorter than 500 px, such as a phone on its side"),
 } as const;
 
 export const radius = {

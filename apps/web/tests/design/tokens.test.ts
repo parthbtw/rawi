@@ -14,6 +14,15 @@ describe("design tokens", () => {
     expect(readFileSync(join(web, "..", "..", "docs", "design", "tokens.json"), "utf8")).toBe(renderJson(tokens));
   });
 
+  it("grow the page margin to clear the notch of a phone on its side", () => {
+    expect(renderCss(tokens)).toContain(
+      `--space-page-margin: max(${tokens.space.pageMargin.value}, var(--safe-left), var(--safe-right));`,
+    );
+    const globals = readFileSync(join(web, "app", "globals.css"), "utf8");
+    expect(globals).toContain("--safe-left: env(safe-area-inset-left, 0px);");
+    expect(globals).toContain("--safe-right: env(safe-area-inset-right, 0px);");
+  });
+
   it("say where every token is used", () => {
     for (const family of Object.values(tokens)) {
       if (typeof family !== "object" || family === null || "value" in family) continue;
