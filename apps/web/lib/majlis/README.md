@@ -224,6 +224,18 @@ a phone having it.
 | Polling only, no live connection | 30 | 3000 of 3000 | 0 / 3000 | 2.16 s | 3.06 s | 3.35 s | 3.49 s |
 | Realtime stopped for 20 seconds mid run | 40 | 4000 of 4000 | 2800 / 1200 | 1.03 s | 2.39 s | 3.28 s | 3.48 s |
 
+Run again on 14 December 2026 after the review fixes (jitter on polls and
+reconnects, reservations worked out from the exact text sent), same setup:
+
+| Run | Lines | Delivered | Live / by polling | Delay p50 | p90 | p99 | Max |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Live connection | 30 | 3000 of 3000 | 2998 / 2 | 1.02 s | 1.03 s | 1.03 s | 1.03 s |
+| Polling only, no live connection | 30 | 3000 of 3000 | 0 / 3000 | 2.12 s | 3.04 s | 3.35 s | 3.50 s |
+| Realtime stopped for 20 seconds mid run | 40 | 4000 of 4000 | 2686 / 1314 | 1.02 s | 2.50 s | 3.27 s | 3.48 s |
+
+In the live run, 2 deliveries reached a phone first through its slow
+safety poll, a moment before the broadcast.
+
 Almost all of the 1 second is the stand-in's translation time: with no
 translation a line reaches 100 phones in about 20 milliseconds. With fast
 speech, lines wait for the room's pace (one broadcast every 1.25 seconds
