@@ -6,13 +6,16 @@ import { RoomFeed, type ArrivalSource } from "@/lib/majlis/feed";
 import { HostSender, type SenderState } from "@/lib/majlis/hostSender";
 import { connectRoom, type LiveStatus } from "@/lib/majlis/realtime";
 
-// The Majlis load test: one host and many simulated phones in one room.
+// The Majlis load test: many simulated phones in one room, or in several
+// rooms at the same time, each room with its own host.
 // Skipped unless MAJLIS_LOAD_BASE_URL names a running web app. Run it only
 // against a local stack (apps/web/lib/majlis/tools) or with Parth's yes
 // against the live project, never in CI. lib/majlis/README.md has the steps.
 //
 //   MAJLIS_LOAD_BASE_URL   the web app, such as http://127.0.0.1:3000
-//   MAJLIS_LOAD_PHONES     phones, default 100
+//   MAJLIS_LOAD_PHONES     phones in each room, default 100
+//   MAJLIS_LOAD_ROOMS      rooms at the same time, each with its own host,
+//                          default 1
 //   MAJLIS_LOAD_LINES      lines the host sends, default 30
 //   MAJLIS_LOAD_GAP_MS     time between finished lines, default 2500
 //   MAJLIS_LOAD_LANGS      languages the phones pick in turn, default ar,en,hi,ur
@@ -32,6 +35,7 @@ import { connectRoom, type LiveStatus } from "@/lib/majlis/realtime";
 
 const BASE = process.env.MAJLIS_LOAD_BASE_URL;
 const PHONES = Number(process.env.MAJLIS_LOAD_PHONES ?? 100);
+const ROOMS = Number(process.env.MAJLIS_LOAD_ROOMS ?? 1);
 const LINES = Number(process.env.MAJLIS_LOAD_LINES ?? 30);
 const GAP_MS = Number(process.env.MAJLIS_LOAD_GAP_MS ?? 2500);
 const LANGS = (process.env.MAJLIS_LOAD_LANGS ?? "ar,en,hi,ur").split(",");
@@ -84,17 +88,26 @@ function eventOf(data: unknown): string {
   return "binary";
 }
 
-// The most messages in any one second, over every window, not only whole
-// seconds of the clock.
-function busiestSecond(times: number[]): number {
+// The most messages in any window of the given length, over every window,
+// not only whole seconds or minutes of the clock.
+function busiestWindow(times: number[], windowMs: number): number {
   const sorted = [...times].sort((a, b) => a - b);
   let best = 0;
   let first = 0;
   for (let last = 0; last < sorted.length; last += 1) {
-    while (sorted[last] - sorted[first] >= 1000) first += 1;
+    while (sorted[last] - sorted[first] >= windowMs) first += 1;
     best = Math.max(best, last - first + 1);
   }
   return best;
+}
+
+const busiestSecond = (times: number[]) => busiestWindow(times, 1_000);
+
+// The average per second over the busiest full minute. Only a run longer
+// than a minute has one.
+function busiestFullMinute(times: number[], from: number, to: number): number | null {
+  if (to - from < 60_000) return null;
+  return Math.round((busiestWindow(times, 60_000) / 60) * 10) / 10;
 }
 
 // Supabase's Realtime server checks its limit every 5 seconds, as the
@@ -117,20 +130,10 @@ function busiestMinuteAverage(times: number[], from: number, to: number): number
 
 describe.skipIf(!BASE)("Majlis load test", () => {
   it(
-    `delivers every line to ${PHONES} phones`,
+    `delivers every line to ${PHONES} phones in each of ${ROOMS} room(s)`,
     async () => {
       const api = createMajlisApi({ baseUrl: BASE });
-      const created = await api.createRoom({ title: "Load test", stage_langs: STAGE_LANGS });
-      const roomId = created.room.id;
-      const code = created.room.code as string;
-      const realtime = POLL_ONLY ? null : created.realtime;
 
-      type Phone = {
-        lang: string;
-        feed: RoomFeed;
-        live: LiveStatus;
-        arrivals: Map<number, { at: number; source: ArrivalSource }>;
-      };
       // Count every message on the phones' live connections.
       const frames: { at: number; event: string }[] = [];
       const NativeWebSocket = globalThis.WebSocket;
@@ -149,15 +152,49 @@ describe.skipIf(!BASE)("Majlis load test", () => {
       globalThis.WebSocket = CountingWebSocket;
       const broadcastsSent: number[] = [];
 
-      const phones: Phone[] = [];
-      const joinStarted = performance.now();
-      const joinPhone = async (i: number): Promise<Phone> => {
+      type Phone = {
+        lang: string;
+        feed: RoomFeed;
+        live: LiveStatus;
+        arrivals: Map<number, { at: number; source: ArrivalSource }>;
+      };
+      type Room = {
+        id: string;
+        code: string;
+        hostToken: string;
+        realtime: { url: string; key: string } | null;
+        phones: Phone[];
+        pushedAt: Map<number, number>;
+        answeredAt: Map<number, number>;
+        sender: HostSender | null;
+        senderState: SenderState | null;
+        lastAnswer: SenderState["last"];
+      };
+      const rooms: Room[] = [];
+      for (let r = 0; r < ROOMS; r += 1) {
+        const created = await api.createRoom({ title: `Load test ${r + 1}`, stage_langs: STAGE_LANGS });
+        rooms.push({
+          id: created.room.id,
+          code: created.room.code as string,
+          hostToken: created.host_token,
+          realtime: POLL_ONLY ? null : created.realtime,
+          phones: [],
+          pushedAt: new Map(),
+          answeredAt: new Map(),
+          sender: null,
+          senderState: null,
+          lastAnswer: null,
+        });
+      }
+
+      const joinPhone = async (room: Room, i: number): Promise<Phone> => {
         const lang = LANGS[i % LANGS.length];
-        const joined = await api.join({ code, lang });
+        const joined = await api.join({ code: room.code, lang });
         const phone: Phone = { lang, feed: null as unknown as RoomFeed, live: "connecting", arrivals: new Map() };
+        const realtime = room.realtime;
         phone.feed = new RoomFeed({
           api,
-          roomId,
+          roomId: room.id,
           readerId: joined.reader_id,
           lang,
           lines: joined.lines,
@@ -179,18 +216,27 @@ describe.skipIf(!BASE)("Majlis load test", () => {
         });
         return phone;
       };
+      const joinStarted = performance.now();
       if (JOIN_AT_ONCE) {
         // Every phone joins at the same moment, then all connect together.
-        phones.push(...(await Promise.all(Array.from({ length: PHONES }, (_, i) => joinPhone(i)))));
-        for (const phone of phones) phone.feed.start();
+        const joined = await Promise.all(
+          rooms.flatMap((room) =>
+            Array.from({ length: PHONES }, (_, i) => joinPhone(room, i).then((phone) => ({ room, phone }))),
+          ),
+        );
+        for (const { room, phone } of joined) room.phones.push(phone);
+        for (const { phone } of joined) phone.feed.start();
       } else {
-        for (let i = 0; i < PHONES; i += 1) {
-          const phone = await joinPhone(i);
-          phone.feed.start();
-          phones.push(phone);
+        for (const room of rooms) {
+          for (let i = 0; i < PHONES; i += 1) {
+            const phone = await joinPhone(room, i);
+            phone.feed.start();
+            room.phones.push(phone);
+          }
         }
       }
       const joinSeconds = (performance.now() - joinStarted) / 1000;
+      const phones = rooms.flatMap((room) => room.phones);
 
       // Wait for the live connections.
       const liveDeadline = performance.now() + 30_000;
@@ -203,30 +249,30 @@ describe.skipIf(!BASE)("Majlis load test", () => {
         liveDuring.push(phones.filter((phone) => phone.live === "live").length);
       }, 1000);
 
-      const pushedAt = new Map<number, number>();
-      const answeredAt = new Map<number, number>();
-      let senderState: SenderState | null = null;
-      let lastAnswer: SenderState["last"] = null;
-      const sender = new HostSender({
-        api,
-        roomId,
-        token: created.host_token,
-        nextSeq: 0,
-        onChange: (state) => {
-          senderState = state;
-          // Each answer stands for one broadcast the server sent.
-          if (state.last !== null && state.last !== lastAnswer) {
-            lastAnswer = state.last;
-            if (state.last.delivered) broadcastsSent.push(performance.now());
-          }
-          for (const line of state.last?.lines ?? []) {
-            if (!answeredAt.has(line.seq)) answeredAt.set(line.seq, performance.now());
-          }
-        },
-      });
+      for (const room of rooms) {
+        room.sender = new HostSender({
+          api,
+          roomId: room.id,
+          token: room.hostToken,
+          nextSeq: 0,
+          onChange: (state) => {
+            room.senderState = state;
+            // Each answer stands for one broadcast the server sent.
+            if (state.last !== null && state.last !== room.lastAnswer) {
+              room.lastAnswer = state.last;
+              if (state.last.delivered) broadcastsSent.push(performance.now());
+            }
+            for (const line of state.last?.lines ?? []) {
+              if (!room.answeredAt.has(line.seq)) room.answeredAt.set(line.seq, performance.now());
+            }
+          },
+        });
+      }
       for (let i = 0; i < LINES; i += 1) {
-        const [seq] = sender.push({ ar: SENTENCES[i % SENTENCES.length], src: "mic" });
-        pushedAt.set(seq, performance.now());
+        for (const room of rooms) {
+          const [seq] = (room.sender as HostSender).push({ ar: SENTENCES[i % SENTENCES.length], src: "mic" });
+          room.pushedAt.set(seq, performance.now());
+        }
         await sleep(GAP_MS);
       }
       // Let the last lines arrive, by live message or by polling.
@@ -238,7 +284,7 @@ describe.skipIf(!BASE)("Majlis load test", () => {
         await sleep(250);
       }
       const liveAtEnd = phones.filter((phone) => phone.live === "live").length;
-      sender.close();
+      for (const room of rooms) room.sender?.close();
       clearInterval(watch);
 
       const delays: number[] = [];
@@ -246,18 +292,20 @@ describe.skipIf(!BASE)("Majlis load test", () => {
       let viaLive = 0;
       let viaPoll = 0;
       let missing = 0;
-      for (const [seq, pushed] of pushedAt) {
-        const answered = answeredAt.get(seq);
-        if (answered !== undefined) serverMs.push(answered - pushed);
-        for (const phone of phones) {
-          const arrival = phone.arrivals.get(seq);
-          if (arrival === undefined) {
-            missing += 1;
-            continue;
+      for (const room of rooms) {
+        for (const [seq, pushed] of room.pushedAt) {
+          const answered = room.answeredAt.get(seq);
+          if (answered !== undefined) serverMs.push(answered - pushed);
+          for (const phone of room.phones) {
+            const arrival = phone.arrivals.get(seq);
+            if (arrival === undefined) {
+              missing += 1;
+              continue;
+            }
+            delays.push(arrival.at - pushed);
+            if (arrival.source === "live") viaLive += 1;
+            else viaPoll += 1;
           }
-          delays.push(arrival.at - pushed);
-          if (arrival.source === "live") viaLive += 1;
-          else viaPoll += 1;
         }
       }
       delays.sort((a, b) => a - b);
@@ -279,17 +327,20 @@ describe.skipIf(!BASE)("Majlis load test", () => {
           total: counted.length,
           busiest_second: busiestSecond(counted),
           busiest_minute_average_per_s: busiestMinuteAverage(counted, firstAt, lastAt),
+          busiest_full_minute_per_s: busiestFullMinute(counted, firstAt, lastAt),
         },
         with_joining_and_heartbeats: {
           total: everything.length,
           busiest_second: busiestSecond(everything),
           busiest_minute_average_per_s: busiestMinuteAverage(everything, firstAt, lastAt),
+          busiest_full_minute_per_s: busiestFullMinute(everything, firstAt, lastAt),
         },
         by_event: byEvent,
       };
 
       const report = {
-        phones: PHONES,
+        rooms: ROOMS,
+        phones_per_room: PHONES,
         lines: LINES,
         line_gap_ms: GAP_MS,
         langs: LANGS,
@@ -300,7 +351,7 @@ describe.skipIf(!BASE)("Majlis load test", () => {
         live_at_start: liveAtStart,
         fewest_live_during_run: liveDuring.length > 0 ? Math.min(...liveDuring) : liveAtStart,
         live_at_end: liveAtEnd,
-        deliveries_expected: PHONES * LINES,
+        deliveries_expected: ROOMS * PHONES * LINES,
         deliveries_live: viaLive,
         deliveries_by_polling: viaPoll,
         deliveries_missing: missing,
@@ -317,7 +368,7 @@ describe.skipIf(!BASE)("Majlis load test", () => {
         },
         lines_with_translations_on_phone_1: translatedLines,
         messages,
-        sender: senderState,
+        senders: rooms.map((room) => room.senderState),
       };
       console.log(JSON.stringify(report, null, 2));
       if (process.env.MAJLIS_LOAD_REPORT) {
@@ -326,10 +377,10 @@ describe.skipIf(!BASE)("Majlis load test", () => {
 
       for (const phone of phones) phone.feed.stop();
       globalThis.WebSocket = NativeWebSocket;
-      await api.hostAction(roomId, created.host_token, "delete");
+      for (const room of rooms) await api.hostAction(room.id, room.hostToken, "delete");
       expect(missing).toBe(0);
-      // Supabase's free plan allows 100 messages a second, as its server
-      // measures them (see busiestMinuteAverage).
+      // Supabase's free plan allows 100 messages a second for the whole
+      // project, as its server measures them (see busiestMinuteAverage).
       expect(messages.counted_by_supabase.busiest_minute_average_per_s).toBeLessThan(100);
     },
     20 * 60_000,

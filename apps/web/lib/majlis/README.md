@@ -157,11 +157,15 @@ down.
   (`v2.177.1`) checks that limit every 5 seconds, as the average per second
   over the last minute, so one line to 100 phones (101 messages at the same
   moment) is within it. A room broadcasts at most once every 400
-  milliseconds, and with more than 32 phones at most 80 deliveries a
-  second: with 100 phones, at most one broadcast every 1.25 seconds. The
-  gap counts from when the last broadcast went out, so a slow translation
-  cannot put two broadcasts back to back. Lines that finish closer together
-  go out in one broadcast.
+  milliseconds. Since the limit counts for the whole project, the gap
+  between broadcasts also grows with every other open room: it counts the
+  phones seen in the last 150 seconds in all open rooms, plus 2 for each
+  room sending (its big screen and the broadcast itself), and keeps them
+  together to about 80 messages a second. One room with 100 phones waits
+  about 1.28 seconds between broadcasts; two rooms with 90 phones each wait
+  about 2.3 seconds each. The gap counts from when the last broadcast went
+  out, so a slow translation cannot put two broadcasts back to back. Lines
+  that finish closer together go out in one broadcast.
 - The free plan also allows 200 live connections at once for the whole
   project, across all rooms: each phone and each big screen holds one. A
   phone past that number still gets every line by polling, a few seconds
@@ -240,11 +244,13 @@ Docker. In the cloud sandbox, start Docker with `sudo dockerd &` first.
    ```
 
    The settings are at the top of `tests/majlis-load.test.ts`. Set
-   `MAJLIS_LOAD_POLL_ONLY=1` to test polling alone, and
+   `MAJLIS_LOAD_POLL_ONLY=1` to test polling alone,
    `MAJLIS_LOAD_JOIN_AT_ONCE=1` to have every phone join at the same
-   moment. The report counts Realtime messages the way Supabase does: the
-   busiest second, and the busiest one minute average, which is what its
-   server checks.
+   moment, and `MAJLIS_LOAD_ROOMS=2` for two rooms at the same time, each
+   with its own host and `MAJLIS_LOAD_PHONES` phones. The report counts
+   Realtime messages the way Supabase does: the busiest second, the busiest
+   one minute average as its server checks it (fewer than 12 counts at the
+   start), and the busiest full minute.
 
 6. Stop the copy with `bash apps/web/lib/majlis/tools/local-stack.sh stop`.
 
@@ -284,8 +290,8 @@ and all 100 phones live again by the end.
 
 Almost all of the 1 second is the stand-in's translation time: with no
 translation a line reaches 100 phones in about 20 milliseconds. With fast
-speech, lines wait for the room's pace (with 100 phones, 1.25 seconds after
-the last broadcast went out), so some go out together in one broadcast. In
+speech, lines wait for the room's pace (with 100 phones, about 1.3 seconds
+after the last broadcast went out), so some go out together in one broadcast. In
 the outage run every phone was back on the live connection by the end.
 
 Run again on 14 December 2026 after the pace changed to count from when
@@ -306,6 +312,39 @@ messages: 18 broadcasts sent and 1,800 deliveries. The busiest second held
 average was 43.3 a second. Joining and the heartbeats added 400 WebSocket
 messages that Supabase's server does not count. Every phone stayed on the
 live connection.
+
+Two rooms at the same time, run on 14 December 2026: each with its own
+host and 90 phones reading Arabic only, so no line waits for a translation
+and both rooms send as fast as the pace allows, with a line every second in
+both rooms for 80 seconds:
+
+| Pace | Delivered | Live / by polling | Delay p50 | p90 | Max | Busiest minute | Busiest second |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Each room on its own, as before | 14400 of 14400 | 9540 / 4860 | 0.87 s | 6.20 s | 11.82 s | 121.3 a second | 182 |
+| Over the whole project | 14400 of 14400 | 14400 / 0 | 1.14 s | 2.09 s | 2.36 s | 78.9 a second | 182 |
+
+With each room paced on its own, the two rooms together passed the limit:
+the local Realtime server logged `MessagePerSecondRateLimitReached` and
+refused 46 of the 138 broadcasts with 429 Too Many Requests, so a third of
+the deliveries reached phones only by polling, up to 12 seconds late. No
+phone was disconnected. With the pace counted over the whole project, each
+room waited 2.3 seconds between broadcasts, nothing was refused and every
+line arrived live. The busiest minute is the average Supabase's server
+checks (over the busiest full minute: 106.2 before, 78.9 now). The busiest
+second held 182 messages in both runs, when both rooms broadcast in the
+same second.
+
+One room again with the pace over the whole project, the same day and
+setup as the first 14 December runs (100 phones, so 1.28 seconds between
+broadcasts):
+
+| Run | Lines | Delivered | Live / by polling | Delay p50 | p90 | p99 | Max |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Live connection | 30 | 3000 of 3000 | 3000 / 0 | 1.02 s | 1.03 s | 1.03 s | 1.03 s |
+| Fast speech, all 100 phones joining in the same half second | 40 | 4000 of 4000 | 4000 / 0 | 2.04 s | 3.03 s | 3.36 s | 3.36 s |
+
+Counted as Supabase counts, the busiest second held 101 messages in both
+runs, and the busiest one minute average was 40.4 and 42.9 a second.
 
 Not covered by these runs: the hosted Supabase project and its Realtime
 servers, real OpenAI calls, real phones on a hall's Wi-Fi, and Vercel's CDN.
