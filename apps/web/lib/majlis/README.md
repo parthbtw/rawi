@@ -245,6 +245,12 @@ reconnects, reservations worked out from the exact text sent), same setup:
 In the live run, 2 deliveries reached a phone first through its slow
 safety poll, a moment before the broadcast.
 
+Since phones also ask the room for approved questions (when they open,
+when their live connection comes up and every 15 seconds while it is
+down), the outage run was repeated the same day: 4000 of 4000 delivered,
+2720 live and 1280 by polling, delays 1.03 s, 2.70 s, 3.31 s and 3.47 s,
+and all 100 phones live again by the end.
+
 Almost all of the 1 second is the stand-in's translation time: with no
 translation a line reaches 100 phones in about 20 milliseconds. With fast
 speech, lines wait for the room's pace (one broadcast every 1.25 seconds
