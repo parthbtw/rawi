@@ -68,7 +68,12 @@ export function search(query: string, storyTitles: Record<string, string> = {}):
     .map((entry) => entry.term);
 
   const stories = STORIES.filter((story) => {
-    if (isArabic) return story.segments.some((segment) => arabic(segment.text).includes(q));
+    if (isArabic) {
+      // On Arabic pages the titles shown are Arabic, so a title finds its story too.
+      const title = storyTitles[story.id];
+      if (title && arabic(title).includes(q)) return true;
+      return story.segments.some((segment) => arabic(segment.text).includes(q));
+    }
     const titles = [story.title, storyTitles[story.id] ?? ""].map(latin);
     if (titles.some((title) => title.includes(q))) return true;
     return story.segments.some((segment) => segment.en && ` ${latin(segment.en)} `.includes(` ${q}`));

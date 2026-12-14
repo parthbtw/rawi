@@ -98,7 +98,9 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenPr
   const tiles: { id: ScreenId; icon: IconName; label: string }[] = [
     { id: "listen", icon: "listen", label: t.home.listen },
     { id: "clip", icon: "upload", label: t.nav.clip },
-    { id: "majlisStart", icon: "majlis", label: t.home.majlis },
+    // The Majlis page, where joining comes first: a visitor told to join a
+    // Majlis must not land on the host's page and start a room by mistake.
+    { id: "majlis", icon: "majlis", label: t.home.majlis },
     { id: "voiceCardNew", icon: "voiceCard", label: t.home.voiceCard },
     { id: "passport", icon: "passport", label: t.home.passportTile },
     { id: "more", icon: "more", label: t.home.moreTile },
@@ -155,6 +157,8 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenPr
   return (
     <SheetHost>
       <main className={styles.screen}>
+        {/* The screen's name for screen readers; the design shows none. */}
+        <h1 className="sr-only">{t.nav.home}</h1>
         <div className={styles.top}>
           <Backdrop gradient="homeTop" grain="dark" />
           <div className={styles.topContent}>
