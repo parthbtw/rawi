@@ -32,7 +32,7 @@ import {
   RollingNumber,
   Sheet,
 } from "@/components/ui";
-import { duration, num } from "@/design/tokens";
+import { duration, num, size } from "@/design/tokens";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import type { Strings } from "@/i18n/strings.en";
 import {
@@ -80,6 +80,26 @@ const MAX_BANNERS = 2;
 // A warm model answers within a second; only a longer wake gets its banner,
 // so a quick answer never flashes one.
 export const WAKING_BANNER_MS = 1200;
+// The meter is the size of the mark on Welcome. On a screen shorter than
+// 500 px, such as a phone on its side, it shrinks to the short size, so it
+// fits between the header and the sheet (docs/design/README.md, rule 13).
+const METER_WIDTH = parseFloat(size.markWelcome.value);
+const METER_WIDTH_SHORT = parseFloat(size.markShort.value);
+const SHORT_SCREEN = "(max-height: 499px)";
+
+function isShortScreen(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia(SHORT_SCREEN).matches;
+}
+
+function watchShortScreen(onChange: () => void): () => void {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const query = window.matchMedia(SHORT_SCREEN);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// Pages render upright on the server; a short screen shows once it hydrates.
+const tallOnServer = () => false;
 
 type StatusKey = keyof Strings["listen"]["status"];
 
@@ -160,6 +180,7 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
   const [charsPerLine, setCharsPerLine] = useState(40);
   const passport = usePassport();
   const flying = useSyncExternalStore(session.subscribeFlights, session.getFlights, session.getFlights);
+  const short = useSyncExternalStore(watchShortScreen, isShortScreen, tallOnServer);
 
   const markRef = useRef<MarkHandle>(null);
   const backdropRef = useRef<BackdropHandle>(null);
@@ -291,8 +312,9 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
     const controls = controlsRef.current;
     if (sheet === null || controls === null || typeof ResizeObserver === "undefined") return;
     const measure = () => {
-      const style = getComputedStyle(sheet);
-      const margin = parseFloat(style.getPropertyValue("--space-page-margin")) || 24;
+      // The controls have the page margin on both sides. It is 18 px, more
+      // beside a notch, so it is read as laid out, not from the token.
+      const margin = parseFloat(getComputedStyle(controls).paddingLeft) || 18;
       const width = sheet.clientWidth - 2 * margin;
       if (width > 0) setCharsPerLine(Math.floor(width / ENGLISH_CHAR_PX));
       sheet.style.setProperty("--controls-height", `${controls.offsetHeight}px`);
@@ -342,7 +364,12 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
           </span>
         </header>
         <div className={styles.meter} data-testid="listen-mark" data-state={markState}>
-          <Mark ref={markRef} width={148} state={markState} decorative />
+          <Mark
+            ref={markRef}
+            width={short ? METER_WIDTH_SHORT : METER_WIDTH}
+            state={markState}
+            decorative
+          />
         </div>
       </div>
 

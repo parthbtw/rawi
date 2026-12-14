@@ -91,3 +91,25 @@ test("Listen reads right to left in Arabic, and the check page stays English", a
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
+
+test("Listen on a phone on its side keeps the meter and the controls in view", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/listen");
+  await expect(page.getByRole("heading", { name: "Listen" })).toBeVisible();
+  const mark = page.getByTestId("listen-mark").locator("svg");
+  // A short screen draws the meter at the short mark size, 64 px.
+  await expect(mark).toHaveAttribute("width", "64");
+  const markBox = await mark.boundingBox();
+  const sheetBox = await page.locator('section[aria-labelledby="listen-status"]').boundingBox();
+  expect(markBox).not.toBeNull();
+  expect(sheetBox).not.toBeNull();
+  // Nothing of the meter is under the sheet.
+  expect((markBox?.y ?? 0) + (markBox?.height ?? 0)).toBeLessThanOrEqual(sheetBox?.y ?? 0);
+  await expect(page.getByRole("button", { name: "Start listening" })).toBeInViewport();
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(sideways).toBeLessThanOrEqual(0);
+
+  // Upright again, the meter is full size.
+  await page.setViewportSize({ width: 412, height: 839 });
+  await expect(mark).toHaveAttribute("width", "148");
+});

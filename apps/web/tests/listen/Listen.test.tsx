@@ -296,6 +296,34 @@ function snapshot(patch: Partial<LiveSnapshot>): LiveSnapshot {
 }
 
 describe("Listen helpers", () => {
+  it("shrinks the meter on a short screen, such as a phone on its side", async () => {
+    const listeners = new Set<() => void>();
+    let short = true;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      media: query,
+      get matches() {
+        return query === "(max-height: 499px)" && short;
+      },
+      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+    }));
+    try {
+      setup();
+      const width = () => screen.getByTestId("listen-mark").querySelector("svg")?.getAttribute("width");
+      expect(width()).toBe("64");
+      // Turned upright again.
+      short = false;
+      await act(async () => {
+        for (const listener of listeners) listener();
+      });
+      expect(width()).toBe("148");
+      cleanup();
+      expect(listeners.size).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("makes the mark a meter only while the microphone is open", () => {
     expect(markStateOf({ state: "listening", activity: "hearing" })).toBe("meter");
     expect(markStateOf({ state: "starting", activity: "starting" })).toBe("loading");
