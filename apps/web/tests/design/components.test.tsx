@@ -462,6 +462,18 @@ describe("controls", () => {
     expect(onIndexChange).toHaveBeenCalledWith(1);
     expect(screen.getByText("1 of 3")).toBeTruthy();
   });
+
+  it("lets the keyboard reach a carousel whose cards hold nothing to focus", () => {
+    render(
+      <CardCarousel index={0} onIndexChange={() => undefined} label="Your Voice cards" pager>
+        {[<p key="a">A</p>, <p key="b">B</p>]}
+      </CardCarousel>,
+    );
+    const group = screen.getByRole("group", { name: "Your Voice cards" });
+    expect(group.tabIndex).toBe(0);
+    group.focus();
+    expect(document.activeElement).toBe(group);
+  });
 });
 
 describe("content", () => {
@@ -515,7 +527,7 @@ describe("content", () => {
     expect(text.className).toMatch(/oneLineText/);
     expect(text.getAttribute("title")).toBe(shown);
     // The value keeps its own direction, so a link stays left to right in Arabic.
-    expect(text.closest("dd")?.getAttribute("dir")).toBe("auto");
+    expect(text.closest("[dir]")?.getAttribute("dir")).toBe("auto");
     // A link keeps its touch area: the ellipsis box sits inside it.
     const link = screen.getByRole("link", { name: "Abu Dhabi Media Office" });
     expect(link.firstElementChild?.className).toMatch(/oneLineText/);
@@ -541,6 +553,34 @@ describe("content", () => {
     expect(rule(".oneLineText")).toMatch(/text-overflow: ellipsis;/);
     expect(rule(".oneLine .link")).toMatch(/display: block;/);
     expect(rule(".flush")).toMatch(/padding-inline: 0;/);
+  });
+
+  it("keeps each row to a label and a value, with the copy button inside the value", () => {
+    const { container } = render(
+      <div lang="ar" dir="rtl">
+        <InfoRows
+          rows={[
+            { label: "طريقة النطق", value: "bisht", valueLang: "en", copy: true },
+            { label: "المكان", value: "ليوا" },
+          ]}
+        />
+      </div>,
+    );
+    // A row of a list may hold only its dt and its dd (WCAG 1.3.1).
+    const rows = [...container.querySelectorAll("dl > div")];
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect([...row.children].map((child) => child.tagName)).toEqual(["DT", "DD"]);
+    }
+    const button = screen.getByRole("button", { name: /طريقة النطق/ });
+    const value = screen.getByText("bisht");
+    expect(button.closest("dd")).toBe(value.closest("dd"));
+    // The value is English in its own box; the button's name follows the page.
+    expect(value.getAttribute("lang")).toBe("en");
+    expect(value.getAttribute("dir")).toBe("auto");
+    expect(button.closest("[lang]")?.getAttribute("lang")).toBe("ar");
+    // A row without copy is as before: the value is the dd itself.
+    expect(screen.getByText("ليوا").tagName).toBe("DD");
   });
 });
 

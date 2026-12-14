@@ -95,6 +95,18 @@ describe("interface strings", () => {
     }
   });
 
+  it("name the passport badge with the number it shows, in every form", () => {
+    // The badge shows only the number, so its name must hold it (WCAG 2.5.3,
+    // label in name): a form either fills in {n} or writes its own digit.
+    const digitOf: Record<string, string> = { zero: "0", one: "1", two: "2" };
+    for (const forms of [en.passport.counterLabel, ar.passport.counterLabel] as Tree[]) {
+      for (const [form, text] of Object.entries(forms)) {
+        const named = typeof text === "string" && (text.includes("{n}") || text.includes(digitOf[form] ?? "{n}"));
+        expect(named, `${form}: ${String(text)}`).toBe(true);
+      }
+    }
+  });
+
   it("stay marked as not yet checked by a native reader", () => {
     expect(reviewedByNativeReader).toBe(false);
     expect(readFileSync(join(__dirname, "..", "..", "i18n", "strings.ar.ts"), "utf8")).toContain(
