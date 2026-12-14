@@ -491,6 +491,51 @@ describe("LiveCaptioner", () => {
     ]);
   });
 
+  it("matches a next line that starts just after the shared audio, as line times are estimates", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(
+      live.service.transcribeCalls[0],
+      longPhraseLines(length, "ذهبنا إلى السوق واشترينا السمك"),
+    );
+    await elapse(0);
+    // The shared audio ends 1.2 s into piece 1; its second line starts at 1.3 s.
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 0.4, text: "سوق" },
+      { id: 1, start: 1.3, end: 2.5, text: "واشترينا السمك والرطب" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا إلى السوق",
+      "واشترينا السمك والرطب",
+    ]);
+  });
+
+  it("drops words by the pace of all the matched lines when no word agrees", async () => {
+    const live = setup();
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(
+      live.service.transcribeCalls[0],
+      longPhraseLines(length, "ذهبنا إلى السوق واشترينا السم"),
+    );
+    await elapse(0);
+    // No word agrees. Five words over 2.5 s put one in the 0.6 s before the
+    // cut; the short broken first line alone would make it four.
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 0.3, text: "رينا" },
+      { id: 1, start: 0.4, end: 2.5, text: "سمكا طازجا من البحر" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا إلى السوق",
+      "واشترينا سمكا طازجا من البحر",
+    ]);
+  });
+
   it("measures held words against the piece they came from", async () => {
     const live = setup();
     const first = await playLongPhrase(live);
