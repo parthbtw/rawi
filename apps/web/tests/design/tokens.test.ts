@@ -103,6 +103,21 @@ describe("design tokens", () => {
     expect(renderCss(tokens)).toContain("--grain-image-fold: url(");
   });
 
+  it("let the fourth action tile run off the right edge on every phone", () => {
+    // Width = (screen - margin - 3 gaps) / 3.555, between 100 and 116 px.
+    const width = (screen: number) => Math.min(116, Math.max(100, (screen - 18 - 3 * 5.5) / 3.555));
+    expect(tokens.size.tile.value).toBe(
+      "clamp(100px, calc((100vw - var(--space-page-margin) - 3 * var(--space-tile-gap)) / 3.555), 116px)",
+    );
+    for (const screen of [360, 375, 390, 393, 412, 428, 430, 440]) {
+      const w = width(screen);
+      const fourthStart = 18 + 3 * (w + 5.5);
+      expect(fourthStart, `${screen}`).toBeLessThan(screen);
+      expect(fourthStart + w, `${screen}`).toBeGreaterThan(screen);
+    }
+    expect(width(390)).toBeCloseTo(100, 1);
+  });
+
   it("say where every token is used", () => {
     for (const family of Object.values(tokens)) {
       if (typeof family !== "object" || family === null || "value" in family) continue;

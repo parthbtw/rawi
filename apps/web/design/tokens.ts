@@ -378,7 +378,10 @@ export const size = {
   field: t("36px", "Height of the search field (its touch target is 44)"),
   icon: t("17px", "Interface icons"),
   tabIcon: t("28px", "Round icons in the Home tabs"),
-  tile: t("100px", "Width of an action tile"),
+  tile: t(
+    "clamp(100px, calc((100vw - var(--space-page-margin) - 3 * var(--space-tile-gap)) / 3.555), 116px)",
+    "Width of an action tile: 100 px on a 390 point phone, growing with the screen up to 116 px, so the fourth tile always runs off the right edge, cut a little under half",
+  ),
   tileHeight: t("84px", "Height of an action tile"),
   tileIcon: t("21px", "Black icon square inside an action tile"),
   rowIcon: t("36px", "Icon tile in a list row"),

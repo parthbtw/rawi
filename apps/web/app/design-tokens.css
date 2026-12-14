@@ -95,7 +95,7 @@
   --size-field: 36px;
   --size-icon: 17px;
   --size-tab-icon: 28px;
-  --size-tile: 100px;
+  --size-tile: clamp(100px, calc((100vw - var(--space-page-margin) - 3 * var(--space-tile-gap)) / 3.555), 116px);
   --size-tile-height: 84px;
   --size-tile-icon: 21px;
   --size-row-icon: 36px;
