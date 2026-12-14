@@ -1,7 +1,20 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  type Browser,
+  devices,
+  expect,
+  type Locator,
+  type Page,
+  type PlaywrightWorkerArgs,
+  test,
+} from "@playwright/test";
 import glossary from "@rawi/glossary";
 import { SCREENS } from "../lib/app/screens";
 import saved from "../lib/stories/saved.json";
+import { build } from "../tests/live/audio";
+import { encodeWav } from "./wav";
 
 // The app around Clip: Welcome, Home, words, Search and More, on a phone.
 
@@ -92,6 +105,19 @@ test("The icons beside Home's search field open their screens once those are in"
     await icon.filter({ visible: true }).click();
     await expect(page).toHaveURL(new RegExp(`${screen.href}$`));
   }
+});
+
+test("Home's Majlis tile opens the Majlis page, where joining comes first", async ({ page }) => {
+  test.skip(!SCREENS.majlis.ready, "The Majlis page is not in yet.");
+  await page.goto("/home");
+  const row = page.getByRole("navigation", { name: "Actions" }).filter({ visible: true });
+  const tile = row.getByRole("link", { name: "Majlis", exact: true });
+  await expect(tile).toHaveAttribute("href", "/majlis");
+  await tile.click();
+  await expect(page).toHaveURL(/\/majlis$/);
+  // A visitor told to join lands where Join a Majlis is offered, not on the
+  // host's page.
+  await expect(page.locator('main a[href="/majlis/join"]').filter({ visible: true })).toBeVisible();
 });
 
 test("Search finds words, stories and places", async ({ page }) => {
@@ -194,6 +220,21 @@ function mirroring(button: Locator) {
   });
 }
 
+test("every screen names itself with one main heading, in English and in Arabic", async ({ page }) => {
+  // A screen reader user who moves by headings hears the screen's name first.
+  await page.goto("/more");
+  for (const lang of ["en", "ar"]) {
+    await page.evaluate((value) => window.localStorage.setItem("rawi.lang", value), lang);
+    for (const path of ["/", "/home", "/clip", "/search", "/more", "/story/heritage-2", "/word/bisht"]) {
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      const main = page.getByRole("heading", { level: 1 });
+      await expect(main, `${lang} ${path}`).toHaveCount(1);
+      await expect(main, `${lang} ${path}`).not.toHaveText("");
+    }
+  }
+});
+
 test("back arrows point back in English and in Arabic", async ({ page }) => {
   await page.goto("/more");
   for (const [lang, expected] of [
@@ -250,4 +291,96 @@ test("the offline page speaks both languages", async ({ request }) => {
   const html = await response.text();
   expect(html).toContain("You are offline");
   expect(html).toContain("أنت غير متصل بالإنترنت");
+});
+
+// The pill on Home records in place once Listen and the Voice card maker are
+// both in: Chromium's fake microphone plays made-up speech, the stub speech
+// service captions it, and Stop hands the recording to the maker.
+test.describe("the pill on Home as a recorder", () => {
+  // As HomePill's recorderReady(): Listen and the screen a recording goes to.
+  test.skip(
+    !(SCREENS.listen.ready && SCREENS.voiceCardNew.ready),
+    "The mark records in place only once Listen and the Voice card maker are in.",
+  );
+
+  // The fake microphone is a launch option, which cannot change inside this
+  // file, so these tests open a phone browser of their own.
+  let browser: Browser | null = null;
+  test.afterEach(async () => {
+    await browser?.close();
+    browser = null;
+  });
+  async function phoneWithMicrophone(playwright: PlaywrightWorkerArgs["playwright"], baseURL: string | undefined) {
+    const rate = 48_000;
+    const audio = build(
+      [
+        { kind: "room", seconds: 1 },
+        { kind: "speech", seconds: 6 },
+        { kind: "room", seconds: 2 },
+      ],
+      rate,
+      5,
+    );
+    const samples = new Int16Array(audio.length);
+    for (let i = 0; i < audio.length; i += 1) samples[i] = Math.round(Math.max(-1, Math.min(1, audio[i])) * 32767);
+    const microphone = join(tmpdir(), "rawi-home-pill-fake-microphone.wav");
+    writeFileSync(microphone, encodeWav({ sampleRate: rate, channels: 1, samples }));
+    browser = await playwright.chromium.launch({
+      args: [
+        "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
+        `--use-file-for-fake-audio-capture=${microphone}`,
+      ],
+    });
+    const context = await browser.newContext({ ...devices["Pixel 7"], baseURL, permissions: ["microphone"] });
+    return context.newPage();
+  }
+
+  test("a tap on the mark records on Home, and Stop takes the recording to the Voice card maker", async ({
+    playwright,
+    baseURL,
+  }) => {
+    const page = await phoneWithMicrophone(playwright, baseURL);
+    const outside: string[] = [];
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      // The maker plays the recording back from a blob: address in the page.
+      if (url.protocol === "blob:") return;
+      if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1") outside.push(request.url());
+      if (url.port === "8000") asked.push(url.pathname);
+    });
+
+    await page.goto("/home");
+    const pill = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+    await expect(pill.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/home");
+    // Home never wakes the speech model as it opens: only the tap does.
+    await page.waitForTimeout(1000);
+    expect(asked).toEqual([]);
+
+    await pill.getByRole("button", { name: "Record" }).click();
+    const stop = pill.getByRole("button", { name: "Stop recording" });
+    await expect(stop).toBeVisible();
+    await expect(pill.getByText(/^Recording, [3-9] seconds$/)).toBeAttached({ timeout: 15_000 });
+    await stop.click();
+
+    await expect(page).toHaveURL(/\/card\/new$/, { timeout: 20_000 });
+    await expect(page.locator('[data-step="check"]')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("السلام عليكم ورحمة الله وبركاته").filter({ visible: true }).first()).toBeVisible();
+    expect(asked.length).toBeGreaterThan(0);
+    expect(outside).toEqual([]);
+  });
+
+  test("a recording stopped within its first second stays on Home", async ({ playwright, baseURL }) => {
+    const page = await phoneWithMicrophone(playwright, baseURL);
+    await page.goto("/home");
+    const pill = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+    await pill.getByRole("button", { name: "Record" }).click();
+    const stop = pill.getByRole("button", { name: "Stop recording" });
+    await expect(stop).toBeEnabled();
+    await stop.click();
+    await expect(pill.getByRole("button", { name: "Record" })).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(1000);
+    await expect(page).toHaveURL(/\/home$/);
+  });
 });

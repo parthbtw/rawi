@@ -9,7 +9,13 @@ import {
   TRANSLATE_REFILL_MS,
   TranslationQueue,
 } from "../../app/listen/translation";
-import { VISITOR_LIMIT, VISITOR_WINDOW_MS } from "@/lib/translate/limits";
+import {
+  GLOBAL_LIMIT,
+  GLOBAL_WINDOW_MS,
+  VISITOR_CHAR_LIMIT,
+  VISITOR_LIMIT,
+  VISITOR_WINDOW_MS,
+} from "@/lib/translate/limits";
 import type { TranslateLine } from "@/lib/translate/types";
 
 // A clock the test moves by hand, and a route the test answers by hand, or
@@ -151,10 +157,16 @@ describe("TranslationQueue", () => {
     expect(h.changes).toHaveBeenCalledTimes(before);
   });
 
-  it("keeps 10 minutes of its budget under the route's limit, with room for a clip session", () => {
+  it("lets 5 phones on one Wi-Fi and 10 in total use Listen without reaching the route's limits", () => {
+    // The most requests one phone can make in 10 minutes and in an hour.
     const most = TRANSLATE_BURST + Math.floor(VISITOR_WINDOW_MS / TRANSLATE_REFILL_MS);
+    const mostInAnHour = TRANSLATE_BURST + Math.floor(GLOBAL_WINDOW_MS / TRANSLATE_REFILL_MS);
+    expect(most).toBe(186);
     // A tester's whole /clip session makes about 13 requests (README).
-    expect(most + 13).toBeLessThanOrEqual(VISITOR_LIMIT);
+    expect(5 * most + 5 * 13).toBeLessThanOrEqual(VISITOR_LIMIT);
+    expect(10 * mostInAnHour).toBeLessThanOrEqual(GLOBAL_LIMIT);
+    // A fast talker says about 24 characters a second.
+    expect(5 * 24 * (VISITOR_WINDOW_MS / 1000)).toBeLessThanOrEqual(VISITOR_CHAR_LIMIT);
   });
 
   it("asks for each phrase's English the moment it is final while one person talks normally", async () => {
@@ -286,6 +298,21 @@ describe("TranslationQueue", () => {
     expect(h.queue.get(1)).toEqual({ status: "failed" });
     h.queue.add({ id: 2, text: "كنا نسكن في ليوا" });
     h.queue.retryNow();
+    expect(h.queue.get(2)).toEqual({ status: "failed" });
+    expect(h.requests).toHaveLength(1);
+  });
+
+  it("stops asking for the session once the day's budget is used up, and fails every line", async () => {
+    const h = harness();
+    h.queue.add({ id: 0, text: "السلام عليكم" });
+    h.queue.add({ id: 1, text: "أنا من الظفرة" });
+    await h.requests[0].answer({ ok: false, code: "daily_limit", retryAfterMs: 3_600_000 });
+    expect(h.queue.health).toBe("spent");
+    expect(h.queue.get(0)).toEqual({ status: "failed" });
+    expect(h.queue.get(1)).toEqual({ status: "failed" });
+    h.queue.add({ id: 2, text: "كنا نسكن في ليوا" });
+    h.queue.retryNow();
+    await h.advance(3_600_000);
     expect(h.queue.get(2)).toEqual({ status: "failed" });
     expect(h.requests).toHaveLength(1);
   });

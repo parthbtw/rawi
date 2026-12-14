@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import glossary from "@rawi/glossary";
+import { SCREENS } from "../lib/app/screens";
 import saved from "../lib/stories/saved.json";
 import { toneWav } from "./wav";
 
@@ -201,9 +202,12 @@ test("a heritage word opens its sheet from the glossary, and heard words go to t
 
   // Playing the line collects its heritage word on this phone.
   const counter = page.getByTestId("passport-count");
-  await expect(counter).toHaveAttribute("aria-label", /no words/i);
+  await expect(counter).toHaveAccessibleName(/no words/i);
   await page.getByTestId("play-button").click();
-  await expect(counter).toHaveAttribute("aria-label", "Word passport, 1 word");
+  await expect(counter).toHaveAccessibleName("Word passport, 1 word");
+  // Once it links to the passport, the link is named by what it holds, not
+  // by an aria-label that hides the number shown.
+  if (SCREENS.passport.ready) await expect(counter).not.toHaveAttribute("aria-label");
   const stored = await page.evaluate(() => window.localStorage.getItem("rawi.passport.v1"));
   expect(stored).toContain('"bisht"');
 });
