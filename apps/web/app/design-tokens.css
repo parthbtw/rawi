@@ -76,7 +76,7 @@
   --space-32: 32px;
   --space-48: 48px;
   --space-64: 64px;
-  --space-page-margin: 18px;
+  --space-page-margin: max(18px, var(--safe-left), var(--safe-right));
   --space-tile-gap: 5.5px;
   --space-tab-gap: 25px;
   --space-pill-gap: 5px;
@@ -111,6 +111,7 @@
   --size-mark-card: 150px;
   --size-mark-pill: 22px;
   --size-mark-tiny: 14px;
+  --size-mark-short: 64px;
   --radius-mini: 4px;
   --radius-key: 6px;
   --radius-tile: 6.5px;

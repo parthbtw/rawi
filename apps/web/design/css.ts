@@ -61,7 +61,13 @@ export function renderCss(t: AllTokens): string {
   for (const [family, group] of families) {
     for (const [key, token] of Object.entries(group)) {
       const unitFamily = family === "ease" ? "easing" : family;
-      lines.push(`  --${family}-${kebab(key)}: ${unitFor(unitFamily, key, token.value)};`);
+      const value = unitFor(unitFamily, key, token.value);
+      // A phone on its side has the notch at one edge. The page margin grows
+      // to clear it, so text and buttons never sit under it. The safe area
+      // names come from app/globals.css.
+      const css =
+        family === "space" && key === "pageMargin" ? `max(${value}, var(--safe-left), var(--safe-right))` : value;
+      lines.push(`  --${family}-${kebab(key)}: ${css};`);
     }
   }
   lines.push(`  --grain-image: ${grainImage(t)};`);

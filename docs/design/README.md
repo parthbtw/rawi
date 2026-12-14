@@ -87,6 +87,14 @@ if a generated file is out of date.
 10. Build for iPhone Safari first, then check Android Chrome at 360 points
     wide, a laptop, and the stage at 1920 by 1080.
 11. Home links only to finished screens.
+12. Keep text and controls clear of the notch and the home indicator. Use
+    `--space-page-margin` for the left and right margin: it is 18 px, and it
+    grows to the safe area when a phone is on its side. Use `--safe-top` and
+    `--safe-bottom` for anything fixed to the top or bottom edge.
+13. Phones are designed upright. On a screen shorter than 500 px, such as a
+    phone on its side, a screen stays readable and usable: a mark meter
+    shrinks to `--size-mark-short` (64 px), and nothing that matters may be
+    covered by a sheet.
 
 ## Known limits
 
