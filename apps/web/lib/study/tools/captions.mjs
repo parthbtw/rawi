@@ -1,11 +1,11 @@
 // Makes lib/study/captions.json and runs its one batch of English lines.
 //
-//   node lib/study/tools/captions.mjs build \
+//   node --no-warnings lib/study/tools/captions.mjs build \
 //       --transcripts openai-gpt-transcribe=<transcripts.jsonl> \
 //       --transcripts cohere-transcribe-2=<transcripts.jsonl> \
 //       --transcripts ft--parthbtw--rawi-emirati-asr--13b28de7bbe8=<transcripts.jsonl>
-//   node lib/study/tools/captions.mjs batch
-//   node lib/study/tools/captions.mjs translate --base https://rawi-captions.vercel.app --approved
+//   node --no-warnings lib/study/tools/captions.mjs batch
+//   node --no-warnings lib/study/tools/captions.mjs translate --base https://rawi-captions.vercel.app --approved
 //
 // Run from apps/web. The transcripts files are the saved bake-off and final
 // scoring runs, MyDrive/rawi/bakeoff/mixat_test/<key>/transcripts.jsonl.

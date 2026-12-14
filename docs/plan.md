@@ -52,7 +52,7 @@ any thread. A thread that adds a new folder lists it here in the same PR.
 | Majlis | `apps/web/app/majlis`, `apps/web/app/stage`, `apps/web/app/api/majlis`, `apps/web/lib/majlis`, `supabase/migrations/*majlis*`, `supabase/tests/majlis.test.sql` |
 | Voice card | `apps/web/app/card`, `apps/web/app/cards`, `apps/web/app/api/cards`, `apps/web/lib/voicecard`, `apps/web/tests/voicecard`, `supabase/migrations/*cards*`, `supabase/tests/cards_*` |
 | Word passport and glossary | `packages/glossary`, `apps/web/app/passport`, `apps/web/lib/passport`, `apps/web/tests/passport` |
-| Study | `apps/web/app/study`, `apps/web/app/results`, `apps/web/lib/study` |
+| Study | `apps/web/app/study`, `apps/web/app/results`, `apps/web/lib/study`, `apps/web/tests/study` |
 
 Other threads send new interface text to the design thread, which adds it
 to both language files (the Majlis and study threads send theirs as
