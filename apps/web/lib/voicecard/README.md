@@ -58,7 +58,9 @@ All numbers are in `limits.ts`: 60 seconds of audio (2 MiB), 60 lines,
 6000 characters, 20 new cards per address in 10 minutes, 200 a day and
 400 stored. The table checks the last two itself when a card is added,
 under a lock, so cards that arrive together cannot pass them, and a test
-checks that the migration and `limits.ts` agree. Cards still uploading
+checks that the migration and `limits.ts` agree. The daily cap counts the
+times kept in `voice_card_creations` (only the time, for a day), so
+deleting cards does not make room for more than 200 new cards a day. Cards still uploading
 after 3 hours are removed with their audio the next time someone makes a
 card: the row first, so a card published at that moment keeps its
 recording. Files with no card (the empty WAV a deleted card leaves) are

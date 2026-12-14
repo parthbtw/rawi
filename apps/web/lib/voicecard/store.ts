@@ -1,5 +1,6 @@
 import {
   AUDIO_LINK_SECONDS,
+  CARD_CREATIONS_TABLE,
   CARDS_BUCKET,
   CARDS_TABLE,
   MAX_AUDIO_BYTES,
@@ -75,8 +76,13 @@ export type CardStore = ReturnType<typeof createCardStore>;
 
 export function createCardStore(supabase: Supabase) {
   return {
+    // Cards made since the time given, deleted ones included: the database
+    // keeps the time of each new card for a day.
     countSince(isoTime: string): Promise<number> {
-      return supabase.count(CARDS_TABLE, { select: "id", created_at: `gte.${isoTime}` });
+      return supabase.count(CARD_CREATIONS_TABLE, {
+        select: "created_at",
+        created_at: `gte.${isoTime}`,
+      });
     },
 
     countAll(): Promise<number> {

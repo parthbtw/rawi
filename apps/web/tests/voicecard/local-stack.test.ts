@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import type { Translator } from "@/lib/translate/openai";
 import { FixedWindowLimiter } from "@/lib/translate/rateLimit";
 import { createCardHandlers } from "@/lib/voicecard/handlers";
@@ -171,7 +171,20 @@ async function removeFillers(): Promise<void> {
   });
 }
 
+// Every card made leaves its time for the daily cap, also once deleted.
+// The tests remove the times of the cards they made, so that runs of this
+// file do not fill the local database's day.
+async function forgetCreationTimes(sinceIso: string): Promise<void> {
+  await createSupabase({ url, secretKey }).remove("voice_card_creations", {
+    created_at: `gte.${sinceIso}`,
+    select: "created_at",
+  });
+}
+
 describe.skipIf(!(isLocal && secretKey))("Voice cards on a local Supabase stack", () => {
+  const started = new Date().toISOString();
+  afterAll(() => forgetCreationTimes(started));
+
   it("creates, uploads, publishes, reads, plays and deletes a card", async () => {
     const { handlers, store, logs } = handlersAt();
     const card = await create(handlers);
@@ -298,6 +311,7 @@ describe.skipIf(!(isLocal && secretKey))("Voice cards on a local Supabase stack"
       );
     const free = await room();
     expect(free, "the local database has no room for a new card").toBeGreaterThan(0);
+    const testStarted = new Date().toISOString();
     // The quick count before the insert finds room for every request, as
     // it can when requests arrive together, so only the database can refuse.
     store.countSince = async () => 0;
@@ -325,7 +339,17 @@ describe.skipIf(!(isLocal && secretKey))("Voice cards on a local Supabase stack"
     } finally {
       for (const card of made) await remove(handlers, card);
       await removeFillers();
+      await forgetCreationTimes(testStarted);
     }
+  });
+
+  it("still counts a deleted card toward the cards made today", async () => {
+    const { handlers, store } = handlersAt();
+    const since = new Date(Date.now() - DAY_MS).toISOString();
+    const before = await store.countSince(since);
+    const card = await create(handlers);
+    expect((await remove(handlers, card)).status).toBe(204);
+    expect(await store.countSince(since)).toBe(before + 1);
   });
 
   it("keeps the recording of a card published while old uploads are cleaned up", async () => {

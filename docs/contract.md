@@ -302,7 +302,10 @@ reads or writes this table, with the secret key.
 The table refuses a new row when 200 cards were made in the last 24 hours
 or 400 cards are stored, with the error code `PT429` and the message
 `voice_cards_full` (the Data API answers 429). It checks under a lock, so
-rows that arrive together cannot pass these caps.
+rows that arrive together cannot pass these caps. The daily cap counts the
+table `voice_card_creations`, which keeps only the time each card was made,
+for a day, and nothing else about it. So a deleted card still counts toward
+its day, while it no longer counts toward the 400.
 
 | Column | Type | Notes |
 | --- | --- | --- |

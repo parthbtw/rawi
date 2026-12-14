@@ -462,6 +462,17 @@ describe("card store", () => {
     });
   });
 
+  it("counts the cards made in a day by the times the database keeps, deleted cards included", async () => {
+    const { supabase, calls } = recordingSupabase();
+    const store = createCardStore(supabase);
+    expect(await store.countSince("2026-12-13T10:00:00.000Z")).toBe(3);
+    expect(await store.countAll()).toBe(3);
+    expect(calls.map((call) => call.args)).toEqual([
+      ["voice_card_creations", { select: "created_at", created_at: "gte.2026-12-13T10:00:00.000Z" }],
+      ["voice_cards", { select: "id" }],
+    ]);
+  });
+
   it("tells a database at the caps on new cards apart from other failures", async () => {
     const row = { id } as NewCardRow;
     const { supabase } = client(

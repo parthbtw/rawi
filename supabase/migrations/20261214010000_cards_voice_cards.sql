@@ -86,10 +86,28 @@ create index voice_cards_created_at_idx on public.voice_cards (created_at desc);
 create index voice_cards_uploading_idx on public.voice_cards (created_at)
   where status = 'uploading';
 
+-- The time each card was made, kept for a day, so that deleting cards does
+-- not make room under the daily cap below. It holds nothing else about a
+-- card. The cap check writes it; the web app's server only counts it.
+create table public.voice_card_creations (
+  created_at timestamptz not null default now()
+);
+
+comment on table public.voice_card_creations is
+  'When each Voice card was made, kept for a day for the cap on new cards a day. Nothing else about the card.';
+
+create index voice_card_creations_created_at_idx on public.voice_card_creations (created_at);
+
+alter table public.voice_card_creations enable row level security;
+revoke all on table public.voice_card_creations from anon, authenticated;
+grant select, insert, delete on table public.voice_card_creations to service_role;
+
 -- At most 200 new cards a day and 400 cards in all. The check runs here,
 -- in the insert, so cards that arrive together cannot pass the caps
 -- between them: each insert takes the lock and waits for the one before it
--- to finish, then counts with every card stored so far in view. The
+-- to finish, then counts with every card stored so far in view. The daily
+-- cap counts the times in voice_card_creations, so a deleted card still
+-- counts for its day; the cap in all counts the cards there are. The
 -- numbers are MAX_CARDS_PER_DAY and MAX_CARDS_STORED in
 -- apps/web/lib/voicecard/limits.ts, and a web app test checks that they
 -- agree. The error code PT429 makes the Data API answer 429.
@@ -103,8 +121,8 @@ declare
   max_stored constant integer := 400;
 begin
   perform pg_advisory_xact_lock(hashtextextended('public.voice_cards insert', 0));
-  if (select count(*) from public.voice_cards
-      where created_at >= now() - interval '1 day') >= max_per_day
+  delete from public.voice_card_creations where created_at < now() - interval '1 day';
+  if (select count(*) from public.voice_card_creations) >= max_per_day
     or (select count(*) from public.voice_cards) >= max_stored then
     raise exception using
       errcode = 'PT429',
@@ -113,6 +131,7 @@ begin
         'Rawi keeps at most %s new Voice cards a day and %s in all.', max_per_day, max_stored
       );
   end if;
+  insert into public.voice_card_creations default values;
   return new;
 end
 $$;

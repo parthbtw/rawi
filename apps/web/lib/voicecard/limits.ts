@@ -4,6 +4,8 @@
 // Where cards live in Supabase (docs/contract.md section 2.5).
 export const CARDS_TABLE = "voice_cards";
 export const CARDS_BUCKET = "voice-cards";
+// When each card was made, kept for a day for the daily cap below.
+export const CARD_CREATIONS_TABLE = "voice_card_creations";
 
 // The recording: mono 16 bit WAV at 16 kHz, at most 60 seconds. The half
 // second on top allows for the recorder stopping a little late.
@@ -31,7 +33,9 @@ export const CREATE_WINDOW_MS = 10 * 60 * 1000;
 // Everyone together. 400 cards of at most 2 MiB fit in the 1 GB of the
 // Supabase free plan with room to spare. The voice_cards table checks these
 // two itself when a card is added (see the cards migration), and
-// tests/voicecard/migration.test.ts checks that the numbers agree.
+// tests/voicecard/migration.test.ts checks that the numbers agree. A deleted
+// card still counts toward its day, so deleting cards cannot make room for
+// more than 200 new cards a day.
 export const MAX_CARDS_PER_DAY = 200;
 export const MAX_CARDS_STORED = 400;
 

@@ -63,6 +63,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // the filters the real store sends and the caps the table checks itself.
 function fakeStore(clock: () => number) {
   const rows = new Map<string, Row>();
+  // When each card was made, as voice_card_creations keeps it: deleting a
+  // card leaves its time.
+  const made: string[] = [];
   const objects = new Map<string, Uint8Array>();
   // When each file was stored, as Storage's created_at.
   const storedAt = new Map<string, number>();
@@ -76,7 +79,7 @@ function fakeStore(clock: () => number) {
   const store: CardStore = {
     async countSince(isoTime) {
       step("countSince");
-      return [...rows.values()].filter((row) => row.created_at >= isoTime).length;
+      return made.filter((time) => time >= isoTime).length;
     },
     async countAll() {
       step("countAll");
@@ -86,8 +89,9 @@ function fakeStore(clock: () => number) {
       step("insert");
       // What voice_cards_within_limits in the cards migration does.
       const dayAgo = new Date(clock() - DAY_MS).toISOString();
-      const today = [...rows.values()].filter((stored) => stored.created_at >= dayAgo).length;
+      const today = made.filter((time) => time >= dayAgo).length;
       if (today >= MAX_CARDS_PER_DAY || rows.size >= MAX_CARDS_STORED) return "full";
+      made.push(new Date(clock()).toISOString());
       rows.set(row.id, {
         ...structuredClone(row),
         status: "uploading",
@@ -199,7 +203,7 @@ function fakeStore(clock: () => number) {
     storedAt.set(path, clock());
     return true;
   };
-  return { store, rows, objects, storedAt, calls, failures, browserPut };
+  return { store, rows, made, objects, storedAt, calls, failures, browserPut };
 }
 
 const NOW = Date.parse("2026-12-14T10:00:00.000Z");
@@ -250,6 +254,7 @@ function storeEarlierCards(t: Setup, count: number, at: number) {
     const i = (earlierCards += 1);
     const id = `10000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
     const time = new Date(at).toISOString();
+    t.made.push(time);
     t.rows.set(id, {
       id,
       consent_given: true,
@@ -520,6 +525,37 @@ describe("POST /api/cards", () => {
     );
     expect(await errorCode(stored)).toBe("cards_full");
     expect(t.rows.size).toBe(0);
+  });
+
+  it("does not make room under the daily cap when cards are deleted", async () => {
+    const t = setup();
+    storeEarlierCards(t, MAX_CARDS_PER_DAY - 1, NOW - 60_000);
+    for (const id of [...t.rows.keys()]) t.rows.delete(id);
+    const last = await createCard(t);
+    expect(
+      (
+        await t.handlers.remove(
+          request(`/api/cards/${last.id}`, { method: "DELETE", token: last.owner_token }),
+          last.id,
+        )
+      ).status,
+    ).toBe(204);
+    expect(t.rows.size).toBe(0);
+    // The quick count finds the day full, and so does the database.
+    const refused = await t.handlers.create(
+      request("/api/cards", { method: "POST", body: cardBody() }),
+    );
+    expect(refused.status).toBe(429);
+    expect(await errorCode(refused)).toBe("cards_full");
+    t.store.countSince = async () => 0;
+    const stillRefused = await t.handlers.create(
+      request("/api/cards", { method: "POST", body: cardBody() }),
+    );
+    expect(await errorCode(stillRefused)).toBe("cards_full");
+    expect(t.rows.size).toBe(0);
+    // A day after those cards were made, there is room again.
+    t.advance(DAY_MS);
+    await createCard(t);
   });
 
   it("refuses cards past the caps that the database refuses, when the quick count found room", async () => {

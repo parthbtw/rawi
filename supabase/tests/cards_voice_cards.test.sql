@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(34);
+select plan(39);
 
 -- Cards already in the database, so the counts below also hold on a
 -- database that is not empty.
@@ -189,29 +189,64 @@ select ok(
     and not has_function_privilege('authenticated', 'public.voice_cards_within_limits()', 'execute'),
   'the public roles cannot run the check of the caps'
 );
+select columns_are(
+  'public', 'voice_card_creations', array['created_at'],
+  'the times of new cards hold nothing else about a card'
+);
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.voice_card_creations'::regclass)
+    and not has_table_privilege('anon', 'public.voice_card_creations', 'select')
+    and not has_table_privilege('authenticated', 'public.voice_card_creations', 'select'),
+  'the times of new cards are closed to the public roles'
+);
+
+-- Cards made in the last day, as the check counts them.
+create function pg_temp.made_today() returns integer language sql as $fn$
+  select count(*)::int from public.voice_card_creations
+  where created_at >= now() - interval '1 day'
+$fn$;
+-- A card made two days ago: its time no longer counts for today.
+create function pg_temp.old_card() returns uuid language plpgsql as $fn$
+declare
+  new_id uuid := pg_temp.card(jsonb_build_object('created_at', now() - interval '2 days'));
+begin
+  update public.voice_card_creations set created_at = now() - interval '2 days'
+  where created_at >= now() - interval '1 day';
+  return new_id;
+end
+$fn$;
+
 select lives_ok(
-  $$ select pg_temp.card() from generate_series(1, 200 - (
-       select count(*)::int from public.voice_cards
-       where created_at >= now() - interval '1 day')) $$,
+  $$ select pg_temp.card() from generate_series(1, 200 - pg_temp.made_today()) $$,
   'cards are stored up to 200 in a day'
 );
 select throws_ok(
   $$ select pg_temp.card() $$,
   'PT429', 'voice_cards_full', 'the 201st card of the day is refused'
 );
--- Cards from earlier days count only toward the 400 in all.
-update public.voice_cards set created_at = now() - interval '2 days';
+delete from public.voice_cards where id in (select id from public.voice_cards limit 5);
+select throws_ok(
+  $$ select pg_temp.card() $$,
+  'PT429', 'voice_cards_full', 'deleting cards does not make room under the daily cap'
+);
+-- A day later the daily cap opens again, and older cards still count
+-- toward the 400 in all.
+update public.voice_card_creations set created_at = now() - interval '2 days';
+select is(pg_temp.made_today(), 0, 'the times of new cards older than a day do not count');
 select lives_ok(
-  $$ select pg_temp.card(jsonb_build_object('created_at', now() - interval '2 days'))
-     from generate_series(1, 400 - (select count(*)::int from public.voice_cards)) $$,
-  'older cards are stored up to 400 in all'
+  $$ select pg_temp.old_card() from generate_series(1, 400 - (select count(*)::int from public.voice_cards)) $$,
+  'cards are stored up to 400 in all'
 );
 select throws_ok(
   $$ select pg_temp.card() $$,
   'PT429', 'voice_cards_full', 'a card past 400 in all is refused, even with none made today'
 );
 delete from public.voice_cards where id = (select id from public.voice_cards limit 1);
-select lives_ok($$ select pg_temp.card() $$, 'a deleted card makes room for a new one');
+select lives_ok($$ select pg_temp.card() $$, 'a deleted card makes room under the cap in all');
+select ok(
+  (select count(*) from public.voice_card_creations where created_at < now() - interval '1 day') = 0,
+  'the check removes the times of cards older than a day'
+);
 
 select * from finish();
 rollback;
