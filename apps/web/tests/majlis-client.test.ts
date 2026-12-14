@@ -8,6 +8,7 @@ import {
   RECONNECT_MAX_MS,
   RoomFeed,
   SAFETY_POLL_MS,
+  TOUCH_WAIT_MS,
   type FeedState,
 } from "@/lib/majlis/feed";
 import { HostSender, splitLongText, type SenderState } from "@/lib/majlis/hostSender";
@@ -1327,6 +1328,110 @@ describe("Majlis room feed, smaller cases", () => {
     expect(setup.api.room).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(QUESTION_POLL_MS * 0.25);
     expect(setup.api.room).toHaveBeenCalledTimes(2);
+    setup.feed.stop();
+  });
+});
+
+// The server answers each membership update only when the test says so.
+function heldTouches(setup: ReturnType<typeof feedSetup>) {
+  const answers: (() => void)[] = [];
+  setup.api.touch.mockImplementation(
+    () => new Promise((resolve) => answers.push(() => resolve({ room: roomInfo() }))),
+  );
+  return answers;
+}
+
+describe("Majlis room feed, membership updates in order", () => {
+  it("sends a second language change only after the first was answered", async () => {
+    const setup = feedSetup({ lang: "en" });
+    const answers = heldTouches(setup);
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(0);
+
+    void setup.feed.setLang("hi");
+    await vi.advanceTimersByTimeAsync(0);
+    void setup.feed.setLang("ur");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.api.touch).toHaveBeenCalledTimes(1);
+    expect(setup.api.touch).toHaveBeenLastCalledWith(ROOM_ID, READER_ID, "hi");
+
+    answers[0]();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.api.touch).toHaveBeenCalledTimes(2);
+    expect(setup.api.touch).toHaveBeenLastCalledWith(ROOM_ID, READER_ID, "ur");
+    answers[1]();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.latest().lang).toBe("ur");
+    setup.feed.stop();
+  });
+
+  it("sends the language the phone reads when the update goes, not when it was asked for", async () => {
+    const setup = feedSetup({ lang: "en" });
+    const answers = heldTouches(setup);
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(0);
+
+    void setup.feed.setLang("hi");
+    await vi.advanceTimersByTimeAsync(0);
+    void setup.feed.setLang("ur");
+    void setup.feed.setLang("en");
+    await vi.advanceTimersByTimeAsync(0);
+    answers[0]();
+    await vi.advanceTimersByTimeAsync(0);
+    answers[1]();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.api.touch.mock.calls.map((call) => (call as unknown[])[2])).toEqual(["hi", "en", "en"]);
+    answers[2]();
+    await vi.advanceTimersByTimeAsync(0);
+    setup.feed.stop();
+  });
+
+  it("holds the heartbeat while a language change is on its way", async () => {
+    const setup = feedSetup({ lang: "en" });
+    const answers = heldTouches(setup);
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(READER_HEARTBEAT_MS - 100);
+
+    void setup.feed.setLang("hi");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(setup.api.touch).toHaveBeenCalledTimes(1);
+
+    answers[0]();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(setup.api.touch).toHaveBeenCalledTimes(2);
+    expect(setup.api.touch).toHaveBeenLastCalledWith(ROOM_ID, READER_ID, "hi");
+    answers[1]();
+    await vi.advanceTimersByTimeAsync(0);
+    setup.feed.stop();
+  });
+
+  it("stops waiting for an update with no answer after a while", async () => {
+    const setup = feedSetup({ lang: "en" });
+    heldTouches(setup);
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(0);
+
+    void setup.feed.setLang("hi");
+    await vi.advanceTimersByTimeAsync(0);
+    void setup.feed.setLang("ur");
+    await vi.advanceTimersByTimeAsync(TOUCH_WAIT_MS - 1);
+    expect(setup.api.touch).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(setup.api.touch).toHaveBeenCalledTimes(2);
+    expect(setup.api.touch).toHaveBeenLastCalledWith(ROOM_ID, READER_ID, "ur");
+    setup.feed.stop();
+  });
+
+  it("goes on after an update that failed", async () => {
+    const setup = feedSetup({ lang: "en" });
+    setup.api.touch.mockRejectedValueOnce(new MajlisApiError("down", 0, "network"));
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(0);
+
+    await setup.feed.setLang("hi");
+    await setup.feed.setLang("ur");
+    expect(setup.api.touch).toHaveBeenCalledTimes(2);
+    expect(setup.api.touch).toHaveBeenLastCalledWith(ROOM_ID, READER_ID, "ur");
     setup.feed.stop();
   });
 });

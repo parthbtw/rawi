@@ -2,7 +2,7 @@ import { MajlisApiError, type MajlisApi } from "@/lib/majlis/client";
 import { isTranslationLanguage } from "@/lib/majlis/languages";
 import { BACKFILL_CLAIM_S, PAGE_LINES, READER_HEARTBEAT_MS } from "@/lib/majlis/limits";
 import type { LiveStatus, RoomConnection, RoomHandlers } from "@/lib/majlis/realtime";
-import type { MajlisLine, MajlisRoomStatus, PublicQuestion } from "@/lib/majlis/types";
+import type { MajlisLine, MajlisRoom, MajlisRoomStatus, PublicQuestion } from "@/lib/majlis/types";
 
 // What a phone or the stage shows of a room, kept up to date from the live
 // connection, with polling while that connection is down and a slow check
@@ -42,6 +42,9 @@ const BUSY_RECHECK_FLOOR_MS = 500;
 // so for this long the phone catches up lines that arrive without its
 // language.
 export const LATE_LINES_MS = 60_000;
+// A membership update with no answer after this long stops holding up the
+// next one (see touchInTurn).
+export const TOUCH_WAIT_MS = 10_000;
 // And at most this many times. A host has one request going at a time, so
 // one is usually enough; the second covers a failed one. After that, or
 // later, a line without the language is one the server could not translate
@@ -140,6 +143,9 @@ export class RoomFeed {
   // A late line arrived while a catch up was going, which may have taken
   // its lines before that one was stored: one more run once it ends.
   private lateRunWaiting = false;
+  // Membership updates (a new language, the heartbeat, a return) wait here
+  // for the one before them.
+  private touchQueue: Promise<void> = Promise.resolve();
   private readonly timers: Timers;
   private readonly random: () => number;
 
@@ -274,7 +280,7 @@ export class RoomFeed {
     this.emit();
     if (this.options.readerId !== null) {
       try {
-        const answer = await this.options.api.touch(this.options.roomId, this.options.readerId, lang);
+        const answer = await this.touchInTurn(this.options.readerId);
         this.phones = answer.room.phones;
       } catch (error) {
         this.noteFailure(error);
@@ -422,16 +428,36 @@ export class RoomFeed {
     if (added) this.emit();
   }
 
+  // Tells the server the phone is reading, in the language it reads when the
+  // update goes. Updates go one at a time: sent together, a change to Hindi
+  // and then to Urdu could reach the server in the other order and leave it
+  // translating into Hindi. The next update goes once this one is answered,
+  // or once it has waited TOUCH_WAIT_MS, so one lost request holds up
+  // nothing for long.
+  private touchInTurn(readerId: string): Promise<{ room: MajlisRoom }> {
+    const run = this.touchQueue.then(() =>
+      this.options.api.touch(this.options.roomId, readerId, this.lang),
+    );
+    this.touchQueue = this.touchQueue.then(
+      () =>
+        new Promise<void>((resolve) => {
+          const timer = this.timers.setTimeout(resolve, TOUCH_WAIT_MS);
+          const done = () => {
+            this.timers.clearTimeout(timer);
+            resolve();
+          };
+          void run.then(done, done);
+        }),
+    );
+    return run;
+  }
+
   private scheduleHeartbeat(): void {
     if (this.stopped || this.options.readerId === null) return;
     this.heartbeatTimer = this.timers.setTimeout(async () => {
       this.heartbeatTimer = null;
       try {
-        const answer = await this.options.api.touch(
-          this.options.roomId,
-          this.options.readerId as string,
-          this.lang,
-        );
+        const answer = await this.touchInTurn(this.options.readerId as string);
         this.phones = answer.room.phones;
         this.emit();
       } catch (error) {
@@ -447,7 +473,7 @@ export class RoomFeed {
     const readerId = this.options.readerId;
     if (readerId === null || this.stopped) return;
     try {
-      const answer = await this.options.api.touch(this.options.roomId, readerId, this.lang);
+      const answer = await this.touchInTurn(readerId);
       this.phones = answer.room.phones;
       this.emit();
     } catch (error) {
