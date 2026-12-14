@@ -1,6 +1,7 @@
--- Checks of supabase/migrations/20261214020000_majlis.sql with pgTAP. Run
--- against a database that has every migration applied, for example the
--- local stack of apps/web/lib/majlis/tools/local-stack.sh:
+-- Checks of supabase/migrations/20261214020000_majlis.sql and the Majlis
+-- migrations after it, with pgTAP. Run against a database that has every
+-- migration applied, for example the local stack of
+-- apps/web/lib/majlis/tools/local-stack.sh:
 --
 --   docker exec -i rawi-majlis-db psql -U postgres -v ON_ERROR_STOP=1 \
 --     < supabase/tests/majlis.test.sql
@@ -12,7 +13,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(110);
+select plan(111);
 
 -- Access: only the web app's server reaches Majlis data.
 
@@ -148,6 +149,14 @@ select is(
 select ok(
   public.majlis_join('111111', (select id from t_reader), 'ur', 200, 150, 1) ? 'room',
   'a phone that joined before can come back to a full room'
+);
+-- Two joins at the same moment need two sessions, so
+-- apps/web/lib/majlis/tools/join-race-check.sh checks them. Here: a join
+-- locks its room before it counts the readers.
+select ok(
+  pg_get_functiondef('public.majlis_join(text, uuid, text, integer, integer, integer)'::regprocedure)
+    ~* 'for no key update',
+  'a join locks its room first, so two phones cannot both take the last place'
 );
 
 -- Lines: only the host sends, at the room's pace, and spending is capped.
