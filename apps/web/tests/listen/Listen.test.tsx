@@ -416,6 +416,20 @@ describe("Listen", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  it("says why English stopped once the day's budget is used up, and the captions carry on", async () => {
+    const send = vi.fn<SendBatch>(async () => ({ ok: false, code: "daily_limit", retryAfterMs: 60_000 }));
+    const { service, source } = setup(send);
+    await act(async () => service.healthy());
+    await start(service);
+    await play(source(), SPEECH);
+    await act(async () => answer(service.transcribeCalls[0], "السلام عليكم"));
+    await elapse(0);
+    const [line] = screen.getAllByTestId("listen-line");
+    expect(line.querySelectorAll("p")).toHaveLength(1);
+    expect(screen.getByTestId("listen-note-english").textContent).toBe(en.listen.hint.englishSpent);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it("shows saved captions as placeholders and collects nothing from them", async () => {
     const sources: FakeSource[] = [];
     render(
