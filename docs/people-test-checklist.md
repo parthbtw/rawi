@@ -147,16 +147,19 @@ help them so the next task can run.
    Yes means: they published a card of their own voice, its captions show
    their words, and the QR code opens the card on your phone.
    Where it is: **Make a Voice card** on Home, or **Save as Voice card** in
-   Listen after **Stop**. Under **Length** they can choose 30 seconds. The
-   steps are **Start recording**, **Stop**, **Check the words** (a tap on a
-   line fixes a wrong word), **Next**, and **About you**: a nickname is
-   fine, and **WhatsApp number (optional)** can stay empty. **Publish** then
-   shows **Before you publish**. Let the tester read those points and
-   decide alone. If they do not want a public card, write **Declined** for
-   Task 3; it is not a No. After **I agree. Publish my card.** and **Your
-   card is ready**, they tap **Open my card**, then **Show the QR code**.
-   Scan it with your phone's camera and check that the card plays their
-   voice.
+   Listen after **Stop**. Under **Length** they can choose 30 seconds, then
+   tap **Start recording**. The recording stops by itself at that length;
+   to stop sooner, they tap the square in the bar at the bottom of the
+   screen (**Stop recording**). Then come **Check the words** (a tap on a
+   line fixes a wrong word) and **Next**. On **About you**, a nickname is
+   fine for **Your name**, a **Place** is needed (for example Liwa), and
+   **WhatsApp number (optional)** can stay empty. Under the fields, the
+   same page lists the points of **Before you publish**. Let the tester
+   read them and decide alone. If they do not want a public card, write
+   **Declined** for Task 3; it is not a No. After **I agree. Publish my
+   card.** and **Your card is ready**, they tap **Open my card**, then
+   **Show the QR code**. Scan it with your phone's camera and check that
+   the card plays their voice.
    At the bottom of the card, a line starts with **Captions by** and names
    a model. Write that model in the table.
 5. **Task 4, Majlis.** "I have started a Majlis on my laptop. Join it on
