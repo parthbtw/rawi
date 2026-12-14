@@ -83,7 +83,11 @@ export function useClipPlayer(options: {
         for (const line of lines) handlers.current.onLine(line);
         if (lines.length > 0) setState({ phase: "playing", sent: cue.sent, total: cue.total });
       };
-      const check = () => send(cue.due(audio.currentTime));
+      // Pausing fires one last time update; a stopped clip sends nothing.
+      const check = () => {
+        if (session.current?.audio !== audio) return;
+        send(cue.due(audio.currentTime));
+      };
       const samples = new Float32Array(1024);
       const meter = () => {
         const current = session.current;

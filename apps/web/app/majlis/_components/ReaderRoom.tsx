@@ -201,7 +201,8 @@ export function ReaderRoom({ api, join, code, lang: firstLang, onLeave }: Props)
               {title}
             </h1>
             <p className={styles.status}>
-              {state.live === "live" ? (
+              {/* Live and Reconnecting speak of an open room only. */}
+              {state.roomStatus !== "open" ? null : state.live === "live" ? (
                 <span className={styles.live}>
                   <span className={styles.liveDot} aria-hidden="true" />
                   {t.majlis.live}

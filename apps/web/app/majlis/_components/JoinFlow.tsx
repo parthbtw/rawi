@@ -20,7 +20,11 @@ type JoinErrorKey = "not_found" | "room_full" | "rate_limited" | "majlis_unavail
 
 function errorKey(error: unknown): JoinErrorKey {
   if (!(error instanceof MajlisApiError)) return "fallback";
-  if (error.code === "not_found" || error.code === "invalid_request") return "not_found";
+  // A code that matches no open room: the join route answers 404
+  // room_not_found.
+  if (error.code === "room_not_found" || error.code === "not_found" || error.code === "invalid_request") {
+    return "not_found";
+  }
   if (error.code === "room_full" || error.code === "rate_limited" || error.code === "majlis_unavailable") {
     return error.code;
   }

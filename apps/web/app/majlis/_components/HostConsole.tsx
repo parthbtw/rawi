@@ -15,13 +15,12 @@ import {
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { savedCaptionsTransport, useLiveCaptioner, useLiveSnapshot, useLoudness } from "@/lib/live";
 import { createMajlisApi } from "@/lib/majlis/client";
-import { forgetHostRoom, hostRoom, updateHostRoom } from "@/lib/majlis/device";
+import { forgetHostRoom } from "@/lib/majlis/device";
 import { groundLoudness } from "@/lib/majlis/hostGround";
 import { HOST_MAX_SECONDS } from "@/lib/majlis/hostLimit";
-import { HostSender, type SenderState } from "@/lib/majlis/hostSender";
-import type { MajlisLine, SendLinesResponse } from "@/lib/majlis/types";
 import { useClipPlayer } from "@/lib/majlis/useClipPlayer";
 import { useHostRoom } from "@/lib/majlis/useHostRoom";
+import { useHostSender } from "@/lib/majlis/useHostSender";
 import { ClipPanel } from "./ClipPanel";
 import { HostQuestions } from "./HostQuestions";
 import { JoinCard } from "./JoinCard";
@@ -41,15 +40,6 @@ type Props = {
   practice: boolean;
 };
 
-// The host page shows the latest lines it sent, at most this many.
-const SENT_SHOWN = 40;
-
-function mergeSent(current: readonly MajlisLine[], incoming: readonly MajlisLine[]): MajlisLine[] {
-  const bySeq = new Map(current.map((line) => [line.seq, line]));
-  for (const line of incoming) bySeq.set(line.seq, line);
-  return [...bySeq.values()].sort((a, b) => a.seq - b.seq).slice(-SENT_SHOWN);
-}
-
 type Source = "mic" | "clip";
 
 /**
@@ -66,39 +56,10 @@ export function HostConsole({ roomId, token, code, title, stageLang, asrUrl, pra
   // capped so the header's text stays readable.
   const ground = useRef<BackdropHandle>(null);
 
-  // Lines go to the room in order, at the pace the server asks for. The
-  // next line number is kept with the host token, so a reload goes on.
-  const sender = useRef<HostSender | null>(null);
-  const [senderState, setSenderState] = useState<SenderState | null>(null);
-  const [sent, setSent] = useState<MajlisLine[]>([]);
-  const [senderRun, setSenderRun] = useState(0);
-  useEffect(() => {
-    let lastAnswer: SendLinesResponse | null = null;
-    let lastSeq = -1;
-    const instance = new HostSender({
-      api,
-      roomId,
-      token,
-      nextSeq: hostRoom(roomId)?.nextSeq ?? 0,
-      onChange: (state) => {
-        setSenderState(state);
-        if (state.nextSeq !== lastSeq) {
-          lastSeq = state.nextSeq;
-          updateHostRoom(roomId, { nextSeq: state.nextSeq });
-        }
-        if (state.last !== null && state.last !== lastAnswer) {
-          lastAnswer = state.last;
-          const lines = state.last.lines;
-          setSent((current) => mergeSent(current, lines));
-        }
-      },
-    });
-    sender.current = instance;
-    return () => {
-      instance.close();
-      if (sender.current === instance) sender.current = null;
-    };
-  }, [api, roomId, token, senderRun]);
+  const room = view?.room ?? null;
+  // Lines go to the room in order, at the pace the server asks for, and
+  // again after the host opens an ended room again.
+  const { senderState, sent, push } = useHostSender(api, roomId, token, room?.status ?? null);
 
   // The microphone, through the live caption engine. A gathering can last
   // longer than a Listen session: it stops by itself only after 2 hours,
@@ -114,9 +75,9 @@ export function HostConsole({ roomId, token, code, title, stageLang, asrUrl, pra
   useEffect(
     () =>
       live.onLine((line) => {
-        sender.current?.push({ ar: line.text, src: "mic", start: line.start, end: line.end });
+        push({ ar: line.text, src: "mic", start: line.start, end: line.end });
       }),
-    [live],
+    [live, push],
   );
   useLoudness(live, (frame) => {
     meter.current?.setLoudness(frame.rms);
@@ -125,7 +86,7 @@ export function HostConsole({ roomId, token, code, title, stageLang, asrUrl, pra
 
   // The prepared clip, the backup for the day.
   const player = useClipPlayer({
-    onLine: (line) => sender.current?.push({ ar: line.text, src: "clip", start: line.start, end: line.end }),
+    onLine: (line) => push({ ar: line.text, src: "clip", start: line.start, end: line.end }),
     onLevel: (rms) => {
       meter.current?.setLoudness(rms);
       ground.current?.setLoudness(groundLoudness(rms));
@@ -147,14 +108,6 @@ export function HostConsole({ roomId, token, code, title, stageLang, asrUrl, pra
   useEffect(() => {
     if (source === "mic") live.warmUp();
   }, [live, source]);
-
-  const room = view?.room ?? null;
-  // A room opened again takes lines again.
-  const [reopenSeen, setReopenSeen] = useState<string | null>(null);
-  if (room !== null && room.status === "open" && senderState?.stopped && reopenSeen !== room.status + senderRun) {
-    setReopenSeen(room.status + senderRun);
-    setSenderRun((run) => run + 1);
-  }
 
   useEffect(() => {
     if (gone === "deleted" || gone === "not_found") forgetHostRoom(roomId);

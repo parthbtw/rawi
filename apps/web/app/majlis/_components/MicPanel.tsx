@@ -17,12 +17,16 @@ type Props = {
 };
 
 const RUNNING = new Set(["starting", "listening", "interrupted", "stopping"]);
+// Practice mode never uses the speech model, so it never says the model is
+// ready or waking.
+const MODEL_ACTIVITIES = new Set(["ready", "waking"]);
 
 /** The microphone as the source: start, stop, and what the engine is doing. */
 export function MicPanel({ live, snapshot, practice, onBeforeStart }: Props) {
   const { t, plural } = useLanguage();
   const running = RUNNING.has(snapshot.state);
   const minutesLeft = useMinutesBeforeStop(live, running);
+  const activity = practice && MODEL_ACTIVITIES.has(snapshot.activity) ? "off" : snapshot.activity;
   const start = () => {
     onBeforeStart();
     // Started inside the tap itself: iPhone Safari keeps audio silent
@@ -32,8 +36,8 @@ export function MicPanel({ live, snapshot, practice, onBeforeStart }: Props) {
   return (
     <div className={styles.panel}>
       {practice ? <Banner tone="info">{t.majlis.practiceMode}</Banner> : null}
-      <p className={styles.activity} role="status" data-activity={snapshot.activity}>
-        {t.majlis.activity[snapshot.activity]}
+      <p className={styles.activity} role="status" data-activity={activity}>
+        {t.majlis.activity[activity]}
       </p>
       {snapshot.state === "error" && snapshot.error !== null ? (
         <Banner tone="error">{t.majlis.micErrors[snapshot.error]}</Banner>

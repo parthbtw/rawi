@@ -313,16 +313,20 @@ function StageView({ api, opened, lang }: { api: MajlisApi; opened: Opened; lang
             </div>
             <aside className={styles.side} aria-label={t.majlis.readAlong}>
               {url !== null && qr !== null && code !== null && !over ? (
-                <div className={styles.join}>
-                  <p className={styles.readAlong}>{t.majlis.readAlong}</p>
-                  <QrCode code={qr} label={url} width={280} />
-                  <p className={styles.scan}>
-                    <WithAddress text={t.majlis.scanOrType} address={shortJoinAddress(origin)} />
-                  </p>
-                  <p className={styles.code} dir="ltr">
-                    {`${code.slice(0, 3)} ${code.slice(3)}`}
-                  </p>
-                </div>
+                // On the navy panel, like the captions: white text on the
+                // bare ground stays under 3 to 1 where the ground is pale.
+                <StagePanel>
+                  <div className={styles.join}>
+                    <p className={styles.readAlong}>{t.majlis.readAlong}</p>
+                    <QrCode code={qr} label={url} width={280} />
+                    <p className={styles.scan}>
+                      <WithAddress text={t.majlis.scanOrType} address={shortJoinAddress(origin)} />
+                    </p>
+                    <p className={styles.code} dir="ltr">
+                      {`${code.slice(0, 3)} ${code.slice(3)}`}
+                    </p>
+                  </div>
+                </StagePanel>
               ) : null}
               <StageLights count={state.phones} label={plural(t.majlis.readers, state.phones)} />
               {languages.length > 0 ? (

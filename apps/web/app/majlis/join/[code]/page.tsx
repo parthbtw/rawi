@@ -6,7 +6,11 @@ import { MajlisLoading } from "../../_components/Loading";
 // The address in a room's QR code: the code is filled in and the phone
 // joins at once.
 
-export const metadata: Metadata = { title: "Join a Majlis" };
+// A room's address lives for a day, so search engines keep out of it.
+export const metadata: Metadata = {
+  title: "Join a Majlis",
+  robots: { index: false, follow: false },
+};
 
 async function JoinWithCode({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;

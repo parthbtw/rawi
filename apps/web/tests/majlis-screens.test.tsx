@@ -1,19 +1,25 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StageRoom } from "@/app/stage/_components/StageRoom";
 import { StageStart } from "@/app/stage/_components/StageStart";
 import { JoinCard } from "@/app/majlis/_components/JoinCard";
+import { JoinFlow } from "@/app/majlis/_components/JoinFlow";
 import { MicPanel } from "@/app/majlis/_components/MicPanel";
 import { MajlisHome } from "@/app/majlis/_components/MajlisHome";
 import { WithAddress } from "@/app/majlis/_components/WithAddress";
+import { metadata as hostMetadata } from "@/app/majlis/host/[roomId]/page";
+import { metadata as joinCodeMetadata } from "@/app/majlis/join/[code]/page";
+import { metadata as stageRoomMetadata } from "@/app/stage/[roomId]/page";
 import { angleForLoudness, OPEN_ANGLE } from "@/design/mark";
 import { isEnglishOnly } from "@/i18n/englishOnly";
 import { LANG_STORAGE_KEY, LanguageProvider } from "@/i18n/LanguageProvider";
 import { ar } from "@/i18n/strings.ar";
 import { en } from "@/i18n/strings.en";
 import type { LiveCaptioner, LiveSnapshot } from "@/lib/live";
+import { MajlisApiError, type OutgoingLine } from "@/lib/majlis/client";
+import { hostRoom, saveHostRoom } from "@/lib/majlis/device";
 import { languageOptions, nativeName, translationOf } from "@/lib/majlis/display";
 import { GROUND_CAP_RMS, groundLoudness } from "@/lib/majlis/hostGround";
 import { HOST_MAX_SECONDS, HOST_WARN_SECONDS, minutesBeforeStop } from "@/lib/majlis/hostLimit";
@@ -26,7 +32,9 @@ import {
   stageLanguage,
   stageScale,
 } from "@/lib/majlis/stage";
-import type { MajlisLine, MajlisRoom, PublicQuestion } from "@/lib/majlis/types";
+import type { MajlisLine, MajlisRoom, MajlisRoomStatus, PublicQuestion, SendLinesResponse } from "@/lib/majlis/types";
+import { useClipPlayer } from "@/lib/majlis/useClipPlayer";
+import { useHostSender } from "@/lib/majlis/useHostSender";
 
 const ROOM_ID = "0b6f8f0e-8a8e-4d0c-9d43-1f0a2b3c4d5e";
 
@@ -489,3 +497,173 @@ describe("Majlis host header", () => {
     expect(groundLoudness(0)).toBe(0);
   });
 });
+
+describe("Majlis join, a wrong code", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("marks the code wrong when no open room has it, and the next digit starts a new code", async () => {
+    const codes: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        codes.push(JSON.parse(String(init?.body)).code);
+        // What the join route answers for a code that matches no open room.
+        return Response.json(
+          { error: { code: "room_not_found", message: "No open room has this code. Check the code with the host." } },
+          { status: 404 },
+        );
+      }),
+    );
+    render(
+      <LanguageProvider>
+        <JoinFlow initialCode={null} />
+      </LanguageProvider>,
+    );
+    for (const digit of "123456") fireEvent.click(screen.getByRole("button", { name: digit }));
+    expect(await screen.findByText(en.majlis.joinErrors.not_found)).toBeTruthy();
+    const field = screen.getByLabelText(en.majlis.codeLabel) as HTMLInputElement;
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "7" }));
+    expect(field.value).toBe("7");
+    expect(field.getAttribute("aria-invalid")).toBeNull();
+    expect(codes).toEqual(["123456"]);
+  });
+});
+
+describe("Majlis host sender, a room opened again", () => {
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+  });
+
+  it("sends again after the room ended, refused a line and opened again", async () => {
+    saveHostRoom({
+      roomId: ROOM_ID,
+      token: "token",
+      code: "123456",
+      title: null,
+      nextSeq: 0,
+      stageLang: "en",
+      createdAt: "2026-12-14T00:00:00Z",
+    });
+    let ended = false;
+    const sendLines = vi.fn(async (_room: string, _token: string, lines: OutgoingLine[]): Promise<SendLinesResponse> => {
+      if (ended) throw new MajlisApiError("The host has ended this room.", 409, "ended");
+      return {
+        lines: lines.map((item) => line(item.seq, item.ar)),
+        delivered: true,
+        translated: "all",
+        reason: null,
+        phones: 2,
+        langs: ["en"],
+        gap_ms: 0,
+      };
+    });
+    const api = { sendLines };
+    const { result, rerender } = renderHook(
+      ({ status }: { status: MajlisRoomStatus }) => useHostSender(api, ROOM_ID, "token", status),
+      { initialProps: { status: "open" as MajlisRoomStatus } },
+    );
+
+    act(() => result.current.push({ ar: "أول", src: "mic" }));
+    await waitFor(() => expect(result.current.sent.map((item) => item.ar)).toEqual(["أول"]));
+
+    // The host ends the room, and the next line is refused.
+    ended = true;
+    rerender({ status: "ended" });
+    act(() => result.current.push({ ar: "ثاني", src: "mic" }));
+    await waitFor(() => expect(result.current.senderState?.stopped?.code).toBe("ended"));
+
+    // The host opens it again: a new sender, once, and the next line goes.
+    ended = false;
+    rerender({ status: "open" });
+    expect(result.current.senderState?.stopped ?? null).toBeNull();
+    act(() => result.current.push({ ar: "ثالث", src: "mic" }));
+    await waitFor(() => expect(result.current.sent.map((item) => item.ar)).toEqual(["أول", "ثالث"]));
+    const lastCall = sendLines.mock.calls.at(-1) as unknown as [string, string, OutgoingLine[]];
+    expect(lastCall[2].map((item) => item.ar)).toEqual(["ثالث"]);
+    // The refused line kept its number, so the next line follows it.
+    expect(lastCall[2][0].seq).toBe(2);
+    expect(hostRoom(ROOM_ID)?.nextSeq).toBe(3);
+  });
+});
+
+describe("Majlis host, smaller cases", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("does not speak of the speech model in practice mode", () => {
+    const live = {
+      getElapsed: () => 0,
+      start: vi.fn().mockResolvedValue(undefined),
+      stop: vi.fn().mockResolvedValue(undefined),
+      resume: vi.fn().mockResolvedValue(undefined),
+    } as unknown as LiveCaptioner;
+    const ready = { state: "stopped", activity: "ready", error: null, needsTap: false, endedBy: null } as unknown as LiveSnapshot;
+    render(<MicPanel live={live} snapshot={ready} practice onBeforeStart={() => {}} />);
+    expect(screen.getByText(en.majlis.practiceMode)).toBeTruthy();
+    expect(screen.queryByText(en.majlis.activity.ready)).toBeNull();
+    expect(screen.getByText(en.majlis.activity.off)).toBeTruthy();
+    cleanup();
+
+    render(<MicPanel live={live} snapshot={ready} practice={false} onBeforeStart={() => {}} />);
+    expect(screen.getByText(en.majlis.activity.ready)).toBeTruthy();
+  });
+
+  it("keeps search engines out of the host, big screen and join addresses", () => {
+    for (const metadata of [hostMetadata, stageRoomMetadata, joinCodeMetadata]) {
+      expect(metadata.robots).toEqual({ index: false, follow: false });
+    }
+  });
+
+  it("sends no clip line after Stop, not even from the last time update", () => {
+    // Pausing a real audio element fires one more time update.
+    const made: FakeAudio[] = [];
+    class FakeAudio extends EventTarget {
+      currentTime = 0;
+      preload = "";
+      constructor(readonly src: string) {
+        super();
+        made.push(this);
+      }
+      play() {
+        return Promise.resolve();
+      }
+      pause() {
+        this.currentTime += 1;
+        this.dispatchEvent(new Event("timeupdate"));
+      }
+    }
+    vi.stubGlobal("Audio", FakeAudio);
+    const onLine = vi.fn();
+    const { result } = renderHook(() => useClipPlayer({ onLine }));
+    act(() =>
+      result.current.play({
+        url: "blob:clip",
+        segments: [
+          { start: 0, end: 1, text: "أول" },
+          { start: 1, end: 2, text: "ثاني" },
+        ],
+      }),
+    );
+    const audio = made[0];
+    audio.currentTime = 1.2;
+    act(() => {
+      audio.dispatchEvent(new Event("timeupdate"));
+    });
+    expect(onLine).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.stop());
+    expect(onLine).toHaveBeenCalledTimes(1);
+    expect(result.current.state.phase).toBe("idle");
+  });
+});
+
