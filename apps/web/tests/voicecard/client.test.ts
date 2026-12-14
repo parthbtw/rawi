@@ -181,6 +181,81 @@ describe("publishRecording", () => {
     expect(waits).toEqual([]);
   });
 
+  it("finishes a card made by an earlier try instead of making a second one", async () => {
+    // The file arrived on the earlier try, so storage refuses it as already there.
+    const { calls, fetchImpl } = fakeFetch(
+      new Response(JSON.stringify({ statusCode: "409", error: "Duplicate", message: "The resource already exists" }), {
+        status: 400,
+      }),
+      json(CARD),
+    );
+    const steps: string[] = [];
+    const created: CreateCardResponse[] = [];
+    const result = await publishRecording(
+      { request: REQUEST, wav: WAV },
+      {
+        fetchImpl,
+        resume: { card: CREATED, uploaded: false },
+        onStep: (step) => steps.push(step),
+        onCreated: (value) => created.push(value),
+      },
+    );
+    expect(result).toEqual({
+      ok: true,
+      value: { card: CARD, ownerToken: TOKEN, deletePath: CREATED.delete_path },
+    });
+    expect(calls.map((call) => `${call.method} ${call.url.split("?")[0]}`)).toEqual([
+      `PUT ${CREATED.upload.url.split("?")[0]}`,
+      `POST /api/cards/${ID}/publish`,
+    ]);
+    expect(steps).toEqual(["saving", "uploading", "weaving", "done"]);
+    expect(created).toEqual([]);
+  });
+
+  it("does not send the recording again once it arrived on an earlier try", async () => {
+    const { calls, fetchImpl } = fakeFetch(json(CARD));
+    const steps: string[] = [];
+    let uploads = 0;
+    const result = await publishRecording(
+      { request: REQUEST, wav: WAV },
+      {
+        fetchImpl,
+        resume: { card: CREATED, uploaded: true },
+        onStep: (step) => steps.push(step),
+        onUploaded: () => uploads++,
+      },
+    );
+    expect(result.ok).toBe(true);
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([`POST /api/cards/${ID}/publish`]);
+    expect(steps).toEqual(["saving", "uploading", "weaving", "done"]);
+    expect(uploads).toBe(0);
+  });
+
+  it("still sends the recording when a resumed card's file is missing", async () => {
+    const { calls, fetchImpl } = fakeFetch(cardError("audio_missing", 409), json({}), json(CARD));
+    const result = await publishRecording(
+      { request: REQUEST, wav: WAV },
+      { fetchImpl, resume: { card: CREATED, uploaded: true } },
+    );
+    expect(result.ok).toBe(true);
+    expect(calls.map((call) => call.method)).toEqual(["POST", "PUT", "POST"]);
+  });
+
+  it("says when the recording has arrived", async () => {
+    const { fetchImpl } = fakeFetch(json(CREATED, 201), json({}), json(CARD));
+    const order: string[] = [];
+    await publishRecording(
+      { request: REQUEST, wav: WAV },
+      {
+        fetchImpl,
+        onStep: (step) => order.push(step),
+        onCreated: () => order.push("created"),
+        onUploaded: () => order.push("uploaded"),
+      },
+    );
+    expect(order).toEqual(["saving", "created", "uploading", "uploaded", "weaving", "done"]);
+  });
+
   it("sends the recording again when the server did not find it", async () => {
     const { calls, fetchImpl } = fakeFetch(
       json(CREATED, 201),

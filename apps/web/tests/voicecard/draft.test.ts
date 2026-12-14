@@ -20,7 +20,7 @@ import {
   rememberOwnedCard,
   tokenFromHash,
 } from "@/lib/voicecard/owned";
-import { wovenPattern } from "@/lib/voicecard/pattern";
+import { PATTERN_VERSION, type WovenPattern, wovenPattern } from "@/lib/voicecard/pattern";
 import { newOwnerToken } from "@/lib/voicecard/token";
 import { encodeWav } from "@/lib/voicecard/wav";
 
@@ -243,6 +243,18 @@ describe("cards owned on this phone", () => {
     expect(ownedCards(storage).map((owned) => owned.speakerName)).toEqual(["Speaker 1"]);
     storage.values.set(OWNED_CARDS_KEY, "{broken");
     expect(ownedCards(storage)).toEqual([]);
+  });
+
+  it("keeps a card's face, and keeps the card and its token when a stored face is unreadable", () => {
+    const storage = memoryStorage();
+    const pattern: WovenPattern = { version: PATTERN_VERSION, columns: new Array<number>(60).fill(3) };
+    const withFace = { ...card(1), place: "Liwa", pattern };
+    rememberOwnedCard(storage, withFace);
+    expect(ownedCards(storage)).toEqual([withFace]);
+    const odd = { ...card(2), place: 7, pattern: { version: 99, columns: [] } };
+    storage.values.set(OWNED_CARDS_KEY, JSON.stringify([odd]));
+    const [kept] = ownedCards(storage);
+    expect(kept).toEqual({ id: odd.id, ownerToken: odd.ownerToken, speakerName: odd.speakerName, createdAt: odd.createdAt });
   });
 
   it("reports when the browser refuses to store", () => {

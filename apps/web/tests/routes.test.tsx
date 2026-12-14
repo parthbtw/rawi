@@ -19,6 +19,7 @@ const PAGE_FILES: Record<string, string> = {
   "/search": "(app)/search/page.tsx",
   "/more": "(app)/more/page.tsx",
   "/listen": "listen/page.tsx",
+  "/card/new": "card/new/page.tsx",
   "/passport": "passport/page.tsx",
 };
 
