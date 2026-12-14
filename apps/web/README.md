@@ -1,12 +1,58 @@
 # apps/web
 
 The Rawi web app: Next.js App Router with TypeScript and Tailwind, installable
-as a PWA. This round it has one working screen, `/clip`.
+as a PWA. Every screen follows the design system in `docs/design` and speaks
+English and Arabic (mirrored).
 
-## Clip mode
+## Screens
 
-On `/clip` a person picks a built-in sample clip or uploads an audio file.
-The page then shows:
+| Address | Screen |
+| --- | --- |
+| `/` | Welcome: the logo, what Rawi does, and the way in. |
+| `/home` | Home: search, the heritage words, the saved stories and the Al Dhafra places, with their real numbers. |
+| `/clip` | Clip: the saved stories, and an upload of the visitor's own audio. |
+| `/story/[id]` | A saved story in the caption player. |
+| `/word/[id]` | A heritage word's own page. Inside a screen, a word opens in a sheet instead. |
+| `/search` | Search over words, stories and places. |
+| `/more` | App language, the language of the line under each caption, and caption size. |
+| `/offline.html` | Shown for a page that was never opened while the phone is offline. |
+
+Listen, Majlis, Voice cards, the Word passport and the results are built in
+their own threads. `lib/app/screens.ts` lists every screen with a `ready`
+flag, and Home, the menu and the floating pill link to a screen only once it
+is ready, so nothing in the app leads to an unfinished page.
+
+No screen calls the speech service or the translation route when it opens.
+Only an upload on Clip wakes the speech model.
+
+## Saved stories
+
+A story opens and plays at once from saved captions, without waking the
+speech model. The captions are in `lib/stories/saved.json`: for each sample
+clip, the unchanged answer of the live speech service to that clip, with the
+model ID, its revision and the day it was given. The current answers are the
+fine-tuned model's (`parthbtw/rawi-emirati-asr` at revision `13b28de`) of
+13 December 2026. The English line under each caption is the one stored for
+that exact caption in `lib/translate/seed.json`, so playing a story calls
+neither the speech service nor OpenAI.
+
+To refresh them, run `scripts/save-stories.mjs` from this folder. It only
+shows what it would change unless it is given `--write`, and it refuses an
+answer from the stub, from a model other than the one `/health` names, or
+with an empty line. It has two ways to get the answers:
+
+- From the live service, one call per story. This wakes the speech model
+  (about 8 US cents of GPU time), so run it only with Parth's yes:
+  `RAWI_ASR_URL=<speech service> NEXT_PUBLIC_SAMPLES_BASE_URL=<samples folder> node scripts/save-stories.mjs --write`
+- From answers saved earlier, one `<story id>.json` file per story, which
+  wakes nothing:
+  `node scripts/save-stories.mjs --from <folder> --revision <commit> --day <YYYY-MM-DD> --write`
+
+## Clip
+
+Clip lists the saved stories, each marked with its kind (computer voice or
+real speech from Mixat), and below them an upload of the visitor's own
+audio. For an upload the page shows:
 
 - the Arabic captions, timed to the audio. The line being spoken is marked,
   and a tap on a line's time plays from there.
@@ -17,13 +63,14 @@ The page then shows:
 - in small text, the model ID the speech service reported, so a real model
   can be told from the stub.
 
-When the page opens it calls `GET /health` once. That starts the speech
-model early, so the first clip waits less, and the page shows which model is
-ready. The call is never repeated on a timer, because that would keep the GPU
-running for as long as a tab is open. If that call gets no answer, the page
-says so and offers **Check again**, which asks once more. If a first clip
+Opening the page makes no call to the speech service. An upload sends the
+clip and, beside it, one `GET /health`, which names the model and says how it
+is doing. The call is never repeated on a timer, because that would keep the
+GPU running for as long as a tab is open. If that call gets no answer, the
+page says so and offers **Check again**, which asks once more. If a clip
 fails while the model is still starting, the page offers **Try again**,
-which sends the same clip.
+which sends the same clip. A file the service will never accept offers no
+retry.
 
 The wait messages say "usually about 30 seconds" and "can take a few
 minutes". The speech service thread measured version 0 on 11 December 2026:
@@ -52,6 +99,24 @@ Phones label audio files in different ways. An iPhone voice memo arrives as
 `audio/x-m4a`, which the speech service does not accept, so the page relabels
 it as `audio/mp4` (the same format) before sending. Video files are refused
 with a message.
+
+## Offline
+
+`public/sw.js` asks the network first for a page and keeps a copy of it (the
+newest 60 pages), so a story opened once reopens and plays with no network. A page never opened
+shows `public/offline.html`, which speaks both languages. The worker is
+served with `Content-Security-Policy: default-src 'self'`, so it handles
+this app's own addresses only. The story audio comes from the samples
+folder on another address, so the story screen keeps it itself, in the
+browser cache named `rawi-v2-audio`.
+
+## Kept on the phone
+
+| Key in local storage | What it holds |
+| --- | --- |
+| `rawi.lang` | The app language, English or Arabic. |
+| `rawi.readingLang` | The language of the line under each caption: `en`, `hi`, `ur`, or `ar` for Arabic only. |
+| `rawi.textSize` | Caption size: `normal`, `large` or `larger`. A small script in the page sets it before the first paint. |
 
 ## Settings
 
@@ -111,20 +176,20 @@ test file from one.
 
 | Sample | Source | Why it is there |
 | --- | --- | --- |
-| `heritage-2` | Synthetic speech: three sentences of the heritage test set (`ht-111`, `ht-152`, `ht-135`), voiced by the Azure voices `ar-AE-FatimaNeural` and `ar-AE-HamdanNeural` and joined end to end with no other change | The first button. Each sentence holds one heritage term (`bisht`, `saloona`, `kanaad`), and both version 0 and the fine-tuned model write all three sentences as they were read, so a visitor can tap a term and read a correct English line. Not checked by a native speaker. |
-| `heritage-1` | Synthetic speech from an open text to speech model | The first heritage clip, about the Al Dhafra Festival. It is in the sample store but is not a button. Version 0 mishears some of its words (the word for fresh dates, `رطب`, comes out as `رطن`, and the English line repeats the mistake), so it was kept as a before and after example for the fine-tuned model: download it from the samples folder and upload it on the page. On 13 December 2026 the fine-tuned model wrote one more word of it correctly (`مزاينة`, which version 0 wrote as `مزينة`, so the term `mazayna` is now found) and still wrote `رطن` and the other misheard words. The voice of this clip is not an Emirati voice. |
-| `mixat-test-00564`, `-00565`, `-01490`, `-00767` | Mixat test split | Real Emirati speech, shown as sample buttons. The number is the row position in the test split of `sqrk/mixat-tri` at revision `ea2f4bb`. Three are Arabic only and row 767 holds a few English words. |
-| `mixat-test-00598`, `-00739`, `-01382`, `-00757`, `-00455`, `-00636` | Mixat test split | The other six of the ten demo clips chosen by the scoring work. They are in the sample store but are not buttons, so the list stays short on a phone and the upload control is near the top. To demo one, download it from the samples folder and upload it on the page. |
+| `heritage-2` | Synthetic speech: three sentences of the heritage test set (`ht-111`, `ht-152`, `ht-135`), voiced by the Azure voices `ar-AE-FatimaNeural` and `ar-AE-HamdanNeural` and joined end to end with no other change | The first story. Each sentence holds one heritage term (`bisht`, `saloona`, `kanaad`), and both version 0 and the fine-tuned model write all three sentences as they were read, so a visitor can tap a term and read a correct English line. Not checked by a native speaker. |
+| `heritage-1` | Synthetic speech from an open text to speech model | The first heritage clip, about the Al Dhafra Festival. It is in the sample store but is not a saved story. Version 0 mishears some of its words (the word for fresh dates, `رطب`, comes out as `رطن`, and the English line repeats the mistake), so it was kept as a before and after example for the fine-tuned model: download it from the samples folder and upload it on the page. On 13 December 2026 the fine-tuned model wrote one more word of it correctly (`مزاينة`, which version 0 wrote as `مزينة`, so the term `mazayna` is now found) and still wrote `رطن` and the other misheard words. The voice of this clip is not an Emirati voice. |
+| `mixat-test-00564`, `-00565`, `-01490`, `-00767` | Mixat test split | Real Emirati speech, shown as saved stories. The number is the row position in the test split of `sqrk/mixat-tri` at revision `ea2f4bb`. Three are Arabic only and row 767 holds a few English words. |
+| `mixat-test-00598`, `-00739`, `-01382`, `-00757`, `-00455`, `-00636` | Mixat test split | The other six of the ten demo clips chosen by the scoring work. They are in the sample store but are not saved stories, so the list stays short on a phone. To demo one, download it from the samples folder and upload it on the page. |
 
-Each sample button shows which kind it is, and the page credits Mixat:
+Each saved story shows which kind it is, and Clip and the story player credit Mixat:
 its makers, the licence (CC BY-NC-SA 4.0) with a link to its text, a link
 to the dataset, and what was changed (one whole row a clip, converted to
 mono 16 bit WAV). The licence asks for these four things wherever the clips
 are shared, so the samples folder also holds a `CREDITS.txt` with the same
 credit for anyone who opens a clip by its address. The
 ten Mixat demo clips are chosen examples where general speech models go
-wrong, not a sample of typical accuracy, and the page says so under the
-list. All ten are playback only, and so are the clips that were considered
+wrong, not a sample of typical accuracy, and the app says so beside them
+on Home, on Clip and in the story player. All ten are playback only, and so are the clips that were considered
 and dropped (rows 1558, 589 and 225, whose audio is probably cut mid word
 at an edge) and the three interim clips shown before them (rows 955, 1314
 and 1035): none of these may inform a training or tuning decision. The
@@ -147,7 +212,7 @@ it does for any clip. That happened at the switch from version 0: 7 of its
 pnpm lint
 pnpm typecheck
 pnpm test                       # unit tests
-pnpm --filter @rawi/web e2e     # the clip path in a phone sized browser
+pnpm --filter @rawi/web e2e     # the app screens and Clip in a phone sized browser
 ```
 
 The browser tests start three local servers: the real stub speech service
