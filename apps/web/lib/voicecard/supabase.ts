@@ -36,6 +36,9 @@ export class SupabaseError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    // The error code in the answer's body, for example a Postgres SQLSTATE
+    // from the Data API. Null when there was none.
+    readonly code: string | null = null,
   ) {
     super(message);
     this.name = "SupabaseError";
@@ -88,18 +91,23 @@ function checkName(name: string): string {
 
 async function failure(response: Response, what: string): Promise<SupabaseError> {
   // Keep only the error code from the body: messages can quote values.
-  let code = "";
+  let code: string | null = null;
   try {
     const body: unknown = await response.json();
     if (typeof body === "object" && body !== null) {
       const record = body as Record<string, unknown>;
       const value = record.code ?? record.error;
-      if (typeof value === "string") code = ` (${value.slice(0, 60)})`;
+      if (typeof value === "string") code = value.slice(0, 60);
     }
   } catch {
     // The body was not JSON.
   }
-  return new SupabaseError(`${what} failed with status ${response.status}${code}.`, response.status);
+  const shown = code === null ? "" : ` (${code})`;
+  return new SupabaseError(
+    `${what} failed with status ${response.status}${shown}.`,
+    response.status,
+    code,
+  );
 }
 
 export function createSupabase(config: SupabaseConfig): Supabase {

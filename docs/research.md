@@ -222,6 +222,15 @@ the text to speech voices are recorded by the thread that owns `ml/heritage`.
 | Storage (local `supabase/storage-api` v1.98.7): the server can store a file with `POST /storage/v1/object/{bucket}/{path}` and the header `x-upsert: true`, which replaces the file at that path and removes the old file from disk. A card's signed upload link then answers `{"statusCode":"409","error":"Duplicate","code":"KeyAlreadyExists"}` (HTTP 400), so the empty WAV a deleted card leaves blocks its old link. `POST /storage/v1/object/list/{bucket}` with `{ prefix: "cards/", limit, offset, sortBy }` lists the files of that folder with names inside the folder, `created_at` and `metadata.size`, and refuses a limit under 1. | Calls to the local stack from the sandbox, 13 December 2026 |
 | The local stack uses the images in Supabase's self-hosting compose file: `supabase/postgres:17.6.1.136`, `postgrest/postgrest:v14.18`, `supabase/storage-api:v1.98.7`. Docker runs in the cloud sandbox with `sudo dockerd`, and the images pull through its proxy. GitHub release downloads are blocked there, so the Supabase CLI is not used. | `docker/docker-compose.yml` in the supabase repository; the sandbox |
 
+## Verified on 14 December 2026
+
+### Voice cards
+
+| Fact | Source |
+| --- | --- |
+| PostgREST answers an error raised with a SQLSTATE of the form `PTxyz` with HTTP status `xyz` and puts the SQLSTATE in the `code` field of its JSON error. On the local stack (PostgREST `v14.18`), the cards table's check of the caps, raised from a trigger during an insert with `PT429`, came back as HTTP 429 with `{"code":"PT429","message":"voice_cards_full",...}`. The card store looks only at `code`. | PostgREST v14 docs, "Errors" (raise errors with HTTP status codes); calls to the local stack |
+| In read committed, Postgres's default isolation level, a volatile PL/pgSQL function takes a fresh snapshot for each statement, so the cards trigger counts after its advisory lock is granted and sees the card of the insert that held the lock. Ten creates sent together for the last free place gave one card and nine `cards_full` answers; with the trigger turned off they gave ten cards. | Postgres 17 docs, "Function Volatility Categories"; `tests/voicecard/local-stack.test.ts` on the local stack |
+
 ## Not verified yet
 
 | Question | Owner |

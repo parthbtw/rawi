@@ -299,6 +299,11 @@ A card starts as `uploading`. Nobody can read it until the web app has
 checked the recording and set it to `published`. Only the web app's server
 reads or writes this table, with the secret key.
 
+The table refuses a new row when 200 cards were made in the last 24 hours
+or 400 cards are stored, with the error code `PT429` and the message
+`voice_cards_full` (the Data API answers 429). It checks under a lock, so
+rows that arrive together cannot pass these caps.
+
 | Column | Type | Notes |
 | --- | --- | --- |
 | `id` | uuid | Primary key, made by the web app. Used in the route `/card/[id]`. |

@@ -61,6 +61,14 @@ function notFound(): Response {
   return errorResponse(404, "not_found", "There is no card here. It may have been deleted.");
 }
 
+function cardsFull(): Response {
+  return errorResponse(
+    429,
+    "cards_full",
+    "Rawi cannot take more Voice cards right now. Try again tomorrow.",
+  );
+}
+
 function message(error: unknown): string {
   return error instanceof Error ? error.message : "unknown error";
 }
@@ -99,17 +107,20 @@ export function createCardHandlers(deps: CardDeps) {
   const log = (text: string) => deps.log?.(`cards: ${text}`);
 
   // Removes cards that never finished uploading, with any audio they left.
+  // The rows go first, and only rows still uploading, so a card published
+  // after it was found here keeps its recording. Audio left behind when
+  // removing it fails has no card, and removeOrphanAudio removes it later.
   // A failure here never stops the request that triggered it.
   async function removeStaleUploads(store: CardStore): Promise<void> {
     const before = new Date(deps.now() - STALE_UPLOAD_MS).toISOString();
     try {
       const stale = await store.staleUploads(before, STALE_BATCH);
       if (stale.length === 0) return;
-      await store.removeAudio(stale.map((card) => card.audio_path));
-      await store.deleteStale(
+      const deleted = await store.deleteStale(
         stale.map((card) => card.id),
         before,
       );
+      await store.removeAudio(deleted.map((card) => card.audio_path));
     } catch (error) {
       log(`cleaning up old uploads failed: ${message(error)}`);
     }
@@ -166,26 +177,25 @@ export function createCardHandlers(deps: CardDeps) {
         { "Retry-After": String(check.retryAfterSeconds) },
       );
     }
+    // Counted before anything below waits, so requests that arrive together
+    // from one address cannot all pass the check.
+    deps.createLimiter.hit(visitor, now);
 
     await removeStaleUploads(store);
     await removeOrphanAudio(store);
+    // A quick count that answers without an insert when the caps are
+    // plainly reached. Requests that arrive together can all pass it, so
+    // the database checks the caps again in the insert, under a lock.
     try {
       const [today, stored] = await Promise.all([
         store.countSince(new Date(now - DAY_MS).toISOString()),
         store.countAll(),
       ]);
-      if (today >= MAX_CARDS_PER_DAY || stored >= MAX_CARDS_STORED) {
-        return errorResponse(
-          429,
-          "cards_full",
-          "Rawi cannot take more Voice cards right now. Try again tomorrow.",
-        );
-      }
+      if (today >= MAX_CARDS_PER_DAY || stored >= MAX_CARDS_STORED) return cardsFull();
     } catch (error) {
       log(`counting cards failed: ${message(error)}`);
       return errorResponse(502, "database_failed", "Rawi could not save the card. Try again.");
     }
-    deps.createLimiter.hit(visitor, now);
 
     const value = parsed.value;
     const id = deps.newId();
@@ -196,8 +206,9 @@ export function createCardHandlers(deps: CardDeps) {
       translations: {},
     }));
     const audioPath = audioPathFor(id);
+    let inserted: "inserted" | "full";
     try {
-      await store.insert({
+      inserted = await store.insert({
         id,
         consent_given: true,
         consent_version: value.consentVersion,
@@ -215,6 +226,7 @@ export function createCardHandlers(deps: CardDeps) {
       log(`adding a card failed: ${message(error)}`);
       return errorResponse(502, "database_failed", "Rawi could not save the card. Try again.");
     }
+    if (inserted === "full") return cardsFull();
 
     let uploadUrl: string;
     try {

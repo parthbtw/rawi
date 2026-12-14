@@ -57,8 +57,10 @@ function publicRow(row: Row): PublishedCardRow {
   };
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 // Behaves like the voice_cards table and the voice-cards bucket, including
-// the filters the real store sends.
+// the filters the real store sends and the caps the table checks itself.
 function fakeStore(clock: () => number) {
   const rows = new Map<string, Row>();
   const objects = new Map<string, Uint8Array>();
@@ -82,6 +84,10 @@ function fakeStore(clock: () => number) {
     },
     async insert(row) {
       step("insert");
+      // What voice_cards_within_limits in the cards migration does.
+      const dayAgo = new Date(clock() - DAY_MS).toISOString();
+      const today = [...rows.values()].filter((stored) => stored.created_at >= dayAgo).length;
+      if (today >= MAX_CARDS_PER_DAY || rows.size >= MAX_CARDS_STORED) return "full";
       rows.set(row.id, {
         ...structuredClone(row),
         status: "uploading",
@@ -91,6 +97,7 @@ function fakeStore(clock: () => number) {
         duration: null,
         pattern: null,
       });
+      return "inserted";
     },
     async uploadUrl(path) {
       step("uploadUrl");
@@ -174,10 +181,15 @@ function fakeStore(clock: () => number) {
     },
     async deleteStale(ids, beforeIso) {
       step("deleteStale");
+      const deleted: { id: string; audio_path: string }[] = [];
       for (const id of ids) {
         const row = rows.get(id);
-        if (row && row.status === "uploading" && row.created_at < beforeIso) rows.delete(id);
+        if (row && row.status === "uploading" && row.created_at < beforeIso) {
+          rows.delete(id);
+          deleted.push({ id, audio_path: row.audio_path });
+        }
       }
+      return deleted;
     },
   };
   // What the browser does with an upload link: it cannot replace a file.
@@ -230,6 +242,36 @@ function setup(
 }
 
 type Setup = ReturnType<typeof setup>;
+
+// Stores published cards made at the time given, straight into the table.
+let earlierCards = 0;
+function storeEarlierCards(t: Setup, count: number, at: number) {
+  for (let n = 0; n < count; n++) {
+    const i = (earlierCards += 1);
+    const id = `10000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+    const time = new Date(at).toISOString();
+    t.rows.set(id, {
+      id,
+      consent_given: true,
+      consent_version: "1",
+      consent_language: "ar",
+      owner_token_hash: String(i).padStart(64, "0"),
+      speaker_name: "Earlier",
+      place: "Liwa",
+      whatsapp: null,
+      model_id: "parthbtw/rawi-emirati-asr",
+      lines: [],
+      terms: [],
+      audio_path: `cards/${id}.wav`,
+      status: "published",
+      created_at: time,
+      published_at: time,
+      audio_bytes: 44,
+      duration: 1,
+      pattern: { version: 1, columns: [] },
+    });
+  }
+}
 
 const ORIGIN = "https://rawi.example";
 
@@ -450,6 +492,19 @@ describe("POST /api/cards", () => {
     await createCard(t);
   });
 
+  it("counts every request from one address, also requests that arrive together", async () => {
+    const t = setup();
+    const responses = await Promise.all(
+      Array.from({ length: CREATE_LIMIT_PER_ADDRESS + 5 }, () =>
+        t.handlers.create(request("/api/cards", { method: "POST", body: cardBody() })),
+      ),
+    );
+    const statuses = responses.map((response) => response.status);
+    expect(statuses.filter((status) => status === 201)).toHaveLength(CREATE_LIMIT_PER_ADDRESS);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(5);
+    expect(t.rows.size).toBe(CREATE_LIMIT_PER_ADDRESS);
+  });
+
   it("stops taking cards at the daily cap and at the stored cap", async () => {
     const t = setup();
     t.store.countSince = async () => MAX_CARDS_PER_DAY;
@@ -467,6 +522,38 @@ describe("POST /api/cards", () => {
     expect(t.rows.size).toBe(0);
   });
 
+  it("refuses cards past the caps that the database refuses, when the quick count found room", async () => {
+    const t = setup();
+    // Cards made together all count before any of them is stored, so the
+    // count before the insert finds room for each.
+    t.store.countSince = async () => 0;
+    t.store.countAll = async () => 0;
+    storeEarlierCards(t, MAX_CARDS_PER_DAY - 1, NOW - 60_000);
+    const today = await Promise.all(
+      Array.from({ length: 3 }, () =>
+        t.handlers.create(request("/api/cards", { method: "POST", body: cardBody() })),
+      ),
+    );
+    expect(today.map((response) => response.status).sort()).toEqual([201, 429, 429]);
+    for (const response of today.filter((answer) => answer.status === 429)) {
+      expect(await errorCode(response)).toBe("cards_full");
+    }
+    expect(t.rows.size).toBe(MAX_CARDS_PER_DAY);
+
+    // Cards from earlier days count toward the cap on cards stored in all.
+    const full = setup();
+    full.store.countSince = async () => 0;
+    full.store.countAll = async () => 0;
+    storeEarlierCards(full, MAX_CARDS_STORED, NOW - 2 * DAY_MS);
+    const stored = await full.handlers.create(
+      request("/api/cards", { method: "POST", body: cardBody() }),
+    );
+    expect(stored.status).toBe(429);
+    expect(await errorCode(stored)).toBe("cards_full");
+    expect(full.rows.size).toBe(MAX_CARDS_STORED);
+    expect([...t.logs, ...full.logs]).toEqual([]);
+  });
+
   it("removes cards that never finished uploading, and carries on if that fails", async () => {
     const t = setup();
     const old = await createCard(t);
@@ -480,6 +567,32 @@ describe("POST /api/cards", () => {
     t.failures.staleUploads = new Error("database down");
     await createCard(t);
     expect(t.logs.join("\n")).toContain("cleaning up old uploads failed");
+  });
+
+  it("keeps the recording of a card published while old uploads are cleaned up", async () => {
+    const t = setup();
+    const late = await createCard(t);
+    upload(t, late, encodeWav(recording(3), 16000));
+    const forgotten = await createCard(t);
+    upload(t, forgotten, encodeWav(recording(3), 16000));
+    t.advance(STALE_UPLOAD_MS + 1);
+    // The owner of the first card publishes it just after the clean up
+    // found both cards.
+    const find = t.store.staleUploads;
+    t.store.staleUploads = async (before, limit) => {
+      const found = await find(before, limit);
+      expect(found.map((card) => card.id)).toEqual([late.id, forgotten.id]);
+      expect((await publish(t, late)).status).toBe(200);
+      return found;
+    };
+    await createCard(t);
+    expect(t.rows.get(late.id)?.status).toBe("published");
+    expect(t.objects.has(`cards/${late.id}.wav`)).toBe(true);
+    const played = await t.handlers.audio(request(`/api/cards/${late.id}/audio`), late.id);
+    expect(played.status).toBe(302);
+    expect(t.rows.has(forgotten.id)).toBe(false);
+    expect(t.objects.has(`cards/${forgotten.id}.wav`)).toBe(false);
+    expect(t.logs).toEqual([]);
   });
 
   it("removes recordings left with no card once their upload link has stopped working", async () => {

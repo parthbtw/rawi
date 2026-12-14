@@ -86,6 +86,43 @@ create index voice_cards_created_at_idx on public.voice_cards (created_at desc);
 create index voice_cards_uploading_idx on public.voice_cards (created_at)
   where status = 'uploading';
 
+-- At most 200 new cards a day and 400 cards in all. The check runs here,
+-- in the insert, so cards that arrive together cannot pass the caps
+-- between them: each insert takes the lock and waits for the one before it
+-- to finish, then counts with every card stored so far in view. The
+-- numbers are MAX_CARDS_PER_DAY and MAX_CARDS_STORED in
+-- apps/web/lib/voicecard/limits.ts, and a web app test checks that they
+-- agree. The error code PT429 makes the Data API answer 429.
+create function public.voice_cards_within_limits()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  max_per_day constant integer := 200;
+  max_stored constant integer := 400;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('public.voice_cards insert', 0));
+  if (select count(*) from public.voice_cards
+      where created_at >= now() - interval '1 day') >= max_per_day
+    or (select count(*) from public.voice_cards) >= max_stored then
+    raise exception using
+      errcode = 'PT429',
+      message = 'voice_cards_full',
+      detail = format(
+        'Rawi keeps at most %s new Voice cards a day and %s in all.', max_per_day, max_stored
+      );
+  end if;
+  return new;
+end
+$$;
+
+revoke all on function public.voice_cards_within_limits() from public, anon, authenticated;
+
+create trigger voice_cards_within_limits
+  before insert on public.voice_cards
+  for each row execute function public.voice_cards_within_limits();
+
 -- Row level security is on with no policies, and the public roles lose the
 -- table grants Supabase gives them by default. The web app reaches this
 -- table from server code only, with the secret key.

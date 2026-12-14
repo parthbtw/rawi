@@ -8,7 +8,12 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(27);
+select plan(34);
+
+-- Cards already in the database, so the counts below also hold on a
+-- database that is not empty.
+create temp table cards_before on commit drop as
+  select count(*)::int as n from public.voice_cards;
 
 select has_table('public', 'voice_cards', 'the voice_cards table exists');
 select is(
@@ -80,9 +85,12 @@ begin
 end
 $fn$;
 
-select lives_ok($$ select pg_temp.card() $$, 'a card with consent can be stored');
+select lives_ok(
+  $$ select pg_temp.card('{"id": "00000000-0000-4000-8000-0000000000a1"}') $$,
+  'a card with consent can be stored'
+);
 select is(
-  (select status from public.voice_cards limit 1),
+  (select status from public.voice_cards where id = '00000000-0000-4000-8000-0000000000a1'),
   'uploading',
   'a new card starts as uploading'
 );
@@ -166,10 +174,44 @@ select throws_ok(
 reset role;
 
 select is(
-  (select count(*)::int from public.voice_cards),
+  (select count(*)::int from public.voice_cards) - (select n from cards_before),
   3,
   'only the valid cards were stored'
 );
+
+-- The caps on new cards: 200 a day and 400 in all, checked in the insert.
+select has_trigger(
+  'public', 'voice_cards', 'voice_cards_within_limits',
+  'every insert checks the caps on new cards'
+);
+select ok(
+  not has_function_privilege('anon', 'public.voice_cards_within_limits()', 'execute')
+    and not has_function_privilege('authenticated', 'public.voice_cards_within_limits()', 'execute'),
+  'the public roles cannot run the check of the caps'
+);
+select lives_ok(
+  $$ select pg_temp.card() from generate_series(1, 200 - (
+       select count(*)::int from public.voice_cards
+       where created_at >= now() - interval '1 day')) $$,
+  'cards are stored up to 200 in a day'
+);
+select throws_ok(
+  $$ select pg_temp.card() $$,
+  'PT429', 'voice_cards_full', 'the 201st card of the day is refused'
+);
+-- Cards from earlier days count only toward the 400 in all.
+update public.voice_cards set created_at = now() - interval '2 days';
+select lives_ok(
+  $$ select pg_temp.card(jsonb_build_object('created_at', now() - interval '2 days'))
+     from generate_series(1, 400 - (select count(*)::int from public.voice_cards)) $$,
+  'older cards are stored up to 400 in all'
+);
+select throws_ok(
+  $$ select pg_temp.card() $$,
+  'PT429', 'voice_cards_full', 'a card past 400 in all is refused, even with none made today'
+);
+delete from public.voice_cards where id = (select id from public.voice_cards limit 1);
+select lives_ok($$ select pg_temp.card() $$, 'a deleted card makes room for a new one');
 
 select * from finish();
 rollback;

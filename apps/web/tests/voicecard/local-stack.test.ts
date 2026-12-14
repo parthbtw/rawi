@@ -3,12 +3,17 @@ import { describe, expect, it } from "vitest";
 import type { Translator } from "@/lib/translate/openai";
 import { FixedWindowLimiter } from "@/lib/translate/rateLimit";
 import { createCardHandlers } from "@/lib/voicecard/handlers";
-import { ORPHAN_AUDIO_AGE_MS, STALE_UPLOAD_MS } from "@/lib/voicecard/limits";
+import {
+  MAX_CARDS_PER_DAY,
+  MAX_CARDS_STORED,
+  ORPHAN_AUDIO_AGE_MS,
+  STALE_UPLOAD_MS,
+} from "@/lib/voicecard/limits";
 import { wovenPattern } from "@/lib/voicecard/pattern";
 import { EMPTY_WAV, createCardStore } from "@/lib/voicecard/store";
 import { createSupabase } from "@/lib/voicecard/supabase";
 import { hashOwnerToken, newOwnerToken } from "@/lib/voicecard/token";
-import type { CreateCardResponse, PublicCard } from "@/lib/voicecard/types";
+import type { CardErrorBody, CreateCardResponse, PublicCard } from "@/lib/voicecard/types";
 import { encodeWav } from "@/lib/voicecard/wav";
 
 // The whole card flow against Supabase's own Postgres, PostgREST and Storage
@@ -26,6 +31,9 @@ const secretKey = process.env.RAWI_SUPABASE_TEST_SECRET_KEY ?? "";
 const isLocal = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(url);
 
 const ORIGIN = "https://rawi.example";
+const DAY_MS = 24 * 60 * 60 * 1000;
+// Marks the cards the test puts straight into the table.
+const FILLER_MODEL = "local-test-filler";
 
 function request(
   path: string,
@@ -120,6 +128,47 @@ function remove(
     request(`/api/cards/${card.id}`, { method: "DELETE", token: card.owner_token }),
     card.id,
   );
+}
+
+// Puts cards straight into the table in one insert, to bring it near the
+// caps. Each one still passes the table's own check of the caps.
+async function addFillers(count: number): Promise<void> {
+  if (count <= 0) return;
+  const rows = await Promise.all(
+    Array.from({ length: count }, async () => {
+      const id = crypto.randomUUID();
+      return {
+        id,
+        consent_given: true,
+        consent_version: "1",
+        consent_language: "en",
+        owner_token_hash: await hashOwnerToken(id),
+        speaker_name: "Local filler",
+        place: "Sandbox",
+        model_id: FILLER_MODEL,
+        lines: [{ id: 0, start: 0, end: 1, text_ar: "x", model_text_ar: "x" }],
+        audio_path: `cards/${id}.wav`,
+      };
+    }),
+  );
+  const response = await fetch(`${url.replace(/\/$/, "")}/rest/v1/voice_cards`, {
+    method: "POST",
+    headers: {
+      apikey: secretKey,
+      "user-agent": "rawi-web-server",
+      "content-type": "application/json",
+      prefer: "return=minimal",
+    },
+    body: JSON.stringify(rows),
+  });
+  expect(response.status).toBe(201);
+}
+
+async function removeFillers(): Promise<void> {
+  await createSupabase({ url, secretKey }).remove("voice_cards", {
+    model_id: `eq.${FILLER_MODEL}`,
+    select: "id",
+  });
 }
 
 describe.skipIf(!(isLocal && secretKey))("Voice cards on a local Supabase stack", () => {
@@ -236,6 +285,67 @@ describe.skipIf(!(isLocal && secretKey))("Voice cards on a local Supabase stack"
     expect(later.logs).toEqual([]);
 
     expect((await remove(later.handlers, kept)).status).toBe(204);
+    expect((await remove(later.handlers, fresh)).status).toBe(204);
+  });
+
+  it("lets one card through when ten arrive together for the last place", async () => {
+    const { handlers, store, logs } = handlersAt();
+    const { countSince, countAll } = store;
+    const room = async () =>
+      Math.min(
+        MAX_CARDS_PER_DAY - (await countSince(new Date(Date.now() - DAY_MS).toISOString())),
+        MAX_CARDS_STORED - (await countAll()),
+      );
+    const free = await room();
+    expect(free, "the local database has no room for a new card").toBeGreaterThan(0);
+    // The quick count before the insert finds room for every request, as
+    // it can when requests arrive together, so only the database can refuse.
+    store.countSince = async () => 0;
+    store.countAll = async () => 0;
+    const made: CreateCardResponse[] = [];
+    try {
+      await addFillers(free - 1);
+      const responses = await Promise.all(
+        Array.from({ length: 10 }, () =>
+          handlers.create(request("/api/cards", { method: "POST", body: cardBody() })),
+        ),
+      );
+      for (const response of responses) {
+        if (response.status === 201) made.push((await response.json()) as CreateCardResponse);
+      }
+      expect(responses.map((response) => response.status).sort()).toEqual([
+        201,
+        ...new Array(9).fill(429),
+      ]);
+      for (const response of responses.filter((answer) => answer.status === 429)) {
+        expect(((await response.json()) as CardErrorBody).error.code).toBe("cards_full");
+      }
+      expect(await room()).toBe(0);
+      expect(logs).toEqual([]);
+    } finally {
+      for (const card of made) await remove(handlers, card);
+      await removeFillers();
+    }
+  });
+
+  it("keeps the recording of a card published while old uploads are cleaned up", async () => {
+    const now = handlersAt();
+    const card = await create(now.handlers);
+    expect((await browserUpload(card, encodeWav(recording(2), 16000))).status).toBe(200);
+    const later = handlersAt(STALE_UPLOAD_MS + 60_000);
+    const find = later.store.staleUploads;
+    later.store.staleUploads = async (before, limit) => {
+      const found = await find(before, limit);
+      expect(found.map((row) => row.id)).toContain(card.id);
+      // The owner publishes just after the clean up found the card.
+      expect((await publish(now.handlers, card)).status).toBe(200);
+      return found;
+    };
+    const fresh = await create(later.handlers);
+    expect((await now.handlers.read(request(`/api/cards/${card.id}`), card.id)).status).toBe(200);
+    expect(await later.store.downloadAudio(`cards/${card.id}.wav`)).toHaveLength(64044);
+    expect(later.logs).toEqual([]);
+    expect((await remove(later.handlers, card)).status).toBe(204);
     expect((await remove(later.handlers, fresh)).status).toBe(204);
   });
 

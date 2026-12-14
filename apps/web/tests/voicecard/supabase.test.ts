@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { type CardLine } from "@/lib/voicecard/types";
-import { createCardStore } from "@/lib/voicecard/store";
+import { CARDS_FULL_CODE, type NewCardRow, createCardStore } from "@/lib/voicecard/store";
 import { parseWav } from "@/lib/voicecard/wav";
 import { SupabaseError, createSupabase, type Params, type Supabase } from "@/lib/voicecard/supabase";
 
@@ -115,6 +115,7 @@ describe("Supabase client", () => {
     );
     const error = await failureOf(supabase.insert("voice_cards", { id: "a" }));
     expect(error.status).toBe(409);
+    expect(error.code).toBe("23505");
     expect(error.message).toContain("23505");
     expect(error.message).not.toContain("deadbeef");
     expect(error.message).not.toContain(SECRET);
@@ -124,6 +125,7 @@ describe("Supabase client", () => {
     const { supabase } = client(new TypeError(`fetch failed for ${BASE} with ${SECRET}`));
     const error = await failureOf(supabase.select("voice_cards", {}));
     expect(error.status).toBe(0);
+    expect(error.code).toBeNull();
     expect(error.message).not.toContain(SECRET);
     expect(error.message).not.toContain(BASE);
   });
@@ -435,14 +437,18 @@ describe("card store", () => {
     expect(calls[0].args[1]).toMatchObject({ id: `eq.${id}`, owner_token_hash: `eq.${hash}` });
   });
 
-  it("cleans up only old cards that never finished uploading", async () => {
-    const { supabase, calls } = recordingSupabase();
+  it("cleans up only old cards that never finished uploading, and says which went", async () => {
+    const gone = [{ id, audio_path: `cards/${id}.wav` }];
+    const { supabase, calls } = recordingSupabase(gone);
     const store = createCardStore(supabase);
     const before = "2026-12-14T07:00:00.000Z";
     await store.staleUploads(before, 20);
-    await store.deleteStale([id, "1b6f3a2e-1c4d-4e5f-8a9b-0c1d2e3f4a5b"], before);
-    await store.deleteStale([], before);
+    expect(await store.deleteStale([id, "1b6f3a2e-1c4d-4e5f-8a9b-0c1d2e3f4a5b"], before)).toEqual(
+      gone,
+    );
+    expect(await store.deleteStale([], before)).toEqual([]);
     expect(calls).toHaveLength(2);
+    expect(calls[1].method).toBe("remove");
     expect(calls[0].args[1]).toMatchObject({
       status: "eq.uploading",
       created_at: `lt.${before}`,
@@ -452,7 +458,21 @@ describe("card store", () => {
       id: `in.(${id},1b6f3a2e-1c4d-4e5f-8a9b-0c1d2e3f4a5b)`,
       status: "eq.uploading",
       created_at: `lt.${before}`,
+      select: "id,audio_path",
     });
+  });
+
+  it("tells a database at the caps on new cards apart from other failures", async () => {
+    const row = { id } as NewCardRow;
+    const { supabase } = client(
+      new Response(null, { status: 201 }),
+      json({ code: CARDS_FULL_CODE, message: "voice_cards_full" }, 429),
+      json({ code: "23505", message: "duplicate key value" }, 409),
+    );
+    const store = createCardStore(supabase);
+    expect(await store.insert(row)).toBe("inserted");
+    expect(await store.insert(row)).toBe("full");
+    expect((await failureOf(store.insert(row))).code).toBe("23505");
   });
 
   it("keeps card audio in the voice-cards bucket under cards/", async () => {

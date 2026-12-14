@@ -56,10 +56,14 @@ Supabase.
 
 All numbers are in `limits.ts`: 60 seconds of audio (2 MiB), 60 lines,
 6000 characters, 20 new cards per address in 10 minutes, 200 a day and
-400 stored. Cards still uploading after 3 hours are removed with their
-audio the next time someone makes a card. Files with no card (the empty
-WAV a deleted card leaves) are removed once their upload link has stopped
-working, at most every 10 minutes, also when someone makes a card.
+400 stored. The table checks the last two itself when a card is added,
+under a lock, so cards that arrive together cannot pass them, and a test
+checks that the migration and `limits.ts` agree. Cards still uploading
+after 3 hours are removed with their audio the next time someone makes a
+card: the row first, so a card published at that moment keeps its
+recording. Files with no card (the empty WAV a deleted card leaves) are
+removed once their upload link has stopped working, at most every 10
+minutes, also when someone makes a card.
 
 ## Settings
 
@@ -100,7 +104,8 @@ the person speaks.
 
 - `supabase/tests/cards_voice_cards.test.sql` holds the pgTAP checks of the
   migration: consent, row level security with no policies, no grants to
-  `anon` or `authenticated`, the private bucket and its limits. Run it as
+  `anon` or `authenticated`, the private bucket and its limits, and the caps
+  on new cards. Run it as
   the `postgres` role on a local database with every migration applied,
   for example with `supabase test db`, or with psql:
 

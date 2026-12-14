@@ -29,7 +29,9 @@ export const CREATE_LIMIT_PER_ADDRESS = 20;
 export const CREATE_WINDOW_MS = 10 * 60 * 1000;
 
 // Everyone together. 400 cards of at most 2 MiB fit in the 1 GB of the
-// Supabase free plan with room to spare.
+// Supabase free plan with room to spare. The voice_cards table checks these
+// two itself when a card is added (see the cards migration), and
+// tests/voicecard/migration.test.ts checks that the numbers agree.
 export const MAX_CARDS_PER_DAY = 200;
 export const MAX_CARDS_STORED = 400;
 

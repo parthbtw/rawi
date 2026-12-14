@@ -5,7 +5,7 @@ import {
   MAX_AUDIO_BYTES,
 } from "@/lib/voicecard/limits";
 import type { WovenPattern } from "@/lib/voicecard/pattern";
-import type { Supabase } from "@/lib/voicecard/supabase";
+import { type Supabase, SupabaseError } from "@/lib/voicecard/supabase";
 import type { CardLine } from "@/lib/voicecard/types";
 import { isCardId } from "@/lib/voicecard/validate";
 import { encodeWav } from "@/lib/voicecard/wav";
@@ -67,6 +67,10 @@ export const EMPTY_WAV = encodeWav(new Int16Array(0), 16000);
 // Ids per query when checking which files still have a card.
 const IDS_PER_QUERY = 100;
 
+// The error code the database gives when a new card would pass the caps on
+// new cards (voice_cards_within_limits in the cards migration).
+export const CARDS_FULL_CODE = "PT429";
+
 export type CardStore = ReturnType<typeof createCardStore>;
 
 export function createCardStore(supabase: Supabase) {
@@ -79,8 +83,16 @@ export function createCardStore(supabase: Supabase) {
       return supabase.count(CARDS_TABLE, { select: "id" });
     },
 
-    insert(row: NewCardRow): Promise<void> {
-      return supabase.insert(CARDS_TABLE, row);
+    // "full" when the database refuses the card because the caps on new
+    // cards are reached. It checks them in the insert, under a lock.
+    async insert(row: NewCardRow): Promise<"inserted" | "full"> {
+      try {
+        await supabase.insert(CARDS_TABLE, row);
+        return "inserted";
+      } catch (error) {
+        if (error instanceof SupabaseError && error.code === CARDS_FULL_CODE) return "full";
+        throw error;
+      }
     },
 
     uploadUrl(path: string): Promise<string> {
@@ -226,13 +238,19 @@ export function createCardStore(supabase: Supabase) {
       });
     },
 
-    async deleteStale(ids: string[], beforeIso: string): Promise<void> {
-      if (ids.length === 0) return;
-      await supabase.remove(CARDS_TABLE, {
+    // Deletes the cards given that are still uploading and older than the
+    // time given, and answers the ones it deleted. A card published since
+    // it was found is left alone.
+    async deleteStale(
+      ids: string[],
+      beforeIso: string,
+    ): Promise<{ id: string; audio_path: string }[]> {
+      if (ids.length === 0) return [];
+      return supabase.remove<{ id: string; audio_path: string }>(CARDS_TABLE, {
         id: `in.(${ids.join(",")})`,
         status: "eq.uploading",
         created_at: `lt.${beforeIso}`,
-        select: "id",
+        select: "id,audio_path",
       });
     },
   };
