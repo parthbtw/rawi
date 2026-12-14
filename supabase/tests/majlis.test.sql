@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(87);
+select plan(89);
 
 -- Access: only the web app's server reaches Majlis data.
 
@@ -676,6 +676,28 @@ select ok(
     select 1 from public.majlis_translation_cache where room_id = (select room1 from v_ids)
   ),
   'a deleted room is gone, with its lines and clip translations'
+);
+
+-- Starting a room first clears out rooms past their time.
+create temp table t_room5 as
+select public.majlis_create_room(
+  array['555555'], 'majlis-' || repeat('g', 22), repeat('9', 64), null, '{}', 500, 1000
+) as r;
+update public.majlis_rooms
+set expires_at = now() - interval '1 minute'
+where id = (select (r #>> '{room,id}')::uuid from t_room5);
+select is(
+  public.majlis_create_room(
+    array['666666'], 'majlis-' || repeat('h', 22), repeat('8', 64), null, '{}', 500, 1000
+  ) #>> '{room,code}',
+  '666666',
+  'a new room starts'
+);
+select ok(
+  not exists (
+    select 1 from public.majlis_rooms where id = (select (r #>> '{room,id}')::uuid from t_room5)
+  ),
+  'starting a room first deletes the rooms past their time'
 );
 
 select * from finish();

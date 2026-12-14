@@ -9,7 +9,7 @@ import {
   type FeedState,
 } from "@/lib/majlis/feed";
 import { HostSender, splitLongText, type SenderState } from "@/lib/majlis/hostSender";
-import { READER_HEARTBEAT_MS } from "@/lib/majlis/limits";
+import { PAGE_LINES, READER_HEARTBEAT_MS } from "@/lib/majlis/limits";
 import {
   connectRoom,
   isLinesEvent,
@@ -107,14 +107,18 @@ function feedSetup(
     serverLines?: MajlisLine[];
     readerId?: string | null;
     random?: () => number;
+    // No live connection at all: the feed only polls.
+    offline?: boolean;
   } = {},
 ) {
   const serverLines = options.serverLines ?? [];
   const api = {
-    linesAfter: vi.fn(async (_room: string, after: number): Promise<LinesAfterResponse> => ({
-      room: { status: "open", line_count: serverLines.length, phones: 4 },
-      lines: serverLines.filter((item) => item.seq > after),
-    })),
+    linesAfter: vi.fn(
+      async (_room: string, after: number, limit?: number): Promise<LinesAfterResponse> => ({
+        room: { status: "open", line_count: serverLines.length, phones: 4 },
+        lines: serverLines.filter((item) => item.seq > after).slice(0, limit),
+      }),
+    ),
     touch: vi.fn(async () => ({
       room: {
         id: ROOM_ID,
@@ -146,7 +150,7 @@ function feedSetup(
     readerId: options.readerId === undefined ? READER_ID : options.readerId,
     lang: options.lang ?? "en",
     lines: options.lines ?? [],
-    connect,
+    connect: options.offline ? null : connect,
     onChange: (state) => states.push(state),
     onArrival: (seq, source) => arrivals.push([seq, source]),
     random: options.random ?? (() => 0),
@@ -440,6 +444,110 @@ describe("Majlis room feed, reconnecting and reading", () => {
     await vi.advanceTimersByTimeAsync(READER_HEARTBEAT_MS * 3 + 10);
     expect(stage.api.touch).not.toHaveBeenCalled();
     stage.feed.stop();
+  });
+});
+
+describe("Majlis room feed, polling", () => {
+  it("moves past seq numbers the server never stored", async () => {
+    const setup = feedSetup({ offline: true, serverLines: [line(0), line(2)] });
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.linesAfter).toHaveBeenLastCalledWith(ROOM_ID, -1, PAGE_LINES);
+    await vi.advanceTimersByTimeAsync(FAST_POLL_MS);
+    expect(setup.api.linesAfter).toHaveBeenLastCalledWith(ROOM_ID, 2, PAGE_LINES);
+    setup.feed.stop();
+  });
+
+  it("asks again at once while the server has a full page more", async () => {
+    const many = Array.from({ length: PAGE_LINES + 20 }, (_, seq) => line(seq));
+    const setup = feedSetup({ offline: true, serverLines: many });
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.linesAfter).toHaveBeenCalledTimes(2);
+    expect(setup.latest().lines).toHaveLength(PAGE_LINES + 20);
+    setup.feed.stop();
+  });
+
+  it("waits longer after each failed check, at most 10 seconds", async () => {
+    const setup = feedSetup({ offline: true });
+    setup.api.linesAfter.mockRejectedValue(new MajlisApiError("down", 0, "network"));
+    setup.feed.start();
+    // Checks at 0 s, then 2, 4 and 8 seconds apart, then every 10.
+    let now = 0;
+    const callsAt = async (ms: number) => {
+      await vi.advanceTimersByTimeAsync(ms - now);
+      now = ms;
+      return setup.api.linesAfter.mock.calls.length;
+    };
+    expect(await callsAt(10)).toBe(1);
+    expect(await callsAt(1_990)).toBe(1);
+    expect(await callsAt(2_010)).toBe(2);
+    expect(await callsAt(5_990)).toBe(2);
+    expect(await callsAt(6_010)).toBe(3);
+    expect(await callsAt(13_990)).toBe(3);
+    expect(await callsAt(14_010)).toBe(4);
+    expect(await callsAt(23_990)).toBe(4);
+    expect(await callsAt(24_010)).toBe(5);
+    expect(await callsAt(34_010)).toBe(6);
+    setup.feed.stop();
+  });
+
+  it("waits as long as the server asks after too many checks, up to 30 seconds", async () => {
+    const setup = feedSetup({ offline: true });
+    setup.api.linesAfter
+      .mockRejectedValueOnce(new MajlisApiError("slow down", 429, "rate_limited", 15_000))
+      .mockRejectedValueOnce(new MajlisApiError("slow down", 429, "rate_limited", 120_000));
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(14_990);
+    expect(setup.api.linesAfter).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(setup.api.linesAfter).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(29_980);
+    expect(setup.api.linesAfter).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(setup.api.linesAfter).toHaveBeenCalledTimes(3);
+    setup.feed.stop();
+  });
+
+  it("stops checking and says the room is gone when the server no longer has it", async () => {
+    const setup = feedSetup({ offline: true });
+    setup.api.linesAfter.mockRejectedValue(new MajlisApiError("gone", 404, "room_not_found"));
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.latest().roomStatus).toBe("deleted");
+    await vi.advanceTimersByTimeAsync(SAFETY_POLL_MS * 3);
+    expect(setup.api.linesAfter).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps asking for earlier lines while the server says more remain", async () => {
+    const setup = feedSetup({ offline: true, lines: [line(0), line(1), line(2)], lang: "hi" });
+    setup.api.backfill
+      .mockResolvedValueOnce({ lines: [line(0, { hi: "शून्य" })], busy: false, remaining: true, reason: null } as never)
+      .mockResolvedValueOnce({ lines: [line(1, { hi: "एक" })], busy: false, remaining: true, reason: null } as never)
+      .mockResolvedValueOnce({ lines: [line(2, { hi: "दो" })], busy: false, remaining: false, reason: null } as never);
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(setup.api.backfill).toHaveBeenCalledTimes(3);
+    expect(setup.latest().lines.map((item) => item.tr.hi)).toEqual(["शून्य", "एक", "दो"]);
+    setup.feed.stop();
+  });
+
+  it("spreads checks out, so a hall of phones does not ask at once", async () => {
+    const setup = feedSetup({ offline: true, random: () => 0.999 });
+    setup.feed.start();
+    await vi.advanceTimersByTimeAsync(FAST_POLL_MS + 10);
+    expect(setup.api.linesAfter).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(FAST_POLL_MS * 0.25);
+    expect(setup.api.linesAfter).toHaveBeenCalledTimes(2);
+    setup.feed.stop();
+  });
+
+  it("leaves no timer running once stopped", () => {
+    const setup = feedSetup();
+    setup.feed.start();
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    setup.feed.stop();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

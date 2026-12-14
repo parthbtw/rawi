@@ -36,6 +36,7 @@ import {
   type CallText,
   createOpenAIMajlisTranslator,
   linesCallText,
+  MAX_TRANSLATION_CHARS,
   MajlisTranslatorError,
   questionCallText,
   type MajlisTranslator,
@@ -369,6 +370,24 @@ describe("Majlis join", () => {
     expect(blocked.status).toBe(429);
   });
 
+  it("counts only a code that matches no room as wrong", async () => {
+    // A right code for a room that has ended or is full is not a guess.
+    const answers = [
+      { ok: true, room: room(), lines: [] },
+      { ok: false, error: "ended" },
+      { ok: false, error: "room_full" },
+    ];
+    let call = 0;
+    const store = fakeStore({ join: vi.fn(async () => answers[call++ % answers.length]) as never });
+    const { handlers } = setup({ store });
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const response = await handlers.join(post("/api/majlis/join", { code: "123456", lang: "en" }));
+      statuses.push(response.status);
+    }
+    expect(statuses).toEqual([200, 409, 409, 200, 409, 409]);
+  });
+
   it("refuses a bad code or language before asking the database", async () => {
     const { handlers, store } = setup();
     expect((await handlers.join(post("/api/majlis/join", { code: "12345", lang: "en" }))).status).toBe(400);
@@ -587,6 +606,19 @@ describe("Majlis late joiners", () => {
     expect(arabic).toMatchObject({ lines: [], remaining: false });
   });
 
+  it("does not tell the phone to ask again after a failed translation", async () => {
+    const todo = Array.from({ length: BACKFILL_LINES }, (_, seq) => ({ seq, ar: `سطر ${seq}` }));
+    const store = fakeStore({ beginBackfill: vi.fn(async () => ({ ok: true, todo })) });
+    const translator = fakeTranslator({
+      translateLines: vi.fn(async () => {
+        throw new MajlisTranslatorError("timed out");
+      }),
+    });
+    const { handlers } = setup({ store, translator });
+    const body = await (await handlers.backfill(ask("en"), ROOM_ID)).json();
+    expect(body).toMatchObject({ lines: [], remaining: false, reason: "failed" });
+  });
+
   it("ends the claim when the budget is spent", async () => {
     const store = fakeStore({
       beginBackfill: vi.fn(async () => ({ ok: true, todo: [{ seq: 0, ar: "أول" }] })),
@@ -803,6 +835,32 @@ describe("Majlis OpenAI translator", () => {
     await expect(make(answer({ error: {} }, 429)).translateLines(request)).rejects.toThrow("429");
   });
 
+  it("never counts usage below zero, cuts a runaway translation and keeps error bodies out of messages", async () => {
+    const make = (response: Response) =>
+      createOpenAIMajlisTranslator({
+        apiKey: "k",
+        model: "gpt-6-luna",
+        fetchImpl: (async () => response) as unknown as typeof fetch,
+      });
+    const request = { lines: ["a"], languages: ["en"], maxOutputTokens: 100, timeoutMs: 1000 };
+    const negative = await make(
+      responsesAnswer({ en: ["A"] }, { input_tokens: -50, output_tokens: -7 }),
+    ).translateLines(request);
+    expect(negative.usage).toEqual({ inputTokens: 0, outputTokens: 0 });
+
+    const long = await make(responsesAnswer({ en: ["x".repeat(MAX_TRANSLATION_CHARS * 3)] })).translateLines(
+      request,
+    );
+    expect(long.translations.en[0]).toHaveLength(MAX_TRANSLATION_CHARS);
+
+    const failure = await make(new Response("organisation org-secret-details", { status: 401 }))
+      .translateLines(request)
+      .catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(MajlisTranslatorError);
+    expect((failure as Error).message).toContain("401");
+    expect((failure as Error).message).not.toContain("secret-details");
+  });
+
   it("translates a question into standard Arabic", async () => {
     const translator = createOpenAIMajlisTranslator({
       apiKey: "k",
@@ -834,6 +892,18 @@ describe("Majlis Supabase calls", () => {
     expect(headers.apikey).toBe("sb_secret_test");
     expect(headers).not.toHaveProperty("Authorization");
     await expect(db.rpc("drop_everything", {})).rejects.toThrow(SupabaseError);
+  });
+
+  it("keeps the body of a failed database call out of the message", async () => {
+    const fetchImpl = vi.fn(async () => new Response("relation secret_table details", { status: 500 }));
+    const db = createSupabaseServer({
+      url: "https://ref.supabase.co",
+      secretKey: "sb_secret_test",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    const failure = await db.rpc("majlis_join", {}).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(SupabaseError);
+    expect((failure as Error).message).toBe("Database function majlis_join answered 500.");
   });
 
   it("broadcasts to a private topic and keeps error bodies out of messages", async () => {
