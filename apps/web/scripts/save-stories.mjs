@@ -18,10 +18,19 @@
 //          --allow-missing-english              save lines with no English
 //          --wait 360                           seconds to wait for a wake
 //
+// To use answers the live service gave earlier instead of calling it, pass
+// the folder that holds one unchanged answer per story (<story id>.json),
+// the model revision /health reported then, and that day. This wakes
+// nothing:
+//
+//   node scripts/save-stories.mjs --from <folder> --revision <commit> \
+//     --day 2026-12-13 --write
+//
 // In the cloud sandbox, Node needs NODE_USE_ENV_PROXY=1 and
 // NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt to go through its proxy.
 
 import { readFile, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -47,6 +56,8 @@ const { values } = parseArgs({
   options: {
     asr: { type: "string" },
     samples: { type: "string" },
+    from: { type: "string" },
+    revision: { type: "string" },
     only: { type: "string" },
     day: { type: "string" },
     wait: { type: "string", default: "360" },
@@ -57,8 +68,13 @@ const { values } = parseArgs({
 
 const asr = (values.asr ?? process.env.RAWI_ASR_URL ?? "").trim().replace(/\/+$/, "");
 const samples = (values.samples ?? process.env.NEXT_PUBLIC_SAMPLES_BASE_URL ?? "").trim().replace(/\/+$/, "");
-if (!asr || !samples) {
-  console.error("Set RAWI_ASR_URL and NEXT_PUBLIC_SAMPLES_BASE_URL, or pass --asr and --samples.");
+const fromDir = values.from ? resolve(values.from) : null;
+if (!fromDir && (!asr || !samples)) {
+  console.error("Set RAWI_ASR_URL and NEXT_PUBLIC_SAMPLES_BASE_URL, or pass --asr and --samples, or --from.");
+  process.exit(2);
+}
+if (values.revision !== undefined && !/^[0-9a-f]{40}$/.test(values.revision)) {
+  console.error("--revision must be the model repo's full 40 letter commit id.");
   process.exit(2);
 }
 const day = values.day ?? new Date().toISOString().slice(0, 10);
@@ -112,14 +128,23 @@ process.on("uncaughtException", (error) => {
   process.exit(1);
 });
 
-console.log("Waking the speech service...");
-const service = await health();
+const savedAnswer = async (id) => JSON.parse(await readFile(join(fromDir, `${id}.json`), "utf8"));
+
+let service;
+if (fromDir) {
+  // The answers name their model; the revision is the one /health gave then.
+  service = { model_id: (await savedAnswer(targets[0].id)).model_id, model_revision: values.revision ?? null };
+  console.log(`Reading saved answers from ${fromDir}`);
+} else {
+  console.log("Waking the speech service...");
+  service = await health();
+}
 console.log(`Model: ${service.model_id} (revision ${service.model_revision ?? "none"})`);
 
 const fresh = new Map();
 let missing = 0;
 for (const old of targets) {
-  const answer = await transcribe(old.id);
+  const answer = fromDir ? await savedAnswer(old.id) : await transcribe(old.id);
   const problem = answerProblem(answer, service);
   if (problem) throw new Error(`${old.id}: ${problem}`);
   const { story, missingEnglish } = refreshStory(old.id, answer, service, english, day);

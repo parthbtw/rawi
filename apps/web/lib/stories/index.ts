@@ -59,11 +59,15 @@ export function termIdsIn(text: string): string[] {
   return [...new Set(findTermSpans(text).map((span) => span.termId))];
 }
 
+/** Glossary ids heard over a list of lines, first heard first, once each. */
+export function termIdsOf(segments: readonly { text: string }[]): string[] {
+  return [...new Set(segments.flatMap((segment) => termIdsIn(segment.text)))];
+}
+
 function build(clip: SampleClip): Story | null {
   const data = FILE.stories.find((story) => story.id === clip.id);
   if (!data) return null;
-  const termIds = [...new Set(data.segments.flatMap((segment) => termIdsIn(segment.text)))];
-  return { ...clip, duration: data.duration, captions: data.captions, segments: data.segments, termIds };
+  return { ...clip, duration: data.duration, captions: data.captions, segments: data.segments, termIds: termIdsOf(data.segments) };
 }
 
 /** Every story with saved captions, in the order of the sample list. */

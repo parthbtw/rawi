@@ -1,9 +1,9 @@
 {
   "_about": [
     "Saved captions for the built-in stories. They play at once and never wake the speech model.",
-    "Each segment list is the unchanged answer of the live speech service (POST /transcribe) to the story's audio file, saved on the day named in captions.written_on.",
-    "The English line of each segment is the line the translation route wrote for that caption text (lib/translate/seed.json at that time); dashes and curly quotes were straightened by hand.",
-    "Refresh with scripts/save-stories.mjs, which calls the live service once per story. Run it only with Parth's yes."
+    "Each segment list is the unchanged answer of the live speech service (POST /transcribe) to the story's audio file, given on the day named in captions.written_on by the model and revision named there. The current lists are the live answers of 13 December 2026, 16:53 UTC, saved while the fine-tuned model was checked after its switch.",
+    "The English line of each segment is the line stored for that exact caption text in lib/translate/seed.json. Nothing was edited by hand.",
+    "Refresh with scripts/save-stories.mjs. It calls the live service once per story, so run it only with Parth's yes; with --from it reads answers saved earlier and wakes nothing."
   ],
   "version": 1,
   "english_model": "gpt-6-luna",
@@ -12,22 +12,23 @@
       "id": "heritage-2",
       "duration": 10.43,
       "captions": {
-        "model_id": "CohereLabs/cohere-transcribe-2.0",
-        "model_name": "version 0",
-        "written_on": "2026-12-12"
+        "model_id": "parthbtw/rawi-emirati-asr",
+        "model_name": "fine-tuned",
+        "written_on": "2026-12-13",
+        "model_revision": "13b28de7bbe81c08aad6e7defa603227b963b16f"
       },
       "segments": [
         {
           "id": 0,
-          "start": 0.14,
-          "end": 2.42,
+          "start": 0.13,
+          "end": 2.4,
           "text": "العريس لبس البشت يوم عرسه.",
           "en": "The groom wore the bisht on his wedding day."
         },
         {
           "id": 1,
-          "start": 3.53,
-          "end": 5.96,
+          "start": 3.52,
+          "end": 5.95,
           "text": "الصالونة مع العيش غدانا اليوم.",
           "en": "Saloona with rice is our lunch today."
         },
@@ -44,31 +45,32 @@
       "id": "mixat-test-00564",
       "duration": 11.8,
       "captions": {
-        "model_id": "CohereLabs/cohere-transcribe-2.0",
-        "model_name": "version 0",
-        "written_on": "2026-12-12"
+        "model_id": "parthbtw/rawi-emirati-asr",
+        "model_name": "fine-tuned",
+        "written_on": "2026-12-13",
+        "model_revision": "13b28de7bbe81c08aad6e7defa603227b963b16f"
       },
       "segments": [
         {
           "id": 0,
-          "start": 0.2,
+          "start": 0.19,
           "end": 5.52,
-          "text": "هم نسبتهم نسبتهم كانت سبعة وثمانين هم حصلوا منحة",
-          "en": "Their percentage, their percentage was 87; they got a scholarship."
+          "text": "هم نسبتهم نسبتهم كانت سبعه وثمانين، هم حصلوا منحه",
+          "en": "Their percentage, their percentage was eighty-seven; they got a scholarship."
         },
         {
           "id": 1,
-          "start": 6.5,
-          "end": 7.97,
-          "text": "ودخلوا الجامعة الأمريكية",
-          "en": "And they entered the American University."
+          "start": 6.49,
+          "end": 7.96,
+          "text": "ودخلوا الجامعه الأمريكيه",
+          "en": "And they entered the American university."
         },
         {
           "id": 2,
           "start": 8.12,
-          "end": 11.21,
-          "text": "نفسها حصلوا منحة كاملة ما دفعوا ولا درهم على الجامعة",
-          "en": "They themselves got a full scholarship; they didn't pay a single dirham for the university."
+          "end": 11.2,
+          "text": "نفسها حصلوا منحه كامله ما دفعوا ولا درهم على الجامعه.",
+          "en": "They themselves got a full scholarship; they didn't pay a single dirham for university."
         }
       ]
     },
@@ -76,29 +78,30 @@
       "id": "mixat-test-00565",
       "duration": 11.73,
       "captions": {
-        "model_id": "CohereLabs/cohere-transcribe-2.0",
-        "model_name": "version 0",
-        "written_on": "2026-12-12"
+        "model_id": "parthbtw/rawi-emirati-asr",
+        "model_name": "fine-tuned",
+        "written_on": "2026-12-13",
+        "model_revision": "13b28de7bbe81c08aad6e7defa603227b963b16f"
       },
       "segments": [
         {
           "id": 0,
-          "start": 0.21,
-          "end": 4.47,
-          "text": "أنا ما حصلت ولا منحة ودفعت كل درهم على الجامعة. تخيلوا.",
-          "en": "I didn't get any scholarship, and I paid every dirham for university. Imagine that."
+          "start": 0.2,
+          "end": 3.44,
+          "text": "أنا ما حصلت ولا منحه ودفعت كل درهم على الجامعه،",
+          "en": "I didn't get any scholarship, and I paid every dirham for university."
         },
         {
           "id": 1,
-          "start": 5.12,
-          "end": 7.14,
-          "text": "وكنت وكان هالشي وايد مضايقني.",
-          "en": "And I was, this really bothered me a lot."
+          "start": 3.95,
+          "end": 7.12,
+          "text": "تخيلوا وكنت وكان هالشي وايد مضايقني",
+          "en": "Imagine, and I was, this was really upsetting me."
         },
         {
           "id": 2,
           "start": 8.51,
-          "end": 10.16,
+          "end": 10.15,
           "text": "وايد وايد كان مضايقني هالشي.",
           "en": "This bothered me so, so much."
         }
@@ -108,31 +111,32 @@
       "id": "mixat-test-01490",
       "duration": 9.59,
       "captions": {
-        "model_id": "CohereLabs/cohere-transcribe-2.0",
-        "model_name": "version 0",
-        "written_on": "2026-12-12"
+        "model_id": "parthbtw/rawi-emirati-asr",
+        "model_name": "fine-tuned",
+        "written_on": "2026-12-13",
+        "model_revision": "13b28de7bbe81c08aad6e7defa603227b963b16f"
       },
       "segments": [
         {
           "id": 0,
           "start": 0.51,
-          "end": 2.45,
-          "text": "وأنا أقول هالشي عن تجربة شخصية،",
+          "end": 2.44,
+          "text": "وأنا أقول هالشي عن تجربه شخصيه،",
           "en": "And I say this from personal experience,"
         },
         {
           "id": 1,
           "start": 3.48,
-          "end": 6.51,
-          "text": "وايد صعب، ما بقدر إني أنا أتشافى وأنا",
-          "en": "It's very hard. I can't heal while"
+          "end": 6.49,
+          "text": "وايد صعب ما بقدر إن أنا أتشافى أو أنا",
+          "en": "It's very hard; I can't heal or"
         },
         {
           "id": 2,
-          "start": 7.26,
-          "end": 9.32,
-          "text": "ااا أجابل الناس اللي أذوني.",
-          "en": "uh, facing the people who hurt me."
+          "start": 7.56,
+          "end": 9.28,
+          "text": "أجابل الناس اللي أذوني.",
+          "en": "face the people who hurt me."
         }
       ]
     },
@@ -140,38 +144,39 @@
       "id": "mixat-test-00767",
       "duration": 10.39,
       "captions": {
-        "model_id": "CohereLabs/cohere-transcribe-2.0",
-        "model_name": "version 0",
-        "written_on": "2026-12-12"
+        "model_id": "parthbtw/rawi-emirati-asr",
+        "model_name": "fine-tuned",
+        "written_on": "2026-12-13",
+        "model_revision": "13b28de7bbe81c08aad6e7defa603227b963b16f"
       },
       "segments": [
         {
           "id": 0,
-          "start": 1.03,
-          "end": 3.61,
-          "text": "المهم، جمعنا كل هالمعلومات وروحنا.",
-          "en": "Anyway, we gathered all this information and went."
+          "start": 1.02,
+          "end": 3.6,
+          "text": "المهم يمعنا كل هالمعلومات وروحنا،",
+          "en": "Anyway, we gathered all this information and left,"
         },
         {
           "id": 1,
           "start": 3.73,
-          "end": 5.32,
-          "text": "أنا هاك اليوم قلت this is it،",
-          "en": "That day I said, \"This is it,\""
+          "end": 4.7,
+          "text": "أنا هاك اليوم قلت",
+          "en": "That day I said,"
         },
         {
           "id": 2,
-          "start": 5.32,
-          "end": 6.94,
-          "text": "I'm done، ما أبغى أفكر زيادة.",
-          "en": "I'm done; I don't want to think about it anymore."
+          "start": 4.77,
+          "end": 6.89,
+          "text": "this is it I'm done ما أبغي أفكر زياده",
+          "en": "This is it, I'm done. I don't want to think any more."
         },
         {
           "id": 3,
-          "start": 6.94,
-          "end": 10.16,
-          "text": "الجامعة الأمريكية اللي في الشارقة هيا بنا. أوكي، نسجل.",
-          "en": "The American University in Sharjah, let's go. Okay, let's enroll."
+          "start": 6.89,
+          "end": 10.15,
+          "text": "الجامعه الأمريكيه اللي في الشارجه هيا بنا okay نسجل.",
+          "en": "The American University in Sharjah, let's go, okay, and register."
         }
       ]
     }
