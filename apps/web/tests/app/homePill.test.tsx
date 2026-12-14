@@ -1,12 +1,14 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { useEffect, useSyncExternalStore } from "react";
+import { Activity, useEffect, useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   HomePill,
   PROBLEM_SHOWN_MS,
   RECORDER_MAX_SECONDS,
+  RECORDER_MIN_SECONDS,
   RECORDING_GOES_TO,
 } from "@/components/app/HomePill";
+import { HomeScreen } from "@/components/app/HomeScreen";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 import { SCREENS } from "@/lib/app/screens";
 import { takeRecording } from "@/lib/live/handoff";
@@ -15,7 +17,9 @@ import type { LiveOptions, LiveSnapshot, LoudnessFrame } from "@/lib/live";
 // The recorder in Home's floating pill (brief Part 4, item 10). The live
 // engine needs a real microphone, so a stand-in plays its part here: it
 // records what the pill asks of it, and the test moves it from state to
-// state. The browser test with a fake microphone runs the real engine.
+// state. The real engine has its own tests (tests/live and
+// e2e/live.spec.ts). No browser test drives the pill yet: it records only
+// once Listen and the Voice card maker are finished.
 
 const ready = vi.hoisted(() => ({ listen: true, voiceCardNew: true }));
 const router = vi.hoisted(() => ({ push: vi.fn() }));
@@ -99,6 +103,8 @@ class StandInEngine {
   };
   start = () => {
     this.calls.push("start");
+    // As the real engine does, a new session counts its time from nothing.
+    this.elapsed = 0;
     this.set({ state: "starting", activity: "starting" });
     return Promise.resolve();
   };
@@ -106,6 +112,14 @@ class StandInEngine {
     this.calls.push("stop");
     this.set({ state: "stopping", activity: "finishing" });
     return new Promise<never>(() => {});
+  };
+  // What the real hook does as its page goes: the session ends, keeping
+  // the audio, as cancel() does.
+  disposed = 0;
+  dispose = () => {
+    this.disposed += 1;
+    const running = ["starting", "listening", "interrupted", "stopping"].includes(this.snapshot.state);
+    if (running) this.set({ state: "stopped", endedBy: "stop", needsTap: false });
   };
 
   set(change: Partial<LiveSnapshot>) {
@@ -122,7 +136,11 @@ vi.mock("@/lib/live", async (importOriginal) => {
   return {
     ...actual,
     savedCaptionsTransport: () => ({ saved: true }),
-    useLiveCaptioner: (options: LiveOptions) => useEngine(options),
+    useLiveCaptioner: (options: LiveOptions) => {
+      const engine = useEngine(options);
+      useEffect(() => () => engine.dispose(), [engine]);
+      return engine;
+    },
     useLiveSnapshot: (engine: StandInEngine) => useSyncExternalStore(engine.subscribe, engine.getSnapshot),
     useLoudness: (engine: StandInEngine, onFrame: (frame: LoudnessFrame) => void) => {
       useEffect(() => engine.onLoudness(onFrame), [engine, onFrame]);
@@ -174,6 +192,7 @@ afterEach(() => {
   router.push.mockReset();
   takeRecording();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("the pill before Listen is finished", () => {
@@ -239,6 +258,20 @@ describe("the recorder in the pill", () => {
     expect(within(pill()).getByText("Recording, 3 seconds")).toBeTruthy();
   });
 
+  it("starts the time again from nothing at the next tap", () => {
+    vi.useFakeTimers();
+    renderPill();
+    fireEvent.click(within(pill()).getByRole("button", { name: "Record" }));
+    act(() => engine().set({ state: "listening", activity: "listening" }));
+    engine().elapsed = 5.2;
+    act(() => vi.advanceTimersByTime(300));
+    expect(within(pill()).getByText("Recording, 5 seconds")).toBeTruthy();
+    act(() => engine().set({ state: "error", activity: "error", error: "audio_failed" }));
+    fireEvent.click(within(pill()).getByRole("button", { name: "Record" }));
+    act(() => vi.advanceTimersByTime(300));
+    expect(within(pill()).getByText("Recording, 0 seconds")).toBeTruthy();
+  });
+
   it("says when the model is still waking, so the person keeps talking", () => {
     renderPill();
     fireEvent.click(within(pill()).getByRole("button", { name: "Record" }));
@@ -301,7 +334,7 @@ describe("the recorder in the pill", () => {
     expect(router.push).toHaveBeenCalledTimes(1);
   });
 
-  it("drops a recording stopped within its first second", () => {
+  it("drops a recording stopped within its first second, and keeps one of a second", () => {
     renderPill();
     fireEvent.click(within(pill()).getByRole("button", { name: "Record" }));
     act(() => engine().set({ state: "listening", activity: "listening" }));
@@ -311,17 +344,59 @@ describe("the recorder in the pill", () => {
     expect(router.push).not.toHaveBeenCalled();
     expect(takeRecording()).toBeNull();
     expect(within(pill()).getByRole("button", { name: "Record" })).toBeTruthy();
+
+    // A second is enough for a Voice card.
+    expect(RECORDER_MIN_SECONDS).toBe(1);
+    fireEvent.click(within(pill()).getByRole("button", { name: "Record" }));
+    act(() => engine().set({ state: "listening", activity: "listening" }));
+    engine().recording = wav(1);
+    engine().elapsed = RECORDER_MIN_SECONDS;
+    act(() => engine().set({ state: "stopped", endedBy: "stop" }));
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(takeRecording()?.seconds).toBe(1);
   });
 
-  it("finishes by itself when the phone paused the microphone for good", () => {
+  it("stays open while the phone has paused the microphone, and finishes when only a tap could go on", () => {
     renderPill();
     fireEvent.click(within(pill()).getByRole("button", { name: "Record" }));
     act(() => engine().set({ state: "listening", activity: "hearing" }));
     act(() => engine().set({ state: "interrupted", activity: "paused" }));
     expect(screen.getByText("Paused by the phone")).toBeTruthy();
+    // The phone may give the microphone back by itself, so the recorder
+    // stays open with its Stop ready.
+    const stop = within(pill()).getByRole("button", { name: "Stop recording" });
+    expect(stop.getAttribute("aria-disabled")).not.toBe("true");
     expect(engine().calls).toEqual(["start"]);
     act(() => engine().set({ needsTap: true }));
     expect(engine().calls).toEqual(["start", "stop"]);
+  });
+
+  it("takes Stop while the phone has paused the microphone", () => {
+    renderPill();
+    fireEvent.click(within(pill()).getByRole("button", { name: "Record" }));
+    act(() => engine().set({ state: "listening", activity: "hearing" }));
+    act(() => engine().set({ state: "interrupted", activity: "paused" }));
+    fireEvent.click(within(pill()).getByRole("button", { name: "Stop recording" }));
+    expect(engine().calls).toEqual(["start", "stop"]);
+  });
+
+  it("leaves the engine alone when it asks for a tap outside a recording", () => {
+    renderPill();
+    act(() => engine().set({ needsTap: true }));
+    expect(engine().calls).toEqual([]);
+  });
+
+  it("says when the microphone sends only silence, or the connection is gone", () => {
+    renderPill();
+    fireEvent.click(within(pill()).getByRole("button", { name: "Record" }));
+    // The model is still waking throughout: a silent microphone matters
+    // more, then a lost connection, as the person can act on those.
+    act(() => engine().set({ state: "listening", activity: "listening", service: "waking", noSignal: true }));
+    expect(screen.getByText("The microphone sends only silence. Check that no other app is using it.")).toBeTruthy();
+    act(() => engine().set({ noSignal: false, activity: "no_connection" }));
+    expect(screen.getByText("Keep talking. Captions follow when the connection is back.")).toBeTruthy();
+    act(() => engine().set({ activity: "waking" }));
+    expect(screen.getByText("Waking the speech model")).toBeTruthy();
   });
 
   it("says why it could not start, for a while, and gives the mark back", () => {
@@ -356,12 +431,95 @@ describe("the recorder in the pill", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("feeds the voice to the mark in the recorder", () => {
+  it("leaves the focus where it is when someone is busy elsewhere on the page", () => {
+    render(
+      <LanguageProvider>
+        <input aria-label="Search" />
+        <HomePill asrUrl="https://speech.example" savedCaptions={false} />
+      </LanguageProvider>,
+    );
+    const field = screen.getByRole("textbox", { name: "Search" });
+    field.focus();
+    fireEvent.click(within(pill()).getByRole("button", { name: "Record" }));
+    act(() => engine().set({ state: "listening", activity: "listening" }));
+    expect(document.activeElement).toBe(field);
+    // The recorder closes by itself, here because the microphone failed.
+    act(() => engine().set({ state: "error", activity: "error", error: "audio_failed" }));
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("moves the mark in the recorder with the voice", async () => {
+    // The mark draws on animation frames and asks whether motion is reduced.
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }));
     renderPill();
     fireEvent.click(within(pill()).getByRole("button", { name: "Record" }));
     act(() => engine().set({ state: "listening", activity: "hearing" }));
-    // The mark's handle maps the loudness itself; a frame must not throw
-    // and must reach a listener while the recorder shows.
-    expect(() => engine().frame(0.05)).not.toThrow();
+    // The recorder's mark is the one outside the inert navigation.
+    const mark = [...document.querySelectorAll<SVGSVGElement>("svg[data-state]")].find(
+      (svg) => !svg.closest("[inert]"),
+    );
+    expect(mark?.getAttribute("data-state")).toBe("meter");
+    const angle = () => Number.parseFloat(mark?.style.getPropertyValue("--mark-theta") || "0");
+    expect(angle()).toBe(0);
+    engine().frame(0.2);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 120)));
+    expect(angle()).toBeGreaterThan(0);
+  });
+});
+
+describe("leaving Home while recording", () => {
+  it("drops the recording, so Home shown again on Back hands nothing over", () => {
+    // With cacheComponents on, Next.js keeps a page it leaves inside
+    // React's Activity, hidden: its effects clean up (the engine's hook
+    // ends the session) and run again when the page shows on Back.
+    const view = (mode: "visible" | "hidden") => (
+      <LanguageProvider>
+        <Activity mode={mode}>
+          <HomePill asrUrl="https://speech.example" savedCaptions={false} />
+        </Activity>
+      </LanguageProvider>
+    );
+    const { rerender } = render(view("visible"));
+    fireEvent.click(within(pill()).getByRole("button", { name: "Record" }));
+    act(() => engine().set({ state: "listening", activity: "hearing" }));
+    engine().recording = wav(5);
+    engine().elapsed = 5;
+    act(() => rerender(view("hidden")));
+    expect(engine().disposed).toBe(1);
+    expect(engine().snapshot.state).toBe("stopped");
+    act(() => rerender(view("visible")));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(takeRecording()).toBeNull();
+    expect(within(pill()).getByRole("button", { name: "Record" })).toBeTruthy();
+  });
+});
+
+describe("Home and the recorder", () => {
+  it("hands Home's settings to the recorder", () => {
+    render(
+      <LanguageProvider>
+        <HomeScreen asrUrl="https://speech.example" savedCaptions={false} />
+      </LanguageProvider>,
+    );
+    expect(engine().options.asrUrl).toBe("https://speech.example");
+    expect(engine().options.transport).toBeUndefined();
+  });
+
+  it("uses saved captions unless Home is told the speech service may be asked", () => {
+    render(
+      <LanguageProvider>
+        <HomeScreen asrUrl="https://speech.example" />
+      </LanguageProvider>,
+    );
+    expect(engine().options.transport).toEqual({ saved: true });
   });
 });
