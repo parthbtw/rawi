@@ -280,6 +280,16 @@
   margin: 0;
 }
 
+/* A card as wide as a phone's content, where long links would otherwise wrap. */
+.infoCard {
+  max-width: 354px;
+  padding: 18px;
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-card);
+  background: var(--color-white);
+  box-sizing: border-box;
+}
+
 .pillBox {
   position: relative;
   height: 140px;

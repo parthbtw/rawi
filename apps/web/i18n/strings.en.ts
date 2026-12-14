@@ -276,6 +276,7 @@ export const en = {
     categoryProgress: "{n} of {total}",
     categoryEmpty: "No words yet",
     stillToFind: "Still to find",
+    newStamps: "New since your last visit",
     counterLabel: {
       zero: "Word passport, no words yet",
       one: "Word passport, 1 word",
@@ -632,9 +633,12 @@ export const en = {
     code: "Code",
     goTo: "Or go to {address}",
     copyJoinLink: "Copy the join link",
+    // Labels of the link rows, with a copy button at the end.
+    joinLink: "Join link",
     openStage: "Open the big screen",
     stageHint: "Open it on the laptop that is connected to the projector, then make it full screen.",
     copyStageLink: "Copy the big screen link",
+    stageLink: "Big screen link",
     source: "Captions from",
     microphone: "Microphone",
     recordedClip: "Recorded clip",
