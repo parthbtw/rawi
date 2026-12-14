@@ -23,6 +23,22 @@ describe("design tokens", () => {
     expect(globals).toContain("--safe-right: env(safe-area-inset-right, 0px);");
   });
 
+  it("keep a plain welcome gradient for a browser that cannot read calc() in a gradient", () => {
+    const { welcome, welcomePlain } = tokens.gradient;
+    expect(welcome.value).toContain("calc(");
+    expect(welcomePlain.value).not.toMatch(/calc\(|min\(|max\(|clamp\(/);
+    // The same colours in the same order.
+    const colours = (value: string) => value.match(/#[0-9A-F]{6}|rgba\([^)]*\)/gi);
+    expect(colours(welcomePlain.value)).toEqual(colours(welcome.value));
+    const css = readFileSync(join(web, "components", "ui", "Backdrop.module.css"), "utf8");
+    const plain = css.indexOf("background: var(--gradient-welcome-plain);");
+    const guard = css.indexOf("@supports (background-image: radial-gradient(10px 10px at 50% calc(100% - 10px)");
+    const full = css.indexOf("background: var(--gradient-welcome);");
+    expect(plain).toBeGreaterThan(-1);
+    expect(guard).toBeGreaterThan(plain);
+    expect(full).toBeGreaterThan(guard);
+  });
+
   it("say where every token is used", () => {
     for (const family of Object.values(tokens)) {
       if (typeof family !== "object" || family === null || "value" in family) continue;

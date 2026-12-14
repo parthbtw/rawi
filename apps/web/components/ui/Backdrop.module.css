@@ -26,8 +26,19 @@
   animation: drift var(--duration-drift) var(--ease-breathe) infinite alternate;
 }
 
+/* The welcome gradient places its stops and lights with calc(). A browser
+   that could not read calc() inside a gradient would drop the whole ground
+   and leave white text on white, so it gets the plain version, placed for
+   an 852 point screen, instead. */
 .welcome {
-  background: var(--gradient-welcome);
+  background: var(--gradient-welcome-plain);
+}
+
+@supports (background-image: radial-gradient(10px 10px at 50% calc(100% - 10px), #000, #fff)) and
+  (background-image: linear-gradient(#000 calc(100% - 10px), #fff)) {
+  .welcome {
+    background: var(--gradient-welcome);
+  }
 }
 
 .homeTop {

@@ -82,6 +82,14 @@ export const gradient = {
     ].join(", "),
     "Welcome: pale cyan top, violet fold, near black bottom. The fold is fixed in points above the bottom edge",
   ),
+  welcomePlain: t(
+    [
+      "radial-gradient(110% 58% at 50% 0%, rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%)",
+      "radial-gradient(140% 20% at 50% 40%, rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%)",
+      "linear-gradient(180deg, #A9F1F3 0%, #C4EDF4 20%, #BEE0F0 34%, #A8BDDC 44%, #9C9ECB 50%, #5E5299 55%, #4B3C98 60%, #1F2F5D 66%, #01111E 73%, #00000A 87%, #000000 100%)",
+    ].join(", "),
+    "Welcome without calc(), for a browser that cannot read calc() inside a gradient: the same stops placed for an 852 point screen",
+  ),
   homeTop: t(
     [
       "radial-gradient(70% 30% at 50% 100%, rgba(238,247,255,1) 0%, rgba(238,247,255,0) 100%)",
