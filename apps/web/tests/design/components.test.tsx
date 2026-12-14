@@ -436,6 +436,8 @@ describe("content", () => {
     // A link keeps its touch area: the ellipsis box sits inside it.
     const link = screen.getByRole("link", { name: "Abu Dhabi Media Office" });
     expect(link.firstElementChild?.className).toMatch(/oneLineText/);
+    // The dd carries oneLine, so the link becomes a block and the ellipsis can come.
+    expect(link.closest("dd")?.className).toMatch(/oneLine/);
     // Rows without oneLine are as before.
     const plain = screen.getByText("Madinat Zayed");
     expect(plain.tagName).toBe("DD");
@@ -449,6 +451,8 @@ describe("content", () => {
 
     const css = readFileSync(join(__dirname, "..", "..", "components/ui/InfoRows.module.css"), "utf8");
     const rule = (selector: string) => new RegExp(`(?:^|\\n)${selector.replace(/[.]/g, "\\.")} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    // Overflow and the ellipsis only work on a block box.
+    expect(rule(".oneLineText")).toMatch(/display: block;/);
     expect(rule(".oneLineText")).toMatch(/white-space: nowrap;/);
     expect(rule(".oneLineText")).toMatch(/overflow: hidden;/);
     expect(rule(".oneLineText")).toMatch(/text-overflow: ellipsis;/);
