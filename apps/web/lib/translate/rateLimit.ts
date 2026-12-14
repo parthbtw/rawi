@@ -2,8 +2,9 @@
 //
 // On Vercel the route can run on more than one server at a time, and those
 // servers do not share memory. Each one enforces these limits on the
-// requests it sees. The spending cap on the OpenAI project is the limit that
-// holds across all of them.
+// requests it sees. The translate route's spending cap for the day is
+// counted in the database (lib/translate/dayBudget.ts), so it holds across
+// all of them, and the spend limit on the OpenAI key stays the last line.
 
 export type LimitResult =
   | { allowed: true }
@@ -20,13 +21,14 @@ export class FixedWindowLimiter {
     private readonly maxKeys = 10_000,
   ) {}
 
-  // Says whether one more request fits, without counting it.
-  peek(key: string, now: number): LimitResult {
+  // Says whether one more request fits, without counting it. With an
+  // amount, whether that much more fits (such as characters of text).
+  peek(key: string, now: number, amount = 1): LimitResult {
     const window = this.windows.get(key);
     if (!window || now - window.startedAt >= this.windowMs) {
       return { allowed: true };
     }
-    if (window.count < this.limit) return { allowed: true };
+    if (window.count + amount <= this.limit) return { allowed: true };
     return {
       allowed: false,
       retryAfterSeconds: Math.max(
@@ -36,15 +38,15 @@ export class FixedWindowLimiter {
     };
   }
 
-  // Counts one request.
-  hit(key: string, now: number): void {
+  // Counts one request, or the amount given.
+  hit(key: string, now: number, amount = 1): void {
     const window = this.windows.get(key);
     if (!window || now - window.startedAt >= this.windowMs) {
       if (this.windows.size >= this.maxKeys) this.prune(now);
-      this.windows.set(key, { startedAt: now, count: 1 });
+      this.windows.set(key, { startedAt: now, count: amount });
       return;
     }
-    window.count += 1;
+    window.count += amount;
   }
 
   private prune(now: number): void {

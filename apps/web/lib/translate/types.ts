@@ -15,6 +15,8 @@ export type TranslateErrorCode =
   | "invalid_request"
   | "request_too_large"
   | "rate_limited"
+  // Today's spending cap for everyone is used up, until midnight in the UAE.
+  | "daily_limit"
   | "translation_unavailable"
   | "translation_failed";
 
