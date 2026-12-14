@@ -15,11 +15,11 @@ Live app: https://rawi-captions.vercel.app
 | Screen | Address | What it does |
 | --- | --- | --- |
 | Welcome | `/` | The way in. |
-| Home | `/home` | The heritage words, the saved stories and the Al Dhafra places, with their real numbers, your Voice cards, and the way to every other screen. |
+| Home | `/home` | The heritage words, the saved stories and the Al Dhafra places, with their real numbers, your Voice cards, and the way to every other screen. The record button in the bar at the bottom records in place and takes the recording to the Voice card maker. |
 | Story | `/story/[id]` | A saved story plays at once: Arabic captions, an English line under each, and the heritage words marked. It does not wake the speech model. |
-| Clip | `/clip` | The saved stories, and an upload of your own audio file, which the speech model captions. |
+| Clip | `/clip` | An upload of your own audio file, which the speech model captions, and then the saved stories. |
 | Listen | `/listen` | Live captions from the phone's microphone, phrase by phrase, with English under each line. |
-| Majlis | `/majlis` | One microphone and every phone. The host starts a room, people join with a 6 digit code or a QR code, and each phone reads along in English, Hindi or Urdu, or in Arabic only. The big screen for a projector is at `/stage/[room]`. A recorded clip can stand in for the microphone. |
+| Majlis | `/majlis` | One microphone and every phone. The host starts a room, people join with a 6 digit code or a QR code, and each phone reads along in English, Hindi or Urdu, or in Arabic only. The big screen for a projector is at `/stage/[roomId]`. A recorded clip can stand in for the microphone. |
 | Voice card | `/card/new`, `/card/[id]` | Record up to 60 seconds, check the words, add a name, a place and, if you want, a WhatsApp number, agree and publish. The card plays the speaker's own voice, shows the story in Arabic and English and a pattern woven from the recording, and turns over to a QR code. `/cards/print` puts cards on an A4 sheet. |
 | Word passport | `/passport` | Every heritage word heard on this phone, in the glossary's 9 groups, with its place and, where there is one, a time of year to visit. No account: the words stay on the phone. |
 | Word | `/word/[id]` | One heritage word: how to say it, what it means, its link to Al Dhafra, its place and its source. |
@@ -28,9 +28,9 @@ Live app: https://rawi-captions.vercel.app
 | Study | `/study` | The listener study of Thursday 17 December 2026. |
 | Results | `/results` | The benchmark below, and the study's result once it exists. |
 
-The speech model wakes only when someone opens Listen, starts a Majlis,
-records a Voice card or uploads a clip. Every other screen uses saved
-captions.
+The speech model wakes only when someone opens Listen or the Voice card
+maker, taps record on Home, hosts a Majlis or uploads a clip. Every other
+screen uses saved captions.
 
 ## The proof
 

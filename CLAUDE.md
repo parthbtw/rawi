@@ -84,7 +84,7 @@ A change is done when all of these are true:
 
 | Path | What lives there |
 | --- | --- |
-| `apps/web` | Next.js App Router app with TypeScript, Tailwind and PWA support. Routes: `/listen`, `/clip`, `/story/[id]`, `/stage`, `/study`, `/results`. |
+| `apps/web` | Next.js App Router app with TypeScript, Tailwind and PWA support. Routes: `/` (Welcome), `/home`, `/clip`, `/story/[id]`, `/word/[id]`, `/search`, `/more`, `/listen`, `/card/new`, `/card/[id]`, `/majlis`, `/stage/[roomId]`, `/passport`, `/study`, `/results`. `lib/app/screens.ts` says which screens the app links to. |
 | `apps/web/components/ui` | The shared components of the design system. Every one is shown in every state on `/gallery`, which nothing in the app links to. |
 | `apps/web/design` | `tokens.ts`, the single source of every colour, type style, space and motion value, and the logo geometry. |
 | `apps/web/i18n` | All interface text in English and Arabic, and the language switch. |

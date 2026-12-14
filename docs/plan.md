@@ -45,6 +45,7 @@ with local people and up to 30 family business stalls. The stage script is
 | A: glossary | `packages/glossary` | About 150 verified Al Dhafra heritage terms, schema validation passing in CI, and a short report of how many are verified and which need Parth's review. |
 | B: bake-off notebook | `ml` | A Colab notebook that scores the candidate models, unchanged, on the Mixat test split and the Casablanca Emirati test split with the `eval` package. It runs top to bottom on a small sample, and Parth has numbered steps to run it on Colab. |
 | C: speech service stub | `services/asr` | A Modal app with FastAPI that implements `docs/contract.md` with fixed fake captions, tests for both endpoints, and a deploy workflow. After Parth adds the secrets and merges, a live URL and a curl command that proves it answers. |
+
 ## Round 2 (11 to 13 December 2026): the model and the clip page, done
 
 - The bake-off scored six general speech models, unchanged, on the Mixat
@@ -99,8 +100,9 @@ Rules for this round, on top of `CLAUDE.md`:
   pages in the new design; Listen on an iPhone; the Voice card; the Majlis;
   the Word passport. Each tester captions something they record or upload,
   so the test covers the live speech model and not only saved captions.
-- The speech model wakes only when someone opens Listen, starts a Majlis,
-  records or uploads. Every other screen uses saved captions.
+- The speech model wakes only when someone opens Listen or the Voice card
+  maker, taps record on Home, hosts a Majlis or uploads a clip. Every other
+  screen uses saved captions.
 - Never invent people, quotes, listener counts or statistics. Examples are
   labelled as examples.
 - No test calls the live speech service or OpenAI.
@@ -120,6 +122,10 @@ Rules for this round, on top of `CLAUDE.md`:
 | Thursday 17 December | Majlis and Voice card work end to end. The study runs. |
 | Friday 18 December | Word passport, Results, polish and a full rehearsal. No new features after 20:00. |
 | Saturday 19 December | Fixes only. Parth submits by 18:00. |
+
+The work ran ahead of this table. By the night of Monday 14 December all
+five parts of the MVP were live: the new screens, Listen, the Voice card,
+the Majlis and the Word passport. The people test runs on them.
 
 ### If something slips
 
@@ -149,10 +155,10 @@ any thread. A thread that adds a new folder lists it here in the same PR.
 | Thread | Owns |
 | --- | --- |
 | Design | `docs/design`, `apps/web/design`, `apps/web/components/ui`, `apps/web/i18n` (all interface text, in English and Arabic), `apps/web/app/gallery`, the global styles (`apps/web/app/globals.css`, `apps/web/app/design-tokens.css`), `apps/web/app/fonts`, the icons (`apps/web/app/icon.svg`, `apple-icon.png`, `favicon.ico`, `apps/web/public/icons`), and the fonts, language and icon parts of `apps/web/app/layout.tsx` and `apps/web/app/manifest.ts` |
-| App screens | `apps/web/app/page.tsx`, `apps/web/app/(app)` (home, clip, story, word, search, more), `apps/web/app/clip`, `apps/web/app/story`, the offline page (`apps/web/public/offline.html`) and `apps/web/public/sw.js`, `apps/web/lib/app`, `apps/web/lib/stories` (the saved stories), `apps/web/scripts/save-stories.mjs`, `apps/web/components/app`, `apps/web/components/clip`, `apps/web/tests/app`, `apps/web/e2e/app.spec.ts` and `apps/web/e2e/clip.spec.ts` |
+| App screens | `apps/web/app/(app)` (Welcome, home, clip, story, word, search, more), the offline page (`apps/web/public/offline.html`) and `apps/web/public/sw.js`, `apps/web/lib/app` (with `screens.ts`, which says which screens the app links to), `apps/web/lib/stories` (the saved stories), `apps/web/lib/clip` (the sample clips), `apps/web/scripts/save-stories.mjs`, `apps/web/components/app`, `apps/web/tests/app`, `apps/web/e2e/app.spec.ts`, `apps/web/e2e/clip.spec.ts` and `apps/web/e2e/deployed.spec.ts` |
 | Live captions | `apps/web/lib/live`, `apps/web/app/listen`, `apps/web/tests/live`, `apps/web/tests/listen`, `apps/web/e2e/live.spec.ts`, `apps/web/e2e/listen.spec.ts` |
-| Majlis | `apps/web/app/majlis`, `apps/web/app/stage`, `apps/web/app/api/majlis`, `apps/web/lib/majlis`, `supabase/migrations/*majlis*`, `supabase/tests/majlis.test.sql` |
-| Voice card | `apps/web/app/card`, `apps/web/app/cards`, `apps/web/app/api/cards`, `apps/web/lib/voicecard`, `apps/web/tests/voicecard`, `supabase/migrations/*cards*`, `supabase/tests/cards_*` |
+| Majlis | `apps/web/app/majlis`, `apps/web/app/stage`, `apps/web/app/api/majlis`, `apps/web/lib/majlis`, `apps/web/tests/majlis-*`, `supabase/migrations/*majlis*`, `supabase/tests/majlis.test.sql` |
+| Voice card | `apps/web/app/card`, `apps/web/app/cards`, `apps/web/app/api/cards`, `apps/web/lib/voicecard`, `apps/web/tests/voicecard`, `apps/web/e2e/card.spec.ts`, `supabase/migrations/*cards*`, `supabase/tests/cards_*` |
 | Word passport and glossary | `packages/glossary`, `apps/web/app/passport`, `apps/web/lib/passport`, `apps/web/tests/passport` |
 | Study | `apps/web/app/study`, `apps/web/app/results`, `apps/web/lib/study` |
 
@@ -226,8 +232,9 @@ changed.
   publishers' terms.
 - **The Rawi name and logo.** Leave them out of the code licence, so they
   stay Parth's: the licence section of the README then says that the name
-  and the logo files are not licensed. This is the choice that is easy to change: opening them later
-  is simple, but a licence once given cannot be taken back.
+  and the logo files are not licensed. This is the choice that is easy to
+  change: opening them later is simple, but a licence once given cannot be
+  taken back.
 
 ### What Parth does to pick
 
@@ -252,8 +259,10 @@ changed.
   through judging and Liwa.
 - Majlis translation has spending caps per room and per day. A rehearsal on
   the day of a show spends from the same day cap.
-- The translate route allows 30 requests per address in 10 minutes. Phones
-  on one Wi-Fi share that budget on Listen and Clip. The Majlis does not use
+- The translate route allows 200 requests per address in 10 minutes, and
+  1,500 an hour for everyone. Each server counts on its own, and a request
+  whose lines that server has translated before does not count. Phones on
+  one Wi-Fi share one address on Listen and Clip. The Majlis does not use
   that route.
 - The Arabic interface text and the heritage test sentences have not been
   checked by a native speaker.
