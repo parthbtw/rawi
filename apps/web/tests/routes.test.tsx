@@ -19,6 +19,7 @@ const PAGE_FILES: Record<string, string> = {
   "/search": "(app)/search/page.tsx",
   "/more": "(app)/more/page.tsx",
   "/listen": "listen/page.tsx",
+  "/passport": "passport/page.tsx",
 };
 
 describe("app routes", () => {
