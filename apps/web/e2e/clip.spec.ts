@@ -112,6 +112,21 @@ test("Clip lists every saved story with its credit and the chosen examples label
   await expect(page.getByRole("link", { name: "Licence text" })).toHaveCount(1);
 });
 
+test("Clip puts the upload of your own clip first, in view on a phone with its toolbars", async ({ page }) => {
+  // Every tester captions a clip of their own, so the upload must not hide
+  // under the saved stories. 390 by 664 is an iPhone's view with Safari's bars.
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/clip");
+  const choose = page.getByText("Choose an audio file");
+  await expect(choose).toBeVisible();
+  const box = await choose.boundingBox();
+  expect(box).not.toBeNull();
+  expect((box?.y ?? Number.POSITIVE_INFINITY) + (box?.height ?? 0)).toBeLessThanOrEqual(664);
+  const own = await page.getByRole("heading", { name: "Your own clip" }).boundingBox();
+  const saved = await page.getByRole("heading", { name: "Saved stories" }).boundingBox();
+  expect(own?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(saved?.y ?? 0);
+});
+
 test("captions follow the audio and a tap on a time plays from that line", async ({ page }) => {
   await openStory(page);
   const lines = page.getByTestId("caption-line");
