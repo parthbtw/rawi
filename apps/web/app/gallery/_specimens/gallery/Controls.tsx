@@ -114,7 +114,7 @@ const READING = ["en", "hi", "ur", "none"] as const;
 const LENGTHS = ["15", "30", "60"] as const;
 
 export function ChoiceSection() {
-  const { t, lang, setLang } = useLanguage();
+  const { t, lang, setLang, plural } = useLanguage();
   const [reading, setReading] = useState<string>("en");
   const [length, setLength] = useState<string>("30");
   const [size, setSize] = useState<string>("normal");
@@ -172,16 +172,36 @@ export function ChoiceSection() {
           onChange={setReading}
         />
       </Specimen>
-      <Specimen label="ChoiceGroup cards on the grey band" ground="band" wide>
+      <Specimen label="ChoiceGroup pills with a title that names the group" ground="band" wide>
+        <ChoiceGroup
+          title={t.voiceCard.lengthTitle}
+          options={LENGTHS.map((value) => ({ value, label: plural(t.voiceCard.lengthOption, Number(value)) }))}
+          value={length}
+          onChange={setLength}
+        />
+      </Specimen>
+      <Specimen label="ChoiceGroup cards with a title inside the grey band" ground="band" wide>
+        <ChoiceGroup
+          title={t.voiceCard.lengthTitle}
+          look="cards"
+          options={LENGTHS.map((value) => ({ value, label: plural(t.voiceCard.lengthOption, Number(value)) }))}
+          value={length}
+          onChange={setLength}
+          leading={() => <Icon name="timer" size={17} />}
+        />
+      </Specimen>
+      <Specimen label="ChoiceGroup cards without a title, named by a label" ground="band" wide>
+        <ChoiceGroup
+          label={t.voiceCard.lengthTitle}
+          look="cards"
+          options={LENGTHS.map((value) => ({ value, label: plural(t.voiceCard.lengthOption, Number(value)) }))}
+          value={length}
+          onChange={setLength}
+        />
+      </Specimen>
+      <Specimen label="Band on its own, for other content on the grey band" ground="band" wide>
         <Band>
-          <ChoiceGroup
-            label="Length"
-            look="cards"
-            options={LENGTHS.map((value) => ({ value, label: `${value} s` }))}
-            value={length}
-            onChange={setLength}
-            leading={() => <Icon name="timer" size={17} />}
-          />
+          <p className={styles.bandNote}>{t.voiceCard.makeIntro}</p>
         </Band>
       </Specimen>
       <Specimen label="SwapText: a line changes language in place" wide>

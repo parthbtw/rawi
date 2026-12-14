@@ -12,14 +12,23 @@ type CardCarouselProps = {
   onIndexChange: (index: number) => void;
   /** Accessible name, such as "Your Voice cards". */
   label: string;
+  /**
+   * Shows the pager under the cards, where it changes shape with the finger
+   * as the cards are dragged. Pass true, or the plus button's action and
+   * label. Left out, a screen can still place its own Pager.
+   */
+  pager?: true | { onAdd?: () => void; addLabel?: string };
 };
 
 /**
  * A row of tall cards that travels as one under the finger. The card in the
  * middle stands straight; its neighbours stay tilted and peek in at the edge.
  */
-export function CardCarousel({ children, index, onIndexChange, label }: CardCarouselProps) {
+export function CardCarousel({ children, index, onIndexChange, label, pager }: CardCarouselProps) {
   const { t, number } = useLanguage();
+  // The position in cards lives on the root, so the slides and the pager
+  // under them read the same number while a finger drags.
+  const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; lastX: number; lastT: number; speed: number; moved: boolean } | null>(null);
   const count = children.length;
@@ -39,7 +48,7 @@ export function CardCarousel({ children, index, onIndexChange, label }: CardCaro
     if (!state.moved) {
       state.moved = true;
       event.currentTarget.setPointerCapture(event.pointerId);
-      track.current.classList.add(styles.dragging);
+      root.current?.classList.add(styles.dragging);
     }
     const dt = Math.max(1, event.timeStamp - state.lastT);
     state.speed = (event.clientX - state.lastX) / dt;
@@ -49,19 +58,19 @@ export function CardCarousel({ children, index, onIndexChange, label }: CardCaro
     // Past the first or last card the row stretches a little.
     if (position < 0) position = -Math.sqrt(-position) * 0.35;
     if (position > count - 1) position = count - 1 + Math.sqrt(position - (count - 1)) * 0.35;
-    track.current.style.setProperty("--pos", position.toFixed(4));
+    root.current?.style.setProperty("--pos", position.toFixed(4));
   };
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     const state = drag.current;
     drag.current = null;
     if (!state || !state.moved || !track.current) return;
-    track.current.classList.remove(styles.dragging);
+    root.current?.classList.remove(styles.dragging);
     const dx = state.lastX - state.x;
     const flick = Math.abs(state.speed) > 0.35 ? -Math.sign(state.speed) * sign() : 0;
     const raw = index - (dx * sign()) / travel();
     const target = Math.round(flick !== 0 && Math.abs(raw - index) < 0.5 ? index + flick : raw);
     const next = Math.max(0, Math.min(count - 1, target));
-    track.current.style.setProperty("--pos", String(next));
+    root.current?.style.setProperty("--pos", String(next));
     if (next !== index) onIndexChange(next);
     // A drag is not a tap on the card under the finger.
     event.preventDefault();
@@ -75,7 +84,9 @@ export function CardCarousel({ children, index, onIndexChange, label }: CardCaro
 
   return (
     <div
+      ref={root}
       className={styles.carousel}
+      style={{ "--pos": index } as CSSProperties}
       role="group"
       aria-roledescription={t.carousel.roleDescription}
       aria-label={label}
@@ -84,13 +95,12 @@ export function CardCarousel({ children, index, onIndexChange, label }: CardCaro
       <div
         ref={track}
         className={styles.track}
-        style={{ "--pos": index } as CSSProperties}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onClickCapture={(event) => {
-          if (track.current?.classList.contains(styles.dragging)) event.stopPropagation();
+          if (root.current?.classList.contains(styles.dragging)) event.stopPropagation();
         }}
       >
         {children.map((child, i) => (
@@ -105,6 +115,16 @@ export function CardCarousel({ children, index, onIndexChange, label }: CardCaro
           </div>
         ))}
       </div>
+      {pager ? (
+        <div className={styles.carouselPager}>
+          <Pager
+            count={count}
+            index={index}
+            onAdd={pager === true ? undefined : pager.onAdd}
+            addLabel={pager === true ? undefined : pager.addLabel}
+          />
+        </div>
+      ) : null}
       <p className="sr-only" aria-live="polite">
         {t.carousel.position.replace("{n}", number(index + 1)).replace("{total}", number(count))}
       </p>
@@ -120,14 +140,17 @@ type PagerProps = {
   addLabel?: string;
 };
 
-/** Dots under the cards; the active one stretches into a pill and slides. */
+/**
+ * Dots under the cards; the active one stretches into a pill and slides.
+ * Inside a CardCarousel (its pager prop) it follows the finger.
+ */
 export function Pager({ count, index, onAdd, addLabel }: PagerProps) {
   const width = count * 14 + 17 + (onAdd ? 14 : 0) - 7;
   return (
     <div className={styles.pager} style={{ "--active": index, width } as CSSProperties}>
       <span className={styles.dots} aria-hidden="true">
         {Array.from({ length: count }, (_, i) => (
-          <span key={i} className={styles.dot} style={{ "--i": i, "--after": i > index ? 1 : 0 } as CSSProperties} />
+          <span key={i} className={styles.dot} style={{ "--i": i } as CSSProperties} />
         ))}
         <span className={styles.active} />
       </span>

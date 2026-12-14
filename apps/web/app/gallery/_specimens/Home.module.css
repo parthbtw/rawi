@@ -59,7 +59,8 @@
   line-height: var(--type-link-line);
   font-weight: var(--type-link-weight);
   text-decoration: none;
-  padding: 12px 0;
+  /* 18 px of text and 13 px above and below: a 44 pt touch target. */
+  padding: 13px 0;
 }
 
 .pillSpace {

@@ -67,14 +67,34 @@ export const color = {
 export const gradient = {
   welcome: t(
     [
-      "radial-gradient(110% 58% at 50% 0%, rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%)",
-      "radial-gradient(140% 20% at 50% 40%, rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%)",
-      // The pale stops are measured from the top. The fold is measured from
-      // the bottom, so white text there keeps at least 4.5:1 on any screen
-      // height, and the pale stops give way on short screens.
-      "linear-gradient(180deg, #A9F1F3 0%, #C4EDF4 20%, #BEE0F0 min(34%, calc(100% - 560px)), #A8BDDC min(45%, calc(100% - 480px)), #9C9ECB calc(100% - 427px), #5E5299 calc(100% - 382px), #4B3C98 calc(100% - 342px), #1F2F5D calc(100% - 287px), #01111E calc(100% - 227px), #00000A calc(100% - 112px), #000000 100%)",
+      // The fold is measured from the bottom, so white text there keeps at
+      // least 4.5:1 on any screen height. The pale lights and the pale stops
+      // are placed by the space above the fold (100% - 427px), so a short
+      // screen (a small iPhone in Safari with its bars showing) gets a
+      // shorter pale top with no hard edge, and no pale light reaches the
+      // headline. At 852 points tall everything falls where the design has
+      // it. Browsers do not take calc() with a percentage as the size of a
+      // radial gradient, so the lights move instead of shrinking: the first
+      // keeps its lower edge at 1.163 times the space above the fold.
+      "radial-gradient(110% 58% at 50% calc((100% - 427px) * 1.163 - 58%), rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%)",
+      "radial-gradient(140% 20% at 50% calc((100% - 427px) * 0.8), rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%)",
+      "linear-gradient(180deg, #A9F1F3 0%, #C4EDF4 calc((100% - 427px) * 0.4), #BEE0F0 calc((100% - 427px) * 0.682), #A8BDDC calc((100% - 427px) * 0.875), #9C9ECB calc(100% - 427px), #5E5299 calc(100% - 382px), #4B3C98 calc(100% - 342px), #1F2F5D calc(100% - 287px), #01111E calc(100% - 227px), #00000A calc(100% - 112px), #000000 100%)",
     ].join(", "),
     "Welcome: pale cyan top, violet fold, near black bottom. The fold is fixed in points above the bottom edge",
+  ),
+  welcomePlain: t(
+    [
+      // Everything is measured in points from the bottom edge, as the
+      // welcome gradient falls on an 852 point screen: the lights by edge
+      // offsets and the stops by a gradient drawn to the top. The fold under
+      // the white text is the same as in welcome on every screen height; a
+      // shorter screen loses some of the pale top and a taller one gets
+      // more of its palest colour.
+      "radial-gradient(110% 494px at left 50% bottom 852px, rgba(232,255,255,0.75) 0%, rgba(232,255,255,0) 100%)",
+      "radial-gradient(140% 170px at left 50% bottom 512px, rgba(190,224,240,0.55) 0%, rgba(190,224,240,0) 100%)",
+      "linear-gradient(to top, #000000 0px, #00000A 112px, #01111E 227px, #1F2F5D 287px, #4B3C98 342px, #5E5299 382px, #9C9ECB 427px, #A8BDDC 480px, #BEE0F0 562px, #C4EDF4 682px, #A9F1F3 852px)",
+    ].join(", "),
+    "Welcome without calc(), for a browser that cannot read calc() inside a gradient: the same gradient measured in points from the bottom edge, as it falls on an 852 point screen",
   ),
   homeTop: t(
     [
@@ -94,6 +114,14 @@ export const gradient = {
   sheetHeader: t(
     "linear-gradient(180deg, #21235D 0%, #139BD9 100%)",
     "Header behind a tall card, ending in a hard edge to white",
+  ),
+  dusk: t(
+    "radial-gradient(130% 62% at 50% 0%, rgba(255,152,92,0.95) 0%, rgba(246,124,146,0.5) 48%, rgba(246,124,146,0) 100%)",
+    "Sunrise and sunset light over a gradient: amber at the top fading to rose, laid on in the color blend mode",
+  ),
+  night: t(
+    "linear-gradient(180deg, #121848 0%, #262C68 100%)",
+    "Night over a gradient: deep blue, laid on with multiply, so black stays black and pale parts darken",
   ),
   ground: t(
     "linear-gradient(135deg, #0372C9 0%, #93A2D0 100%)",
@@ -164,7 +192,7 @@ const ty = (
 ): TypeStyle => ({ size, line, weight, tracking, usage, upper });
 
 export const type = {
-  display: ty(30, 31, 500, -0.005, "Welcome headline, in capitals", true),
+  display: ty(30, 31, 600, -0.005, "Welcome headline, in capitals", true),
   title1: ty(25, 30, 500, -0.01, "Centred titles of entry screens such as New Voice card"),
   title2: ty(17, 22, 600, 0, "Sheet titles such as Stories and Card info"),
   numberXl: ty(42, 46, 400, -0.01, "The big rolling number on Home"),
@@ -315,6 +343,7 @@ export const duration = {
   captionWord: t("180", "One caption word going from blurred to sharp"),
   captionWordGap: t("60", "Delay between caption words"),
   heritageFly: t("700", "A new heritage word flying to the passport icon"),
+  stamp: t("460", "A passport stamp pressing in with a small turn"),
   keyPop: t("160", "A typed digit popping in"),
   caretBlink: t("1060", "One on and off of the caret in a code field"),
   shake: t("400", "A wrong code shaking"),
@@ -329,6 +358,7 @@ export const distance = {
   pageSink: t("17", "The page behind a sheet sinks this far"),
   cardTravel: t("230", "Card row travel per card in the carousel"),
   cardTilt: t("5", "Tilt in degrees of cards beside the centre card"),
+  stampTurn: t("12", "Turn in degrees of a passport stamp as it presses in"),
   enterBlur: t("8", "Blur in px of text before it settles"),
   captionBlur: t("6", "Blur in px of a caption word before it settles"),
   ringStart: t("24", "Tap ring radius as the finger lands"),
@@ -342,6 +372,8 @@ export const scale = {
   markLeave: t("0.92", "The mark shrinks to this scale as it folds away"),
   press: t("0.97", "Controls while pressed"),
   keyPop: t("1.18", "A digit pops from this scale"),
+  stampFrom: t("1.5", "A passport stamp starts this large, above the page"),
+  stampSquash: t("0.94", "A passport stamp at the moment it presses down"),
 } as const;
 
 export const opacity = {
@@ -349,6 +381,8 @@ export const opacity = {
   disabled: t("0.4", "Disabled controls"),
   addFill: t("0.18", "Fill of the round plus button on dark"),
   ringFill: t("0.12", "Fill inside the tap ring"),
+  dusk: t("0.8", "Strongest sunrise and sunset light over a gradient"),
+  night: t("0.55", "Strongest night over a gradient"),
 } as const;
 
 // The mark (logo) itself: geometry in stroke widths, and its motion.

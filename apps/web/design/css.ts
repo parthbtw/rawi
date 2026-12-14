@@ -14,7 +14,7 @@ export function kebab(key: string): string {
     .toLowerCase();
 }
 
-const DEG_KEYS = new Set(["cardTilt"]);
+const DEG_KEYS = new Set(["cardTilt", "stampTurn"]);
 
 function unitFor(family: string, key: string, value: string): string {
   if (family === "duration") return `${value}ms`;
@@ -101,7 +101,7 @@ export function renderCss(t: AllTokens): string {
   return lines.join("\n");
 }
 
-/** A plain JSON copy of every token for the docs and the Claude Design files. */
+/** A plain JSON copy of every token, for the docs and the design system. */
 export function renderJson(t: AllTokens): string {
   const out: Record<string, unknown> = {};
   for (const [family, group] of Object.entries(t)) {

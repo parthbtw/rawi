@@ -139,6 +139,34 @@
   justify-items: start;
 }
 
+/* A stand-in for a passport stamp: a word on a tile with a heritage ring. */
+.stampTile {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  width: 76px;
+  height: 76px;
+  border-radius: 10px;
+  background: var(--color-tile);
+  box-shadow: inset 0 0 0 1.5px var(--color-heritage);
+  color: var(--color-heritage);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.stampTile svg {
+  color: var(--color-black);
+}
+
+.bandNote {
+  margin: 0;
+  padding-inline: var(--space-page-margin);
+  font-size: var(--type-body-long-size);
+  line-height: var(--type-body-long-line);
+}
+
 .small {
   margin: 0;
   font-size: 13px;
@@ -162,6 +190,28 @@
   height: 340px;
   margin: -20px;
   overflow: hidden;
+}
+
+/* A phone screen at half size: the welcome gradient is drawn at 390 by 844
+   points, as on a phone, then scaled. */
+.phoneGround {
+  position: relative;
+  width: 195px;
+  height: 422px;
+  margin: -8px auto;
+  overflow: hidden;
+  border-radius: 14px;
+  direction: ltr;
+}
+
+.phoneScreen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 390px;
+  height: 844px;
+  transform: scale(0.5);
+  transform-origin: 0 0;
 }
 
 .iconGrid {

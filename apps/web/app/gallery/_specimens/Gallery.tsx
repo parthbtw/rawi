@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { ICON_NAMES, Mark, Segmented, SheetHost, TapRing } from "@/components/ui";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import styles from "./Gallery.module.css";
-import { CaptionSection, CardSection, InfoSection, ListSection, NumberSection, QrSection } from "./gallery/Content";
+import { CaptionSection, CardSection, InfoSection, ListSection, NumberSection, QrSection, StampSection } from "./gallery/Content";
 import { ButtonSection, ChoiceSection, IconSection, KeypadSection, SearchTabsSection } from "./gallery/Controls";
 import { ColourSection, GroundSection, MarkSection, TypeSection } from "./gallery/Foundations";
 import { PillSection, ScreenSection, SheetSection, StageSection, StatusSection } from "./gallery/Surfaces";
@@ -25,6 +25,7 @@ const CONTENTS = [
   ["info", "Info rows"],
   ["captions", "Captions"],
   ["qr", "QR code"],
+  ["stamps", "Passport stamps"],
   ["status", "Status"],
   ["sheets", "Sheets"],
   ["pills", "Pills"],
@@ -98,6 +99,7 @@ export function GallerySpecimen() {
           <InfoSection />
           <CaptionSection />
           <QrSection />
+          <StampSection />
           <StatusSection />
           <SheetSection />
           <PillSection />
