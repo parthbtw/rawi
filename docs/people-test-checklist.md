@@ -269,9 +269,9 @@ Common messages and what they mean:
   If the connection drops then, it can wait up to 3 minutes: wait, and
   check the connection. If it then says **No words were heard. Try again
   closer to the phone.** although the tester spoke, the connection was the
-  cause, not the tester: tap **Record again** once the connection is back.
-  After a quiet recording the same message means the voice was too faint:
-  tap **Record again** with the phone closer.
+  cause, not the tester: tap **Start recording** once the connection is
+  back. After a quiet recording the same message means the voice was too
+  faint: tap **Start recording** with the phone closer.
 - In a Voice card, **Voice cards are not available here yet.** or **Rawi
   cannot take more Voice cards right now.**: note it, go on with Task 4,
   and send the note to the project chat.
@@ -290,9 +290,9 @@ Common messages and what they mean:
 ## Afterwards
 
 1. Ask the tester whether they want to keep their Voice card. If not, on
-   their phone open the card, tap the three dots at the top right
-   (**More**), then **Delete the card**, and on the next page tap **Delete
-   the card** again. The page says **Your card and recording are
+   their phone open the card, tap the three dots at the top of the card
+   page (**More**), then **Delete the card**, and on the next page tap
+   **Delete the card** again. The page says **Your card and recording are
    deleted.** Only the phone that published the card can delete it.
 2. On the host device tap **End the Majlis**. To remove its captions from
    the phones too, tap **Delete now**, then **Delete for everyone**.
