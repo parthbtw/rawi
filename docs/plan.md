@@ -156,7 +156,7 @@ any thread. A thread that adds a new folder lists it here in the same PR.
 | --- | --- |
 | Design | `docs/design`, `apps/web/design`, `apps/web/components/ui`, `apps/web/i18n` (all interface text, in English and Arabic), `apps/web/app/gallery`, the global styles (`apps/web/app/globals.css`, `apps/web/app/design-tokens.css`), `apps/web/app/fonts`, the icons (`apps/web/app/icon.svg`, `apple-icon.png`, `favicon.ico`, `apps/web/public/icons`), and the fonts, language and icon parts of `apps/web/app/layout.tsx` and `apps/web/app/manifest.ts` |
 | App screens | `apps/web/app/(app)` (Welcome, home, clip, story, word, search, more), the offline page (`apps/web/public/offline.html`) and `apps/web/public/sw.js`, `apps/web/lib/app` (with `screens.ts`, which says which screens the app links to), `apps/web/lib/stories` (the saved stories), `apps/web/lib/clip` (the sample clips), `apps/web/scripts/save-stories.mjs`, `apps/web/components/app`, `apps/web/tests/app`, `apps/web/e2e/app.spec.ts`, `apps/web/e2e/clip.spec.ts` and `apps/web/e2e/deployed.spec.ts` |
-| Live captions | `apps/web/lib/live`, `apps/web/app/listen`, `apps/web/tests/live`, `apps/web/tests/listen`, `apps/web/e2e/live.spec.ts`, `apps/web/e2e/listen.spec.ts` |
+| Live captions | `apps/web/lib/live`, `apps/web/app/listen`, `apps/web/tests/live`, `apps/web/tests/listen`, `apps/web/e2e/live.spec.ts`, `apps/web/e2e/listen.spec.ts`, `supabase/migrations/*translate_days*`, `supabase/tests/translate_days.test.sql` |
 | Majlis | `apps/web/app/majlis`, `apps/web/app/stage`, `apps/web/app/api/majlis`, `apps/web/lib/majlis`, `apps/web/tests/majlis-*`, `supabase/migrations/*majlis*`, `supabase/tests/majlis.test.sql` |
 | Voice card | `apps/web/app/card`, `apps/web/app/cards`, `apps/web/app/api/cards`, `apps/web/lib/voicecard`, `apps/web/tests/voicecard`, `apps/web/e2e/card.spec.ts`, `supabase/migrations/*cards*`, `supabase/tests/cards_*` |
 | Word passport and glossary | `packages/glossary`, `apps/web/app/passport`, `apps/web/lib/passport`, `apps/web/tests/passport` |
@@ -254,15 +254,25 @@ changed.
   awake with the "Keep speech service warm" workflow, as
   `docs/people-test-checklist.md` describes. It costs about 0.90 US dollars
   an hour.
-- Supabase pauses a free project after a week of low activity, and Majlis
-  rooms and Voice cards stop until it is resumed. It must stay active
-  through judging and Liwa.
+- Supabase pauses a free project after a week of low activity. Majlis
+  rooms, Voice cards and the English on Listen and Clip then stop until it
+  is resumed. It must stay active through judging and Liwa.
 - Majlis translation has spending caps per room and per day. A rehearsal on
   the day of a show spends from the same day cap.
-- The translate route allows 200 requests per address in 10 minutes, and
-  1,500 an hour for everyone. Each server counts on its own, and a request
-  whose lines that server has translated before does not count. Phones on
-  one Wi-Fi share one address on Listen and Clip. The Majlis does not use
-  that route.
+- The translate route, which gives Listen and Clip their English, may
+  spend 1 US dollar a day for everyone together. The database counts it, so
+  the cap holds across servers. Once it is spent, the Arabic captions carry
+  on and English stops until midnight in the UAE.
+  `RAWI_TRANSLATE_DAY_CAP_USD` sets the cap, from 0 to 20.
+- The same route also allows 1,200 requests and 120,000 Arabic characters
+  per address in 10 minutes, and 12,000 requests an hour for everyone. That
+  fits 5 people on Listen on one Wi-Fi and 10 in total. Each server counts
+  these on its own, and a request whose lines that server has translated
+  before does not count. The Majlis does not use that route.
+- The translate route and the Voice card's English use the web app's
+  OpenAI key (`OPENAI_API_KEY`), which has a monthly spending limit in
+  OpenAI. At up to 1 US dollar a day for the route alone, that limit must
+  stay high enough to last through Liwa. Parth raises it himself (his
+  decision of 14 December). The Majlis has its own key and its own caps.
 - The Arabic interface text and the heritage test sentences have not been
   checked by a native speaker.
