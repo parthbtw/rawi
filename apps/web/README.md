@@ -149,8 +149,8 @@ Errors use the same body shape as the speech service:
 | Characters in one line | 1,000 | 413 `request_too_large` |
 | Characters in one request | 6,000 | 413 `request_too_large` |
 | Request body | 32 KB | 413 `request_too_large` |
-| Requests that reach OpenAI, per visitor (IP address) | 30 in 10 minutes | 429 `rate_limited` |
-| Requests that reach OpenAI, all visitors | 300 in 1 hour | 429 `rate_limited` |
+| Requests that reach OpenAI, per visitor (IP address) | 200 in 10 minutes | 429 `rate_limited` |
+| Requests that reach OpenAI, all visitors | 1,500 in 1 hour | 429 `rate_limited` |
 | Calls from pages on other sites | refused | 403 `invalid_request` |
 | No key configured | | 503 `translation_unavailable` |
 
