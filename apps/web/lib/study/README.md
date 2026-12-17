@@ -1,5 +1,12 @@
 # The listener study
 
+**The study was not run.** On 17 December 2026, before anyone took part,
+Parth decided that the proof for the submission is the benchmark and the
+people test of 15 December 2026. So `result.json` holds no sessions,
+Results shows no study section, and nothing in the app links to `/study`.
+The code stays in the repo, and `/study` still opens by its address. What
+follows is the plan as it stood.
+
 Six people, on Thursday 17 December 2026, read the captions of ten real
 Emirati Arabic clips. Half of the clips carry the captions of a general
 speech model, half carry Rawi's, both translated to English the same way,
