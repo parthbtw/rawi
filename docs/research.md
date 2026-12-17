@@ -199,6 +199,17 @@ Checked again on 14 December 2026, for the licence recommendation in
 The package files of Next.js 16.5.1, React 19.3.1 and React DOM 19.3.1 state
 the MIT licence.
 
+Checked on 17 December 2026, for the `LICENSE` file. Its text is copied word
+for word from choosealicense.com (`_licenses/mit.txt` in
+`github/choosealicense.com`), the source GitHub uses to name a repository's
+licence. GitHub's detection (licensee, whose confidence threshold is 98)
+names a licence only when the file matches a known text almost exactly, so
+`LICENSE` holds the plain MIT text and the exceptions are in the README.
+The same day the Hugging Face Hub still showed `cc-by-nc-sa-4.0` for
+`sqrk/mixat-tri`, `cc-by-nc-nd-4.0` for `UBC-NLP/Casablanca`, `apache-2.0`
+for `CohereLabs/cohere-transcribe-2.0`, and `parthbtw/rawi-emirati-asr` as
+private.
+
 ### Web app clip mode
 
 | Fact | Source |
