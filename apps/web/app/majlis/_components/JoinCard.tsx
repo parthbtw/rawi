@@ -5,6 +5,7 @@ import { Button, InfoRows, QrCode } from "@/components/ui";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { subscribeNothing } from "@/lib/majlis/clientOnly";
 import { joinUrl, shortJoinAddress, stagePath } from "@/lib/majlis/joinLink";
+import { formatCodeEnd, posterPath } from "@/lib/majlis/poster";
 import { makeQrCode } from "@/lib/voicecard/qr";
 import styles from "./Host.module.css";
 import { WithAddress } from "./WithAddress";
@@ -20,15 +21,27 @@ function shownLink(link: string): string {
 
 /**
  * How people join: the code in large digits, the QR code that opens the
- * room on a phone, the links, and the big screen.
+ * room on a phone, the links, the big screen, and a poster to print. The
+ * code stops working 24 hours after the start, so the card says when.
  */
-export function JoinCard({ code, roomId, stageLang }: { code: string | null; roomId: string; stageLang: string }) {
-  const { t } = useLanguage();
+export function JoinCard({
+  code,
+  codeExpiresAt,
+  roomId,
+  stageLang,
+}: {
+  code: string | null;
+  codeExpiresAt: string | null;
+  roomId: string;
+  stageLang: string;
+}) {
+  const { t, lang } = useLanguage();
   const origin = useSyncExternalStore(subscribeNothing, currentOrigin, () => "");
   const url = code !== null && origin !== "" ? joinUrl(origin, code) : null;
   const qr = useMemo(() => (url === null ? null : makeQrCode(url, "M")), [url]);
   const stage = stagePath(roomId, stageLang === "en" ? undefined : stageLang);
   const stageUrl = origin === "" ? stage : `${origin}${stage}`;
+  const codeEnd = code !== null && codeExpiresAt !== null ? formatCodeEnd(new Date(codeExpiresAt), lang) : null;
 
   return (
     <section className={styles.card} aria-labelledby="majlis-invite">
@@ -68,6 +81,14 @@ export function JoinCard({ code, roomId, stageLang }: { code: string | null; roo
         </Button>
         <p className={styles.hint}>{t.majlis.stageHint}</p>
       </div>
+      {code !== null ? (
+        <div className={styles.cardActions}>
+          <Button variant="dark" icon="download" href={posterPath(roomId)}>
+            {t.majlis.printPoster}
+          </Button>
+          {codeEnd !== null ? <p className={styles.hint}>{t.majlis.codeEndsAt.replace("{time}", codeEnd)}</p> : null}
+        </div>
+      ) : null}
     </section>
   );
 }
