@@ -184,8 +184,22 @@
   text-align: center;
 }
 
+/* Room under the last line, so the floating pill never covers it once the
+   page is scrolled to its end: the pill's own distance from the bottom and
+   its height (as in FloatingPill), then 48 px of clear space. On a phone
+   whose browser toolbar shrinks and grows back, such as Safari on iPhone,
+   the pill rises with the toolbar while the page stays put, so the room
+   also takes the height the toolbar can take back (100lvh - 100svh, which
+   is 0 where the toolbar never changes). */
 .pillSpace {
-  height: 110px;
+  --toolbar-room: 0px;
+  height: calc(max(33px, var(--safe-bottom)) + var(--size-pill-height) + var(--space-48) + var(--toolbar-room));
+}
+
+@supports (height: 1svh) {
+  .pillSpace {
+    --toolbar-room: calc(100lvh - 100svh);
+  }
 }
 
 /* The word sheet's content, inside the shared drag sheet. */
