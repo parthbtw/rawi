@@ -304,11 +304,11 @@ export type HeldTail<T extends TimedLine> = {
 // that runs past it waits from the first word estimated to end after it.
 // At least `minWords` words wait.
 //
-// A sentence is not cut in two on screen when that can be helped: a line
-// that runs past `at` is split after the last sentence it ends before
-// `at`, and waits whole when only the first `phraseSeconds` or less of an
-// unfinished sentence would show. Only a sentence that has run longer than
-// that shows its first words now.
+// A sentence is not cut in two on screen when that can be helped: when no
+// more than `phraseSeconds` of an unfinished sentence would show before
+// `at`, that sentence waits whole, so a line that runs past `at` is split
+// after the last sentence it ends before `at`, or waits whole when it ends
+// none. A sentence that has run longer than that shows its first words now.
 export function holdTail<T extends TimedLine>(
   lines: readonly T[],
   at: number,
@@ -328,15 +328,18 @@ export function holdTail<T extends TimedLine>(
   if (last !== undefined && (last.end > at || count < minWords)) {
     let split = splitAtTime(last.text, last.start, last.end, at, Math.max(0, minWords - count));
     if (split.first !== "" && split.second !== "") {
+      // The words after the last sentence the line ends before `at` are an
+      // unfinished sentence, which runs from sentences.time to split.time.
       const sentences = splitAfterSentence(split.first, last.start, split.time);
-      if (sentences.first !== "") {
-        split = {
-          first: sentences.first,
-          second: [sentences.second, split.second].filter((part) => part !== "").join(" "),
-          time: sentences.time,
-        };
-      } else if (split.time - last.start <= phraseSeconds + 1e-9) {
-        split = { first: "", second: last.text, time: last.start };
+      if (split.time - sentences.time <= phraseSeconds + 1e-9) {
+        split =
+          sentences.first === ""
+            ? { first: "", second: last.text, time: last.start }
+            : {
+                first: sentences.first,
+                second: [sentences.second, split.second].filter((part) => part !== "").join(" "),
+                time: sentences.time,
+              };
       }
     }
     if (split.second !== "") {

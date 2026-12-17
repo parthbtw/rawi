@@ -212,12 +212,12 @@ When no word agrees, the shared audio is split at the cut by the words'
 estimated times, so each word shows from the piece that heard it on its
 side of the cut.
 
-A sentence that the cut falls in shows as one line where it can. A line
-that runs into the shared audio is split after the last sentence it ends
-before that audio, and waits whole when no more than 3 seconds of an
-unfinished sentence would show now (a sentence that has run longer shows
-its first words at once). The waiting words that end no sentence open the
-next piece's first line.
+A sentence that the cut falls in shows as one line where it can. When no
+more than 3 seconds of an unfinished sentence would show before the shared
+audio, that sentence waits whole: a line that runs into that audio is split
+after the last sentence it ends before it, or waits whole when it ends
+none. A sentence that has run longer shows its first words at once. The
+waiting words that end no sentence open the next piece's first line.
 
 ## Microphone permission before the first tap
 

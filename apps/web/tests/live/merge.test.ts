@@ -345,13 +345,35 @@ describe("holdTail", () => {
   });
 
   it("splits a line that runs into the shared audio after the last sentence it ends in time", () => {
-    // The moment falls in the fourth word; the second ends a sentence.
-    const tail = holdTail([{ start: 0, end: 6, text: "كتبوا سمعنا. ركضوا جلسوا دخلوا" }], 4, 2);
+    // The moment falls in the fourth word; the second ends a sentence, and
+    // 1.2 s of the unfinished sentence after it would show.
+    const tail = holdTail([{ start: 0, end: 6, text: "كتبوا سمعنا. ركضوا جلسوا دخلوا" }], 4, 2, 3);
     expect(tail.shown).toMatchObject([{ start: 0, text: "كتبوا سمعنا." }]);
     expect(tail.shown[0].end).toBeCloseTo(2.4, 9);
     expect(tail.held).toMatchObject({ end: 6, text: "ركضوا جلسوا دخلوا" });
     expect(tail.held?.start).toBeCloseTo(2.4, 9);
     expect(tail.rest).toBe(true);
+  });
+
+  it("shows the first words of a long unfinished sentence after a sentence end at once", () => {
+    // Ten words of 1.2 s each; the second ends a sentence and the moment
+    // falls in the ninth, so 7.2 s of an unfinished sentence would show.
+    const lines = [
+      { start: 0, end: 12, text: "كتبوا سمعنا. ركضوا جلسوا دخلوا خرجوا لعبوا ضحكوا ناموا شربوا" },
+    ];
+    const tail = holdTail(lines, 10.7, 2, 3);
+    expect(tail.shown.map((part) => part.text)).toEqual([
+      "كتبوا سمعنا. ركضوا جلسوا دخلوا خرجوا لعبوا ضحكوا",
+    ]);
+    expect(tail.shown[0].end).toBeCloseTo(9.6, 9);
+    expect(tail.held).toMatchObject({ end: 12, text: "ناموا شربوا" });
+    expect(tail.held?.start).toBeCloseTo(9.6, 9);
+    expect(tail.rest).toBe(true);
+    // Allowed to wait 8 s, the unfinished sentence waits whole.
+    const waits = holdTail(lines, 10.7, 2, 8);
+    expect(waits.shown.map((part) => part.text)).toEqual(["كتبوا سمعنا."]);
+    expect(waits.held?.text).toBe("ركضوا جلسوا دخلوا خرجوا لعبوا ضحكوا ناموا شربوا");
+    expect(waits.held?.start).toBeCloseTo(2.4, 9);
   });
 
   it("holds a line whole when only a short phrase of an unfinished sentence would show", () => {
