@@ -627,7 +627,7 @@ function DetailsStep({ fields, showProblems, onEdit, onAgree, onBack }: DetailsS
               value={fields.speakerName}
               onChange={(value) => onEdit("speakerName", value)}
               maxLength={MAX_NAME_CHARS}
-              autoComplete="name"
+              autoComplete="given-name"
               problem={problems.name ? t.voiceCard.nameMissing : null}
             />
             <Field
