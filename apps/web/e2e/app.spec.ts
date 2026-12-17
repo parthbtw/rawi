@@ -384,3 +384,99 @@ test.describe("the pill on Home as a recorder", () => {
     await expect(page).toHaveURL(/\/home$/);
   });
 });
+
+// Scrolled to its end, a page keeps its last line clear of the floating pill
+// or the Play and Pause button: as drawn here, with an 80 px bottom safe
+// area, and as Safari on iPhone draws it when its toolbar grows back at the
+// end of a page and lifts every fixed control with it. Chromium has no
+// toolbar that shrinks, so that case sets what the page reads from
+// 100lvh - 100svh on such a phone (85 px here) and takes the same 85 px off
+// the bottom of the viewport once the page is at its end.
+test.describe("room under the last line", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  const heard = "2026-12-15T10:00:00.000Z";
+  const passport = {
+    version: 1,
+    words: glossary.terms.slice(0, 21).map((term) => ({
+      id: term.id,
+      firstHeard: heard,
+      lastHeard: heard,
+      times: 1,
+      sources: ["story"],
+    })),
+  };
+  const screens = [
+    { path: "/home", tab: "#home-words" },
+    { path: "/home", tab: "#home-stories" },
+    { path: "/passport" },
+    { path: "/more" },
+    { path: "/story/heritage-2" },
+  ];
+  const cases = [
+    { name: "as drawn", style: "", grow: 0 },
+    { name: "with an 80 px safe area at the bottom", style: ":root { --safe-bottom: 80px !important; }", grow: 0 },
+    {
+      name: "when Safari's toolbar grows back by 85 px",
+      style: "[class*='_pillSpace'], [class*='_controlSpace'] { --toolbar-room: 85px !important; }",
+      grow: 85,
+    },
+  ];
+
+  // The space between the lowest line of text in the page and the top of
+  // the floating control, with the page at its end.
+  function clearance(page: Page) {
+    return page.evaluate(() => {
+      const fixed = (el: Element) => {
+        for (let node: Element | null = el; node && node !== document.body; node = node.parentElement) {
+          if (getComputedStyle(node).position === "fixed") return true;
+        }
+        return false;
+      };
+      const control = document.querySelector("nav[class*='_pill'], [data-testid='play-button']");
+      if (!control) return null;
+      let lowest = 0;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const el = node.parentElement;
+        if (!node.textContent?.trim() || !el || fixed(el)) continue;
+        if (el.closest(".sr-only, [aria-hidden='true'], [hidden]")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) {
+          if (rect.width >= 1 && rect.height >= 1) lowest = Math.max(lowest, rect.bottom);
+        }
+      }
+      return control.getBoundingClientRect().top - lowest;
+    });
+  }
+
+  for (const { name, style, grow } of cases) {
+    test(`keeps the last line clear of the pill and Pause ${name}, in English and in Arabic`, async ({ page }) => {
+      const size = page.viewportSize() ?? { width: 412, height: 839 };
+      await page.goto("/more");
+      for (const lang of ["en", "ar"]) {
+        await page.evaluate(
+          ([value, words, seen]) => {
+            window.localStorage.setItem("rawi.lang", value);
+            window.localStorage.setItem("rawi.passport.v1", words);
+            window.localStorage.setItem("rawi.passport.seen.v1", seen);
+          },
+          [lang, JSON.stringify(passport), JSON.stringify(passport.words.map((word) => word.id))] as const,
+        );
+        for (const screen of screens) {
+          const where = `${lang} ${screen.path} ${screen.tab ?? ""}`;
+          await page.setViewportSize(size);
+          await page.goto(screen.path);
+          await expect(page.locator("html")).toHaveAttribute("lang", lang);
+          await expect(page.locator("nav[class*='_pill'], [data-testid='play-button']")).toBeVisible();
+          if (screen.tab) await page.locator(screen.tab).click();
+          if (style) await page.addStyleTag({ content: style });
+          await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+          if (grow) await page.setViewportSize({ width: size.width, height: size.height - grow });
+          await expect.poll(() => clearance(page), { message: where }).toBeGreaterThanOrEqual(40);
+        }
+      }
+    });
+  }
+});
