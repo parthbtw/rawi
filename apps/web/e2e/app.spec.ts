@@ -134,15 +134,15 @@ test("Welcome's menu and Home's passport badge show their names, and Home's four
     await expect(menu).toHaveAccessibleName(new RegExp(names[lang].menu, "i"));
 
     // Home: the badge's word sits under its icon, which stays level with the
-    // Majlis icon beside it; the word stays inside the badge, so it covers
-    // no part of the Majlis button, clears the tabs and the screen's edge,
-    // and is part of the link's name.
+    // Majlis icon beside it; the word is nearer the passport icon than the
+    // Majlis icon, never passes the badge's end, clears the tabs and the
+    // screen's edges, and is part of the link's name.
     await page.goto("/home");
     const badge = page.getByTestId("passport-count");
     await expect(badge.getByText(names[lang].passport, { exact: true })).toBeVisible();
     await expect(badge).toHaveAccessibleName(new RegExp(names[lang].passport));
     const place = await badge.evaluate((link) => {
-      const box = (el: Element | null | undefined) => {
+      const box = (el: Element | Range | null | undefined) => {
         const rect = el?.getBoundingClientRect();
         return rect ? { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } : null;
       };
@@ -150,7 +150,14 @@ test("Welcome's menu and Home's passport badge show their names, and Home's four
         badge: box(link),
         icon: box(link.querySelector("svg")),
         beside: box(link.previousElementSibling?.querySelector("svg")),
-        word: box(link.querySelector("span[class*='_name']")),
+        // The text itself, not its box, which is wider to centre it.
+        word: (() => {
+          const name = link.querySelector("span[class*='_name']");
+          if (!name) return null;
+          const range = document.createRange();
+          range.selectNodeContents(name);
+          return box(range);
+        })(),
         tabs: box(document.querySelector("[role='tablist']")),
         width: window.innerWidth,
       };
@@ -161,8 +168,12 @@ test("Welcome's menu and Home's passport badge show their names, and Home's four
     expect(Math.abs(place.icon.top + place.icon.bottom - place.beside.top - place.beside.bottom) / 2).toBeLessThan(1);
     expect(place.word.top).toBeGreaterThanOrEqual(place.icon.bottom);
     expect(place.word.bottom).toBeLessThanOrEqual(place.tabs.top - 8);
-    expect(place.word.left).toBeGreaterThanOrEqual(place.badge.left);
-    expect(place.word.right).toBeLessThanOrEqual(place.badge.right);
+    const middle = (edges: { left: number; right: number }) => (edges.left + edges.right) / 2;
+    expect(Math.abs(middle(place.word) - middle(place.icon))).toBeLessThan(
+      Math.abs(middle(place.word) - middle(place.beside)),
+    );
+    if (lang === "en") expect(place.word.right).toBeLessThanOrEqual(place.badge.right);
+    else expect(place.word.left).toBeGreaterThanOrEqual(place.badge.left);
     expect(place.word.left).toBeGreaterThanOrEqual(8);
     expect(place.word.right).toBeLessThanOrEqual(place.width - 8);
 

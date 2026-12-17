@@ -11,7 +11,7 @@ import styles from "./PassportBadge.module.css";
  * The Word passport icon with the number of heritage words heard on this
  * phone. New words fly here (see flyToPassport) and the number rolls. It
  * links to the passport once that screen is finished. With `named`, as on
- * Home, the word "Passport" shows under the icon and the number too.
+ * Home, the word "Passport" shows under the icon too.
  */
 export function PassportBadge({ tone = "onDark", named = false }: { tone?: "onDark" | "onLight"; named?: boolean }) {
   const { t, plural } = useLanguage();
@@ -19,7 +19,7 @@ export function PassportBadge({ tone = "onDark", named = false }: { tone?: "onDa
   const count = passport.words.length;
   const label = plural(t.passport.counterLabel, count);
   const href = hrefOf("passport");
-  const classes = [styles.badge, styles[tone], named ? styles.named : ""].join(" ").trim();
+  const classes = [styles.badge, styles[tone]].join(" ");
   // Part of the link, so a tap on it counts and its word is in the link's
   // name ("Word passport, 1 word Passport") for voice control.
   const name = named ? <span className={styles.name}>{t.home.passportTile}</span> : null;
