@@ -352,6 +352,7 @@ export const ar: Strings = {
       story: "قصة",
       majlis: "مجلس",
       card: "بطاقة صوت",
+      daily: "عبارة اليوم",
     },
     visit: {
       place: "المكان",
@@ -466,6 +467,15 @@ export const ar: Strings = {
       many: "{n} كلمة في جوازك",
       other: "{n} كلمة في جوازك",
     },
+  },
+  daily: {
+    title: "عبارة اليوم",
+    add: "أضفها إلى جوازي",
+    added: "أُضيفت إلى جوازك",
+    already: "في جوازك بالفعل",
+    play: "استمع إليها",
+    stop: "إيقاف",
+    sound: "الصوت من قصة مثال، بصوت حاسوبي.",
   },
   clip: {
     title: "مقطع",

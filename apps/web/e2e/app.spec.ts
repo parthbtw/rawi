@@ -11,6 +11,7 @@ import {
   test,
 } from "@playwright/test";
 import glossary from "@rawi/glossary";
+import arabicExplanations from "@rawi/glossary/explanations-ar";
 import { ar } from "../i18n/strings.ar";
 import { en } from "../i18n/strings.en";
 import { SCREENS } from "../lib/app/screens";
@@ -636,4 +637,143 @@ test.describe("room under the last line", () => {
       }
     });
   }
+});
+
+// Parth's phrase of the day: one heritage word a day at the top of Home,
+// picked by the date in the UAE. The page's clock is fixed, so the word is
+// known: 21 December (bisht) is a judging day with a line from the example
+// story, 22 December is saloona, and 18 December (mazayna) has no story line.
+test.describe("the phrase of the day on Home", () => {
+  // Rows rise into place when a list first shows; measured without that travel.
+  test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+
+  const block = (page: Page) => page.locator("[data-testid='daily-word'][data-term]");
+
+  for (const lang of ["en", "ar"] as const) {
+    test(`shows the word, adds it to the passport once and leaves the stories on the first screen, in ${
+      lang === "en" ? "English" : "Arabic"
+    }`, async ({ page }) => {
+      const t = lang === "en" ? en : ar;
+      const asked: string[] = [];
+      page.on("request", (request) => {
+        const url = request.url();
+        if (url.startsWith("http://127.0.0.1:8000") || url.includes("/api/translate")) asked.push(url);
+      });
+      await page.clock.setFixedTime(new Date("2026-12-21T10:00:00+04:00"));
+      await page.addInitScript((value) => window.localStorage.setItem("rawi.lang", value), lang);
+      await page.goto("/home");
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      const daily = block(page);
+      await expect(daily).toHaveAttribute("data-term", "bisht");
+      await expect(daily.getByText(t.daily.title, { exact: true })).toBeVisible();
+
+      // The word in Arabic, its Latin spelling and a one line meaning, in the
+      // app's language, linked to the word's page.
+      const bisht = glossary.terms.find((term) => term.id === "bisht");
+      const arabic = arabicExplanations.entries.find((entry) => entry.id === "bisht");
+      if (!bisht || !arabic) throw new Error("the glossary has no bisht entry");
+      const row = daily.getByRole("link");
+      await expect(row).toHaveAttribute("href", "/word/bisht");
+      await expect(row.getByText(bisht.term, { exact: true })).toBeVisible();
+      await expect(row.getByText(lang === "en" ? "Bisht" : bisht.transliteration, { exact: true })).toBeVisible();
+      const meaning = row.getByText(lang === "en" ? bisht.explanation_en : arabic.explanation.ar, { exact: true });
+      await expect(meaning).toBeVisible();
+      const oneLine = await meaning.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return el.getBoundingClientRect().height <= Number.parseFloat(style.lineHeight) + 1;
+      });
+      expect(oneLine).toBe(true);
+      if (lang === "ar") await expect(daily.getByText(t.word.machineArabic, { exact: false })).toBeVisible();
+      await expect(daily.getByText(t.daily.sound, { exact: false })).toBeVisible();
+
+      // The Stories heading and the first story's title stay on the first
+      // screen, above the floating pill.
+      const pillTop = await page.locator("nav[class*='_pill']").evaluate((el) => el.getBoundingClientRect().top);
+      const heading = await page.locator("#home-sheet-title").evaluate((el) => el.getBoundingClientRect().bottom);
+      const firstStory = await page
+        .getByRole("tabpanel")
+        .getByRole("listitem")
+        .first()
+        .locator("[class*='_title']")
+        .evaluate((el) => el.getBoundingClientRect().bottom);
+      expect(heading).toBeLessThanOrEqual(pillTop);
+      expect(firstStory).toBeLessThanOrEqual(pillTop - 8);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+      // Add to my passport: in the passport once, under its own source, and
+      // the block says so, now and on the next visit.
+      await daily.getByRole("button", { name: t.daily.add }).click();
+      await expect(daily.getByRole("button", { name: t.daily.added })).toBeDisabled();
+      const stored = () =>
+        page.evaluate(() => JSON.parse(window.localStorage.getItem("rawi.passport.v1") ?? "null")?.words ?? []);
+      expect(await stored()).toEqual([
+        expect.objectContaining({ id: "bisht", times: 1, sources: ["daily"] }),
+      ]);
+      await page.reload();
+      await expect(daily.getByRole("button", { name: t.daily.already })).toBeDisabled();
+      await expect(daily.getByRole("button", { name: t.daily.add })).toHaveCount(0);
+      expect(await stored()).toHaveLength(1);
+
+      // Nothing here wakes the speech model or asks for a translation.
+      expect(asked).toEqual([]);
+    });
+  }
+
+  test("plays only the story line on a day whose word a saved story says, and offers no sound on other days", async ({
+    page,
+  }) => {
+    // The sample store online answers byte ranges, so a line can start where
+    // it starts. The stand-in server does not, so this route answers for it.
+    const rate = 16000;
+    const samples = new Int16Array(Math.round(rate * 10.5));
+    for (let i = 0; i < samples.length; i += 1) samples[i] = Math.round(Math.sin((2 * Math.PI * 220 * i) / rate) * 2000);
+    const wav = encodeWav({ sampleRate: rate, channels: 1, samples });
+    await page.route("**/samples/heritage-2.wav", async (route) => {
+      const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range ?? "");
+      const headers = { "Content-Type": "audio/wav", "Accept-Ranges": "bytes", "Access-Control-Allow-Origin": "*" };
+      if (!range) return route.fulfill({ status: 200, body: wav, headers });
+      const from = Number(range[1]);
+      const to = range[2] ? Math.min(Number(range[2]), wav.length - 1) : wav.length - 1;
+      return route.fulfill({
+        status: 206,
+        body: wav.subarray(from, to + 1),
+        headers: { ...headers, "Content-Range": `bytes ${from}-${to}/${wav.length}` },
+      });
+    });
+
+    await page.clock.setFixedTime(new Date("2026-12-22T10:00:00+04:00"));
+    await page.goto("/home");
+    const daily = block(page);
+    await expect(daily).toHaveAttribute("data-term", "saloona");
+    const audio = daily.locator("audio");
+    // Every moment of the story that can be heard, as it plays.
+    await audio.evaluate((el: HTMLAudioElement) => {
+      const heard: number[] = [];
+      Object.assign(window, { heard });
+      el.addEventListener("timeupdate", () => {
+        if (!el.muted && !el.paused) heard.push(el.currentTime);
+      });
+    });
+    await daily.getByRole("button", { name: en.daily.play }).click();
+    await expect(daily.getByRole("button", { name: en.daily.stop })).toBeVisible();
+    // It stops at the line's end, 5.95 seconds into the story.
+    await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused), { timeout: 8000 }).toBe(true);
+    const stoppedAt = await audio.evaluate((el: HTMLAudioElement) => el.currentTime);
+    expect(stoppedAt).toBeGreaterThanOrEqual(5.9);
+    expect(stoppedAt).toBeLessThan(6.3);
+    // Only the line was heard: it started at 3.52 seconds, not before.
+    const heard = await page.evaluate(() => (window as unknown as { heard: number[] }).heard);
+    expect(heard.length).toBeGreaterThan(0);
+    expect(Math.min(...heard)).toBeGreaterThanOrEqual(3.5);
+    expect(Math.max(...heard)).toBeLessThan(6.3);
+    await expect(daily.getByRole("button", { name: en.daily.play })).toBeVisible();
+
+    // 18 December: no saved story says mazayna, so there is no sound at all.
+    await page.clock.setFixedTime(new Date("2026-12-18T10:00:00+04:00"));
+    await page.goto("/home");
+    await expect(daily).toHaveAttribute("data-term", "mazayna");
+    await expect(daily.getByRole("button", { name: en.daily.play })).toHaveCount(0);
+    await expect(daily.locator("audio")).toHaveCount(0);
+    await expect(daily.getByText(en.daily.sound)).toHaveCount(0);
+  });
 });

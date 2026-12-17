@@ -5,9 +5,10 @@ import { termById } from "@/lib/glossary/terms";
 // Only glossary ids, dates and where a word was heard are kept, never what
 // was said.
 
-export type PassportSource = "listen" | "clip" | "story" | "majlis" | "card";
+// "daily" is a word added from the phrase of the day on Home.
+export type PassportSource = "listen" | "clip" | "story" | "majlis" | "card" | "daily";
 
-const SOURCES: readonly PassportSource[] = ["listen", "clip", "story", "majlis", "card"];
+const SOURCES: readonly PassportSource[] = ["listen", "clip", "story", "majlis", "card", "daily"];
 
 export type CollectedWord = {
   // The glossary id of the word.
