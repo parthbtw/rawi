@@ -278,6 +278,9 @@
 /* What went to the room. */
 
 .sentList {
+  /* As on a phone in the room: the list's screen reader line stays inside
+     the list, so the page ends at its last card and not far below it. */
+  position: relative;
   max-height: min(60vh, 560px);
   overflow-y: auto;
   overscroll-behavior: contain;

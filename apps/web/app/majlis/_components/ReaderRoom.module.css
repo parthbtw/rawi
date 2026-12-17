@@ -93,6 +93,10 @@
 }
 
 .list {
+  /* The list's screen reader line is placed from here, so it stays inside
+     the list. Placed from .listBox, it sat below the screen after the last
+     line, and the page itself could scroll that far into empty space. */
+  position: relative;
   height: 100%;
   padding: var(--space-8) var(--space-page-margin) var(--space-24);
 }
