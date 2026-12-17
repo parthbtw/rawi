@@ -1,0 +1,294 @@
+/* The poster of a Majlis room. On screen: the controls, then the sheet on
+   a sheet of A4 paper that fits the phone's width. In print: the sheet
+   alone. Sizes on the sheet are paper millimetres (--mm): on screen the
+   paper is scaled to the page's width, in print 1 mm is a millimetre. The
+   sheet is 180 by 250 mm, so it fits an A4 sheet 15 mm from its edges, and
+   still fits when a phone or a printer prints with wider margins or on US
+   Letter paper. Everything on it is black on white. */
+
+/* The same rule as the Voice card print page (app/cards/print). Once a
+   visit has opened both pages, both rules stay in the document and the
+   later one wins, so they must not differ. In print, .paper adds 5 mm
+   above the sheet and centres it, so on A4 the sheet is still 15 mm from
+   the top and the sides. */
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
+.page {
+  position: relative;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--safe-bottom) + var(--space-48));
+  background: var(--color-white);
+  color: var(--color-black);
+}
+
+.topBar {
+  position: absolute;
+  inset: calc(var(--safe-top) + var(--space-12)) var(--space-page-margin) auto;
+  display: flex;
+  z-index: 1;
+}
+
+.main {
+  display: grid;
+  gap: var(--space-24);
+  padding: calc(var(--safe-top) + 72px) var(--space-page-margin) 0;
+}
+
+.goneMain {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--space-24) var(--space-page-margin);
+}
+
+.controls {
+  display: grid;
+  gap: var(--space-16);
+  min-width: 0;
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.intro h1,
+.intro p {
+  margin: 0;
+}
+
+.soft {
+  color: var(--color-ink-soft);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.label {
+  margin: 0;
+  color: var(--color-ink-label);
+  font-size: var(--type-group-size);
+  line-height: var(--type-group-line);
+  font-weight: var(--type-group-weight);
+}
+
+.input {
+  width: 100%;
+  height: var(--size-control);
+  padding: 0 var(--space-16);
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: var(--color-tile);
+  box-shadow: inset 0 0 0 1px var(--color-outline);
+  color: var(--color-black);
+  font: inherit;
+  font-size: 16px;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+/* The paper on screen. */
+
+.paperBox {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.paper {
+  --mm: calc(100cqw / 210);
+  display: flex;
+  justify-content: center;
+  width: 100cqw;
+  aspect-ratio: 210 / 297;
+  padding: calc(15 * var(--mm));
+  box-sizing: border-box;
+  border-radius: 4px;
+  background: var(--color-white);
+  box-shadow:
+    0 0 0 1px var(--color-outline),
+    0 8px 24px rgb(0 0 0 / 0.08);
+}
+
+/* The sheet. */
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(180 * var(--mm));
+  height: calc(250 * var(--mm));
+  background: var(--color-white);
+  color: var(--color-black);
+  text-align: center;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sheet p {
+  margin: 0;
+}
+
+.sheetTitle {
+  max-width: 100%;
+  font-size: calc(12 * var(--mm));
+  line-height: 1.15;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* What a visitor needs, in the middle of what is left. */
+.sheetBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block: auto;
+  padding-block: calc(4 * var(--mm));
+}
+
+.scanLines {
+  display: grid;
+  gap: calc(2 * var(--mm));
+}
+
+.scanLine {
+  font-size: calc(8.5 * var(--mm));
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.sheetQr {
+  width: calc(88 * var(--mm));
+  margin-top: calc(6 * var(--mm));
+}
+
+.sheetQr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.codeLines {
+  display: grid;
+  gap: calc(1.2 * var(--mm));
+  margin-top: calc(2 * var(--mm));
+}
+
+.codeLabel {
+  display: flex;
+  justify-content: center;
+  gap: calc(3 * var(--mm));
+  font-size: calc(4 * var(--mm));
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sheetCode {
+  font-size: calc(17 * var(--mm));
+  line-height: 1.05;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.small {
+  font-size: calc(4.4 * var(--mm));
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.howLines {
+  display: grid;
+  gap: calc(1.2 * var(--mm));
+  max-width: calc(160 * var(--mm));
+  margin-top: calc(6 * var(--mm));
+}
+
+.sheetFoot {
+  display: grid;
+  justify-items: center;
+  gap: calc(1.2 * var(--mm));
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: calc(2.5 * var(--mm));
+  margin-bottom: calc(1.5 * var(--mm)) !important;
+  font-size: calc(5 * var(--mm));
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.brandMark {
+  display: block;
+  width: calc(14 * var(--mm));
+}
+
+.brandMark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.fine {
+  font-size: calc(3.4 * var(--mm));
+  line-height: 1.3;
+}
+
+@media print {
+  .page {
+    min-height: 0;
+    padding: 0;
+  }
+
+  .topBar,
+  .controls {
+    display: none;
+  }
+
+  .main {
+    display: block;
+    padding: 0;
+  }
+
+  .paperBox {
+    container-type: normal;
+  }
+
+  .paper {
+    --mm: 1mm;
+    width: auto;
+    aspect-ratio: auto;
+    padding: 5mm 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .sheet {
+    break-inside: avoid;
+  }
+}
