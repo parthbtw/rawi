@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { JoinCard } from "@/app/majlis/_components/JoinCard";
@@ -111,6 +113,21 @@ describe("Majlis poster helpers", () => {
 
   it("keeps the poster page out of search results", () => {
     expect(posterMetadata.robots).toEqual({ index: false, follow: false });
+  });
+
+  it("asks for the same paper and margins as the Voice card print page", () => {
+    // Once a visit has opened both pages, both @page rules stay in the
+    // document and the later one wins, so a difference would change how
+    // the other page prints.
+    const pageRule = (file: string) => {
+      const css = readFileSync(join(__dirname, "..", file), "utf8");
+      const rules = css.match(/@page\s*\{[^}]*\}/g) ?? [];
+      expect(rules).toHaveLength(1);
+      return (rules[0] ?? "").replace(/\s+/g, " ");
+    };
+    const poster = pageRule("app/majlis/_components/Poster.module.css");
+    expect(poster).toBe(pageRule("app/cards/print/PrintCards.module.css"));
+    expect(poster).toContain("size: A4;");
   });
 });
 

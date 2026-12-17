@@ -2,13 +2,18 @@
    a sheet of A4 paper that fits the phone's width. In print: the sheet
    alone. Sizes on the sheet are paper millimetres (--mm): on screen the
    paper is scaled to the page's width, in print 1 mm is a millimetre. The
-   sheet is 180 by 250 mm, so it fits an A4 sheet inside 15 mm margins,
-   and still fits when a phone or a printer prints with wider margins or on
-   US Letter paper. Everything on it is black on white. */
+   sheet is 180 by 250 mm, so it fits an A4 sheet 15 mm from its edges, and
+   still fits when a phone or a printer prints with wider margins or on US
+   Letter paper. Everything on it is black on white. */
 
+/* The same rule as the Voice card print page (app/cards/print). Once a
+   visit has opened both pages, both rules stay in the document and the
+   later one wins, so they must not differ. In print, .paper adds 5 mm
+   above the sheet and centres it, so on A4 the sheet is still 15 mm from
+   the top and the sides. */
 @page {
   size: A4;
-  margin: 15mm;
+  margin: 10mm;
 }
 
 .page {
@@ -278,7 +283,7 @@
     --mm: 1mm;
     width: auto;
     aspect-ratio: auto;
-    padding: 0;
+    padding: 5mm 0 0;
     border-radius: 0;
     box-shadow: none;
   }
