@@ -782,6 +782,8 @@ describe("OpenAI translator", () => {
     expect(body.instructions).toContain("never translate it");
     expect(body.instructions).toContain("أنا (I am)");
     expect(body.instructions).toContain("اسمي (my name is)");
+    // Only a name: a job or a description after I am is translated.
+    expect(body.instructions).toContain("A job, a place or a description after أنا is translated");
     // Every byte the call sends is counted, the line before included.
     const bytes = (text: string) => new TextEncoder().encode(text).length;
     const sentText = [body.instructions, body.input, JSON.stringify(body.text.format)];
