@@ -101,26 +101,38 @@ All of this, with every model, the rules and the known limits, is in
 Start with [CLAUDE.md](CLAUDE.md) for the project rules and commands, and
 [docs/plan.md](docs/plan.md) for what was built in which round.
 
-## Data, model and licences
+## Licence
 
-No licence is chosen yet, so the code can be read but is not licensed for
-reuse. The recommendation is in [docs/plan.md](docs/plan.md), under
-"Licence". Whatever is chosen, these keep their own terms:
+The code and the docs written for Rawi are released under the MIT licence,
+in [LICENSE](LICENSE).
 
-- **Mixat.** The clips of real speech in the app and the study come from
-  Mixat, a dataset of Emirati speech by Maryam Khalifa Al Ali and Hanan
-  Aldarmaki (2024), licensed CC BY-NC-SA 4.0:
-  [Mixat on Hugging Face](https://huggingface.co/datasets/sqrk/mixat-tri),
+The MIT licence does not cover the following. Each keeps its own terms.
+
+- **The Rawi name and logo.** The licence gives no right to use the name
+  Rawi or the Rawi logo, for example to name or promote other work, and the
+  logo files are not licensed for reuse: everything in `docs/design/logo`,
+  the app icons in `apps/web/public/icons`, and `apps/web/app/icon.svg`,
+  `apps/web/app/apple-icon.png` and `apps/web/app/favicon.ico`.
+- **The fine-tuned model weights.** They are not published and not covered.
+  They stay in a private Hugging Face repository. Rawi was trained on
+  Casablanca, whose licence (CC BY-NC-ND 4.0) does not allow sharing adapted
+  material, and on Mixat, whose licence would bind any shared copy. The code
+  that trains the model is in this repository and is covered. The base
+  model, Cohere Transcribe 2.0, is licensed Apache 2.0.
+- **The Mixat clips and the text made from them.** The clips of real speech
+  in the app and the study come from Mixat, a dataset of Emirati speech by
+  Maryam Khalifa Al Ali and Hanan Aldarmaki (2024), licensed CC BY-NC-SA
+  4.0: [Mixat on Hugging Face](https://huggingface.co/datasets/sqrk/mixat-tri),
   [project page](https://h-aldarmaki.github.io/mixat),
   [licence text](https://creativecommons.org/licenses/by-nc-sa/4.0/). The
-  clips, and the captions and English lines made from them, keep that
-  licence. The clips are kept in the app's sample store, never in git.
+  clips are kept in the app's sample store, never in git. The captions and
+  English lines made from them keep the same licence, for non-commercial use
+  only and with that credit: `apps/web/lib/translate/seed.json`,
+  `apps/web/lib/stories/saved.json`, the study's caption files in
+  `apps/web/lib/study`, and the short lines that tests quote from them.
 - **Casablanca.** Rawi also trained on the Emirati validation split of
-  Casablanca (`UBC-NLP/Casablanca`), licensed CC BY-NC-ND 4.0. None of its
-  audio or text is in this repository or in the app.
-- **The fine-tuned weights are not published.** They stay in a private
-  Hugging Face repository. The base model, Cohere Transcribe 2.0, is
-  licensed Apache 2.0.
+  Casablanca (`UBC-NLP/Casablanca`). None of its audio or text is in this
+  repository or in the app.
 - **Fonts.** Albert Sans and Readex Pro, under the SIL Open Font License
   1.1, with their licence texts in `apps/web/app/fonts`.
 - **QR codes.** `apps/web/lib/voicecard/qr.ts` is adapted from Project
