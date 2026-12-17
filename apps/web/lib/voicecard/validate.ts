@@ -1,14 +1,15 @@
-import { isConsentVersion } from "@/lib/voicecard/consent";
+import { isConsentVersionFor } from "@/lib/voicecard/consent";
 import {
   MAX_AUDIO_SECONDS,
   MAX_LINE_CHARS,
   MAX_LINES,
   MAX_MODEL_ID_CHARS,
   MAX_NAME_CHARS,
+  MAX_OFFER_CHARS,
   MAX_PLACE_CHARS,
   MAX_TOTAL_CHARS,
 } from "@/lib/voicecard/limits";
-import type { CardErrorCode, ConsentLanguage } from "@/lib/voicecard/types";
+import type { CardErrorCode, CardKind, ConsentLanguage } from "@/lib/voicecard/types";
 import { normaliseWhatsAppNumber } from "@/lib/voicecard/whatsapp";
 
 // Checks what the card form sends before anything is stored.
@@ -16,7 +17,11 @@ import { normaliseWhatsAppNumber } from "@/lib/voicecard/whatsapp";
 export type ValidCreateRequest = {
   consentVersion: string;
   consentLanguage: ConsentLanguage;
+  kind: CardKind;
+  // The speaker's name, or on a stall card the business or stall name.
   speakerName: string;
+  // What a stall sells or makes. Null on a person card.
+  offer: string | null;
   place: string;
   whatsapp: string | null;
   modelId: string;
@@ -87,22 +92,47 @@ export function parseCreateRequest(raw: string): Parsed<ValidCreateRequest> {
   }
   if (!isRecord(data)) return invalid("The body must be a JSON object.");
 
-  // Consent first: without it nothing else is read.
+  // A card that names no kind is a person card, as every card was before
+  // stall cards.
+  let kind: CardKind;
+  if (data.kind === undefined || data.kind === null || data.kind === "person") kind = "person";
+  else if (data.kind === "stall") kind = "stall";
+  else return invalid("The kind of card must be person or stall.");
+
+  // Consent first: without it nothing else is read. Each kind of card has
+  // its own consent text, because each says what goes on that card.
   const consent = data.consent;
   if (!isRecord(consent) || consent.given !== true) {
     return invalid("The person must agree to the consent text first.", "consent_required");
   }
-  if (!isConsentVersion(consent.version)) {
-    return invalid("The consent text version is not known.", "consent_required");
+  if (!isConsentVersionFor(kind, consent.version)) {
+    return invalid(
+      `The consent text version is not known for a ${kind} card.`,
+      "consent_required",
+    );
   }
   if (consent.language !== "ar" && consent.language !== "en") {
     return invalid("The consent language must be ar or en.", "consent_required");
   }
 
-  if (typeof data.speaker_name !== "string") return invalid("A name is needed.");
+  const nameOf = kind === "stall" ? "business or stall name" : "name";
+  if (typeof data.speaker_name !== "string") return invalid(`A ${nameOf} is needed.`);
   const speakerName = cleanText(data.speaker_name);
   if (speakerName === "" || [...speakerName].length > MAX_NAME_CHARS) {
-    return invalid(`The name must have 1 to ${MAX_NAME_CHARS} characters.`);
+    return invalid(`The ${nameOf} must have 1 to ${MAX_NAME_CHARS} characters.`);
+  }
+
+  // What a stall sells. A person card has none, and sending one is a
+  // mistake of the page, not something to store quietly.
+  let offer: string | null = null;
+  if (kind === "stall") {
+    if (typeof data.offer !== "string") return invalid("What the stall sells is needed.");
+    offer = cleanText(data.offer);
+    if (offer === "" || [...offer].length > MAX_OFFER_CHARS) {
+      return invalid(`What the stall sells must have 1 to ${MAX_OFFER_CHARS} characters.`);
+    }
+  } else if (data.offer !== undefined && data.offer !== null) {
+    return invalid("Only a stall card says what it sells.");
   }
 
   if (typeof data.place !== "string") return invalid("A place is needed.");
@@ -136,7 +166,9 @@ export function parseCreateRequest(raw: string): Parsed<ValidCreateRequest> {
     value: {
       consentVersion: consent.version,
       consentLanguage: consent.language,
+      kind,
       speakerName,
+      offer,
       place,
       whatsapp,
       modelId,

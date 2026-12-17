@@ -16,6 +16,8 @@ const ORIGIN = "https://rawi-captions.vercel.app";
 const ID = "0b6f3a2e-1c4d-4e5f-8a9b-0c1d2e3f4a5b";
 
 function card(overrides: Partial<PublicCard> = {}): PublicCard {
+  // A cast, because a partial of a person or stall card spreads into a
+  // shape TypeScript cannot narrow back.
   return {
     id: ID,
     example: false,
@@ -50,7 +52,7 @@ function card(overrides: Partial<PublicCard> = {}): PublicCard {
     pattern: { version: 1, columns: new Array(60).fill(0) },
     audio_url: `/api/cards/${ID}/audio`,
     ...overrides,
-  };
+  } as PublicCard;
 }
 
 describe("cardView", () => {

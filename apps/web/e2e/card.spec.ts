@@ -1,7 +1,20 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  type Browser,
+  devices,
+  expect,
+  type Locator,
+  type Page,
+  type PlaywrightWorkerArgs,
+  test,
+} from "@playwright/test";
 import { LANG_STORAGE_KEY } from "../i18n/LanguageProvider";
 import { ar } from "../i18n/strings.ar";
 import { en } from "../i18n/strings.en";
+import { build } from "../tests/live/audio";
+import { encodeWav } from "./wav";
 
 // The Voice card maker on a short phone screen: 390 by 664 is an iPhone in
 // Safari with its toolbar showing. Nothing may lie over the big Start
@@ -55,3 +68,110 @@ for (const [lang, t] of [
     expect(await expectNothingOver(page, start, "scrolled into view")).toBe(9);
   });
 }
+
+// The stall card maker on a phone at 390 by 844, in English and in Arabic:
+// Chromium's fake microphone plays made-up speech, the stub speech service
+// captions it, and the maker goes on to the stall's About step. Nothing is
+// published: the walk stops at the About step, and no card request leaves
+// the page.
+test.describe("the stall card maker", () => {
+  // The fake microphone is a launch option, so these tests open a phone
+  // browser of their own.
+  let browser: Browser | null = null;
+  test.afterEach(async () => {
+    await browser?.close();
+    browser = null;
+  });
+
+  async function phoneWithMicrophone(
+    playwright: PlaywrightWorkerArgs["playwright"],
+    baseURL: string | undefined,
+    lang: "en" | "ar",
+  ) {
+    const rate = 48_000;
+    const audio = build(
+      [
+        { kind: "room", seconds: 1 },
+        { kind: "speech", seconds: 6 },
+        { kind: "room", seconds: 2 },
+      ],
+      rate,
+      7,
+    );
+    const samples = new Int16Array(audio.length);
+    for (let i = 0; i < audio.length; i += 1) samples[i] = Math.round(Math.max(-1, Math.min(1, audio[i])) * 32767);
+    const microphone = join(tmpdir(), "rawi-stall-card-fake-microphone.wav");
+    writeFileSync(microphone, encodeWav({ sampleRate: rate, channels: 1, samples }));
+    browser = await playwright.chromium.launch({
+      args: [
+        "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
+        `--use-file-for-fake-audio-capture=${microphone}`,
+      ],
+    });
+    const context = await browser.newContext({
+      ...devices["Pixel 7"],
+      viewport: { width: 390, height: 844 },
+      baseURL,
+      permissions: ["microphone"],
+    });
+    await context.addInitScript(
+      ([key, value]) => {
+        window.localStorage.setItem(key, value);
+      },
+      [LANG_STORAGE_KEY, lang] as const,
+    );
+    return context.newPage();
+  }
+
+  for (const [lang, t] of [
+    ["en", en],
+    ["ar", ar],
+  ] as const) {
+    test(`walks a stall card to its About step with a fake microphone (${lang})`, async ({ playwright, baseURL }) => {
+      const page = await phoneWithMicrophone(playwright, baseURL, lang);
+      const cardRequests: string[] = [];
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname.startsWith("/api/cards")) cardRequests.push(request.url());
+      });
+
+      await page.goto("/card/new");
+      await expect(page.getByRole("heading", { level: 1, name: t.voiceCard.makeTitle })).toBeVisible();
+      // A card about the person is chosen until the person picks the stall.
+      await expect(page.getByRole("radio", { name: t.voiceCard.kindPerson })).toHaveAttribute("aria-checked", "true");
+      await page.getByRole("radio", { name: t.voiceCard.kindStall }).click();
+      await expect(page.getByText(t.voiceCard.stallIntro)).toBeVisible();
+
+      await page.getByRole("main").getByRole("button", { name: t.voiceCard.start }).click();
+      const stop = page.getByRole("button", { name: t.pill.stopRecording });
+      await expect(stop).toBeVisible();
+      await page.waitForTimeout(3500);
+      await stop.click();
+
+      // The stub speech service's words, ready to check.
+      await expect(page.locator('[data-step="check"]')).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText("السلام عليكم ورحمة الله وبركاته").filter({ visible: true }).first()).toBeVisible();
+      await page.getByRole("button", { name: t.voiceCard.next }).click();
+
+      // The stall's About step: no person's name, the business name first.
+      await expect(page.locator('[data-step="details"]')).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: t.voiceCard.stallDetailsTitle })).toBeVisible();
+      for (const label of [t.voiceCard.businessName, t.voiceCard.offer, t.voiceCard.place, t.voiceCard.stallWhatsapp]) {
+        await expect(page.getByLabel(label, { exact: true })).toBeVisible();
+      }
+      await expect(page.getByLabel(t.voiceCard.name, { exact: true })).toHaveCount(0);
+      await page.getByRole("button", { name: t.voiceCard.stallAgree }).click();
+      for (const problem of [t.voiceCard.businessNameMissing, t.voiceCard.offerMissing, t.voiceCard.placeMissing]) {
+        await expect(page.getByText(problem)).toBeVisible();
+      }
+      await expect(page.getByLabel(t.voiceCard.businessName, { exact: true })).toBeFocused();
+      for (const point of Object.values(t.voiceCard.stallConsentPoints)) {
+        await expect(page.getByText(point)).toBeVisible();
+      }
+
+      // Phone first: nothing scrolls sideways.
+      expect(await page.evaluate(() => document.scrollingElement?.scrollWidth ?? 0)).toBeLessThanOrEqual(390);
+      expect(cardRequests).toEqual([]);
+    });
+  }
+});
