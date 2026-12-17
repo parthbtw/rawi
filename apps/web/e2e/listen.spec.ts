@@ -71,7 +71,9 @@ test("Listen captions the microphone with English, collects heritage words and o
   await expect(lines.first().locator('p[lang="en"]')).toHaveText("Stand-in English for a line of 5 words");
 
   // Al Dhafra and Liwa are heritage words: marked in the line, then in the passport.
-  await expect(lines.nth(1).locator('[data-term-id="al-dhafra"]')).toHaveText("الظفرة");
+  // The first piece is cut sooner than the rest, and the stub starts its
+  // sentences again in each piece, so the word can come in any line.
+  await expect(lines.locator('[data-term-id="al-dhafra"]').first()).toHaveText("الظفرة");
   await expect(page.getByTestId("listen-passport")).toHaveAttribute("data-count", /^[1-9]\d*$/, { timeout: 5_000 });
 
   await page.getByRole("button", { name: "Stop" }).click();

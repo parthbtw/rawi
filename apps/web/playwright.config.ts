@@ -1,8 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // Browser tests for the clip path, the app screens, the live captions
-// check page, the Listen screen, the Voice card maker, and the results and
-// study pages (e2e/study.spec.ts). They run the real stub speech service
+// check page, the Listen screen, the Voice card maker, the results and
+// study pages (e2e/study.spec.ts), and the Majlis reader and host pages
+// (e2e/majlis.spec.ts). They run the real stub speech service
 // from services/asr, a production build of this app, and a local stand-in
 // for the sample bucket and OpenAI (e2e/stand-in-server.mjs).
 //
@@ -18,7 +19,15 @@ export default defineConfig({
   testDir: "./e2e",
   testMatch: deployedUrl
     ? "deployed.spec.ts"
-    : ["clip.spec.ts", "app.spec.ts", "live.spec.ts", "listen.spec.ts", "card.spec.ts", "study.spec.ts"],
+    : [
+        "clip.spec.ts",
+        "app.spec.ts",
+        "live.spec.ts",
+        "listen.spec.ts",
+        "card.spec.ts",
+        "study.spec.ts",
+        "majlis.spec.ts",
+      ],
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),

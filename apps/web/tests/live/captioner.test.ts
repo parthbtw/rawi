@@ -193,9 +193,11 @@ describe("LiveCaptioner", () => {
     const [report] = pieces;
     expect(report.ok).toBe(true);
     expect(report.waited).toBe(false);
-    // The phrase ends at 3.0 s; the cut comes after a pause of 0.5 s.
-    expect(report.pauseWaitMs).toBeGreaterThanOrEqual(480);
-    expect(report.pauseWaitMs).toBeLessThanOrEqual(600);
+    // The phrase ends at 3.0 s. The first piece of a session is cut after a
+    // shorter pause than later ones: 0.25 to 0.5 s (tuning.ts), about 0.3 s
+    // at this length.
+    expect(report.pauseWaitMs).toBeGreaterThanOrEqual(230);
+    expect(report.pauseWaitMs).toBeLessThanOrEqual(500);
     expect(report.queueMs).toBe(0);
     expect(report.delayMs).toBeCloseTo(
       report.pauseWaitMs + (report.queueMs ?? 0) + (report.requestMs ?? 0),

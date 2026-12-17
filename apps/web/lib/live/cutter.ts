@@ -14,6 +14,9 @@
 //    quietest moment. That cut may fall inside a word, so the two pieces
 //    share 0.6 s of audio on each side of it, and merge.ts joins the words
 //    heard twice.
+// 5. The first piece of a session comes sooner, so the first caption shows
+//    within seconds: its pause shrinks to 0.25 s by 3 s instead of 8 s, and
+//    it is cut as in 4 by 5 s instead of 12 s.
 //
 // Every cut at a pause lands inside the pause, after the speech and its
 // quiet tail, so no word is split. Pieces after a pause never overlap the
@@ -305,25 +308,28 @@ export class PhraseCutter {
     const now = (frame + 1) * FRAME_SAMPLES;
     const length = (now - phrase.start) / SAMPLE_RATE;
     const pause = (frame - phrase.lastVoiceFrame) * FRAME_SECONDS;
-    if (pause >= pauseNeeded(length, s) - 1e-9) {
+    // The first piece of a session comes sooner (tuning.ts).
+    const first = this.nextIndex === 0;
+    const longest = first ? Math.min(s.firstMaxPiece, s.maxPiece) : s.maxPiece;
+    if (pause >= pauseNeeded(length, s, first) - 1e-9) {
       const speechEnd = (phrase.lastVoiceFrame + 1) * FRAME_SAMPLES;
       const cut = Math.min(now, speechEnd + Math.round(Math.min(s.tail, pause) * SAMPLE_RATE));
       this.emit(phrase, cut, "pause", 0);
       this.close(cut);
-    } else if (length >= s.maxPiece) {
-      this.cutLong(phrase, frame);
+    } else if (length >= longest) {
+      this.cutLong(phrase, frame, longest);
     }
   }
 
   // Cuts a phrase that reached the longest piece at its quietest moment.
-  private cutLong(phrase: Phrase, frame: number): void {
+  private cutLong(phrase: Phrase, frame: number, longest: number): void {
     const s = this.settings;
     const shared = Math.round(s.overlap * SAMPLE_RATE);
     const sharedFrames = Math.ceil(shared / FRAME_SAMPLES);
     const startFrame = Math.ceil(phrase.start / FRAME_SAMPLES);
     const lowest = Math.max(
       startFrame + 1,
-      startFrame + Math.ceil((s.maxPiece * 0.5) / FRAME_SECONDS),
+      startFrame + Math.ceil((longest * 0.5) / FRAME_SECONDS),
     );
     const highest = frame - sharedFrames;
     let best = highest;

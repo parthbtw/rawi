@@ -5,7 +5,6 @@ import {
   ActionTile,
   Backdrop,
   Banner,
-  ErrorState,
   IconButton,
   InfoRows,
   ListGroup,
@@ -30,11 +29,9 @@ import {
   type TestSetId,
   VERSION_0,
 } from "@/lib/study/benchmark";
-import type { Session } from "@/lib/study/session";
 import { fill } from "@/lib/study/text";
 import { useOnline } from "@/lib/study/useOnline";
 import styles from "./Results.module.css";
-import { StudyResult } from "./StudyResult";
 
 const SETS: readonly TestSetId[] = ["mixat", "casablanca", "heritage"];
 
@@ -50,19 +47,13 @@ const LONG_NAMES: Record<string, { title: string; rest: string }> = {
 };
 const TONES = { mixat: "words", casablanca: "stories", heritage: "places" } as const;
 
-type ResultsScreenProps = {
-  /** The joined answers of the listener study, from lib/study/result.json. */
-  sessions: Session[];
-  /** Set when result.json could not be read. */
-  problem: string | null;
-};
-
 /**
  * The results page: every number from docs/benchmark.md, the row where Rawi
  * is weaker, the heritage set's caution, the rule for keeping Rawi and its
- * one result, and the listener study once it has run.
+ * one result, and the known limits. The listener study did not run, so the
+ * page has no study section and nothing here links to /study.
  */
-export function ResultsScreen({ sessions, problem }: ResultsScreenProps) {
+export function ResultsScreen() {
   const { t, plural, number, lang } = useLanguage();
   const online = useOnline();
   const [set, setSet] = useState<TestSetId>("mixat");
@@ -111,7 +102,6 @@ export function ResultsScreen({ sessions, problem }: ResultsScreenProps) {
               <ActionTile icon="warning" label={t.results.tiles.weaker} href="#results-weaker" />
               <ActionTile icon="word" label={t.results.tiles.heritage} href="#results-heritage" />
               <ActionTile icon="check" label={t.results.tiles.rule} href="#results-rule" />
-              <ActionTile icon="person" label={t.results.tiles.study} href="#results-study" />
               <ActionTile icon="story" label={t.results.tiles.limits} href="#results-limits" />
             </TileRow>
           </div>
@@ -229,15 +219,6 @@ export function ResultsScreen({ sessions, problem }: ResultsScreenProps) {
               ];
             })}
           />
-        </section>
-
-        <section id="results-study" className={styles.section} aria-labelledby="results-study-title">
-          <SectionHeader id="results-study-title" title={t.results.studyTitle} />
-          {problem ? (
-            <ErrorState title={t.common.error} text={problem} />
-          ) : (
-            <StudyResult sessions={sessions} mode="results" />
-          )}
         </section>
 
         <section id="results-limits" className={styles.section} aria-labelledby="results-limits-title">

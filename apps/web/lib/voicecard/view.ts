@@ -1,6 +1,7 @@
 import { type CaptionPart, findTermSpans, splitCaption } from "@/lib/glossary/match";
 import { termById } from "@/lib/glossary/terms";
 import { exampleCaptionsSavedOn } from "@/lib/voicecard/examples";
+import { lineStartTimes } from "@/lib/voicecard/format";
 import type { WovenPattern } from "@/lib/voicecard/pattern";
 import type { PublicCard } from "@/lib/voicecard/types";
 import { whatsAppLink } from "@/lib/voicecard/whatsapp";
@@ -14,6 +15,8 @@ export type CardLineView = {
   id: number;
   start: number;
   end: number;
+  // When the line starts, as its play button says it (see lineStartTimes).
+  time: string;
   // The Arabic caption as the card shows it.
   text: string;
   // The Arabic caption, split into plain text and heritage words.
@@ -90,12 +93,14 @@ export function cardUrl(origin: string, id: string): string {
 
 export function cardView(card: PublicCard, options: CardViewOptions): CardView {
   const url = cardUrl(options.origin, card.id);
-  const lines = card.lines.map((line) => {
+  const times = lineStartTimes(card.lines.map((line) => line.start));
+  const lines = card.lines.map((line, index) => {
     const spans = findTermSpans(line.text_ar);
     return {
       id: line.id,
       start: line.start,
       end: line.end,
+      time: times[index],
       text: line.text_ar,
       parts: splitCaption(line.text_ar, spans),
       termIds: [...new Set(spans.map((span) => span.termId))],

@@ -109,7 +109,7 @@ export function CollectScreen() {
 
       <section className={styles.section} aria-labelledby="collect-result">
         <SectionHeader id="collect-result" title={t.results.studyTitle} />
-        <StudyResult sessions={joined} mode="collect" />
+        <StudyResult sessions={joined} />
       </section>
 
       {joined.length > 0 ? (
