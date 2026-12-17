@@ -392,7 +392,7 @@ test("the page says how long a sleeping speech model takes to start", async ({ p
   await page.goto("/clip");
   await upload(page, "ok.wav", toneWav(8));
   const status = page.getByTestId("service-status");
-  await expect(status).toContainText("usually takes about 30 seconds and can take a few minutes");
+  await expect(status).toContainText("usually takes about 20 seconds, sometimes longer");
   await expect(page.getByTestId("caption-line")).toHaveCount(3);
   await expect(page.getByTestId("service-status")).toContainText("Speech model ready: stub");
 });
