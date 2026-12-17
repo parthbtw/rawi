@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { fill, formatDay, scriptLang } from "@/lib/voicecard/format";
+import { fill, formatDay, lineStartTimes, scriptLang } from "@/lib/voicecard/format";
 
 describe("fill", () => {
   it("fills each slot it has a value for", () => {
@@ -47,5 +47,34 @@ describe("scriptLang", () => {
   it("says nothing for text without letters", () => {
     expect(scriptLang("050 123 4567")).toBeUndefined();
     expect(scriptLang("\u{1F42A}")).toBeUndefined();
+  });
+});
+
+describe("lineStartTimes", () => {
+  it("gives whole seconds when every line starts in a second of its own", () => {
+    expect(lineStartTimes([0.2, 1, 2.5, 61.4])).toEqual(["0:00", "0:01", "0:02", "1:01"]);
+    expect(lineStartTimes([])).toEqual([]);
+  });
+
+  it("gives tenths to lines that start in the same second, and only to them", () => {
+    // Two lines starting at 1.0 and 1.6 seconds both read 0:01 before.
+    expect(lineStartTimes([0.2, 1, 1.6, 3.2])).toEqual(["0:00", "0:01.0", "0:01.6", "0:03"]);
+    expect(lineStartTimes([61.2, 61.7, 62.05])).toEqual(["1:01.2", "1:01.7", "1:02"]);
+  });
+
+  it("goes finer when tenths still match", () => {
+    expect(lineStartTimes([1.62, 1.68])).toEqual(["0:01.62", "0:01.68"]);
+    expect(lineStartTimes([1.601, 1.602, 1.7])).toEqual(["0:01.601", "0:01.602", "0:01.700"]);
+  });
+
+  it("cuts off rather than rounds, so a time stays in its second, and keeps exact milliseconds", () => {
+    expect(lineStartTimes([4.35, 4.99])).toEqual(["0:04.3", "0:04.9"]);
+    // 4.35 times 100 is 434.99999999999994 in floating point.
+    expect(lineStartTimes([4.35, 4.36])).toEqual(["0:04.35", "0:04.36"]);
+  });
+
+  it("lets only lines that start at the very same moment share a time", () => {
+    expect(lineStartTimes([1, 1])).toEqual(["0:01", "0:01"]);
+    expect(lineStartTimes([1, 1, 1.5])).toEqual(["0:01.0", "0:01.0", "0:01.5"]);
   });
 });
