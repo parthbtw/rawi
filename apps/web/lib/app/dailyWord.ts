@@ -73,26 +73,33 @@ export type StoryMoment = {
   segment: SavedSegment;
 };
 
+/**
+ * The first line that says a word in one of the given stories, or null.
+ * Only computer voiced stories count: the card says the sound is a computer
+ * voice, and a story of real speech would need its own credit first.
+ */
+export function lineSaying(termId: string, stories: readonly Story[]): StoryMoment | null {
+  for (const story of stories) {
+    if (story.source !== "synthetic") continue;
+    const segment = story.segments.find(
+      (line) => line.end > line.start && termIdsIn(line.text).includes(termId),
+    );
+    if (segment) return { story, segment };
+  }
+  return null;
+}
+
 const MOMENTS = new Map<string, StoryMoment | null>();
 
 /**
- * The first line of a saved story that says a word, with its times, or null
- * when no saved story says it. Only that line is ever played: no sound is
- * made up for a word and the speech model is never woken for it.
+ * The line of a saved story that says a word, with its times, or null when
+ * no saved story says it. Only that line is ever played: no sound is made up
+ * for a word and the speech model is never woken for it.
  */
 export function storyMoment(termId: string): StoryMoment | null {
   const known = MOMENTS.get(termId);
   if (known !== undefined) return known;
-  let found: StoryMoment | null = null;
-  for (const story of STORIES) {
-    const segment = story.segments.find(
-      (line) => line.end > line.start && termIdsIn(line.text).includes(termId),
-    );
-    if (segment) {
-      found = { story, segment };
-      break;
-    }
-  }
+  const found = lineSaying(termId, STORIES);
   MOMENTS.set(termId, found);
   return found;
 }

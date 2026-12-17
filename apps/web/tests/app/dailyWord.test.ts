@@ -3,12 +3,14 @@ import {
   DAILY_ORDER,
   dailyWord,
   FIRST_DAY,
+  lineSaying,
   msToNextUaeMidnight,
   OPENING,
   storyMoment,
   uaeDay,
 } from "@/lib/app/dailyWord";
 import { GLOSSARY_TERMS } from "@/lib/glossary/terms";
+import { storyById } from "@/lib/stories";
 
 // Phrase of the day, as Parth asked on 17 December: one heritage word a day,
 // picked from the glossary by the date in the UAE in a fixed order, so every
@@ -109,5 +111,15 @@ describe("a word's story line", () => {
     const spoken = GLOSSARY_TERMS.filter((term) => storyMoment(term.id) !== null).map((term) => term.id);
     expect(spoken.sort()).toEqual(["bisht", "kanaad", "saloona"]);
     expect(new Set(spoken.map((id) => storyMoment(id)?.story.source))).toEqual(new Set(["synthetic"]));
+  });
+
+  it("comes only from a computer voiced story, which is what the card's note says", () => {
+    const example = storyById("heritage-2");
+    if (!example) throw new Error("the example story is missing");
+    // The same lines in a story of real speech do not count: the card would
+    // call a real person's voice a computer voice.
+    const real = { ...example, id: "real-speech", source: "mixat" as const };
+    expect(lineSaying("bisht", [real])).toBeNull();
+    expect(lineSaying("bisht", [real, example])).toMatchObject({ story: { id: "heritage-2" }, segment: { start: 0.13 } });
   });
 });

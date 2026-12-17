@@ -7,12 +7,12 @@
 }
 
 /* Text buttons carry 12 px of room on each side, so their icons line up
-   with the row's icon tile at the page margin. A narrow phone wraps them. */
+   with the row's icon tile at the page margin, and two buttons side by side
+   keep 24 px between them with no gap added. A narrow phone wraps them. */
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--space-8);
   min-height: var(--size-control);
   padding-inline: calc(var(--space-page-margin) - 12px);
 }
