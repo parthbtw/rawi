@@ -4,16 +4,21 @@ import { costMicroUsd, PROMPT_TOKENS, usdToMicroUsd } from "@/lib/majlis/cost";
 import { TranslationCache } from "@/lib/translate/cache";
 import { planBatches } from "@/lib/translate/client";
 import {
+  addressHash,
+  type Booking,
   type DayBudget,
   DayBudgetError,
   databaseDayBudget,
   memoryDayBudget,
   secondsToNextUaeDay,
+  shareAddress,
   uaeDay,
 } from "@/lib/translate/dayBudget";
 import { createTranslateHandler, failedCallCost, type TranslateDeps } from "@/lib/translate/handler";
 import {
+  ADDRESS_DAY_SHARE,
   DEFAULT_DAY_CAP_USD,
+  DEFAULT_TRANSLATE_MODEL,
   GLOBAL_LIMIT,
   GLOBAL_WINDOW_MS,
   MAX_BODY_BYTES,
@@ -57,6 +62,10 @@ function standIn() {
 // 12:00 on 15 December 2026 in the UAE (08:00 UTC).
 const NOON_UAE = Date.UTC(2026, 11, 15, 8);
 
+// The live caps: 1 US dollar a day, 40 percent of it for one address.
+const DAY_CAP = usdToMicroUsd(DEFAULT_DAY_CAP_USD);
+const ADDRESS_CAP = Math.floor(DAY_CAP * ADDRESS_DAY_SHARE);
+
 function setup(overrides: Partial<TranslateDeps> = {}) {
   const openai = standIn();
   let now = NOON_UAE;
@@ -67,7 +76,10 @@ function setup(overrides: Partial<TranslateDeps> = {}) {
     visitorLimiter: new FixedWindowLimiter(VISITOR_LIMIT, VISITOR_WINDOW_MS),
     visitorCharLimiter: new FixedWindowLimiter(VISITOR_CHAR_LIMIT, VISITOR_WINDOW_MS),
     globalLimiter: new FixedWindowLimiter(GLOBAL_LIMIT, GLOBAL_WINDOW_MS),
-    dayBudget: memoryDayBudget(usdToMicroUsd(DEFAULT_DAY_CAP_USD), () => now),
+    // The stand-in model is priced as an unknown model, 20 times the live
+    // one, so one address may spend the whole day here. The address's share
+    // has tests of its own, at the live price.
+    dayBudget: memoryDayBudget(DAY_CAP, DAY_CAP, () => now),
     now: () => now,
     ...overrides,
   };
@@ -82,16 +94,16 @@ function setup(overrides: Partial<TranslateDeps> = {}) {
 }
 
 // A day budget that records what the route asks of it.
-function recordingBudget(answer: (amount: number) => Promise<{ ok: true; day: string } | { ok: false; retryAfterSeconds: number }>) {
-  const reserves: number[] = [];
-  const settles: { day: string; reserved: number; actual: number }[] = [];
+function recordingBudget(answer: (amount: number) => Promise<Booking>) {
+  const reserves: { amount: number; address: string }[] = [];
+  const settles: { day: string; address: string; reserved: number; actual: number }[] = [];
   const budget: DayBudget = {
-    reserve: async (amount) => {
-      reserves.push(amount);
+    reserve: async (amount, address) => {
+      reserves.push({ amount, address });
       return answer(amount);
     },
-    settle: async (day, reserved, actual) => {
-      settles.push({ day, reserved, actual });
+    settle: async (day, address, reserved, actual) => {
+      settles.push({ day, address, reserved, actual });
     },
   };
   return { budget, reserves, settles };
@@ -304,7 +316,13 @@ describe("POST /api/translate", () => {
   });
 
   it("fits 5 phones of nonstop Listen on one Wi-Fi for 10 minutes next to Clip sessions", async () => {
-    const { handle } = setup({ cache: new TranslationCache(MAX_CACHED_LINES) });
+    // At the live model's price, so the address's share of the day is
+    // counted as it would be live.
+    const { handle } = setup({
+      cache: new TranslationCache(MAX_CACHED_LINES),
+      model: DEFAULT_TRANSLATE_MODEL,
+      dayBudget: memoryDayBudget(DAY_CAP, ADDRESS_CAP, () => NOON_UAE),
+    });
     // Each phone spends Listen's whole budget for 10 minutes, 186 requests,
     // with lines of a fast talker: 24 characters a second for 600 seconds
     // is 77 characters a line.
@@ -338,7 +356,9 @@ describe("POST /api/translate", () => {
         calls.push(lines);
         return { lines: lines.map((line) => `EN(${line})`), usage: null };
       },
-      dayBudget: memoryDayBudget(cap, () => clock),
+      // The address's share is the whole cap here, so only the day's cap
+      // for everyone can refuse.
+      dayBudget: memoryDayBudget(cap, cap, () => clock),
       now: () => clock,
     });
     for (let i = 0; i < 3; i += 1) {
@@ -367,15 +387,67 @@ describe("POST /api/translate", () => {
     expect(calls).toHaveLength(4);
   });
 
+  it("gives one address at most its share of the day, while other addresses still get English", async () => {
+    // OpenAI reports no usage here, so each call keeps its whole
+    // reservation: the day holds 10 one-line calls, one address 4.
+    const one = reserveFor("test-model", ["share 00"]);
+    const cap = 10 * one;
+    let clock = NOON_UAE;
+    const calls: string[][] = [];
+    const { handle } = setup({
+      translator: async (lines) => {
+        calls.push(lines);
+        return { lines: lines.map((line) => `EN(${line})`), usage: null };
+      },
+      dayBudget: memoryDayBudget(cap, Math.floor(cap * ADDRESS_DAY_SHARE), () => clock),
+      now: () => clock,
+    });
+    const ask = (n: number, address: string) =>
+      handle(post({ lines: [{ id: 0, text: `share ${String(n).padStart(2, "0")}` }] }, { "x-forwarded-for": address }));
+
+    for (let i = 0; i < 4; i += 1) expect((await ask(i, "203.0.113.7")).status).toBe(200);
+    const refused = await ask(4, "203.0.113.7");
+    expect(refused.status).toBe(429);
+    const body = await refused.json();
+    // Pages show the same note as for the day's cap.
+    expect(body.error.code).toBe("daily_limit");
+    expect(body.error.message).toContain("this network has used its share");
+    expect(Number(refused.headers.get("retry-after"))).toBe(12 * 60 * 60);
+    expect(calls).toHaveLength(4);
+
+    // Another address still gets English, and so does a line this address
+    // already had translated, for free.
+    expect((await ask(5, "198.51.100.9")).status).toBe(200);
+    expect((await ask(0, "203.0.113.7")).status).toBe(200);
+
+    // Addresses of one IPv6 network share one share; another network has its own.
+    for (let i = 6; i < 10; i += 1) {
+      const address = `2001:db8:1:2::${i.toString(16)}`;
+      expect((await ask(i, address)).status).toBe(200);
+    }
+    expect((await ask(10, "2001:db8:1:2:aaaa:bbbb:cccc:dddd")).status).toBe(429);
+    expect((await ask(11, "2001:db8:1:3::1")).status).toBe(200);
+    expect(calls).toHaveLength(10);
+
+    // At midnight in the UAE every address starts again.
+    clock += 12 * 60 * 60 * 1000;
+    expect((await ask(12, "203.0.113.7")).status).toBe(200);
+  });
+
+  it("gives one address 40 percent of the day's 1 US dollar", () => {
+    expect(ADDRESS_DAY_SHARE).toBe(0.4);
+    expect(ADDRESS_CAP).toBe(400_000);
+  });
+
   it("reserves the most a call can cost, then settles to what OpenAI says it used", async () => {
     const recorded = recordingBudget(async () => ({ ok: true, day: "2026-12-15" }));
     const { handle } = setup({ dayBudget: recorded.budget });
     const response = await handle(post({ lines: [{ id: 0, text: "first" }, { id: 1, text: "second" }] }));
     expect(response.status).toBe(200);
     const reserved = reserveFor("test-model", ["first", "second"]);
-    expect(recorded.reserves).toEqual([reserved]);
+    expect(recorded.reserves).toEqual([{ amount: reserved, address: "203.0.113.7" }]);
     expect(recorded.settles).toEqual([
-      { day: "2026-12-15", reserved, actual: costOf("test-model", USAGE) },
+      { day: "2026-12-15", address: "203.0.113.7", reserved, actual: costOf("test-model", USAGE) },
     ]);
     expect(costOf("test-model", USAGE)).toBeLessThan(reserved);
 
@@ -413,7 +485,7 @@ describe("POST /api/translate", () => {
     const { handle, calls } = setup({
       dayBudget: {
         reserve: async () => {
-          throw new DayBudgetError("The call to translate_reserve did not complete.");
+          throw new DayBudgetError("The call to translate_reserve_share did not complete.");
         },
         settle: async () => undefined,
       },
@@ -430,7 +502,7 @@ describe("POST /api/translate", () => {
       dayBudget: {
         reserve: async () => ({ ok: true, day: "2026-12-15" }),
         settle: async () => {
-          throw new DayBudgetError("Database function translate_settle answered 500.");
+          throw new DayBudgetError("Database function translate_settle_share answered 500.");
         },
       },
       log: (message) => logged.push(message),
@@ -438,12 +510,12 @@ describe("POST /api/translate", () => {
     const response = await handle(post({ lines: [{ id: 0, text: "still answered" }] }));
     expect(response.status).toBe(200);
     expect((await response.json()).lines[0].text_en).toBe("EN(still answered)");
-    expect(logged).toEqual(["translate: Database function translate_settle answered 500."]);
+    expect(logged).toEqual(["translate: Database function translate_settle_share answered 500."]);
   });
 
   it("limits all visitors together per hour", async () => {
     const { handle, calls, advance } = setup({
-      dayBudget: memoryDayBudget(usdToMicroUsd(20), () => NOON_UAE),
+      dayBudget: memoryDayBudget(usdToMicroUsd(20), usdToMicroUsd(20) * ADDRESS_DAY_SHARE, () => NOON_UAE),
     });
     for (let i = 0; i < GLOBAL_LIMIT; i += 1) {
       const response = await handle(
@@ -682,21 +754,69 @@ describe("the day's spending cap", () => {
 
   it("keeps one server's count without the database, and starts again each day", async () => {
     let clock = NOON_UAE;
-    const budget = memoryDayBudget(1_000, () => clock);
-    expect(await budget.reserve(600)).toEqual({ ok: true, day: "2026-12-15" });
-    expect(await budget.reserve(500)).toEqual({ ok: false, retryAfterSeconds: 12 * 60 * 60 });
+    const budget = memoryDayBudget(1_000, 1_000, () => clock);
+    expect(await budget.reserve(600, "a")).toEqual({ ok: true, day: "2026-12-15" });
+    expect(await budget.reserve(500, "b")).toEqual({
+      ok: false,
+      reason: "day",
+      retryAfterSeconds: 12 * 60 * 60,
+    });
     // The first call really cost 100, so 900 are left.
-    await budget.settle("2026-12-15", 600, 100);
-    expect(await budget.reserve(900)).toEqual({ ok: true, day: "2026-12-15" });
-    expect(await budget.reserve(1)).toMatchObject({ ok: false });
+    await budget.settle("2026-12-15", "a", 600, 100);
+    expect(await budget.reserve(900, "b")).toEqual({ ok: true, day: "2026-12-15" });
+    expect(await budget.reserve(1, "c")).toMatchObject({ ok: false, reason: "day" });
     // A settle never takes the count below nothing.
-    await budget.settle("2026-12-15", 5_000, 0);
-    expect(await budget.reserve(1_000)).toEqual({ ok: true, day: "2026-12-15" });
+    await budget.settle("2026-12-15", "b", 5_000, 0);
+    expect(await budget.reserve(1_000, "c")).toEqual({ ok: true, day: "2026-12-15" });
     clock += 12 * 60 * 60 * 1000;
-    expect(await budget.reserve(1_000)).toEqual({ ok: true, day: "2026-12-16" });
+    expect(await budget.reserve(1_000, "c")).toEqual({ ok: true, day: "2026-12-16" });
     // A late settle for yesterday leaves today alone.
-    await budget.settle("2026-12-15", 1_000, 0);
-    expect(await budget.reserve(1)).toMatchObject({ ok: false });
+    await budget.settle("2026-12-15", "c", 1_000, 0);
+    expect(await budget.reserve(1, "d")).toMatchObject({ ok: false, reason: "day" });
+  });
+
+  it("keeps each address within its share without the database", async () => {
+    let clock = NOON_UAE;
+    const budget = memoryDayBudget(1_000, 400, () => clock);
+    expect(await budget.reserve(300, "a")).toEqual({ ok: true, day: "2026-12-15" });
+    expect(await budget.reserve(200, "a")).toEqual({
+      ok: false,
+      reason: "address",
+      retryAfterSeconds: 12 * 60 * 60,
+    });
+    expect(await budget.reserve(400, "b")).toEqual({ ok: true, day: "2026-12-15" });
+    // The day's cap is checked first: 700 of 1,000 are spent.
+    expect(await budget.reserve(400, "c")).toMatchObject({ ok: false, reason: "day" });
+    // Settling gives the address back what the call did not cost.
+    await budget.settle("2026-12-15", "a", 300, 100);
+    expect(await budget.reserve(300, "a")).toEqual({ ok: true, day: "2026-12-15" });
+    expect(await budget.reserve(1, "a")).toMatchObject({ ok: false, reason: "address" });
+    clock += 12 * 60 * 60 * 1000;
+    expect(await budget.reserve(400, "a")).toEqual({ ok: true, day: "2026-12-16" });
+  });
+
+  it("counts an IPv6 address by its network's first 64 bits, and anything else as it is", () => {
+    expect(shareAddress("203.0.113.7")).toBe("203.0.113.7");
+    expect(shareAddress(" 203.0.113.7 ")).toBe("203.0.113.7");
+    expect(shareAddress("2001:db8:1:2::1")).toBe("2001:db8:1:2::/64");
+    expect(shareAddress("2001:0DB8:0001:0002:aaaa:bbbb:cccc:dddd")).toBe("2001:db8:1:2::/64");
+    expect(shareAddress("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(shareAddress("fe80::1%eth0")).toBe("fe80:0:0:0::/64");
+    expect(shareAddress("::1")).toBe("0:0:0:0::/64");
+    expect(shareAddress("::ffff:198.51.100.9")).toBe("198.51.100.9");
+    expect(shareAddress("unknown")).toBe("unknown");
+    expect(shareAddress("1:2:3")).toBe("1:2:3");
+    expect(shareAddress("1::2::3")).toBe("1::2::3");
+    expect(shareAddress("2001:db8:1:2:3:4:5:6:7")).toBe("2001:db8:1:2:3:4:5:6:7");
+  });
+
+  it("stores a keyed hash of an address, never the address", () => {
+    const hash = addressHash("sb_secret_test", "203.0.113.7");
+    expect(hash).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(hash).not.toContain("203");
+    expect(addressHash("sb_secret_test", "203.0.113.7")).toBe(hash);
+    expect(addressHash("sb_secret_other", "203.0.113.7")).not.toBe(hash);
+    expect(addressHash("sb_secret_test", "203.0.113.8")).not.toBe(hash);
   });
 
   function fakeDatabase(answer: (name: string, body: Record<string, unknown>) => Response | Promise<Response>) {
@@ -711,7 +831,7 @@ describe("the day's spending cap", () => {
 
   it("asks the database to reserve and settle, with the secret key on the apikey header", async () => {
     const db = fakeDatabase((name) =>
-      name === "translate_reserve"
+      name === "translate_reserve_share"
         ? Response.json({ ok: true, day: "2026-12-15" })
         : Response.json({ ok: true }),
     );
@@ -719,24 +839,52 @@ describe("the day's spending cap", () => {
       url: "https://project.supabase.example/",
       secretKey: "sb_secret_test",
       capMicroUsd: 1_000_000,
+      addressCapMicroUsd: 400_000,
       fetchImpl: db.fetchImpl,
     });
-    expect(await budget.reserve(257)).toEqual({ ok: true, day: "2026-12-15" });
-    await budget.settle("2026-12-15", 257, 40);
+    expect(await budget.reserve(257, "203.0.113.7")).toEqual({ ok: true, day: "2026-12-15" });
+    await budget.settle("2026-12-15", "203.0.113.7", 257, 40);
     expect(db.calls.map((call) => call.url)).toEqual([
-      "https://project.supabase.example/rest/v1/rpc/translate_reserve",
-      "https://project.supabase.example/rest/v1/rpc/translate_settle",
+      "https://project.supabase.example/rest/v1/rpc/translate_reserve_share",
+      "https://project.supabase.example/rest/v1/rpc/translate_settle_share",
     ]);
-    expect(db.calls[0].body).toEqual({ p_amount: 257, p_day_cap: 1_000_000 });
-    expect(db.calls[1].body).toEqual({ p_day: "2026-12-15", p_reserved: 257, p_actual: 40 });
+    const hash = addressHash("sb_secret_test", "203.0.113.7");
+    expect(db.calls[0].body).toEqual({
+      p_address: hash,
+      p_amount: 257,
+      p_day_cap: 1_000_000,
+      p_address_cap: 400_000,
+    });
+    expect(db.calls[1].body).toEqual({
+      p_day: "2026-12-15",
+      p_address: hash,
+      p_reserved: 257,
+      p_actual: 40,
+    });
+    // The address itself never leaves the server.
+    expect(JSON.stringify(db.calls)).not.toContain("203.0.113.7");
     expect(db.calls[0].headers.apikey).toBe("sb_secret_test");
     expect(db.calls[0].headers).not.toHaveProperty("Authorization");
   });
 
-  it("passes on a refusal with the wait until the next day", async () => {
-    const db = fakeDatabase(() => Response.json({ ok: false, day: "2026-12-15", retry_after_s: 4321 }));
-    const budget = databaseDayBudget({ url: "https://db.example", secretKey: "k", capMicroUsd: 1, fetchImpl: db.fetchImpl });
-    expect(await budget.reserve(2)).toEqual({ ok: false, retryAfterSeconds: 4321 });
+  it("passes on a refusal with its reason and the wait until the next day", async () => {
+    const options = { url: "https://db.example", secretKey: "k", capMicroUsd: 1, addressCapMicroUsd: 1 };
+    const byAddress = fakeDatabase(() =>
+      Response.json({ ok: false, reason: "address", day: "2026-12-15", retry_after_s: 4321 }),
+    );
+    expect(await databaseDayBudget({ ...options, fetchImpl: byAddress.fetchImpl }).reserve(2, "a")).toEqual({
+      ok: false,
+      reason: "address",
+      retryAfterSeconds: 4321,
+    });
+    const byDay = fakeDatabase(() =>
+      Response.json({ ok: false, reason: "day", day: "2026-12-15", retry_after_s: 4321.2 }),
+    );
+    expect(await databaseDayBudget({ ...options, fetchImpl: byDay.fetchImpl }).reserve(2, "a")).toEqual({
+      ok: false,
+      reason: "day",
+      retryAfterSeconds: 4322,
+    });
   });
 
   it.each([
@@ -747,8 +895,14 @@ describe("the day's spending cap", () => {
     ["no answer at all", () => Promise.reject(new TypeError("network"))],
   ])("fails on %s, without passing on what the database said", async (_, respond) => {
     const db = fakeDatabase(respond);
-    const budget = databaseDayBudget({ url: "https://db.example", secretKey: "k", capMicroUsd: 1, fetchImpl: db.fetchImpl });
-    const error = await budget.reserve(1).catch((caught: unknown) => caught);
+    const budget = databaseDayBudget({
+      url: "https://db.example",
+      secretKey: "k",
+      capMicroUsd: 1,
+      addressCapMicroUsd: 1,
+      fetchImpl: db.fetchImpl,
+    });
+    const error = await budget.reserve(1, "a").catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(DayBudgetError);
     expect((error as Error).message).not.toContain("secret detail");
   });
