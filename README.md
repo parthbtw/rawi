@@ -43,8 +43,7 @@ and switches the language.
    With a laptop only, open the join link from the host page in a second
    window.
 5. **Results.** Tap the menu, then **Results**. It shows the benchmark
-   below and, once the listener study of Friday 18 December 2026 has
-   answers, its result with the real number of people.
+   below.
 
 **The proof.** Word error rate on two public test sets of real Emirati
 speech, lower is better. On the Mixat test set Rawi scores 11.9 percent,
@@ -53,8 +52,10 @@ and 17.7 for OpenAI gpt-transcribe. On the Casablanca Emirati test set it
 scores 22.6, against 30.7 and 36.8. Rawi was never trained, tuned or chosen
 on these test sets. On a heritage test set of computer voices it wrote 181
 of 191 heritage words, against 134, which shows that it learned to write
-them, not that it hears them better from people. The full table and the
-limits are under [The proof](#the-proof).
+them, not that it hears them better from people. On Tuesday 15 December
+2026 three testers also used the live app on their own iPhones to caption
+their own Arabic speech, and all five parts held up. The full table, the
+limits and the people test are under [The proof](#the-proof).
 
 ## What it does
 
@@ -77,8 +78,7 @@ Live app: https://rawi-captions.vercel.app
 | Word | `/word/[id]` | One heritage word: how to say it, what it means, its link to Al Dhafra, its place and its source. |
 | Search | `/search` | Words, stories and places, in Arabic or English. |
 | More | `/more` | App language (English, or Arabic with the layout mirrored), the language of the line under each caption, and caption size. |
-| Study | `/study` | The listener study of Friday 18 December 2026. |
-| Results | `/results` | The benchmark below, and the study's result once it exists. |
+| Results | `/results` | The benchmark below. |
 
 The speech model wakes only when someone opens Listen or the Voice card
 maker, taps record on Home, hosts a Majlis or uploads a clip. Every other
@@ -118,8 +118,7 @@ All of this, with every model, the rules and the known limits, is in
 Real people used the app too. On Tuesday 15 December 2026 three testers used
 the live app on their own iPhones and captioned their own Arabic speech, and
 all five parts held up: the screens, Listen, the Voice card, the Majlis and
-the Word passport. The listener study runs on Friday 18 December 2026, and
-Results shows its result once it has answers.
+the Word passport.
 
 ## How it is built
 
@@ -181,7 +180,7 @@ The MIT licence does not cover the following. Each keeps its own terms.
   that trains the model is in this repository and is covered. The base
   model, Cohere Transcribe 2.0, is licensed Apache 2.0.
 - **The Mixat clips and the text made from them.** The clips of real speech
-  in the app and the study come from Mixat, a dataset of Emirati speech by
+  in the app come from Mixat, a dataset of Emirati speech by
   Maryam Khalifa Al Ali and Hanan Aldarmaki (2024), licensed CC BY-NC-SA
   4.0: [Mixat on Hugging Face](https://huggingface.co/datasets/sqrk/mixat-tri),
   [project page](https://h-aldarmaki.github.io/mixat),
@@ -189,7 +188,7 @@ The MIT licence does not cover the following. Each keeps its own terms.
   clips are kept in the app's sample store, never in git. The captions and
   English lines made from them keep the same licence, for non-commercial use
   only and with that credit: `apps/web/lib/translate/seed.json`,
-  `apps/web/lib/stories/saved.json`, the study's caption files in
+  `apps/web/lib/stories/saved.json`, the caption files in
   `apps/web/lib/study`, and the short lines that tests quote from them.
 - **Casablanca.** Rawi also trained on the Emirati validation split of
   Casablanca (`UBC-NLP/Casablanca`). None of its audio or text is in this

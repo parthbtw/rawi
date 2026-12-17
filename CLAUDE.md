@@ -7,8 +7,8 @@ dialect with an installable web app (PWA) around it.
 
 It is Parth's solo entry for the TATWEER Hackathon, Track 2: Community. The
 proof for judges is a benchmark showing that general speech AI mishears
-Emirati dialect and Rawi does better, plus a comprehension test with real
-people run inside the app.
+Emirati dialect and Rawi does better, plus a people test: on Tuesday 15
+December 2026 three testers used the live app on their own phones.
 
 ## Dates that are pass or fail
 

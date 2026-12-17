@@ -16,21 +16,19 @@ English and Arabic (mirrored).
 | `/search` | Search over words, stories and places. |
 | `/more` | App language, the language of the line under each caption, and caption size. |
 | `/listen` | Listen: live captions from the phone's microphone, phrase by phrase, with English under each line. `/listen/check` is a plain test page of the caption engine that nothing links to. |
-| `/card/new` | The Voice card maker: record up to 60 seconds, check the words, add a name and a place, agree and publish. |
+| `/card/new` | The Voice card maker: record up to 60 seconds, check the words, add a nickname or first name and a place, agree and publish. |
 | `/card/[id]` | A Voice card. `/card/[id]/delete` is its private delete page, and `/cards/print` puts cards on an A4 sheet. |
 | `/majlis` | The Majlis: join a room, or start one under it. `/majlis/new` starts a room, `/majlis/join` joins one with its 6 digit code, and `/majlis/host/[roomId]` is the host's page. |
 | `/stage/[roomId]` | A Majlis room's big screen, for a projector. |
 | `/passport` | The Word passport: every heritage word heard on this phone. |
-| `/study` | The listener study. `/study/collect` reads the study's answers files on one device and counts them. |
-| `/results` | The benchmark, and the listener study's result once it has answers. |
+| `/results` | The benchmark's numbers, the same as in `docs/benchmark.md`. |
 | `/offline.html` | Shown for a page that was never opened while the phone is offline. |
 
 Every screen is finished. `lib/app/screens.ts` lists the screens with a
 `ready` flag, and Home, the menu and the floating pill link to a screen only
 when it is ready, so nothing in the app leads to an unfinished page. Listen,
-the Majlis, Voice cards and the study have their own notes in
-`lib/live/README.md`, `lib/majlis/README.md`, `lib/voicecard/README.md` and
-`lib/study/README.md`.
+the Majlis and Voice cards have their own notes in `lib/live/README.md`,
+`lib/majlis/README.md` and `lib/voicecard/README.md`.
 
 The speech model wakes only when someone opens Listen, the Voice card maker
 or a Majlis host page with the microphone as its source, taps record on

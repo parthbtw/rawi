@@ -169,9 +169,6 @@ Click **Show the QR code**.
 > against 8.4, because it writes most English words in Latin letters. Every
 > number is on the Results screen."
 
-Only once the listener study has run: add one sentence with its result,
-exactly as the Results screen states it.
-
 ### 2:50 Close
 
 **Control+Tab** to tab 1.

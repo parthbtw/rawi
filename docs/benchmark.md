@@ -11,9 +11,9 @@ in `ml/scripts` write the results tables below. Do not edit a table by hand.
 | Casablanca Emirati test | `UBC-NLP/Casablanca` on Hugging Face, config `UAE`, split `test`, 813 clips | For models, scoring only. Never used to train, tune or choose a model. |
 
 A few chosen test clips are also played back in the app and in the people
-test, and ten clips drawn by a fixed rule are planned for the listener
-study. A clip chosen for playback never informs a training or tuning
-decision. The clips are listed under "Playback clips" below.
+test, and ten more were drawn by a fixed rule for playback. A clip chosen
+or drawn for playback never informs a training or tuning decision. The
+clips are listed under "Playback clips" below.
 
 There is a third set, the heritage test set, because the two public test
 sets hold almost no heritage terms:
@@ -467,8 +467,9 @@ the app and in the people test. The other six are kept for demonstrations.
 | `mixat_test-00455` | 455 | 11.7 | Cohere Transcribe Arabic 07-2026 | 50 | 5 | Demonstrations |
 | `mixat_test-00636` | 636 | 9.7 | Whisper large-v3 | 70 | 15 | Demonstrations |
 
-Ten more Mixat test clips are played in the listener study, which runs on
-Friday 18 December 2026. They are not chosen examples. They were drawn on
+Ten more Mixat test clips were drawn for the listener study screens, which
+stay in the code but are not linked from the app or part of the
+submission. They are not chosen examples. They were drawn on
 14 December 2026 by a fixed rule that reads no model output, from the 535
 test clips that Mixat labels Arabic, that last 6 to 15 seconds, that have at
 least 15 words in the reference and that are not one of the 16 clips chosen
@@ -476,10 +477,9 @@ before. All ten come from one podcast. The rule and the draw are in
 `apps/web/lib/study/README.md` and `apps/web/lib/study/draw.json`. From the
 day they were drawn they never inform a training or tuning decision.
 
-On 14 December 2026 Parth chose to compare Rawi with OpenAI gpt-transcribe
-on these ten clips and said yes to putting them in the clip store, so they
-are played in the study. The study shows their credit and licence, and so
-does `CREDITS.txt` next to the files in the clip store.
+On 14 December 2026 Parth said yes to putting them in the clip store. The
+study screens show their credit and licence, and so does `CREDITS.txt` next
+to the files in the clip store.
 
 | Clip | Row | Seconds | Where it is played |
 | --- | --- | --- | --- |
@@ -505,10 +505,10 @@ played. They never inform a training or tuning decision either:
 | `mixat_test-00955` | 955 | Shown on the clip page until 12 December 2026. |
 | `mixat_test-01314` | 1314 | Shown on the clip page until 12 December 2026. |
 | `mixat_test-01035` | 1035 | Shown on the clip page until 12 December 2026. |
-| `mixat_test-01006` | 1006 | Drawn for the listener study on 14 December 2026 and passed over: the loudness check says the recording is cut off at its end. |
-| `mixat_test-01286` | 1286 | Drawn for the listener study on 14 December 2026 and passed over: the loudness check says the recording is cut off at its start. |
-| `mixat_test-00870` | 870 | First reserve of the listener study, drawn on 14 December 2026. Played only if a study clip has to be replaced. |
-| `mixat_test-01214` | 1214 | Second reserve of the listener study, drawn on 14 December 2026. Played only if a study clip has to be replaced. |
+| `mixat_test-01006` | 1006 | Drawn on 14 December 2026 and passed over: the loudness check says the recording is cut off at its end. |
+| `mixat_test-01286` | 1286 | Drawn on 14 December 2026 and passed over: the loudness check says the recording is cut off at its start. |
+| `mixat_test-00870` | 870 | First reserve of the draw of 14 December 2026. Never played. |
+| `mixat_test-01214` | 1214 | Second reserve of the draw of 14 December 2026. Never played. |
 
 One clip of synthetic speech is offered on the clip page as well. It joins
 three clips of the heritage test set end to end, with nothing else changed:

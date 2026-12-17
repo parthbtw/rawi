@@ -91,7 +91,7 @@ Parth's decisions for this round:
 | 5. Live captions and Majlis | Listen: captions from the phone's microphone, cut at pauses. Majlis: one microphone and every phone, with a stage view for a projector and a recorded clip as the backup. | Live captions, Majlis |
 | 6. Voice card | Record up to 60 seconds, check the words, publish. The card has the speaker's own voice, the woven pattern, WhatsApp and a QR code, and a print page. | Voice card |
 | 7. Word passport | The heritage words heard on a phone, in the glossary's groups, each with a place and, where one is known, a time of year to come back, and a picture to share. | Word passport and glossary |
-| 8. Proof | The listener study on Friday 18 December, and the Results screen with the numbers of `docs/benchmark.md`. | Study |
+| 8. Proof | The benchmark and the people test of Tuesday 15 December. The Results screen shows the numbers of `docs/benchmark.md`. | Study |
 | 9. The finish | README, `CLAUDE.md`, this plan, the stage script and the licence recommendation. | App screens |
 
 The folders each thread owns are listed under "Round 3: who owns which
@@ -126,7 +126,7 @@ Rules for this round, on top of `CLAUDE.md`:
 | Tuesday 15 December | The design system is ready and goes live with the first screens. |
 | Wednesday 16 December | Welcome, Home, Clip and Listen work on Parth's iPhone. The database is running. |
 | Thursday 17 December | Majlis and Voice card work end to end. |
-| Friday 18 December | The listener study runs. Word passport, Results, polish and a full rehearsal. No new features after 20:00. |
+| Friday 18 December | Word passport, Results, polish and a full rehearsal. No new features after 20:00. |
 | Saturday 19 December | Fixes only. Parth submits by 18:00. |
 
 The work ran ahead of this table. By the night of Monday 14 December all
@@ -136,10 +136,10 @@ the Majlis and the Word passport. The people test ran on them on Tuesday
 
 Parth's brief of Thursday 17 December set the final stretch: small fixes
 for what the testers found, each in its own pull request and Listen first,
-the listener study on Friday 18 December with at least four people, the
-README's "Try Rawi in three minutes", the MIT licence, and on Saturday at
-14:00 a check of the live site as a judge would use it. No new features
-beyond that list.
+the README's "Try Rawi in three minutes", the MIT licence, and on Saturday
+at 14:00 a check of the live site as a judge would use it. No new features
+beyond that list. The proof for the submission is the benchmark and the
+people test of 15 December.
 
 ### If something slips
 
@@ -227,7 +227,7 @@ licence. The exceptions below are listed in the Licence section of
   the audio the app plays, which is kept in the sample store and never in
   git, and the text made from those clips: their saved captions and
   English lines (`apps/web/lib/translate/seed.json`,
-  `apps/web/lib/stories/saved.json`, the study's caption files in
+  `apps/web/lib/stories/saved.json`, the caption files in
   `apps/web/lib/study`) and the short lines that tests quote from them.
   They are used only for non-commercial purposes, with the credit the Clip
   page shows: Mixat, by Maryam Khalifa Al Ali and Hanan Aldarmaki, with
