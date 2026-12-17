@@ -639,11 +639,11 @@ test.describe("room under the last line", () => {
   }
 });
 
-// Parth's phrase of the day: one heritage word a day at the top of Home,
-// picked by the date in the UAE. The page's clock is fixed, so the word is
-// known: the judging days 21, 22 and 23 December (bisht, saloona, kanaad)
-// each have a line from the example story, and 18 December (mazayna) has no
-// story line.
+// Parth's phrase of the day: one heritage word a day on Home, after the
+// stories, picked by the date in the UAE. The page's clock is fixed, so the
+// word is known: the judging days 21, 22 and 23 December (bisht, saloona,
+// kanaad) each have a line from the example story, and 18 December (mazayna)
+// has no story line.
 test.describe("the phrase of the day on Home", () => {
   // Rows rise into place when a list first shows; measured without that travel.
   test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
@@ -657,6 +657,15 @@ test.describe("the phrase of the day on Home", () => {
       const firstStory = document.querySelector("[role='tabpanel'] li");
       if (!bar || !firstStory) return Number.NaN;
       return bar.getBoundingClientRect().top - firstStory.getBoundingClientRect().bottom;
+    });
+
+  // Room between the phrase block's last line, its buttons, and the bar.
+  const blockRoom = (page: Page) =>
+    page.evaluate(() => {
+      const bar = document.querySelector("nav[class*='_pill']");
+      const actions = document.querySelector("[data-testid='daily-word'][data-term] button")?.parentElement;
+      if (!bar || !actions) return Number.NaN;
+      return bar.getBoundingClientRect().top - actions.getBoundingClientRect().bottom;
     });
 
   for (const lang of ["en", "ar"] as const) {
@@ -705,8 +714,15 @@ test.describe("the phrase of the day on Home", () => {
       expect(oneLine).toBe(true);
       await expect(daily.getByRole("button", { name: t.daily.play })).toBeVisible();
 
-      // The Stories heading and the first story's whole row stay on the
-      // first screen, above the floating pill.
+      // The block comes after the stories, so the Stories heading and the
+      // first story's whole row stay on the first screen, above the
+      // floating pill.
+      const lastStory = await page
+        .getByRole("tabpanel")
+        .getByRole("listitem")
+        .last()
+        .evaluate((el) => el.getBoundingClientRect().bottom);
+      expect(await daily.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(lastStory);
       const pillTop = await page.locator("nav[class*='_pill']").evaluate((el) => el.getBoundingClientRect().top);
       const heading = await page.locator("#home-sheet-title").evaluate((el) => el.getBoundingClientRect().bottom);
       expect(heading).toBeLessThanOrEqual(pillTop);
@@ -732,35 +748,42 @@ test.describe("the phrase of the day on Home", () => {
     });
   }
 
-  // Every judging day has a story line, so its block is the tallest one.
-  // On each, in both languages, the first story's whole row stays above the
-  // floating bar on a 390 by 844 phone and on a 375 by 812 one.
+  // 18 December has no story line and the judging days each have one. On
+  // each, in both languages, the first story's whole row is clear of the
+  // floating bar on a 390 by 844 phone, on a 375 by 812 one, and at the size
+  // Safari leaves on a 390 by 844 iPhone with its toolbars showing (390 by
+  // 664). Scrolled to the end, the phrase block's last line is clear of it.
   for (const lang of ["en", "ar"] as const) {
-    test(`keeps the first story above the floating bar on every judging day, in ${
+    test(`keeps the first story and the phrase block clear of the floating bar, iPhone Safari included, in ${
       lang === "en" ? "English" : "Arabic"
     }`, async ({ page }) => {
       const t = lang === "en" ? en : ar;
       await page.addInitScript((value) => window.localStorage.setItem("rawi.lang", value), lang);
-      const judgingDays = [
+      const days = [
+        ["18", "mazayna"],
         ["21", "bisht"],
         ["22", "saloona"],
         ["23", "kanaad"],
       ] as const;
-      for (const [day, word] of judgingDays) {
+      for (const [day, word] of days) {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.clock.setFixedTime(new Date(`2026-12-${day}T10:00:00+04:00`));
         await page.goto("/home");
         await expect(page.locator("html")).toHaveAttribute("lang", lang);
         await expect(block(page)).toHaveAttribute("data-term", word);
-        await expect(block(page).getByRole("button", { name: t.daily.play })).toBeVisible();
+        await expect(block(page).getByRole("button", { name: t.daily.play })).toHaveCount(day === "18" ? 0 : 1);
         for (const size of [
           { width: 390, height: 844 },
           { width: 375, height: 812 },
+          { width: 390, height: 664 },
         ]) {
           await page.setViewportSize(size);
+          await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
           const where = `${lang} ${size.width}x${size.height} on 2026-12-${day}`;
           await expect.poll(() => storyRoom(page), { message: where }).toBeGreaterThanOrEqual(8);
           expect(await page.evaluate(() => document.documentElement.scrollWidth), where).toBeLessThanOrEqual(size.width);
+          await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+          await expect.poll(() => blockRoom(page), { message: `${where}, at the end` }).toBeGreaterThanOrEqual(40);
         }
       }
     });

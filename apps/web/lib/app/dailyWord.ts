@@ -1,4 +1,4 @@
-// Phrase of the day: one heritage word a day at the top of Home, the same on
+// Phrase of the day: one heritage word a day on Home, the same on
 // every phone on the same day in the UAE. The phone works the word out from
 // the date in the UAE and a fixed order, so nothing is asked of a server, a
 // database or the speech model, and it works offline.

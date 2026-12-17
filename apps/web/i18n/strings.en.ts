@@ -461,7 +461,7 @@ export const en = {
       other: "{n} words in your passport",
     } satisfies Plural,
   },
-  // Phrase of the day: one heritage word a day at the top of Home.
+  // Phrase of the day: one heritage word a day on Home, after the stories.
   daily: {
     title: "Phrase of the day",
     add: "Add to my passport",
@@ -470,7 +470,7 @@ export const en = {
     play: "Hear it",
     stop: "Stop",
     // Short notes on the title line, after "Phrase of the day", so the block
-    // keeps one height and the stories stay on the first screen. They are
+    // keeps one height on every day. They are
     // shown only in Arabic, where the meaning is a machine translation or is
     // still in English; the word's page has the full sentence.
     machine: "Machine translation",
