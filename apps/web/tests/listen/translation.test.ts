@@ -15,6 +15,7 @@ import {
 import {
   GLOBAL_LIMIT,
   GLOBAL_WINDOW_MS,
+  MAX_CONTEXT_CHARS,
   MAX_LINES_PER_REQUEST,
   VISITOR_CHAR_LIMIT,
   VISITOR_LIMIT,
@@ -43,15 +44,18 @@ function harness(options: { burst?: number; refillMs?: number; answerAfterMs?: n
   const requests: {
     lines: TranslateLine[];
     signal: AbortSignal;
+    // The line said before the first line.
+    context: string;
     // When the request went out.
     at: number;
     answer: (result: SendResult) => Promise<void>;
   }[] = [];
-  const send = (lines: TranslateLine[], signal: AbortSignal) =>
+  const send = (lines: TranslateLine[], signal: AbortSignal, context = "") =>
     new Promise<SendResult>((resolve) => {
       requests.push({
         lines,
         signal,
+        context,
         at: now,
         answer: async (result) => {
           resolve(result);
@@ -106,6 +110,34 @@ describe("TranslationQueue", () => {
     expect(h.queue.get(2)).toEqual({ status: "done", text: "English 2" });
     expect(h.queue.health).toBe("working");
     expect(h.changes).toHaveBeenCalled();
+  });
+
+  it("sends the line said before each request's first line, and none at the start", async () => {
+    const h = harness();
+    h.queue.add({ id: 0, text: "السلام عليكم" });
+    expect(h.requests[0].context).toBe("");
+    h.queue.add({ id: 1, text: " أنا أمل " });
+    h.queue.add({ id: 2, text: "من ليوا" });
+    await h.requests[0].answer(h.english(h.requests[0].lines));
+    expect(h.requests[1].lines.map((line) => line.id)).toEqual([1, 2]);
+    expect(h.requests[1].context).toBe("السلام عليكم");
+    await h.requests[1].answer(h.english(h.requests[1].lines));
+
+    // A blank line is skipped; the line before is the last one with words.
+    h.queue.addAll([
+      { id: 3, text: "  " },
+      { id: 4, text: "وين بيتكم" },
+    ]);
+    expect(h.requests[2].context).toBe("من ليوا");
+    // A line tried again keeps the line said before it.
+    await h.requests[2].answer({ ok: false, code: "translation_failed" });
+    expect(h.requests[3].lines.map((line) => line.id)).toEqual([4]);
+    expect(h.requests[3].context).toBe("من ليوا");
+
+    // A new session starts with no line before.
+    const next = harness();
+    next.queue.add({ id: 0, text: "مرحبا" });
+    expect(next.requests[0].context).toBe("");
   });
 
   it("spends a small budget at once, then one request per refill", async () => {
@@ -502,6 +534,18 @@ describe("sendToRoute", () => {
     expect(url).toBe("/api/translate");
     expect(init?.method).toBe("POST");
     expect(JSON.parse(String(init?.body))).toEqual({ lines });
+  });
+
+  it("posts the end of the line said before as context", async () => {
+    const answer = () => new Response(JSON.stringify({ model: "m", lines: [] }), { status: 200 });
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () => answer());
+    await sendToRoute(lines, new AbortController().signal, "أنا أمل");
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual({ lines, context: "أنا أمل" });
+    const long = "ق".repeat(MAX_CONTEXT_CHARS) + "end";
+    await sendToRoute(lines, new AbortController().signal, long);
+    expect(JSON.parse(String(fetch.mock.calls[1][1]?.body)).context).toBe(long.slice(-MAX_CONTEXT_CHARS));
+    await sendToRoute(lines, new AbortController().signal, "");
+    expect(JSON.parse(String(fetch.mock.calls[2][1]?.body))).toEqual({ lines });
   });
 
   it("reads the error code and the wait a 429 asks for", async () => {

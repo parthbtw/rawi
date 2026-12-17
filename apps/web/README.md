@@ -152,7 +152,14 @@ The origin of the deployed app must be in the speech service's
 
 ## POST /api/translate
 
-Request: `{ "lines": [{ "id": 0, "text": "..." }] }`
+Request: `{ "lines": [{ "id": 0, "text": "..." }], "context": "..." }`
+
+`context` is optional: the line said just before the first line. It is
+never translated. OpenAI gets the line said just before the first line it
+translates (the line before it in the request, or else `context`), so a
+name or a meaning that runs across lines carries over. The reservation and
+the per visitor character count include it. Listen sends it
+(`app/listen/translation.ts`); Clip does not.
 
 Answer: `{ "model": "gpt-6-luna", "lines": [{ "id": 0, "text_en": "..." }] }`
 
@@ -165,6 +172,7 @@ Errors use the same body shape as the speech service:
 | Characters in one line | 1,000 | 413 `request_too_large` |
 | Characters in one request | 6,000 | 413 `request_too_large` |
 | Request body | 32 KB | 413 `request_too_large` |
+| Characters of `context` | 300 | 413 `request_too_large` |
 | Requests that reach OpenAI, per visitor (IP address) | 1,200 in 10 minutes | 429 `rate_limited` |
 | Arabic characters that reach OpenAI, per visitor | 120,000 in 10 minutes | 429 `rate_limited` |
 | Requests that reach OpenAI, all visitors | 12,000 in 1 hour | 429 `rate_limited` |
@@ -203,9 +211,10 @@ Listen line, 0.40 US dollars is about 13,000 lines, so 5 people talking
 nonstop on one network for about 2.5 hours. Past its share an address gets
 the same note as for the day's cap.
 
-Translations are kept in the server's memory, keyed by the Arabic line, so
-replaying a clip costs nothing. Lines in `lib/translate/seed.json` are served
-without any call to OpenAI at all. That file is for the built-in samples.
+Translations are kept in the server's memory, keyed by the Arabic line
+alone (never by its `context`), so replaying a clip costs nothing. Lines in
+`lib/translate/seed.json` are served without any call to OpenAI at all.
+That file is for the built-in samples.
 
 The other limits are counted in each server's memory: Vercel can run the
 route on several servers that do not share memory, and each one counts on

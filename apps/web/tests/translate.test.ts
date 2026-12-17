@@ -25,6 +25,7 @@ import {
   MAX_CACHED_LINES,
   MAX_CHARS_PER_LINE,
   MAX_CHARS_PER_REQUEST,
+  MAX_CONTEXT_CHARS,
   MAX_LINES_PER_REQUEST,
   MAX_OUTPUT_TOKENS,
   OUTPUT_TOKENS_BASE,
@@ -39,6 +40,7 @@ import {
   costOf,
   createOpenAIMeteredTranslator,
   createOpenAITranslator,
+  inputFor,
   outputTokensFor,
   reserveFor,
   type TokenUsage,
@@ -49,14 +51,17 @@ import { dayCapFromEnv } from "@/lib/translate/server";
 // What the stand-in says each call used.
 const USAGE: TokenUsage = { inputTokens: 120, outputTokens: 30 };
 
-// A stand-in for OpenAI that counts its calls and never costs anything.
+// A stand-in for OpenAI that counts its calls and never costs anything,
+// and keeps the line said before each call's lines.
 function standIn() {
   const calls: string[][] = [];
-  const translator = async (lines: string[]) => {
+  const befores: string[] = [];
+  const translator = async (lines: string[], before = "") => {
     calls.push(lines);
+    befores.push(before);
     return { lines: lines.map((line) => `EN(${line})`), usage: USAGE };
   };
-  return { calls, translator };
+  return { calls, befores, translator };
 }
 
 // 12:00 on 15 December 2026 in the UAE (08:00 UTC).
@@ -86,6 +91,7 @@ function setup(overrides: Partial<TranslateDeps> = {}) {
   return {
     handle: createTranslateHandler(deps),
     calls: openai.calls,
+    befores: openai.befores,
     advance: (ms: number) => {
       now += ms;
     },
@@ -233,6 +239,66 @@ describe("POST /api/translate", () => {
     // A request with one new line sends only that line.
     await handle(post({ lines: [{ id: 0, text: "same line" }, { id: 1, text: "new line" }] }));
     expect(calls[1]).toEqual(["new line"]);
+  });
+
+  it("sends OpenAI the line said before the new lines, and keys the cache by the line alone", async () => {
+    const { handle, calls, befores } = setup();
+    // The page sends the line before as context.
+    const named = await handle(post({ lines: [{ id: 7, text: "أنا أمل" }], context: "  مرحبا  " }));
+    expect(named.status).toBe(200);
+    expect(calls).toEqual([["أنا أمل"]]);
+    expect(befores).toEqual(["مرحبا"]);
+
+    // No context and no line before: nothing goes with the lines.
+    await handle(post({ lines: [{ id: 0, text: "first" }, { id: 1, text: "second" }] }));
+    expect(befores[1]).toBe("");
+
+    // A line served from memory is still the line before the next new one.
+    await handle(post({ lines: [{ id: 0, text: "first" }, { id: 1, text: "third" }], context: "older" }));
+    expect(calls[2]).toEqual(["third"]);
+    expect(befores[2]).toBe("first");
+
+    // A stored line is found whatever was said before it, for free.
+    const again = await handle(post({ lines: [{ id: 3, text: "أنا أمل" }], context: "something else" }));
+    expect((await again.json()).lines).toEqual([{ id: 3, text_en: "EN(أنا أمل)" }]);
+    expect(calls).toHaveLength(3);
+  });
+
+  it("sends the end of a long line before, and refuses context too long or not text", async () => {
+    const { handle, calls, befores } = setup();
+    const long = "ق".repeat(MAX_CHARS_PER_LINE - 1) + "ك";
+    await handle(post({ lines: [{ id: 0, text: long }, { id: 1, text: "after a long line" }] }));
+    // The long line itself is new, so it is the first line sent.
+    expect(befores[0]).toBe("");
+    await handle(post({ lines: [{ id: 0, text: long }, { id: 1, text: "after it again" }] }));
+    expect(befores[1]).toBe(long.slice(-MAX_CONTEXT_CHARS));
+
+    const atLimit = await handle(post({ lines: freshLines(1), context: "x".repeat(MAX_CONTEXT_CHARS) }));
+    expect(atLimit.status).toBe(200);
+    const tooLong = await handle(post({ lines: freshLines(1), context: "x".repeat(MAX_CONTEXT_CHARS + 1) }));
+    expect(tooLong.status).toBe(413);
+    expect((await tooLong.json()).error.code).toBe("request_too_large");
+    const notText = await handle(post({ lines: freshLines(1), context: 5 }));
+    expect(notText.status).toBe(400);
+    expect((await notText.json()).error.code).toBe("invalid_request");
+    expect(calls).toHaveLength(3);
+  });
+
+  it("counts the line before in the reservation and in the visitor's characters", async () => {
+    const recorded = recordingBudget(async () => ({ ok: true, day: "2026-12-15" }));
+    const { handle } = setup({
+      dayBudget: recorded.budget,
+      visitorCharLimiter: new FixedWindowLimiter(20, VISITOR_WINDOW_MS),
+    });
+    expect((await handle(post({ lines: [{ id: 0, text: "abcde" }], context: "قبلها" }))).status).toBe(200);
+    expect(recorded.reserves[0].amount).toBe(reserveFor("test-model", ["abcde"], "قبلها"));
+    expect(recorded.reserves[0].amount).toBeGreaterThan(reserveFor("test-model", ["abcde"]));
+
+    // 10 characters counted so far: 5 of the line and 5 of the line before.
+    const over = await handle(post({ lines: [{ id: 0, text: "fghij" }], context: "123456" }));
+    expect(over.status).toBe(429);
+    expect((await over.json()).error.code).toBe("rate_limited");
+    expect((await handle(post({ lines: [{ id: 0, text: "fghij" }], context: "12345" }))).status).toBe(200);
   });
 
   it("serves seeded sample lines for free, even with no key and past every limit", async () => {
@@ -694,6 +760,40 @@ describe("OpenAI translator", () => {
       lines: ["one", "two"],
       usage: { inputTokens: 210, outputTokens: 14 },
     });
+  });
+
+  it("sends the line before beside the lines, reserves what it sends, and keeps names", async () => {
+    let sent: Record<string, unknown> | null = null;
+    const translate = createOpenAIMeteredTranslator({
+      apiKey: "test-key",
+      model: "gpt-6-luna",
+      fetchImpl: (async (_url: string, init: RequestInit) => {
+        sent = JSON.parse(init.body as string);
+        return reply(["I am Amal.", "From Liwa."]);
+      }) as unknown as typeof fetch,
+    });
+    const lines = ["أنا أمل", "من ليوا"];
+    expect((await translate(lines, "السلام عليكم")).lines).toEqual(["I am Amal.", "From Liwa."]);
+    const body = sent as unknown as { instructions: string; input: string; text: { format: unknown } };
+    expect(JSON.parse(body.input)).toEqual({ before: "السلام عليكم", lines });
+    expect(body.input).toBe(inputFor(lines, "السلام عليكم"));
+    // The line before is never translated, and a name after I am or my
+    // name is stays a name.
+    expect(body.instructions).toContain("never translate it");
+    expect(body.instructions).toContain("أنا (I am)");
+    expect(body.instructions).toContain("اسمي (my name is)");
+    // Every byte the call sends is counted, the line before included.
+    const bytes = (text: string) => new TextEncoder().encode(text).length;
+    const sentText = [body.instructions, body.input, JSON.stringify(body.text.format)];
+    const input = PROMPT_TOKENS + sentText.reduce((sum, text) => sum + bytes(text), 0);
+    expect(reserveFor("gpt-6-luna", lines, "السلام عليكم")).toBe(
+      costMicroUsd("gpt-6-luna", input, outputTokensFor(lines)),
+    );
+
+    // With no line before, the lines go alone, as before.
+    await translate(lines);
+    expect(JSON.parse((sent as unknown as { input: string }).input)).toEqual(lines);
+    expect(inputFor(lines)).toBe(JSON.stringify(lines));
   });
 
   it("says what a failed call cost, as far as it is known", async () => {

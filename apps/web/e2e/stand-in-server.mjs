@@ -74,7 +74,9 @@ const server = createServer(async (request, response) => {
         return send(response, 401, { error: { message: "wrong key" } });
       }
       const body = await readJson(request);
-      const lines = JSON.parse(body.input);
+      const input = JSON.parse(body.input);
+      // With the line said before them, the route sends { before, lines }.
+      const lines = typeof input.before === "string" ? input.lines : input;
       stats.translationCalls += 1;
       stats.translatedLines += lines.length;
       stats.lastInput = lines;
