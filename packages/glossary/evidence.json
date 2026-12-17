@@ -551,6 +551,14 @@
     "spelling_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
     "connection_evidence": [
       {
+        "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+        "quote": "the season will span five stages from 27th October 2026 to 13th January 2027"
+      },
+      {
+        "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+        "quote": "the 20th edition of the festival will feature five Camel Mazayna events across Abu Dhabi, Al Ain, and Al Dhafra"
+      },
+      {
         "source_url": "https://www.mediaoffice.abudhabi/en/arts-culture/hazza-bin-hamdan-bin-zayed-honours-winners-of-al-dhafra-festival-camel-mazayna/",
         "quote": "organised by the Abu Dhabi Heritage Authority in Madinat Zayed in Al Dhafra Region"
       }
@@ -1879,7 +1887,11 @@
     "connection_evidence": [
       {
         "source_url": "https://ar.wikipedia.org/wiki/واحة_ليوا",
-        "quote": "والسدر والسلم والغاف"
+        "quote": "أما غابات الوضيحي التي تعتبر من أبرز غابات قطاع مدينة زايد في المنطقة الغربية"
+      },
+      {
+        "source_url": "https://ar.wikipedia.org/wiki/واحة_ليوا",
+        "quote": "كما ينتشر فيها العديد من الأشجار مثل أشجار الراك والسمر والكونوكاربس والسدر والسلم والغاف"
       }
     ],
     "visit_evidence": [
@@ -1907,7 +1919,11 @@
     "connection_evidence": [
       {
         "source_url": "https://ar.wikipedia.org/wiki/واحة_ليوا",
-        "quote": "والسدر والسلم والغاف"
+        "quote": "أما غابات الوضيحي التي تعتبر من أبرز غابات قطاع مدينة زايد في المنطقة الغربية"
+      },
+      {
+        "source_url": "https://ar.wikipedia.org/wiki/واحة_ليوا",
+        "quote": "كما ينتشر فيها العديد من الأشجار مثل أشجار الراك والسمر والكونوكاربس والسدر والسلم والغاف"
       }
     ],
     "visit_evidence": [
@@ -2158,7 +2174,7 @@
       },
       {
         "source_url": "https://en.wikipedia.org/wiki/Liwa_Oasis",
-        "quote": "Traditionally, men from Liwa (Bani Yas tribe)"
+        "quote": "Traditionally, men from Liwa (Bani Yas tribe) were pearl divers on the coast during the summer months"
       }
     ],
     "visit_evidence": [],

@@ -39,6 +39,11 @@ type EventRecord = {
   id: string;
   names_en: string[];
   name_ar: string;
+  // Set for an event held in several places, whose months are only those of
+  // its stages at its own place, for example "Al Dhafra Festival in Madinat
+  // Zayed". Screens show it so that nobody takes those months for the whole
+  // event.
+  name_with_place?: { en: string; ar: string };
   months: number[];
   link: string;
   link_ar: string | null;
@@ -57,8 +62,8 @@ const EVENTS = new Map<string, VisitEvent>(
     event.id,
     {
       id: event.id,
-      name: event.names_en[0],
-      nameAr: event.name_ar,
+      name: event.name_with_place?.en ?? event.names_en[0],
+      nameAr: event.name_with_place?.ar ?? event.name_ar,
       months: [...event.months],
       link: event.link,
       linkAr: event.link_ar,
