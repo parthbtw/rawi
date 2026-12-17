@@ -406,12 +406,16 @@ function RecordStep({
           </h1>
         </div>
 
-        <ChoiceGroup
-          title={t.language.appLanguage}
-          options={LANGUAGE_OPTIONS.map((option) => ({ ...option, disabled: !idle }))}
-          value={lang}
-          onChange={(value) => setLang(value as Lang)}
-        />
+        {/* The language switch is for before recording. While recording it
+            is gone, so nothing big sits above the pattern and the time. */}
+        {idle ? (
+          <ChoiceGroup
+            title={t.language.appLanguage}
+            options={LANGUAGE_OPTIONS}
+            value={lang}
+            onChange={(value) => setLang(value as Lang)}
+          />
+        ) : null}
 
         {idle ? (
           <ChoiceGroup
@@ -627,7 +631,7 @@ function DetailsStep({ fields, showProblems, onEdit, onAgree, onBack }: DetailsS
               value={fields.speakerName}
               onChange={(value) => onEdit("speakerName", value)}
               maxLength={MAX_NAME_CHARS}
-              autoComplete="name"
+              autoComplete="given-name"
               problem={problems.name ? t.voiceCard.nameMissing : null}
             />
             <Field

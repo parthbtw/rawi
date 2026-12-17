@@ -51,6 +51,14 @@ export type CutterSettings = {
   // No piece is longer than this. Someone who talks without a pause of
   // `shortPause` is cut at the quietest moment instead.
   maxPiece: number;
+  // The first piece of a session comes sooner, so the first caption shows
+  // within seconds: its needed pause shrinks from `pause` to `shortPause`
+  // as it grows from `firstShrinkFrom` to `firstShrinkUntil` seconds, and
+  // it is never longer than `firstMaxPiece`. Later pieces follow the rules
+  // above, which give the model longer phrases.
+  firstShrinkFrom: number;
+  firstShrinkUntil: number;
+  firstMaxPiece: number;
   // A cut without a real pause can fall inside a word. Both pieces then
   // share this much audio on each side of the cut, and the words heard in
   // both are joined once (see merge.ts).
@@ -73,12 +81,18 @@ export const DEFAULT_CUTTER_SETTINGS: CutterSettings = {
   shrinkFrom: 3,
   shrinkUntil: 8,
   maxPiece: 12,
+  firstShrinkFrom: 1,
+  firstShrinkUntil: 3,
+  firstMaxPiece: 5,
   overlap: 0.6,
 };
 
-// The pause that ends a phrase of `length` seconds.
-export function pauseNeeded(length: number, settings: CutterSettings): number {
-  const { pause, shortPause, shrinkFrom, shrinkUntil } = settings;
+// The pause that ends a phrase of `length` seconds; `first` for the first
+// piece of a session.
+export function pauseNeeded(length: number, settings: CutterSettings, first = false): number {
+  const { pause, shortPause } = settings;
+  const shrinkFrom = first ? settings.firstShrinkFrom : settings.shrinkFrom;
+  const shrinkUntil = first ? settings.firstShrinkUntil : settings.shrinkUntil;
   if (length <= shrinkFrom) return pause;
   if (length >= shrinkUntil) return shortPause;
   const share = (length - shrinkFrom) / (shrinkUntil - shrinkFrom);

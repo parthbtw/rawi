@@ -46,6 +46,15 @@
   line-height: 24px;
 }
 
+/* A label or a value that runs over several lines keeps some space from the
+   rows above and below it, so two long values never touch. One line rows
+   keep their pitch in both languages (20 or 24 px of text and 12 px of
+   padding stay under 39 px), and a row with a copy button keeps its 44 px. */
+.label,
+.value {
+  padding-block: var(--space-6);
+}
+
 /* A value that can be copied shares its dd with the copy button, which sits
    at the end of the row. */
 .withCopy {

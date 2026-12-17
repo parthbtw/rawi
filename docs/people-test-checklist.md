@@ -80,7 +80,9 @@ session of the day is over, run the same workflow again with **warm** set
 to `off`. Each Majlis spends at most 0.50 US dollars on translation. The
 English lines of Listen and Clip stop for the rest of the day once
 everyone together has used 1 US dollar of translation; the Arabic
-captions carry on.
+captions carry on. The phones on one Wi-Fi can use at most 40 percent of
+that dollar together, 0.40 US dollars, or about two hours of five phones
+in Listen nonstop. After that, English stops on that Wi-Fi only.
 
 ## About the stories
 
@@ -270,8 +272,10 @@ Common messages and what they mean:
   translation budget is used up. The Arabic captions carry on.**, or on
   Clip **English lines are missing: English lines have stopped until
   tomorrow: today's translation budget is used up.**: everyone together
-  has used today's English. Carry on with the Arabic captions, note it,
-  and send the note to the project chat.
+  has used today's English, or the phones on this Wi-Fi have used their
+  share of it. In the second case a phone on mobile data still gets
+  English. Carry on with the Arabic captions, note it, and send the note
+  to the project chat.
 - **Saved captions** in Listen, or **Practice mode** on the Majlis host
   page: this is not the live address, so nothing reaches the speech model.
   Open the address for testers again. A task done there does not count.

@@ -11,6 +11,8 @@ import {
   test,
 } from "@playwright/test";
 import glossary from "@rawi/glossary";
+import { ar } from "../i18n/strings.ar";
+import { en } from "../i18n/strings.en";
 import { SCREENS } from "../lib/app/screens";
 import saved from "../lib/stories/saved.json";
 import { build } from "../tests/live/audio";
@@ -203,8 +205,64 @@ test("a word has its own page", async ({ page }) => {
   await page.goto("/word/bisht");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(bisht.term);
   await expect(page.getByText(bisht.explanation_en)).toBeVisible();
-  await page.goto("/word/no-such-word");
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
+});
+
+test("a link to a word or a story that is not here opens Rawi's own page, in English and in Arabic", async ({
+  page,
+}) => {
+  await page.goto("/more");
+  for (const [lang, word, story, home] of [
+    ["en", "This word is not in the glossary.", "This story is not here.", "Home"],
+    ["ar", "هذه الكلمة ليست في قائمة الكلمات.", "هذه القصة غير موجودة.", "الرئيسية"],
+  ] as const) {
+    await page.evaluate((value) => window.localStorage.setItem("rawi.lang", value), lang);
+    for (const [path, text] of [
+      ["/word/no-such-word", word],
+      ["/story/no-such-story", story],
+    ] as const) {
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.getByText(text), `${lang} ${path}`).toBeVisible();
+      await expect(page.getByText("This page could not be found.")).toHaveCount(0);
+      await expect(page.getByRole("link", { name: home, exact: true })).toHaveAttribute("href", "/home");
+    }
+  }
+  await page.getByRole("link", { name: "الرئيسية", exact: true }).click();
+  await expect(page).toHaveURL(/\/home$/);
+});
+
+test("long rows on a word's page keep space between them, and one line rows keep their height", async ({ page }) => {
+  // Meaning and In Al Dhafra sat on top of each other with no space between
+  // them (item 2k of the final list). The rows are the shared InfoRows. Rows
+  // are measured at rest, without the motion that brings them in.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/more");
+  for (const t of [en, ar]) {
+    const lang = t === en ? "en" : "ar";
+    await page.evaluate((value) => window.localStorage.setItem("rawi.lang", value), lang);
+    await page.goto("/word/bisht");
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    const labels = [t.word.howToSay, t.word.meaning, t.word.alDhafra, t.word.source];
+    await expect(page.locator("dl > div > dt").filter({ hasText: t.word.source })).toBeVisible();
+    const [say, meaning, alDhafra, source] = await page.locator("dl > div").evaluateAll((rows, names) => {
+      return names.map((name) => {
+        const row = rows.find((candidate) => candidate.querySelector("dt")?.textContent === name);
+        const value = row?.querySelector("dd");
+        if (!row || !value) throw new Error(`no row named ${name}`);
+        const range = document.createRange();
+        range.selectNodeContents(value);
+        const lines = [...range.getClientRects()].filter((rect) => rect.height > 0);
+        return {
+          height: row.getBoundingClientRect().height,
+          top: Math.min(...lines.map((rect) => rect.top)),
+          bottom: Math.max(...lines.map((rect) => rect.bottom)),
+        };
+      });
+    }, labels);
+    expect(alDhafra.top - meaning.bottom, `${lang}: space between Meaning and In Al Dhafra`).toBeGreaterThanOrEqual(10);
+    expect(say.height, `${lang}: a row with a copy button`).toBe(44);
+    expect(source.height, `${lang}: a one line row`).toBe(39);
+  }
 });
 
 /** -1 when the button's icon is drawn mirrored, 1 when not, counting every flip. */
@@ -225,7 +283,8 @@ test("every screen names itself with one main heading, in English and in Arabic"
   await page.goto("/more");
   for (const lang of ["en", "ar"]) {
     await page.evaluate((value) => window.localStorage.setItem("rawi.lang", value), lang);
-    for (const path of ["/", "/home", "/clip", "/search", "/more", "/story/heritage-2", "/word/bisht"]) {
+    const paths = ["/", "/home", "/clip", "/search", "/more", "/story/heritage-2", "/word/bisht", "/word/no-such-word"];
+    for (const path of paths) {
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       const main = page.getByRole("heading", { level: 1 });
