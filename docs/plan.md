@@ -145,6 +145,12 @@ at 14:00 a check of the live site as a judge would use it. No new features
 beyond that list. The proof for the submission is the benchmark and the
 people test of 15 December.
 
+Late on 17 December Parth added three features for the stalls and the
+gatherings in Liwa, each to be ready by Friday 18:00 or dropped: stall
+cards, a Voice card for a family business or stall with an A4 poster, live
+since that night; a printable poster for a Majlis room; and a phrase of the
+day on Home.
+
 ### If something slips
 
 Cut in this order: visitor questions, the print page, the share picture,
@@ -278,7 +284,7 @@ licence. The exceptions below are listed in the Licence section of
   share an address gets no English until midnight in the UAE, with the same
   note as for the day's cap. Everyone on one Wi-Fi, a hall's included,
   shares one address and so one share, which `apps/web/README.md` puts at
-  about 13,000 Listen lines.
+  about 10,500 Listen lines.
 - The same route also allows 1,200 requests and 120,000 Arabic characters
   per address in 10 minutes, and 12,000 requests an hour for everyone. That
   fits 5 people on Listen on one Wi-Fi and 10 in total. Each server counts
