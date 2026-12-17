@@ -1,7 +1,9 @@
 /* Phrase of the day at the top of Home's sheet: a list group with one word
-   row, its actions on one line under the row, then the sheet's section. */
+   row and its actions on one line under the row. The text buttons' own
+   height leaves the room before the sheet's section, so the stories stay on
+   the first screen. */
 .daily {
-  padding-bottom: var(--space-12);
+  min-width: 0;
 }
 
 /* Text buttons carry 12 px of room on each side, so their icons line up

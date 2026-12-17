@@ -117,6 +117,14 @@ function DailyWordCard({ term, samplesBaseUrl }: { term: GlossaryTerm; samplesBa
   );
 }
 
+/** True when the audio can jump to a moment now. */
+function canSeekTo(audio: HTMLMediaElement, seconds: number): boolean {
+  for (let i = 0; i < audio.seekable.length; i += 1) {
+    if (audio.seekable.start(i) <= seconds && seconds <= audio.seekable.end(i)) return true;
+  }
+  return false;
+}
+
 /**
  * Plays the one line of a saved story that says the word, from its start to
  * its end, from the same audio file the story plays.
@@ -127,26 +135,36 @@ function MomentButton({ src, moment }: { src: string; moment: StoryMoment }) {
   const [playing, setPlaying] = useState(false);
   const { start, end } = moment.segment;
 
-  // While it plays, stop at the end of the line. Every frame, and on each
-  // time update for a page in the background, where frames stop.
+  // While it plays, keep to the line: every frame, and on each time update
+  // for a page in the background, where frames stop. It stops at the line's
+  // end. A file served without byte ranges cannot jump ahead until it has
+  // arrived, so until then it plays silent and jumps to the line as soon as
+  // it can. The story audio online is served with ranges and starts there.
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !playing) return;
-    const stopAtEnd = () => {
-      if (audio.currentTime >= end) audio.pause();
+    const keepToLine = () => {
+      if (audio.currentTime >= end) {
+        audio.pause();
+        return;
+      }
+      const early = audio.currentTime < start - 0.25;
+      if (early && canSeekTo(audio, start)) audio.currentTime = start;
+      if (audio.muted !== early) audio.muted = early;
     };
     let frame = 0;
     const tick = () => {
-      stopAtEnd();
+      keepToLine();
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    audio.addEventListener("timeupdate", stopAtEnd);
+    audio.addEventListener("timeupdate", keepToLine);
     return () => {
       cancelAnimationFrame(frame);
-      audio.removeEventListener("timeupdate", stopAtEnd);
+      audio.removeEventListener("timeupdate", keepToLine);
+      audio.muted = false;
     };
-  }, [playing, end]);
+  }, [playing, start, end]);
 
   // The sound stops with the card, for example when Home closes.
   useEffect(() => {
@@ -161,6 +179,8 @@ function MomentButton({ src, moment }: { src: string; moment: StoryMoment }) {
       audio.pause();
       return;
     }
+    // Played once from a file that cannot jump back: load it again.
+    if (audio.readyState > 0 && !canSeekTo(audio, start)) audio.load();
     audio.currentTime = start;
     audio.play().catch(() => setPlaying(false));
   };
