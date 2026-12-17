@@ -312,6 +312,7 @@ export const en = {
       story: "Story",
       majlis: "Majlis",
       card: "Voice card",
+      daily: "Phrase of the day",
     },
     visit: {
       place: "Place",
@@ -413,6 +414,17 @@ export const en = {
       one: "1 word in your passport",
       other: "{n} words in your passport",
     } satisfies Plural,
+  },
+  // Phrase of the day: one heritage word a day at the top of Home.
+  daily: {
+    title: "Phrase of the day",
+    add: "Add to my passport",
+    added: "Added to your passport",
+    already: "Already in your passport",
+    play: "Hear it",
+    stop: "Stop",
+    // Under the title on the days whose word a saved story says.
+    sound: "Sound from an example story, computer voice.",
   },
   clip: {
     title: "Clip",
