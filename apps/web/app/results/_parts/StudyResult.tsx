@@ -10,17 +10,16 @@ import styles from "./Results.module.css";
 
 type StudyResultProps = {
   sessions: readonly Session[];
-  /** results: the published page. collect: the page that joins the files. */
-  mode: "results" | "collect";
 };
 
 /**
  * The count of the listener study, by the rules in lib/study/analysis.ts:
  * right answers to question 1 under each kind of captions, per person, the
  * averages of questions 2 and 3, every counted answer, and the sessions that
- * do not count with the reason.
+ * do not count with the reason. Shown on /study/collect, the page that joins
+ * the answers files. The study did not run, and Results does not show it.
  */
-export function StudyResult({ sessions, mode }: StudyResultProps) {
+export function StudyResult({ sessions }: StudyResultProps) {
   const { t, plural, number, lang } = useLanguage();
   const result = analyse(sessions);
   const { byKind, better } = result;
@@ -41,11 +40,7 @@ export function StudyResult({ sessions, mode }: StudyResultProps) {
   if (result.counted.length === 0) {
     return (
       <>
-        {mode === "results" ? (
-          <EmptyState title={t.results.studyPendingTitle} text={t.results.studyPending} />
-        ) : (
-          <EmptyState title={t.study.noAnswers} text={t.study.noAnswersText} />
-        )}
+        <EmptyState title={t.study.noAnswers} text={t.study.noAnswersText} />
         {notCounted}
       </>
     );

@@ -248,6 +248,31 @@ describe("the card page", () => {
     expect(tokens).toMatch(/--size-hit-min: 44px;/);
   });
 
+  it("never shows two lines with the same time, so lines that start in the same second get tenths", () => {
+    const close: PublicCard = {
+      ...PERSON,
+      duration: 4,
+      lines: [
+        { ...PERSON.lines[0], id: 0, start: 0.2, end: 0.9 },
+        { ...PERSON.lines[1], id: 1, start: 1, end: 1.5 },
+        { ...PERSON.lines[1], id: 2, start: 1.6, end: 2.9, terms: [] },
+        { ...PERSON.lines[1], id: 3, start: 3.1, end: 3.9, terms: [] },
+      ],
+    };
+    for (const [lang, t] of [
+      ["en", en],
+      ["ar", ar],
+    ] as const) {
+      inLanguage(lang, <CardScreen lookup={{ found: true, card: close }} origin={ORIGIN} />);
+      const buttons = screen.getAllByRole("button", { name: new RegExp(`^${t.player.playFrom.split("{time}")[0]}`) });
+      expect(buttons.map((button) => button.textContent)).toEqual(["0:00", "0:01.0", "0:01.6", "0:03"]);
+      expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(
+        ["0:00", "0:01.0", "0:01.6", "0:03"].map((time) => fill(t.player.playFrom, { time })),
+      );
+      cleanup();
+    }
+  });
+
   it("keeps the owner's print and delete links behind the more button, on the phone that made the card", () => {
     inLanguage("en", <CardScreen lookup={{ found: true, card: PERSON }} origin={ORIGIN} />);
     fireEvent.click(screen.getByRole("button", { name: en.pill.more }));
@@ -706,14 +731,28 @@ describe("making a card", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: ar.voiceCard.start })[0]);
     expect(fakeLive.captioner.starts).toBe(starts + 1);
-    // While recording, the band holds the pattern as it weaves.
+    // While recording, the band holds the pattern as it weaves, and the big
+    // language switch is gone: there is nothing to choose mid-recording.
     expect(screen.queryByRole("radio", { name: "15 ثانية" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: ar.language.appLanguage })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "English" })).toBeNull();
     expect(screen.getByRole("heading", { name: ar.voiceCard.weaving })).toBeTruthy();
     expect(fakeLive.captioner.stops).toBe(stops);
 
     fakeLive.setElapsed(15);
     await waitFor(() => expect(fakeLive.captioner.stops).toBe(stops + 1), { timeout: 2000 });
     expect(await screen.findByRole("heading", { name: ar.voiceCard.checkTitle })).toBeTruthy();
+  });
+
+  it("brings the language switch back when recording stops before it began, for example when the microphone is refused", async () => {
+    inLanguage("en", <CardMaker asrUrl={null} savedCaptions />);
+    expect(screen.getByRole("radiogroup", { name: en.language.appLanguage })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: en.voiceCard.start })[0]);
+    expect(screen.queryByRole("radiogroup", { name: en.language.appLanguage })).toBeNull();
+    act(() => fakeLive.set({ state: "error", error: "permission_denied" }));
+    await waitFor(() => expect(screen.getByText(en.voiceCard.micBlocked)).toBeTruthy());
+    expect(screen.getByRole("radiogroup", { name: en.language.appLanguage })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "العربية" })).toBeTruthy();
   });
 
   it("starts from a recording handed over from Listen, without recording or sending anything", async () => {

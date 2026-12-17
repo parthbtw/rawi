@@ -889,7 +889,6 @@ export const en = {
       weaker: "Weak spot",
       heritage: "Heritage",
       rule: "The rule",
-      study: "Study",
       limits: "Limits",
     },
     werTitle: "Word error rate, {set}",
@@ -927,8 +926,6 @@ export const en = {
     ruleErrors: "Word errors in {set}",
     ruleErrorsValue: "{rawi} against {v0}, of {words} words",
     studyTitle: "Listener study",
-    studyPendingTitle: "Planned for Thursday 17 December 2026",
-    studyPending: "Its result will appear here, whatever it is.",
     studyAbout:
       "People heard ten real Emirati Arabic clips. Half carried Rawi's captions and half the captions of {model}, both translated to English the same way and shown in mixed order. Nobody was told which were which.",
     studyDraw: "The clips were drawn from the Mixat test split by a fixed rule that reads no model output. All ten come from one podcast.",
