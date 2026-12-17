@@ -16,19 +16,32 @@
 }
 
 .menu {
-  display: grid;
-  place-items: center start;
-  width: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 48px;
   height: 44px;
-  padding: 0 0 0 13.5px;
+  padding-block: 0;
+  padding-inline: 13.5px 10px;
   border: 0;
   background: transparent;
   color: var(--color-black);
   cursor: pointer;
 }
 
-[dir="rtl"] .menu {
-  padding: 0 13.5px 0 0;
+/* The menu's name beside its icon, in the caps the tiles and tabs use. */
+.menuLabel {
+  font-size: var(--type-caps-size);
+  line-height: var(--type-caps-line);
+  font-weight: var(--type-caps-weight);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.menuLabel:lang(ar) {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0;
 }
 
 .logo {

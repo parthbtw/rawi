@@ -304,7 +304,9 @@ a lost connection backs off from 5 to 60 seconds, and a server without
 translation turns English off for the session. When the route's spending
 cap for the day, or the phone's network's share of it, is used up (429
 `daily_limit`), English stops for the session, the captions carry on in
-Arabic and a note says why. Every number
+Arabic and a note says why. Each request carries the line said just before
+its first line as `context`, so the translator keeps a name after "I am" or
+"my name is" and a meaning that runs across lines. Every number
 is at the top of that file.
 
 ## Delay from the end of a phrase to its caption

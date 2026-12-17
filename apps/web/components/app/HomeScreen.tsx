@@ -178,7 +178,7 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenPr
                     {majlisHref ? (
                       <IconButton name="majlis" label={t.home.joinMajlis} tone="onDark" href={majlisHref} />
                     ) : null}
-                    <PassportBadge />
+                    <PassportBadge named />
                   </>
                 }
               />

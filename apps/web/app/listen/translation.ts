@@ -10,11 +10,14 @@
 // the route's spending cap for the day is used up, English stops for the
 // session and the captions carry on in Arabic. Once the session stops, the
 // English still on its way is asked for at once, and a line still without
-// it a few seconds later says so (finish). Every number is here.
+// it a few seconds later says so (finish). Each request also carries the
+// line said just before its first line, so the translator can keep a name
+// or a meaning that runs across lines. Every number is here.
 
 import {
   MAX_CHARS_PER_LINE,
   MAX_CHARS_PER_REQUEST,
+  MAX_CONTEXT_CHARS,
   MAX_LINES_PER_REQUEST,
 } from "@/lib/translate/limits";
 import type { TranslateErrorCode, TranslateLine } from "@/lib/translate/types";
@@ -54,7 +57,12 @@ export type SendResult =
   | { ok: true; lines: { id: number; text_en: string }[] }
   | { ok: false; code: TranslateErrorCode | "network"; retryAfterMs?: number };
 
-export type SendBatch = (lines: TranslateLine[], signal: AbortSignal) => Promise<SendResult>;
+// context: the line said just before the first line, if there was one.
+export type SendBatch = (
+  lines: TranslateLine[],
+  signal: AbortSignal,
+  context?: string,
+) => Promise<SendResult>;
 
 type Clock = {
   now(): number;
@@ -78,7 +86,8 @@ export type TranslationQueueOptions = {
   onChange?: () => void;
 };
 
-type Waiting = TranslateLine & { attempts: number };
+// before: the line said just before this one in the session, or "".
+type Waiting = TranslateLine & { attempts: number; before: string };
 
 export class TranslationQueue {
   private readonly send: SendBatch;
@@ -105,6 +114,8 @@ export class TranslationQueue {
   // When each line still waiting after the stop says it has no English.
   private readonly deadlines = new Map<number, number>();
   private deadlineTimer: unknown = null;
+  // The last line queued, as the line before the next one.
+  private lastText = "";
   health: TranslationHealth = "working";
 
   constructor(options: TranslationQueueOptions = {}) {
@@ -138,12 +149,14 @@ export class TranslationQueue {
       if (this.results.has(line.id)) continue;
       changed = true;
       const text = line.text.trim();
+      const before = this.lastText;
+      if (text !== "") this.lastText = text;
       if (text === "" || text.length > MAX_CHARS_PER_LINE || this.stopped()) {
         this.results.set(line.id, { status: "failed" });
         continue;
       }
       this.results.set(line.id, { status: "waiting" });
-      this.queue.push({ id: line.id, text, attempts: 0 });
+      this.queue.push({ id: line.id, text, attempts: 0, before });
       if (this.finishing) this.deadlines.set(line.id, this.clock.now() + this.finishWaitMs);
       queued = true;
     }
@@ -296,6 +309,7 @@ export class TranslationQueue {
     this.send(
       batch.map(({ id, text }) => ({ id, text })),
       controller.signal,
+      batch[0].before,
     ).then(answered, () => answered({ ok: false, code: "network" }));
   }
 
@@ -351,15 +365,16 @@ export class TranslationQueue {
   }
 }
 
-// POST /api/translate, as lib/translate/client.ts does, plus the wait a
-// 429 asks for.
-export const sendToRoute: SendBatch = async (lines, signal) => {
+// POST /api/translate, as lib/translate/client.ts does, with the end of
+// the line before as context, plus the wait a 429 asks for.
+export const sendToRoute: SendBatch = async (lines, signal, context = "") => {
+  const before = context.slice(-MAX_CONTEXT_CHARS);
   let response: Response;
   try {
     response = await fetch("/api/translate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lines }),
+      body: JSON.stringify(before === "" ? { lines } : { lines, context: before }),
       signal,
     });
   } catch {
