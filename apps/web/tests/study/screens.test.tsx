@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResultsScreen } from "@/app/results/_parts/ResultsScreen";
+import { StudyResult } from "@/app/results/_parts/StudyResult";
 import { CollectScreen } from "@/app/study/_parts/CollectScreen";
 import { resetStudyFrameForTests } from "@/app/study/_parts/StudyFrame";
 import { type ScreenCaptions, StudyScreen } from "@/app/study/_parts/StudyScreen";
@@ -279,7 +280,7 @@ describe("the study screen", () => {
 
 describe("the results screen", () => {
   it("shows the benchmark numbers, the weak spot and the synthetic heritage set", () => {
-    render(<ResultsScreen sessions={[]} problem={null} />);
+    render(<ResultsScreen />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Results");
     expect(headline()).toBe("11.9%");
     expect(screen.getAllByText("11.9%").length).toBeGreaterThan(0);
@@ -287,7 +288,6 @@ describe("the results screen", () => {
     expect(screen.getByRole("heading", { name: "Where Rawi is weaker" })).toBeTruthy();
     expect(screen.getByText(/higher than version 0's: 9\.2 against 8\.4/)).toBeTruthy();
     expect(screen.getByText(/The heritage test set is synthetic speech\. Rawi was also trained/)).toBeTruthy();
-    expect(screen.getByText("Planned for Thursday 17 December 2026")).toBeTruthy();
     expect(screen.getByText("11.880 against 16.021")).toBeTruthy();
     expect(screen.getByText("22.627 against 30.731")).toBeTruthy();
 
@@ -303,13 +303,59 @@ describe("the results screen", () => {
     expect(screen.getAllByText("181 of 191 terms").length).toBeGreaterThan(0);
   });
 
-  it("counts the study once its answers are in", () => {
-    const sessions = [1, 2].map((person) =>
+  it("shows no listener study and links nowhere in it, in English and Arabic", () => {
+    // The study did not run: no section, no tile, no empty count, no date.
+    const english = render(<ResultsScreen />);
+    expect(screen.queryByRole("heading", { name: "Listener study" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Study" })).toBeNull();
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/home",
+      "#results-weaker",
+      "#results-heritage",
+      "#results-rule",
+      "#results-limits",
+      "https://github.com/parthbtw/rawi/blob/main/docs/benchmark.md",
+    ]);
+    expect(english.container.querySelector("#results-study")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Listener study|Planned for|of 5/);
+    english.unmount();
+
+    window.localStorage.setItem(LANG_STORAGE_KEY, "ar");
+    window.history.replaceState(null, "", "/results");
+    render(
+      <LanguageProvider>
+        <ResultsScreen />
+      </LanguageProvider>,
+    );
+    expect(screen.queryByRole("heading", { name: "دراسة المستمعين" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "الدراسة" })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/الدراسة|دراسة المستمعين|مقررة/);
+  });
+
+  it("joins a set's name and its clip count with the Arabic comma in Arabic", () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, "ar");
+    window.history.replaceState(null, "", "/results");
+    render(
+      <LanguageProvider>
+        <ResultsScreen />
+      </LanguageProvider>,
+    );
+    // The tab's name for screen readers.
+    expect(screen.getByRole("tab", { name: /التراث، 156/ })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/\d, \d/);
+  });
+});
+
+describe("the study count, shown on the page that joins the answers files", () => {
+  const sessions = () =>
+    [1, 2].map((person) =>
       finishedSession(person, (_clip, kind) => ({ gist: kind === "rawi" ? 0 : 1, understood: 4, trust: 4 }), {
         start: person * 30,
       }),
     );
-    render(<ResultsScreen sessions={sessions} problem={null} />);
+
+  it("counts the sessions once their answers are in", () => {
+    render(<StudyResult sessions={sessions()} />);
     expect(screen.getByText(/People heard ten real Emirati Arabic clips/)).toBeTruthy();
     // Each person saw five clips with each kind of captions.
     expect(screen.getByText("10 of 10")).toBeTruthy();
@@ -317,26 +363,20 @@ describe("the results screen", () => {
     expect(screen.getByText("2 people")).toBeTruthy();
   });
 
-  it("says so when the result file cannot be read", () => {
-    render(<ResultsScreen sessions={[]} problem="This is not a study answers file." />);
-    expect(screen.getByText("This is not a study answers file.")).toBeTruthy();
+  it("says there are no answers yet, never a planned date", () => {
+    render(<StudyResult sessions={[]} />);
+    expect(screen.getByText("No answers yet")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Planned for/);
   });
 
-  it("joins a name and a number with the Arabic comma in Arabic", () => {
+  it("joins the spread of the answers with the Arabic comma in Arabic", () => {
     window.localStorage.setItem(LANG_STORAGE_KEY, "ar");
-    window.history.replaceState(null, "", "/results");
-    const sessions = [1, 2].map((person) =>
-      finishedSession(person, (_clip, kind) => ({ gist: kind === "rawi" ? 0 : 1, understood: 4, trust: 4 }), {
-        start: person * 30,
-      }),
-    );
+    window.history.replaceState(null, "", "/study/collect");
     render(
       <LanguageProvider>
-        <ResultsScreen sessions={sessions} problem={null} />
+        <StudyResult sessions={sessions()} />
       </LanguageProvider>,
     );
-    // The tab's name for screen readers, and the spread of the answers.
-    expect(screen.getByRole("tab", { name: /التراث، 156/ })).toBeTruthy();
     expect(document.body.textContent).toMatch(/\d، \d/);
     expect(document.body.textContent).not.toMatch(/\d, \d/);
   });
