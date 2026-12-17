@@ -22,7 +22,9 @@ function shownLink(link: string): string {
 /**
  * How people join: the code in large digits, the QR code that opens the
  * room on a phone, the links, the big screen, and a poster to print. The
- * code stops working 24 hours after the start, so the card says when.
+ * code stops working 24 hours after the start, so the card says when. The
+ * big screen and the poster open in a tab of their own: leaving this page
+ * would stop its microphone or clip, and the room's captions with it.
  */
 export function JoinCard({
   code,
@@ -83,7 +85,7 @@ export function JoinCard({
       </div>
       {code !== null ? (
         <div className={styles.cardActions}>
-          <Button variant="dark" icon="download" href={posterPath(roomId)}>
+          <Button variant="dark" icon="download" href={posterPath(roomId)} target="_blank" rel="noopener">
             {t.majlis.printPoster}
           </Button>
           {codeEnd !== null ? <p className={styles.hint}>{t.majlis.codeEndsAt.replace("{time}", codeEnd)}</p> : null}

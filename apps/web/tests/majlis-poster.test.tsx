@@ -305,6 +305,10 @@ describe("Majlis invite card, poster", () => {
     render(<JoinCard code="123456" codeExpiresAt={expires} roomId={ROOM_ID} stageLang="en" />);
     const link = screen.getByRole("link", { name: en.majlis.printPoster });
     expect(link.getAttribute("href")).toBe(posterPath(ROOM_ID));
+    // A tab of its own, like the big screen, so the host's microphone or
+    // clip keeps running while the poster prints.
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener");
     expect(
       screen.getByText(en.majlis.codeEndsAt.replace("{time}", formatCodeEnd(new Date(expires), "en"))),
     ).toBeTruthy();
