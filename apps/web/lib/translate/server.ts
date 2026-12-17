@@ -3,6 +3,7 @@ import { TranslationCache } from "@/lib/translate/cache";
 import { type DayBudget, databaseDayBudget, memoryDayBudget } from "@/lib/translate/dayBudget";
 import { createTranslateHandler } from "@/lib/translate/handler";
 import {
+  ADDRESS_DAY_SHARE,
   DEFAULT_DAY_CAP_USD,
   DEFAULT_TRANSLATE_MODEL,
   GLOBAL_LIMIT,
@@ -27,8 +28,11 @@ import seed from "@/lib/translate/seed.json";
 //   SUPABASE_URL                the database that counts today's spending for
 //   SUPABASE_SECRET_KEY         every server. Without them (local runs and
 //                               preview builds) each server counts its own.
+//                               The secret key also keys the hash the
+//                               database keeps instead of an address.
 //   RAWI_TRANSLATE_DAY_CAP_USD  optional cap for a day, 0 to 20 US dollars;
 //                               1 when it is not set or not a number in range.
+//                               One address may spend ADDRESS_DAY_SHARE of it.
 
 let handler: ((request: Request) => Promise<Response>) | null = null;
 
@@ -43,11 +47,14 @@ export function dayCapFromEnv(value: string | undefined): number {
 
 function dayBudgetFromEnv(env: NodeJS.ProcessEnv): DayBudget {
   const capMicroUsd = usdToMicroUsd(dayCapFromEnv(env.RAWI_TRANSLATE_DAY_CAP_USD));
+  const addressCapMicroUsd = Math.floor(capMicroUsd * ADDRESS_DAY_SHARE);
   const url = env.SUPABASE_URL?.trim();
   const secretKey = env.SUPABASE_SECRET_KEY?.trim();
-  if (url && secretKey) return databaseDayBudget({ url, secretKey, capMicroUsd });
+  if (url && secretKey) {
+    return databaseDayBudget({ url, secretKey, capMicroUsd, addressCapMicroUsd });
+  }
   console.warn("translate: no database is set, so this server counts the day's spending alone.");
-  return memoryDayBudget(capMicroUsd, () => Date.now());
+  return memoryDayBudget(capMicroUsd, addressCapMicroUsd, () => Date.now());
 }
 
 export function translateHandler(): (request: Request) => Promise<Response> {
