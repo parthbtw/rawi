@@ -153,6 +153,7 @@ Errors use the same body shape as the speech service:
 | Arabic characters that reach OpenAI, per visitor | 120,000 in 10 minutes | 429 `rate_limited` |
 | Requests that reach OpenAI, all visitors | 12,000 in 1 hour | 429 `rate_limited` |
 | What OpenAI may cost, all visitors | 1 US dollar a day in the UAE (`RAWI_TRANSLATE_DAY_CAP_USD`, 0 to 20) | 429 `daily_limit` until midnight in the UAE |
+| What OpenAI may cost, one address (an IPv6 address by its first 64 bits) | 40 percent of the day's cap, 0.40 US dollars | 429 `daily_limit` to that address until midnight in the UAE |
 | Calls from pages on other sites | refused | 403 `invalid_request` |
 | No key configured | | 503 `translation_unavailable` |
 | The day's spending cannot be checked | | 503 `translation_failed`, nothing is sent to OpenAI |
@@ -173,6 +174,18 @@ settles to what OpenAI says the call used. The count lives in the database
 Without `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (local runs and preview
 builds) each server counts its own. When the day's budget is used up, Listen
 and Clip show the captions without English and say why.
+
+One address may spend at most 40 percent of the day (`ADDRESS_DAY_SHARE` in
+`lib/translate/limits.ts`), so one script cannot use up the day and stop
+English for everyone. The share is counted in the same step as the day's
+total (`supabase/migrations/20261214220000_translate_address_days.sql`, table
+`translate_address_days`). The table never holds an address: the server
+sends a hash of it keyed with `SUPABASE_SECRET_KEY`, and the first call of
+each UAE day deletes the rows of days before yesterday. Everyone on one
+Wi-Fi shares one address and so one share: at about 0.00003 US dollars a
+Listen line, 0.40 US dollars is about 13,000 lines, so 5 people talking
+nonstop on one network for about 2.5 hours. Past its share an address gets
+the same note as for the day's cap.
 
 Translations are kept in the server's memory, keyed by the Arabic line, so
 replaying a clip costs nothing. Lines in `lib/translate/seed.json` are served
