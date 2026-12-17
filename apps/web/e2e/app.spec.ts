@@ -107,6 +107,76 @@ test("The icons beside Home's search field open their screens once those are in"
   }
 });
 
+// The three testers missed the way to Home behind Welcome's unnamed menu
+// icon and did not know Home's passport icon. Both now show their name, and
+// Home's fourth action tile runs off the edge so the row reads as one that
+// scrolls, as in the design.
+test("Welcome's menu and Home's passport badge show their names, and Home's fourth tile peeks in, in English and in Arabic", async ({
+  page,
+}) => {
+  const names = {
+    en: { menu: "Menu", passport: "Passport", tiles: "Actions" },
+    ar: { menu: "القائمة", passport: "الجواز", tiles: "الإجراءات" },
+  };
+  const size = page.viewportSize() ?? { width: 412, height: 839 };
+  await page.goto("/more");
+  for (const lang of ["en", "ar"] as const) {
+    await page.evaluate((value) => window.localStorage.setItem("rawi.lang", value), lang);
+    await page.setViewportSize(size);
+
+    // Welcome: the menu says what it is, and its name holds that word for
+    // voice control.
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    const menu = page.locator("header button[aria-haspopup='dialog']");
+    await expect(menu.getByText(names[lang].menu, { exact: true })).toBeVisible();
+    await expect(menu).toHaveAccessibleName(new RegExp(names[lang].menu, "i"));
+
+    // Home: the badge's word sits under its icon, which stays level with the
+    // Majlis icon beside it; the word clears the tabs and the screen's edge
+    // and is part of the link's name.
+    await page.goto("/home");
+    const badge = page.getByTestId("passport-count");
+    await expect(badge.getByText(names[lang].passport, { exact: true })).toBeVisible();
+    await expect(badge).toHaveAccessibleName(new RegExp(names[lang].passport));
+    const place = await badge.evaluate((link) => {
+      const box = (el: Element | null | undefined) => {
+        const rect = el?.getBoundingClientRect();
+        return rect ? { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } : null;
+      };
+      return {
+        icon: box(link.querySelector("svg")),
+        beside: box(link.previousElementSibling?.querySelector("svg")),
+        word: box(link.querySelector("span[class*='_name']")),
+        tabs: box(document.querySelector("[role='tablist']")),
+        width: window.innerWidth,
+      };
+    });
+    if (!place.icon || !place.beside || !place.word || !place.tabs) throw new Error(`${lang}: the badge's parts are missing`);
+    expect(Math.abs(place.icon.top + place.icon.bottom - place.beside.top - place.beside.bottom) / 2).toBeLessThan(1);
+    expect(place.word.top).toBeGreaterThanOrEqual(place.icon.bottom);
+    expect(place.word.bottom).toBeLessThanOrEqual(place.tabs.top - 8);
+    expect(place.word.left).toBeGreaterThanOrEqual(8);
+    expect(place.word.right).toBeLessThanOrEqual(place.width - 8);
+
+    // On phones 375 to 430 points wide, a quarter to three quarters of the
+    // fourth tile shows at the row's end.
+    const row = page.getByRole("navigation", { name: names[lang].tiles });
+    for (const width of [375, 390, 430]) {
+      await page.setViewportSize({ width, height: size.height });
+      const shown = await row.evaluate((nav) =>
+        [...nav.querySelectorAll("a, button")].map((tile) => {
+          const rect = tile.getBoundingClientRect();
+          return (Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0)) / rect.width;
+        }),
+      );
+      for (const share of shown.slice(0, 3)) expect(share, `${lang} ${width}`).toBeCloseTo(1, 2);
+      expect(shown[3], `${lang} ${width}`).toBeGreaterThan(0.25);
+      expect(shown[3], `${lang} ${width}`).toBeLessThan(0.75);
+    }
+  }
+});
+
 test("Home's Majlis tile opens the Majlis page, where joining comes first", async ({ page }) => {
   test.skip(!SCREENS.majlis.ready, "The Majlis page is not in yet.");
   await page.goto("/home");

@@ -26,3 +26,30 @@
   font-weight: 600;
 }
 
+/* The badge's name under its icon, in the caps the tiles and tabs use. It
+   hangs below the 44 px target, so the icon stays level with the icon
+   beside it and the line clears the tabs under the search field. Centred
+   on the icon (8 px of padding plus half of 17 px), it keeps clear of the
+   screen's edge. */
+.name {
+  position: absolute;
+  top: calc(50% + 11px);
+  inset-inline-start: 16.5px;
+  transform: translateX(-50%);
+  font-size: var(--type-caps-size);
+  line-height: var(--type-caps-line);
+  font-weight: var(--type-caps-weight);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+[dir="rtl"] .name {
+  transform: translateX(50%);
+}
+
+.name:lang(ar) {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0;
+}
