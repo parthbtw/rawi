@@ -12,8 +12,8 @@
 //    cut at the next breath.
 // 4. A phrase that reaches 12 s without such a pause is cut at its
 //    quietest moment. That cut may fall inside a word, so the two pieces
-//    share 0.6 s of audio on each side of it, and merge.ts joins the words
-//    heard twice.
+//    share 1 s of audio on each side of it, which holds a word or a short
+//    phrase whole on both sides, and merge.ts joins the words heard twice.
 // 5. The first piece of a session comes sooner, so the first caption shows
 //    within seconds: its pause shrinks to 0.25 s by 3 s instead of 8 s, and
 //    it is cut as in 4 by 5 s instead of 12 s.

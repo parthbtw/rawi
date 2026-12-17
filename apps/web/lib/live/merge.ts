@@ -9,8 +9,10 @@
 // Where both captions have the same word in different forms, the copy
 // further from its own edge is kept, because the model heard more of it.
 //
-// When no word agrees, the shared audio is split at the cut instead: each
-// caption loses the words it holds past the cut, estimated from its pace.
+// When no word agrees, the shared audio is split at the cut instead. Each
+// word is placed in time by its letters, and shows from the caption that
+// heard it on its own side of the cut, so no word is lost or doubled
+// unless the estimate is off by half a word.
 
 import { normalise } from "@/lib/arabic/normalise";
 
@@ -20,10 +22,14 @@ const EDGE_WORDS = 8;
 const SIMILAR = 0.75;
 // Words shorter than this (after normalising) must match exactly.
 const SHORT_WORD = 4;
-// The shared audio holds two or three words. A run of agreeing words with
-// more words than this between it and the cut is a chance match elsewhere
-// in the captions, not the shared audio.
-const MAX_DISTANCE = 6;
+// The shared audio (2 s with the default overlap, see tuning.ts) holds four
+// to seven words. A run of agreeing words with more words than this between
+// it and the cut is a chance match elsewhere in the captions, not the shared
+// audio.
+const MAX_DISTANCE = 8;
+// A word that ends a sentence ends with one of these marks, before any
+// closing quote or bracket.
+const SENTENCE_END = /[.!?\u061f\u2026]["'\u00bb\u201d)\]]*$/u;
 
 type Word = { text: string; key: string };
 
@@ -68,15 +74,13 @@ export function sameWord(a: string, b: string): boolean {
 }
 
 export type MergeInput = {
-  // The caption that ends with the shared audio, and how long the audio it
-  // covers lasts, in seconds.
-  before: string;
-  beforeSeconds: number;
-  // The caption that starts with the shared audio, and its length.
-  after: string;
-  afterSeconds: number;
-  // Seconds of shared audio on each side of the cut.
-  sharedSeconds: number;
+  // The caption that ends with the shared audio, as one line placed in the
+  // session's time (seconds).
+  before: TimedLine;
+  // The lines of the next caption that may hold the shared audio, in order.
+  after: readonly TimedLine[];
+  // The moment of the cut, in the middle of the shared audio.
+  cut: number;
 };
 
 export type MergeResult = {
@@ -87,10 +91,16 @@ export type MergeResult = {
 };
 
 export function mergeShared(input: MergeInput): MergeResult {
-  const a = words(input.before);
-  const b = words(input.after);
+  const timedA = timedWords([input.before]);
+  const timedB = timedWords(input.after);
+  const a = timedA.map((timed) => timed.word);
+  const b = timedB.map((timed) => timed.word);
   if (a.length === 0 || b.length === 0) {
-    return { before: input.before.trim(), after: input.after.trim(), method: "none" };
+    return {
+      before: input.before.text.trim(),
+      after: input.after.map((line) => line.text).join(" ").trim(),
+      method: "none",
+    };
   }
 
   // The longest run of agreeing words between the end of `a` and the start
@@ -139,20 +149,56 @@ export function mergeShared(input: MergeInput): MergeResult {
     };
   }
 
-  // No word agrees: drop from each side the words that lie past the cut.
-  const dropA = estimateWords(a.length, input.beforeSeconds, input.sharedSeconds);
-  const dropB = estimateWords(b.length, input.afterSeconds, input.sharedSeconds);
+  // No word agrees: each caption keeps the words heard on its own side of
+  // the cut.
+  const keepA = wordsBefore(timedA, input.cut);
+  const dropB = wordsBefore(timedB, input.cut);
   return {
-    before: a.slice(0, Math.max(0, a.length - dropA)).map((w) => w.text).join(" "),
-    after: b.slice(Math.min(b.length, dropB)).map((w) => w.text).join(" "),
+    before: a.slice(0, keepA).map((w) => w.text).join(" "),
+    after: b.slice(dropB).map((w) => w.text).join(" "),
     method: "time",
   };
 }
 
-// Words a caption of `count` words over `seconds` holds in `span` seconds.
-function estimateWords(count: number, seconds: number, span: number): number {
-  if (seconds <= 0 || count <= 1) return 0;
-  return Math.min(count - 1, Math.round((count / seconds) * span));
+// How many words, from the first, have their middle before `at`.
+function wordsBefore(timed: readonly { middle: number }[], at: number): number {
+  const index = timed.findIndex((word) => word.middle >= at);
+  return index === -1 ? timed.length : index;
+}
+
+// The words of a run of caption lines, read as words() reads their joined
+// text, each with the estimated middle of its time: a word takes its share
+// of its own line's letters (see wordEnds).
+function timedWords(lines: readonly TimedLine[]): { word: Word; middle: number }[] {
+  const out: { word: Word; middle: number }[] = [];
+  for (const line of lines) {
+    const own = words(line.text);
+    // Punctuation that opens a line stays with the word before it.
+    while (own.length > 0 && (own[0] as Word).key === "" && out.length > 0) {
+      const last = out[out.length - 1] as { word: Word; middle: number };
+      last.word = { ...last.word, text: `${last.word.text} ${(own.shift() as Word).text}` };
+    }
+    const ends = wordEnds(own, line.start, line.end);
+    own.forEach((word, i) => {
+      const start = i === 0 ? line.start : (ends[i - 1] as number);
+      out.push({ word, middle: (start + (ends[i] as number)) / 2 });
+    });
+  }
+  return out;
+}
+
+// The estimated end of each word of a caption that runs from `start` to
+// `end` (seconds). The service gives no word times, so each word takes its
+// share of the caption's letters, plus one for the gap after it.
+function wordEnds(list: readonly Word[], start: number, end: number): number[] {
+  const weights = list.map((word) => Math.max(1, word.key.length) + 1);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  const span = Math.max(0, end - start);
+  let sum = 0;
+  return weights.map((weight) => {
+    sum += weight;
+    return start + (span * sum) / total;
+  });
 }
 
 export type TimeSplit = {
@@ -164,8 +210,7 @@ export type TimeSplit = {
 };
 
 // Splits a caption line that runs from `start` to `end` (seconds) at the
-// moment `at`. The service gives no word times, so each word is placed by
-// its share of the line's letters, plus one for the gap after it. At least
+// moment `at`, each word placed by its letters (see wordEnds). At least
 // `keepLast` words stay in the second part.
 export function splitAtTime(
   text: string,
@@ -175,23 +220,41 @@ export function splitAtTime(
   keepLast = 1,
 ): TimeSplit {
   const list = words(text);
-  const weights = list.map((word) => Math.max(1, word.key.length) + 1);
-  const total = weights.reduce((sum, weight) => sum + weight, 0);
-  const span = Math.max(0, end - start);
+  const ends = wordEnds(list, start, end);
   let count = 0;
-  let time = start;
-  let sum = 0;
-  for (let i = 0; i < list.length - keepLast; i += 1) {
-    sum += weights[i];
-    const wordEnd = start + (span * sum) / total;
-    if (wordEnd > at + 1e-9) break;
-    count = i + 1;
-    time = wordEnd;
-  }
+  while (count < list.length - keepLast && ends[count] <= at + 1e-9) count += 1;
+  return splitAfter(list, ends, start, count);
+}
+
+// Splits a caption line that runs from `start` to `end` after the last
+// word that ends a sentence, so the first part holds whole sentences and
+// the second the words after them. The first part is empty when no word
+// ends a sentence. With `upTo`, only the line's first `upTo` words are
+// split, timed as part of the whole line, and the words after them are
+// left out.
+export function splitAfterSentence(
+  text: string,
+  start: number,
+  end: number,
+  upTo = Number.POSITIVE_INFINITY,
+): TimeSplit {
+  const all = words(text);
+  const list = all.slice(0, Math.max(0, Math.min(all.length, upTo)));
+  let count = list.length;
+  while (count > 0 && !SENTENCE_END.test((list[count - 1] as Word).text)) count -= 1;
+  return splitAfter(list, wordEnds(all, start, end), start, count);
+}
+
+function splitAfter(
+  list: readonly Word[],
+  ends: readonly number[],
+  start: number,
+  count: number,
+): TimeSplit {
   return {
     first: list.slice(0, count).map((w) => w.text).join(" "),
     second: list.slice(count).map((w) => w.text).join(" "),
-    time,
+    time: count === 0 ? start : (ends[count - 1] as number),
   };
 }
 
@@ -240,10 +303,17 @@ export type HeldTail<T extends TimedLine> = {
 // lines that audio spans: lines that start after it wait whole, and a line
 // that runs past it waits from the first word estimated to end after it.
 // At least `minWords` words wait.
+//
+// A sentence is not cut in two on screen when that can be helped: when no
+// more than `phraseSeconds` of an unfinished sentence would show before
+// `at`, that sentence waits whole, so a line that runs past `at` is split
+// after the last sentence it ends before `at`, or waits whole when it ends
+// none. A sentence that has run longer than that shows its first words now.
 export function holdTail<T extends TimedLine>(
   lines: readonly T[],
   at: number,
   minWords: number,
+  phraseSeconds = 0,
 ): HeldTail<T> {
   const shown = [...lines];
   const held: T[] = [];
@@ -256,7 +326,22 @@ export function holdTail<T extends TimedLine>(
   let rest = false;
   const last = shown.at(-1);
   if (last !== undefined && (last.end > at || count < minWords)) {
-    const split = splitAtTime(last.text, last.start, last.end, at, Math.max(0, minWords - count));
+    let split = splitAtTime(last.text, last.start, last.end, at, Math.max(0, minWords - count));
+    if (split.first !== "" && split.second !== "") {
+      // The words after the last sentence the line ends before `at` are an
+      // unfinished sentence, which runs from sentences.time to split.time.
+      const sentences = splitAfterSentence(split.first, last.start, split.time);
+      if (split.time - sentences.time <= phraseSeconds + 1e-9) {
+        split =
+          sentences.first === ""
+            ? { first: "", second: last.text, time: last.start }
+            : {
+                first: sentences.first,
+                second: [sentences.second, split.second].filter((part) => part !== "").join(" "),
+                time: sentences.time,
+              };
+      }
+    }
     if (split.second !== "") {
       shown.pop();
       if (split.first !== "") {
