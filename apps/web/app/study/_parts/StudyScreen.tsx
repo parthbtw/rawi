@@ -34,7 +34,7 @@ import {
   startSession,
   submitCurrent,
 } from "@/lib/study/session";
-import { LICENCE_URL, MIXAT_URL } from "@/lib/study/source";
+import { LICENCE_URL, MIXAT_URL, studyAudioUrl } from "@/lib/study/source";
 import { fill } from "@/lib/study/text";
 import { useOnline } from "@/lib/study/useOnline";
 import { saveSession, useKeepsAnswers, useStoredSessions } from "@/lib/study/useStudyStore";
@@ -140,7 +140,7 @@ export function StudyScreen({ captions, samplesBaseUrl }: StudyScreenProps) {
           total={session.clips.length}
           caption={caption}
           question={question}
-          audioUrl={`${samplesBaseUrl}/${step.kind === "practice" ? PRACTICE_CLIP : answer.clip}.wav`}
+          audioUrl={studyAudioUrl(samplesBaseUrl, step.kind === "practice" ? PRACTICE_CLIP : answer.clip)}
           isLast={step.kind === "clip" && step.index === session.clips.length - 1}
           online={online}
           keepsAnswers={keepsAnswers}

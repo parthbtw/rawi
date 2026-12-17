@@ -114,7 +114,7 @@ describe("the study screen", () => {
     const credit = screen.getByText(/real Emirati speech from Mixat/);
     expect(credit.textContent).toContain("Maryam Khalifa Al Ali and Hanan Aldarmaki");
     expect(credit.textContent).toContain("CC BY-NC-SA 4.0");
-    expect(credit.textContent).toContain("otherwise unchanged");
+    expect(credit.textContent).toContain("set to one even volume, otherwise unchanged");
     expect(screen.getByRole("link", { name: /Mixat on Hugging Face/ }).getAttribute("href")).toBe(MIXAT_URL);
     expect(screen.getByRole("link", { name: /Licence text/ }).getAttribute("href")).toBe(LICENCE_URL);
   });
@@ -138,7 +138,8 @@ describe("the study screen", () => {
 
     // The practice clip: captions only after Play, questions only after the end.
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Practice clip");
-    expect(audio().getAttribute("src")).toBe(`${BASE}/${PRACTICE_CLIP}.wav`);
+    // The study plays its levelled copies, from the study folder of the store.
+    expect(audio().getAttribute("src")).toBe(`${BASE}/study/${PRACTICE_CLIP}.wav`);
     expect(caption()).toBeNull();
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
     const next = () => screen.getByRole("button", { name: /^(Next clip|Finish)$/ });
@@ -152,7 +153,7 @@ describe("the study screen", () => {
     for (let index = 0; index < plan.length; index++) {
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`Clip ${index + 1} of 10`);
       const clip = plan[index].clip;
-      expect(audio().getAttribute("src")).toBe(`${BASE}/${clip}.wav`);
+      expect(audio().getAttribute("src")).toBe(`${BASE}/study/${clip}.wav`);
       await hearAndAnswer(index % 4);
       // The captions are those of the kind the plan gives this clip, and
       // nothing on the screen names the model.
@@ -244,7 +245,7 @@ describe("the study screen", () => {
     render(<StudyScreen captions={CAPTIONS} samplesBaseUrl={BASE} />);
     fireEvent.click(screen.getByText("Stopped at clip 3 of 10"));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Clip 3 of 10");
-    expect(audio().getAttribute("src")).toBe(`${BASE}/${stopped.clips[2].clip}.wav`);
+    expect(audio().getAttribute("src")).toBe(`${BASE}/study/${stopped.clips[2].clip}.wav`);
   });
 
   it("shows a way to try again when a clip cannot load", async () => {

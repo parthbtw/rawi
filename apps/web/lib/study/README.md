@@ -69,6 +69,15 @@ the dataset and the licence text (`source.ts`). `CREDITS.txt` next to the
 files in the clip store says the same. The two reserves are not in the
 store.
 
+The clips differ by about 7 dB in loudness, from -23 to -30 LUFS, and the
+quietest are hard to hear on a phone. On 17 December 2026, before anyone
+took part, Parth said yes to playing copies set to one even volume: -18
+LUFS, with the rare loudest peaks held under -2 dB true peak
+(`tools/level_clips.py`). The words and their timing are unchanged. The
+copies, and a copy of the practice clip at the same volume, are in the
+`study` folder of the clip store with their own `CREDITS.txt`, and the
+study plays those. The first files stay where they were.
+
 ## The questions (fixed)
 
 `instrument.ts` holds every question in English and Arabic. Question 1 was
