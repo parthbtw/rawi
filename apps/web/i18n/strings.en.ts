@@ -469,8 +469,12 @@ export const en = {
     already: "Already in your passport",
     play: "Hear it",
     stop: "Stop",
-    // Under the title on the days whose word a saved story says.
-    sound: "Sound from an example story, computer voice.",
+    // Short notes on the title line, after "Phrase of the day", so the block
+    // keeps one height and the stories stay on the first screen. They are
+    // shown only in Arabic, where the meaning is a machine translation or is
+    // still in English; the word's page has the full sentence.
+    machine: "Machine translation",
+    english: "Meaning in English for now",
   },
   clip: {
     title: "Clip",

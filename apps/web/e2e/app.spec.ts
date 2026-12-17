@@ -641,13 +641,23 @@ test.describe("room under the last line", () => {
 
 // Parth's phrase of the day: one heritage word a day at the top of Home,
 // picked by the date in the UAE. The page's clock is fixed, so the word is
-// known: 21 December (bisht) is a judging day with a line from the example
-// story, 22 December is saloona, and 18 December (mazayna) has no story line.
+// known: the judging days 21, 22 and 23 December (bisht, saloona, kanaad)
+// each have a line from the example story, and 18 December (mazayna) has no
+// story line.
 test.describe("the phrase of the day on Home", () => {
   // Rows rise into place when a list first shows; measured without that travel.
   test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
 
   const block = (page: Page) => page.locator("[data-testid='daily-word'][data-term]");
+
+  // Room between the first story's whole row and the floating bar over it.
+  const storyRoom = (page: Page) =>
+    page.evaluate(() => {
+      const bar = document.querySelector("nav[class*='_pill']");
+      const firstStory = document.querySelector("[role='tabpanel'] li");
+      if (!bar || !firstStory) return Number.NaN;
+      return bar.getBoundingClientRect().top - firstStory.getBoundingClientRect().bottom;
+    });
 
   for (const lang of ["en", "ar"] as const) {
     test(`shows the word, adds it to the passport once and leaves the stories on the first screen, in ${
@@ -665,7 +675,17 @@ test.describe("the phrase of the day on Home", () => {
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       const daily = block(page);
       await expect(daily).toHaveAttribute("data-term", "bisht");
-      await expect(daily.getByText(t.daily.title, { exact: true })).toBeVisible();
+      // What a reader must know rides on the title line, on one line: in
+      // Arabic that the meaning is a machine translation, and in both that
+      // the sound is an example story's computer voice.
+      const title = daily.getByText(
+        [t.daily.title, ...(lang === "ar" ? [t.daily.machine] : []), t.common.exampleComputerVoice].join(" · "),
+        { exact: true },
+      );
+      await expect(title).toBeVisible();
+      expect(
+        await title.evaluate((el) => el.getBoundingClientRect().height <= Number.parseFloat(getComputedStyle(el).lineHeight) + 1),
+      ).toBe(true);
 
       // The word in Arabic, its Latin spelling and a one line meaning, in the
       // app's language, linked to the word's page.
@@ -683,21 +703,14 @@ test.describe("the phrase of the day on Home", () => {
         return el.getBoundingClientRect().height <= Number.parseFloat(style.lineHeight) + 1;
       });
       expect(oneLine).toBe(true);
-      if (lang === "ar") await expect(daily.getByText(t.word.machineArabic, { exact: false })).toBeVisible();
-      await expect(daily.getByText(t.daily.sound, { exact: false })).toBeVisible();
+      await expect(daily.getByRole("button", { name: t.daily.play })).toBeVisible();
 
-      // The Stories heading and the first story's title stay on the first
-      // screen, above the floating pill.
+      // The Stories heading and the first story's whole row stay on the
+      // first screen, above the floating pill.
       const pillTop = await page.locator("nav[class*='_pill']").evaluate((el) => el.getBoundingClientRect().top);
       const heading = await page.locator("#home-sheet-title").evaluate((el) => el.getBoundingClientRect().bottom);
-      const firstStory = await page
-        .getByRole("tabpanel")
-        .getByRole("listitem")
-        .first()
-        .locator("[class*='_title']")
-        .evaluate((el) => el.getBoundingClientRect().bottom);
       expect(heading).toBeLessThanOrEqual(pillTop);
-      expect(firstStory).toBeLessThanOrEqual(pillTop - 8);
+      expect(await storyRoom(page)).toBeGreaterThanOrEqual(8);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
       // Add to my passport: in the passport once, under its own source, and
@@ -716,6 +729,40 @@ test.describe("the phrase of the day on Home", () => {
 
       // Nothing here wakes the speech model or asks for a translation.
       expect(asked).toEqual([]);
+    });
+  }
+
+  // Every judging day has a story line, so its block is the tallest one.
+  // On each, in both languages, the first story's whole row stays above the
+  // floating bar on a 390 by 844 phone and on a 375 by 812 one.
+  for (const lang of ["en", "ar"] as const) {
+    test(`keeps the first story above the floating bar on every judging day, in ${
+      lang === "en" ? "English" : "Arabic"
+    }`, async ({ page }) => {
+      const t = lang === "en" ? en : ar;
+      await page.addInitScript((value) => window.localStorage.setItem("rawi.lang", value), lang);
+      const judgingDays = [
+        ["21", "bisht"],
+        ["22", "saloona"],
+        ["23", "kanaad"],
+      ] as const;
+      for (const [day, word] of judgingDays) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.clock.setFixedTime(new Date(`2026-12-${day}T10:00:00+04:00`));
+        await page.goto("/home");
+        await expect(page.locator("html")).toHaveAttribute("lang", lang);
+        await expect(block(page)).toHaveAttribute("data-term", word);
+        await expect(block(page).getByRole("button", { name: t.daily.play })).toBeVisible();
+        for (const size of [
+          { width: 390, height: 844 },
+          { width: 375, height: 812 },
+        ]) {
+          await page.setViewportSize(size);
+          const where = `${lang} ${size.width}x${size.height} on 2026-12-${day}`;
+          await expect.poll(() => storyRoom(page), { message: where }).toBeGreaterThanOrEqual(8);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth), where).toBeLessThanOrEqual(size.width);
+        }
+      }
     });
   }
 
@@ -774,6 +821,7 @@ test.describe("the phrase of the day on Home", () => {
     await expect(daily).toHaveAttribute("data-term", "mazayna");
     await expect(daily.getByRole("button", { name: en.daily.play })).toHaveCount(0);
     await expect(daily.locator("audio")).toHaveCount(0);
-    await expect(daily.getByText(en.daily.sound)).toHaveCount(0);
+    await expect(daily.getByText(en.daily.title, { exact: true })).toBeVisible();
+    await expect(daily.getByText(en.common.exampleComputerVoice, { exact: false })).toHaveCount(0);
   });
 });

@@ -5,6 +5,18 @@ import { DailyWord } from "@/components/app/DailyWord";
 import { LANG_STORAGE_KEY, LanguageProvider } from "@/i18n/LanguageProvider";
 import { collect, getPassport, resetPassportCacheForTests } from "@/lib/passport/store";
 
+// Every verified word has its Arabic meaning today, so one test makes the
+// word's Arabic meaning missing to see the block say it is in English.
+const arabicMeaning = vi.hoisted(() => ({ missing: false }));
+vi.mock("@/lib/passport/arabic", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/passport/arabic")>();
+  return {
+    ...actual,
+    wordTexts: (...args: Parameters<typeof actual.wordTexts>) =>
+      arabicMeaning.missing ? actual.wordTexts({ ...args[0], id: "no-arabic-entry" }, args[1]) : actual.wordTexts(...args),
+  };
+});
+
 // Phrase of the day on Home: the word in Arabic, its Latin spelling, a one
 // line meaning and a link to its page; "Add to my passport" adds it once, as
 // a heard word is added; the story line plays only for a word a saved story
@@ -30,6 +42,7 @@ function card() {
 }
 
 beforeEach(() => {
+  arabicMeaning.missing = false;
   vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
   window.localStorage.clear();
   resetPassportCacheForTests();
@@ -65,19 +78,43 @@ describe("the phrase of the day", () => {
     expect(within(link).getByText(/^A beauty contest judged against set standards\./)).toBeTruthy();
   });
 
-  it("shows the Arabic meaning with its machine translation note in Arabic", () => {
+  it("shows the Arabic meaning in Arabic, said on the title line to be a machine translation", () => {
     window.localStorage.setItem(LANG_STORAGE_KEY, "ar");
     at("2026-12-18T10:00:00+04:00");
     show();
     const block = card();
-    expect(within(block).getByText("عبارة اليوم")).toBeTruthy();
+    expect(within(block).getByText("عبارة اليوم · ترجمة آلية")).toBeTruthy();
     const link = within(block).getByRole("link");
     expect(within(link).getByText("مزاينة")).toBeTruthy();
     expect(within(link).getByText("mazayna").getAttribute("lang")).toBe("en");
     const arabic = ARABIC.get("mazayna")?.explanation.ar;
     expect(arabic).toBeTruthy();
     expect(within(link).getByText(arabic as string)).toBeTruthy();
-    expect(within(block).getByText("ترجمة آلية من الإنجليزية، لم يراجعها متحدث أصلي بعد.")).toBeTruthy();
+  });
+
+  it("says on the title line when a meaning is still in English, in Arabic", () => {
+    arabicMeaning.missing = true;
+    window.localStorage.setItem(LANG_STORAGE_KEY, "ar");
+    at("2026-12-18T10:00:00+04:00");
+    show();
+    const block = card();
+    expect(within(block).getByText("عبارة اليوم · المعنى بالإنجليزية حاليًا")).toBeTruthy();
+    expect(within(within(block).getByRole("link")).getByText(/^A beauty contest judged against set standards\./)).toBeTruthy();
+  });
+
+  it("keeps the notes on the title line, so the block has one height on every day", () => {
+    const days = ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"];
+    for (const lang of ["en", "ar"]) {
+      for (const day of days) {
+        window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+        at(`${day}T10:00:00+04:00`);
+        show();
+        // The title line and the word's row: no note line between them.
+        const group = card().firstElementChild as HTMLElement;
+        expect([...group.children].map((child) => child.tagName), `${lang} ${day}`).toEqual(["P", "UL"]);
+        cleanup();
+      }
+    }
   });
 
   it("adds the word to the passport once, as a heard word is added", () => {
@@ -126,6 +163,7 @@ describe("the phrase of the day", () => {
     expect(within(card()).queryByRole("button", { name: "Hear it" })).toBeNull();
     expect(card().querySelector("audio")).toBeNull();
     expect(within(card()).queryByText(/computer voice/)).toBeNull();
+    expect(within(card()).getByText("Phrase of the day")).toBeTruthy();
   });
 
   it("offers the story line, said to be a computer voice, on a day whose word a saved story says", () => {
@@ -134,7 +172,15 @@ describe("the phrase of the day", () => {
     expect(card().dataset.term).toBe("bisht");
     expect(within(card()).getByRole("button", { name: "Hear it" })).toBeTruthy();
     expect(card().querySelector("audio")?.getAttribute("src")).toBe(`${SAMPLES}/heritage-2.wav#t=0.13,2.4`);
-    expect(within(card()).getByText("Sound from an example story, computer voice.")).toBeTruthy();
+    expect(within(card()).getByText("Phrase of the day · Example, computer voice")).toBeTruthy();
+  });
+
+  it("says both notes on the title line in Arabic on a day with the story line", () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, "ar");
+    at("2026-12-21T10:00:00+04:00");
+    show();
+    expect(within(card()).getByRole("button", { name: "استمع إليها" })).toBeTruthy();
+    expect(within(card()).getByText("عبارة اليوم · ترجمة آلية · مثال، بصوت حاسوبي")).toBeTruthy();
   });
 
   it("offers no sound without the address of the stories' audio", () => {
@@ -142,6 +188,7 @@ describe("the phrase of the day", () => {
     show(null);
     expect(within(card()).queryByRole("button", { name: "Hear it" })).toBeNull();
     expect(card().querySelector("audio")).toBeNull();
+    expect(within(card()).getByText("Phrase of the day")).toBeTruthy();
   });
 
   it("plays only that line: it jumps to the line's start and stops at its end", () => {

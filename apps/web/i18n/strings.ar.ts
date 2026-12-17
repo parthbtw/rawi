@@ -482,7 +482,8 @@ export const ar: Strings = {
     already: "في جوازك بالفعل",
     play: "استمع إليها",
     stop: "إيقاف",
-    sound: "الصوت من قصة مثال، بصوت حاسوبي.",
+    machine: "ترجمة آلية",
+    english: "المعنى بالإنجليزية حاليًا",
   },
   clip: {
     title: "مقطع",
