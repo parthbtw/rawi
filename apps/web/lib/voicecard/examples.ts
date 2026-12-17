@@ -7,13 +7,22 @@ import type { PublicCard } from "@/lib/voicecard/types";
 // page labels them "example, computer voice", and they never touch the
 // database or the speech service: captions, English lines and the pattern
 // were saved in examples.json, and the audio is in the public sample store.
+// The example stall card is a made up stall, labelled so on its page.
 
 type ExampleData = {
   id: string;
+  kind?: "stall";
+  // A made up stall, in English. The card page shows these from the
+  // interface text, in the visitor's language.
+  stall?: { name: string; offer: string; place: string };
   file: string;
   voice: string;
+  // model: the live speech service wrote the captions, on captions_saved_on.
+  // script: no model wrote them. They are the script the computer voice
+  // read, and model_id says "script".
+  captions: "model" | "script";
   model_id: string;
-  captions_saved_on: string;
+  captions_saved_on: string | null;
   duration: number;
   pattern: number[];
   lines: { id: number; start: number; end: number; text_ar: string; text_en: string }[];
@@ -38,6 +47,12 @@ export function exampleCaptionsSavedOn(id: string): string | null {
   return EXAMPLES.find((card) => card.id === id)?.captions_saved_on ?? null;
 }
 
+// Whether an example card's captions are the script its computer voice
+// read, rather than words a model wrote.
+export function exampleCaptionsFromScript(id: string): boolean {
+  return EXAMPLES.find((card) => card.id === id)?.captions === "script";
+}
+
 function uniqueTerms(text: string): string[] {
   return [...new Set(findTermSpans(text).map((span) => span.termId))];
 }
@@ -56,15 +71,15 @@ export function exampleCard(id: string, samplesBaseUrl: string | null): PublicCa
     terms: uniqueTerms(line.text_ar),
     translations: { en: line.text_en },
   }));
+  const stall = card.kind === "stall" && card.stall !== undefined ? card.stall : null;
   return {
     id: card.id,
     example: true,
     voice: card.voice,
     published_at: null,
-    kind: "person",
-    offer: null,
-    speaker_name: "Example",
-    place: null,
+    ...(stall ? { kind: "stall" as const, offer: stall.offer } : { kind: "person" as const, offer: null }),
+    speaker_name: stall ? stall.name : "Example",
+    place: stall ? stall.place : null,
     whatsapp: null,
     model_id: card.model_id,
     duration: card.duration,

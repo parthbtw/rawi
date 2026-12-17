@@ -299,6 +299,14 @@ export const en = {
     posterTitle: "Print the stall poster",
     posterHint: "One A4 sheet, upright. It prints clearly in black and white.",
     posterScan: "Scan to hear us in your language",
+    // The example stall card: a made up stall with a computer voice.
+    exampleStallNotice: "Example stall card. Not a real business. Computer voice.",
+    exampleStallCaptions: "The captions are the script the computer voice read, and the English lines were written by hand.",
+    exampleStall: {
+      name: "Example date stall",
+      offer: "Fresh dates and date syrup",
+      place: "Liwa",
+    },
   },
   // Titles of the built-in sample clips, by clip id (lib/clip/samples.ts).
   sampleTitles: {

@@ -19,6 +19,7 @@ import { MAX_PRINT_CARDS, printSheets } from "@/lib/voicecard/print";
 import { makeQrCode } from "@/lib/voicecard/qr";
 import type { PublicCard } from "@/lib/voicecard/types";
 import { cardUrl } from "@/lib/voicecard/view";
+import { cardTexts } from "../../card/_parts/cardTexts";
 import { PatternArt } from "../../card/_parts/PatternArt";
 import styles from "./PrintCards.module.css";
 import { StallPoster } from "./StallPoster";
@@ -99,10 +100,7 @@ function Page({ children }: { children: ReactNode }) {
 
 function PrintCard({ card, origin }: { card: PublicCard; origin: string }) {
   const { t } = useLanguage();
-  const sampleTitles: Record<string, string> = t.sampleTitles;
-  const name = card.example
-    ? (sampleTitles[card.id.replace(/^example-/, "")] ?? t.common.example)
-    : card.speaker_name;
+  const { name } = cardTexts(card, t);
   const code = useMemo(() => makeQrCode(cardUrl(origin, card.id)), [origin, card.id]);
   return (
     <article className={styles.card}>

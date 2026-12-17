@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Backdrop,
+  Banner,
   Button,
   CaptionLine,
   CardCarousel,
@@ -48,6 +49,7 @@ import {
   linesEndedBetween,
 } from "@/lib/voicecard/view";
 import { CardFace } from "../_parts/CardFace";
+import { cardTexts } from "../_parts/cardTexts";
 import styles from "./CardScreen.module.css";
 
 // The public card page: the tall card over the hard edge of the header,
@@ -141,15 +143,7 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
 
   const faceOf = (id: string): Face => {
     const read = cards[id];
-    if (read) {
-      return {
-        name: shownName(read, t),
-        place: read.place,
-        offer: stallOffer(read),
-        pattern: read.pattern,
-        example: read.example,
-      };
-    }
+    if (read) return { ...cardTexts(read, t), pattern: read.pattern, example: read.example };
     const entry = owned.find((ownedCard) => ownedCard.id === id);
     return {
       name: entry?.speakerName ?? "",
@@ -168,7 +162,7 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
             language: lang,
             origin,
             whatsappMessage: (url) =>
-              fill(stallOffer(card) !== null ? t.voiceCard.stallWhatsappMessage : t.voiceCard.whatsappMessage, {
+              fill(card.kind === "stall" ? t.voiceCard.stallWhatsappMessage : t.voiceCard.whatsappMessage, {
                 name: card.speaker_name,
                 url,
               }),
@@ -285,7 +279,7 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
     const url = view.cardUrl;
     try {
       if (navigator.share) {
-        await navigator.share({ title: shownName(card, t), url });
+        await navigator.share({ title: cardTexts(card, t).name, url });
         return;
       }
       await navigator.clipboard.writeText(url);
@@ -409,6 +403,8 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
             />
           ) : (
             <>
+              {/* The example stall card is a made up stall, and says so first. */}
+              {card?.example && card.kind === "stall" ? <Banner>{t.voiceCard.exampleStallNotice}</Banner> : null}
               <div className={styles.section}>
                 <InfoRows title={t.voiceCard.cardInfo} rows={infoRows(card, view, t, lang)} />
               </div>
@@ -455,7 +451,10 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
                       })}
                     </ol>
                   )}
-                  {showsEnglish ? <p className={styles.note}>{t.voiceCard.machineTranslation}</p> : null}
+                  {/* A script example's English was written by hand, as its footer says. */}
+                  {showsEnglish && !view?.captionsFromScript ? (
+                    <p className={styles.note}>{t.voiceCard.machineTranslation}</p>
+                  ) : null}
                 </div>
               </section>
 
@@ -493,10 +492,12 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
               {view !== null ? (
                 <footer className={styles.footer}>
                   <p className={styles.note}>
-                    {fill(t.voiceCard.captionsBy, {
-                      model: view.modelId,
-                      date: savedOn ? formatDay(savedOn, lang) : "",
-                    })}
+                    {view.captionsFromScript
+                      ? t.voiceCard.exampleStallCaptions
+                      : fill(t.voiceCard.captionsBy, {
+                          model: view.modelId,
+                          date: savedOn ? formatDay(savedOn, lang) : "",
+                        })}
                   </p>
                   <p className={styles.note}>{t.voiceCard.patternNote}</p>
                 </footer>
@@ -518,15 +519,17 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
               void share();
             }}
           />
+          {/* The owner prints their card. Anyone may print the example
+              stall card's poster, to see what a stall would put up. */}
+          {ownerToken || (card?.example && card.kind === "stall") ? (
+            <ListRow
+              icon="download"
+              title={openFace.offer !== null ? t.voiceCard.printPoster : t.voiceCard.printCards}
+              href={`/cards/print?ids=${encodeURIComponent(openId)}`}
+            />
+          ) : null}
           {ownerToken ? (
-            <>
-              <ListRow
-                icon="download"
-                title={openFace.offer !== null ? t.voiceCard.printPoster : t.voiceCard.printCards}
-                href={`/cards/print?ids=${encodeURIComponent(openId)}`}
-              />
-              <ListRow icon="trash" title={t.voiceCard.deleteButton} href={deletePathFor(openId, ownerToken)} />
-            </>
+            <ListRow icon="trash" title={t.voiceCard.deleteButton} href={deletePathFor(openId, ownerToken)} />
           ) : null}
         </ListGroup>
       </DragSheet>
@@ -561,19 +564,6 @@ function CardWord({ word }: { word: CardTermView }) {
   );
 }
 
-// What a stall card's stall sells; null on a card about a person.
-function stallOffer(card: PublicCard): string | null {
-  return card.kind === "stall" ? card.offer : null;
-}
-
-// An example card goes by the title of its clip; a person's card by name,
-// and a stall card by the business name.
-function shownName(card: PublicCard, t: Strings): string {
-  if (!card.example) return card.speaker_name;
-  const titles: Record<string, string> = t.sampleTitles;
-  return titles[card.id.replace(/^example-/, "")] ?? t.common.example;
-}
-
 // The card info rows: a card's details as label and value rows. A row
 // without a value holds its place while the card is read.
 function infoRows(card: PublicCard | null, view: CardView | null, t: Strings, lang: "ar" | "en"): InfoRow[] {
@@ -592,23 +582,34 @@ function infoRows(card: PublicCard | null, view: CardView | null, t: Strings, la
     copy: view.cardUrl,
     oneLine: true,
   };
+  const texts = cardTexts(card, t);
+  // A stall card starts with the business, what it sells and the place.
+  const stallRows: InfoRow[] =
+    texts.offer !== null
+      ? [
+          { label: t.voiceCard.infoBusiness, value: texts.name, valueLang: scriptLang(texts.name) },
+          { label: t.voiceCard.infoOffer, value: texts.offer, valueLang: scriptLang(texts.offer) },
+          ...(texts.place ? [{ label: t.voiceCard.place, value: texts.place, valueLang: scriptLang(texts.place) }] : []),
+        ]
+      : [];
   if (card.example) {
-    const rows: InfoRow[] = [{ label: t.voiceCard.infoVoice, value: card.voice ?? "", valueLang: "en" }];
+    const rows: InfoRow[] = [
+      ...stallRows,
+      { label: t.voiceCard.infoVoice, value: card.voice ?? "", valueLang: "en" },
+    ];
     if (view.captionsSavedOn) {
       rows.push({ label: t.common.savedCaptions, value: formatDay(view.captionsSavedOn, lang) });
     }
     rows.push(link);
     return rows;
   }
-  const offer = stallOffer(card);
   const rows: InfoRow[] =
-    offer !== null
-      ? [
-          { label: t.voiceCard.infoBusiness, value: card.speaker_name, valueLang: scriptLang(card.speaker_name) },
-          { label: t.voiceCard.infoOffer, value: offer, valueLang: scriptLang(offer) },
-        ]
-      : [{ label: t.voiceCard.infoName, value: card.speaker_name, valueLang: scriptLang(card.speaker_name) }];
-  if (card.place) rows.push({ label: t.voiceCard.place, value: card.place, valueLang: scriptLang(card.place) });
+    texts.offer !== null
+      ? stallRows
+      : [{ label: t.voiceCard.infoName, value: texts.name, valueLang: scriptLang(texts.name) }];
+  if (texts.offer === null && texts.place) {
+    rows.push({ label: t.voiceCard.place, value: texts.place, valueLang: scriptLang(texts.place) });
+  }
   if (card.whatsapp) {
     rows.push({
       label: t.voiceCard.infoWhatsapp,
