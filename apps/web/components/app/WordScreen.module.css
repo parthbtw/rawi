@@ -10,7 +10,3 @@
   justify-content: space-between;
   padding: max(calc(var(--safe-top) - 4.75px), 8px) calc(var(--space-page-margin) - 10px) 4px;
 }
-
-.missing {
-  margin: 24px var(--space-page-margin);
-}
