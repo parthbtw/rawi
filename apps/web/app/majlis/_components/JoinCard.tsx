@@ -5,7 +5,7 @@ import { Button, InfoRows, QrCode } from "@/components/ui";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { subscribeNothing } from "@/lib/majlis/clientOnly";
 import { joinUrl, shortJoinAddress, stagePath } from "@/lib/majlis/joinLink";
-import { formatCodeEnd, posterPath } from "@/lib/majlis/poster";
+import { formatCodeEnd, inInstalledApp, posterPath } from "@/lib/majlis/poster";
 import { makeQrCode } from "@/lib/voicecard/qr";
 import styles from "./Host.module.css";
 import { WithAddress } from "./WithAddress";
@@ -24,7 +24,8 @@ function shownLink(link: string): string {
  * room on a phone, the links, the big screen, and a poster to print. The
  * code stops working 24 hours after the start, so the card says when. The
  * big screen and the poster open in a tab of their own: leaving this page
- * would stop its microphone or clip, and the room's captions with it.
+ * would stop its microphone or clip, and the room's captions with it. In
+ * the installed app the poster stays in this tab (see inInstalledApp).
  */
 export function JoinCard({
   code,
@@ -39,6 +40,7 @@ export function JoinCard({
 }) {
   const { t, lang } = useLanguage();
   const origin = useSyncExternalStore(subscribeNothing, currentOrigin, () => "");
+  const installed = useSyncExternalStore(subscribeNothing, inInstalledApp, () => false);
   const url = code !== null && origin !== "" ? joinUrl(origin, code) : null;
   const qr = useMemo(() => (url === null ? null : makeQrCode(url, "M")), [url]);
   const stage = stagePath(roomId, stageLang === "en" ? undefined : stageLang);
@@ -85,7 +87,13 @@ export function JoinCard({
       </div>
       {code !== null ? (
         <div className={styles.cardActions}>
-          <Button variant="dark" icon="download" href={posterPath(roomId)} target="_blank" rel="noopener">
+          <Button
+            variant="dark"
+            icon="download"
+            href={posterPath(roomId)}
+            target={installed ? undefined : "_blank"}
+            rel={installed ? undefined : "noopener"}
+          >
             {t.majlis.printPoster}
           </Button>
           {codeEnd !== null ? <p className={styles.hint}>{t.majlis.codeEndsAt.replace("{time}", codeEnd)}</p> : null}

@@ -12,7 +12,15 @@ import { en } from "@/i18n/strings.en";
 import { MajlisApiError } from "@/lib/majlis/client";
 import { saveHostRoom } from "@/lib/majlis/device";
 import { hostPath, joinUrl, shortJoinAddress } from "@/lib/majlis/joinLink";
-import { codeEndsAt, formatCodeEnd, POSTER_TITLE_MAX, posterPath, posterTitle, spacedCode } from "@/lib/majlis/poster";
+import {
+  codeEndsAt,
+  formatCodeEnd,
+  inInstalledApp,
+  POSTER_TITLE_MAX,
+  posterPath,
+  posterTitle,
+  spacedCode,
+} from "@/lib/majlis/poster";
 import type { HostViewResponse, MajlisHostRoom } from "@/lib/majlis/types";
 
 const ROOM_ID = "0b6f8f0e-8a8e-4d0c-9d43-1f0a2b3c4d5e";
@@ -70,7 +78,23 @@ afterEach(() => {
   root.removeAttribute("lang");
   root.removeAttribute("dir");
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  delete (window.navigator as Navigator & { standalone?: boolean }).standalone;
 });
+
+/** The page as the app installed on the home screen shows it. */
+function asInstalledApp() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(display-mode: standalone)",
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }));
+}
 
 describe("Majlis poster helpers", () => {
   it("opens the poster from the host page's own address", () => {
@@ -109,6 +133,16 @@ describe("Majlis poster helpers", () => {
     expect(arabic).toContain("18");
     expect(arabic).toContain("9:30");
     expect(spacedCode("123456")).toBe("123 456");
+  });
+
+  it("knows when it runs as the app installed on the home screen", () => {
+    expect(inInstalledApp()).toBe(false);
+    asInstalledApp();
+    expect(inInstalledApp()).toBe(true);
+    vi.unstubAllGlobals();
+    // An iPhone's home screen app also says so in its own way.
+    Object.defineProperty(window.navigator, "standalone", { value: true, configurable: true });
+    expect(inInstalledApp()).toBe(true);
   });
 
   it("keeps the poster page out of search results", () => {
@@ -312,6 +346,15 @@ describe("Majlis invite card, poster", () => {
     expect(
       screen.getByText(en.majlis.codeEndsAt.replace("{time}", formatCodeEnd(new Date(expires), "en"))),
     ).toBeTruthy();
+  });
+
+  it("keeps the poster in the same tab in the installed app, where a new tab could not read the host's key", () => {
+    asInstalledApp();
+    render(<JoinCard code="123456" codeExpiresAt={null} roomId={ROOM_ID} stageLang="en" />);
+    const link = screen.getByRole("link", { name: en.majlis.printPoster });
+    expect(link.getAttribute("href")).toBe(posterPath(ROOM_ID));
+    expect(link.getAttribute("target")).toBeNull();
+    expect(link.getAttribute("rel")).toBeNull();
   });
 
   it("says it in Arabic too", () => {
