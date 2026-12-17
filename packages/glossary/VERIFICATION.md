@@ -329,8 +329,11 @@ source again.
    words and `bani-yas`), the peak summer season (`qaidh`), the summer
    programme of Noukhthat Abu Dhabi (`nokhada`), the falconry hunting season
    (`sayd-bil-suqoor`, `hubara`), the 11 rutab contests of 2026
-   (`mazayna-al-rutab`) and the 20th edition of the Al Dhafra Festival
-   (`muhajjanat`).
+   (`mazayna-al-rutab`), the 20th edition of the Al Dhafra Festival
+   (`muhajjanat`), the Camel Mazayna Season (`mazayna`) and the Elite Rounds
+   that end it (`ashwat-al-rumooz`). The texts also give three years, each
+   with its passage too: 2015 for `razeef` and 2011 for `sadu` on UNESCO's
+   lists, and 2017 for the name Al Dhafra (`al-dhafra`).
 
 ## Sources
 
