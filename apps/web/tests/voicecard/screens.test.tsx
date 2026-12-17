@@ -9,13 +9,14 @@ import { CardMaker } from "@/app/card/new/CardMaker";
 import { PrintCards } from "@/app/cards/print/PrintCards";
 import { LANG_STORAGE_KEY, LanguageProvider } from "@/i18n/LanguageProvider";
 import { ar } from "@/i18n/strings.ar";
-import { CONSENT_VERSION, en } from "@/i18n/strings.en";
+import { CONSENT_VERSION, en, STALL_CONSENT_VERSION } from "@/i18n/strings.en";
 import { handOverRecording, hasRecording } from "@/lib/live/handoff";
-import { CURRENT_CONSENT_VERSION } from "@/lib/voicecard/consent";
+import { CURRENT_CONSENT_VERSION, CURRENT_STALL_CONSENT_VERSION } from "@/lib/voicecard/consent";
 import { fill } from "@/lib/voicecard/format";
 import { MAX_LINE_CHARS } from "@/lib/voicecard/limits";
 import { OWNED_CARDS_KEY, ownedCards } from "@/lib/voicecard/owned";
 import { flatPattern } from "@/lib/voicecard/pattern";
+import { makeQrCode } from "@/lib/voicecard/qr";
 import type { CreateCardResponse, PublicCard } from "@/lib/voicecard/types";
 import { encodeWav } from "@/lib/voicecard/wav";
 
@@ -97,6 +98,12 @@ vi.mock("@/lib/live", async (importOriginal) => ({
   savedCaptionsTransport: () => ({}),
 }));
 
+// The QR codes are drawn as before; the tests only see what they hold.
+vi.mock("@/lib/voicecard/qr", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/voicecard/qr")>();
+  return { ...real, makeQrCode: vi.fn(real.makeQrCode) };
+});
+
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -105,6 +112,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 
 const ID = "0b6f3a2e-1c4d-4e5f-8a9b-0c1d2e3f4a5b";
 const ID2 = "7d2c9e10-4b3a-4f6e-9c8d-1a2b3c4d5e6f";
+const ID3 = "5e8f1a2b-3c4d-4e6f-8a7b-9c0d1e2f3a4b";
 const TOKEN = "A".repeat(43);
 const ORIGIN = "https://rawi-captions.vercel.app";
 
@@ -156,6 +164,17 @@ const PERSON2: PublicCard = {
   terms: [],
 };
 
+// A stall card: the business name stands where a person's name would.
+const STALL: PublicCard = {
+  ...PERSON,
+  id: ID3,
+  kind: "stall",
+  speaker_name: "Test date stall",
+  offer: "Fresh dates and date syrup",
+  place: "Liwa",
+  whatsapp: "971501234567",
+};
+
 function owns(...cards: PublicCard[]) {
   window.localStorage.setItem(
     OWNED_CARDS_KEY,
@@ -200,6 +219,14 @@ describe("consent text", () => {
 
   it("makes the same points in English and Arabic", () => {
     expect(Object.keys(ar.voiceCard.consentPoints)).toEqual(Object.keys(en.voiceCard.consentPoints));
+    expect(Object.keys(ar.voiceCard.stallConsentPoints)).toEqual(Object.keys(en.voiceCard.stallConsentPoints));
+  });
+
+  it("keeps every point of a Voice card's consent for a stall card, and adds what is different", () => {
+    expect(STALL_CONSENT_VERSION).toBe(CURRENT_STALL_CONSENT_VERSION);
+    const stallPoints = Object.keys(en.voiceCard.stallConsentPoints);
+    for (const point of Object.keys(en.voiceCard.consentPoints)) expect(stallPoints).toContain(point);
+    expect(stallPoints).toEqual(expect.arrayContaining(["sharedAndPrinted", "whatsappPublic", "deleteLink"]));
   });
 });
 
@@ -336,6 +363,52 @@ describe("the card page", () => {
     expect(screen.queryByText("Peace be upon you")).toBeNull();
   });
 
+  it("leads a stall card with its Stall label, the business name and what it sells, then the place", () => {
+    for (const [lang, t] of [
+      ["en", en],
+      ["ar", ar],
+    ] as const) {
+      inLanguage(lang, <CardScreen lookup={{ found: true, card: STALL }} origin={ORIGIN} />);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+        fill(t.voiceCard.stallHeading, { name: "Test date stall" }),
+      );
+      // The card: the small label says Stall, not Voice card.
+      expect(screen.getByText(t.voiceCard.stallLabel)).toBeTruthy();
+      expect(screen.queryByText(t.home.voiceCard)).toBeNull();
+      // The card info: the business, what it sells and the place come first.
+      const rows = Array.from(document.querySelectorAll("dt")).map((term) => term.textContent);
+      expect(rows.slice(0, 4)).toEqual([
+        t.voiceCard.infoBusiness,
+        t.voiceCard.infoOffer,
+        t.voiceCard.place,
+        t.voiceCard.infoWhatsapp,
+      ]);
+      expect(screen.getByText("Fresh dates and date syrup", { selector: "dd" })).toBeTruthy();
+      expect(screen.queryByText(t.voiceCard.infoName)).toBeNull();
+      // Then the voice's lines, then the WhatsApp button, with the stall's message.
+      const whatsapp = screen.getByRole("link", { name: t.voiceCard.messageOnWhatsapp });
+      const lines = screen.getByRole("heading", { name: t.player.captions });
+      expect(lines.compareDocumentPosition(whatsapp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(decodeURIComponent(whatsapp.getAttribute("href") ?? "")).toContain(
+        fill(t.voiceCard.stallWhatsappMessage, { name: "Test date stall", url: `${ORIGIN}/card/${ID3}` }),
+      );
+      cleanup();
+    }
+  });
+
+  it("offers the owner of a stall card its poster to print, and the same delete link", () => {
+    owns(STALL);
+    inLanguage("en", <CardScreen lookup={{ found: true, card: STALL }} origin={ORIGIN} />);
+    fireEvent.click(screen.getByRole("button", { name: en.pill.more }));
+    expect(screen.getByRole("link", { name: en.voiceCard.printPoster }).getAttribute("href")).toBe(
+      `/cards/print?ids=${ID3}`,
+    );
+    expect(screen.queryByRole("link", { name: en.voiceCard.printCards })).toBeNull();
+    expect(screen.getByRole("link", { name: en.voiceCard.deleteButton }).getAttribute("href")).toBe(
+      `/card/${ID3}/delete#${TOKEN}`,
+    );
+  });
+
   it("says so when there is no card", () => {
     inLanguage("ar", <CardScreen lookup={{ found: false, reason: "not_found" }} origin={ORIGIN} />);
     expect(screen.getByText(ar.voiceCard.notFound)).toBeTruthy();
@@ -392,6 +465,60 @@ describe("the print page", () => {
   it("says so when the named cards are gone", () => {
     inLanguage("en", <PrintCards cards={[]} asked={2} unavailable={false} origin={ORIGIN} />);
     expect(screen.getByText(en.voiceCard.notFound)).toBeTruthy();
+  });
+
+  it("prints a stall card as one poster, in English and Arabic on the same sheet", () => {
+    for (const [lang, t] of [
+      ["en", en],
+      ["ar", ar],
+    ] as const) {
+      vi.mocked(makeQrCode).mockClear();
+      inLanguage(lang, <PrintCards cards={[STALL]} asked={1} unavailable={false} origin={ORIGIN} />);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(t.voiceCard.posterTitle);
+      expect(screen.getByText(t.voiceCard.posterHint)).toBeTruthy();
+      expect(screen.getByRole("button", { name: t.voiceCard.printPoster })).toBeTruthy();
+      // No cards to cut out: one poster.
+      expect(screen.queryAllByRole("article")).toHaveLength(0);
+      const poster = within(
+        screen.getByRole("region", { name: fill(t.voiceCard.stallHeading, { name: "Test date stall" }) }),
+      );
+      expect(poster.getByText("Test date stall")).toBeTruthy();
+      expect(poster.getByText("Fresh dates and date syrup")).toBeTruthy();
+      expect(poster.getByText("Liwa")).toBeTruthy();
+      // The same sheet whatever the app's language.
+      expect(poster.getByText(en.voiceCard.posterScan).getAttribute("lang")).toBe("en");
+      expect(poster.getByText(ar.voiceCard.posterScan).getAttribute("lang")).toBe("ar");
+      expect(poster.getByText(en.app.name)).toBeTruthy();
+      expect(poster.getByText(ar.app.name)).toBeTruthy();
+      // One QR code, to the card with no language in it, so the card opens
+      // in the language of the phone that scans it.
+      expect(poster.getAllByRole("img", { name: t.voiceCard.posterScan })).toHaveLength(1);
+      expect(vi.mocked(makeQrCode).mock.calls.map((call) => call[0])).toEqual([`${ORIGIN}/card/${ID3}`]);
+      cleanup();
+    }
+  });
+
+  it("prints person cards on card sheets and each stall card on a poster of its own", () => {
+    inLanguage("en", <PrintCards cards={[PERSON, STALL]} asked={2} unavailable={false} origin={ORIGIN} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(en.voiceCard.printTitle);
+    // One person card fills its sheet with four copies.
+    expect(screen.getAllByRole("article")).toHaveLength(4);
+    expect(
+      screen.getAllByRole("region", { name: fill(en.voiceCard.stallHeading, { name: "Test date stall" }) }),
+    ).toHaveLength(1);
+  });
+
+  it("keeps the poster on paper: 180 by 250 mm, black on white, one poster to a page", () => {
+    const css = readFileSync(join(__dirname, "..", "..", "app/cards/print/StallPoster.module.css"), "utf8");
+    const print = css.slice(css.indexOf("@media print"));
+    expect(print).toMatch(/width: 180mm;/);
+    expect(print).toMatch(/height: 250mm;/);
+    expect(print).toMatch(/break-after: page;/);
+    // No colour but black and white on the sheet, apart from the QR code's navy.
+    const colours = css.match(/(?:#[0-9a-f]{3,8}\b|rgb\([^)]*\)|var\(--color-[a-z-]+\))/gi) ?? [];
+    expect([...new Set(colours)].sort()).toEqual(
+      ["rgb(0 0 0 / 0.08)", "var(--color-black)", "var(--color-outline)", "var(--color-white)"].sort(),
+    );
   });
 });
 
@@ -547,6 +674,116 @@ describe("making a card", () => {
     );
     // The phone keeps the card's face too, for the card row.
     expect(ownedCards(window.localStorage)).toMatchObject([{ id: ID, place: "Liwa", pattern: PERSON.pattern }]);
+  });
+
+  it("makes a stall card: the business name, what it sells and the place, with the stall consent", async () => {
+    const calls: { method: string; url: string; body: unknown }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        calls.push({ method, url, body: typeof init?.body === "string" ? JSON.parse(init.body) : init?.body });
+        if (method === "POST" && url === "/api/cards") {
+          return json({ ...CREATED, id: ID3, delete_path: `/card/${ID3}/delete#${TOKEN}` }, 201);
+        }
+        if (method === "PUT") return new Response("{}", { status: 200 });
+        if (url === `/api/cards/${ID3}/publish`) return json(STALL);
+        return new Response("unexpected", { status: 500 });
+      }),
+    );
+    fakeLive.setRecording(new Blob([encodeWav(new Int16Array(32000), 16000)], { type: "audio/wav" }));
+    inLanguage("en", <CardMaker asrUrl={null} savedCaptions />);
+
+    // The first choice is a card about the person, as before, until the
+    // person picks the stall card.
+    const kinds = screen.getByRole("radiogroup", { name: en.voiceCard.kindTitle });
+    expect(within(kinds).getByRole("radio", { name: en.voiceCard.kindPerson }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText(en.voiceCard.makeIntro)).toBeTruthy();
+    fireEvent.click(within(kinds).getByRole("radio", { name: en.voiceCard.kindStall }));
+    expect(within(kinds).getByRole("radio", { name: en.voiceCard.kindStall }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText(en.voiceCard.stallIntro)).toBeTruthy();
+
+    fireEvent.click(screen.getAllByRole("button", { name: en.voiceCard.start })[0]);
+    // The choice is for before recording.
+    expect(screen.queryByRole("radiogroup", { name: en.voiceCard.kindTitle })).toBeNull();
+    await act(async () => {
+      await fakeLive.captioner.stop();
+    });
+    fireEvent.click(await screen.findByRole("button", { name: en.voiceCard.next }));
+
+    // About: no person's name, and each required field says what is missing.
+    expect(screen.getByRole("heading", { name: en.voiceCard.stallDetailsTitle })).toBeTruthy();
+    expect(screen.queryByLabelText(en.voiceCard.name)).toBeNull();
+    expect(screen.getByLabelText(en.voiceCard.businessName).getAttribute("autocomplete")).toBe("organization");
+    fireEvent.click(screen.getByRole("button", { name: en.voiceCard.stallAgree }));
+    expect(screen.getByText(en.voiceCard.businessNameMissing)).toBeTruthy();
+    expect(screen.getByText(en.voiceCard.offerMissing)).toBeTruthy();
+    expect(screen.getByText(en.voiceCard.placeMissing)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText(en.voiceCard.businessName));
+    // The WhatsApp number is suggested, not asked for, and the field says it is public.
+    const number = screen.getByLabelText(en.voiceCard.stallWhatsapp);
+    expect(number.getAttribute("aria-invalid")).toBeNull();
+    const notes = (number.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id));
+    expect(notes.map((note) => note?.textContent)).toEqual([en.voiceCard.stallWhatsappHint]);
+    for (const point of Object.values(en.voiceCard.stallConsentPoints)) expect(screen.getByText(point)).toBeTruthy();
+    expect(calls).toEqual([]);
+
+    fireEvent.change(screen.getByLabelText(en.voiceCard.businessName), { target: { value: "Test date stall" } });
+    fireEvent.change(screen.getByLabelText(en.voiceCard.offer), { target: { value: "Fresh dates and date syrup" } });
+    fireEvent.click(screen.getByRole("button", { name: en.voiceCard.stallAgree }));
+    expect(document.activeElement).toBe(screen.getByLabelText(en.voiceCard.place));
+    expect(calls).toEqual([]);
+    fireEvent.change(screen.getByLabelText(en.voiceCard.place), { target: { value: "Liwa" } });
+    fireEvent.click(screen.getByRole("button", { name: en.voiceCard.stallAgree }));
+
+    // Publish: the card says it is a stall card and what it sells, under the stall consent.
+    const open = await screen.findByRole("link", { name: en.voiceCard.openCard });
+    expect(open.getAttribute("href")).toBe(`/card/${ID3}`);
+    expect(calls.map((call) => `${call.method} ${call.url.split("?")[0]}`)).toEqual([
+      "POST /api/cards",
+      `PUT https://storage.test/upload/${ID}.wav`,
+      `POST /api/cards/${ID3}/publish`,
+    ]);
+    expect(calls[0].body).toMatchObject({
+      consent: { given: true, version: CURRENT_STALL_CONSENT_VERSION, language: "en" },
+      kind: "stall",
+      speaker_name: "Test date stall",
+      offer: "Fresh dates and date syrup",
+      place: "Liwa",
+      whatsapp: null,
+    });
+    expect(screen.getByRole("link", { name: en.voiceCard.printPoster }).getAttribute("href")).toBe(
+      `/cards/print?ids=${ID3}`,
+    );
+    // The phone keeps what the stall sells for the card's face.
+    expect(ownedCards(window.localStorage)).toMatchObject([
+      { id: ID3, speakerName: "Test date stall", place: "Liwa", offer: "Fresh dates and date syrup" },
+    ]);
+  });
+
+  it("names a stall card's fields and what is missing in Arabic", async () => {
+    const calls = vi.fn(async () => new Response("unexpected", { status: 500 }));
+    vi.stubGlobal("fetch", calls);
+    fakeLive.setRecording(new Blob([encodeWav(new Int16Array(32000), 16000)], { type: "audio/wav" }));
+    inLanguage("ar", <CardMaker asrUrl={null} savedCaptions />);
+    fireEvent.click(screen.getByRole("radio", { name: ar.voiceCard.kindStall }));
+    expect(screen.getByText(ar.voiceCard.stallIntro)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: ar.voiceCard.start })[0]);
+    await act(async () => {
+      await fakeLive.captioner.stop();
+    });
+    fireEvent.click(await screen.findByRole("button", { name: ar.voiceCard.next }));
+    expect(screen.getByRole("heading", { name: ar.voiceCard.stallDetailsTitle })).toBeTruthy();
+    for (const label of [ar.voiceCard.businessName, ar.voiceCard.offer, ar.voiceCard.place, ar.voiceCard.stallWhatsapp]) {
+      expect(screen.getByLabelText(label)).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole("button", { name: ar.voiceCard.stallAgree }));
+    for (const problem of [ar.voiceCard.businessNameMissing, ar.voiceCard.offerMissing, ar.voiceCard.placeMissing]) {
+      expect(screen.getByText(problem)).toBeTruthy();
+    }
+    for (const point of Object.values(ar.voiceCard.stallConsentPoints)) expect(screen.getByText(point)).toBeTruthy();
+    expect(calls).not.toHaveBeenCalled();
   });
 
   it("shows an emptied line empty, and goes on only once a line keeps its words", async () => {

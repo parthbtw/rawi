@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/card/[id]">): Pro
   const { id } = await params;
   const lookup = await lookupCard(id);
   const title = lookup.found
-    ? en.homeScreen.voiceCardLabel.replace(
+    ? (lookup.card.kind === "stall" ? en.voiceCard.stallHeading : en.homeScreen.voiceCardLabel).replace(
         "{name}",
         lookup.card.example ? en.common.exampleComputerVoice : lookup.card.speaker_name,
       )

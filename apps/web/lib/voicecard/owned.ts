@@ -24,6 +24,9 @@ export type OwnedCard = {
   // have neither.
   place?: string | null;
   pattern?: WovenPattern;
+  // What a stall sells, kept for a stall card's face. Null or missing on a
+  // person card.
+  offer?: string | null;
 };
 
 type StorageLike = Pick<Storage, "getItem" | "setItem">;
@@ -50,6 +53,7 @@ function ownedCardOf(value: unknown): OwnedCard | null {
   };
   if (card.place === null || typeof card.place === "string") owned.place = card.place;
   if (isWovenPattern(card.pattern)) owned.pattern = card.pattern;
+  if (card.offer === null || typeof card.offer === "string") owned.offer = card.offer;
   return owned;
 }
 

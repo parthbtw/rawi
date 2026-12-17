@@ -21,6 +21,20 @@ a person card: the routes, the caps, the English lines, the audio and the
 private delete link. A request that names no kind is a person card, and a
 person card never has an offer.
 
+On screen, the maker's first choice is "A card about me" (chosen until the
+person picks the other) or "A card for my business or stall", before
+recording. A recording handed over from Listen or the Home pill skips the
+choice and keeps the kind already chosen, which starts as a card about the
+person. The stall's About step asks for the business name, what it sells
+and the place, with the WhatsApp number suggested. The card page is the
+same as a Voice card's, with the small label "Stall" and what it sells under
+the business name. Print gives a stall card a poster
+(`app/cards/print/StallPoster.tsx`): one upright A4 sheet, 180 by 250 mm so
+it fits wider margins and US Letter too, black on white, with the business
+name, what it sells, the place, the QR code to the card with no language in
+it, "Scan to hear us in your language" in English and Arabic, and the Rawi
+mark.
+
 ## How a card is made
 
 1. The card recorder captions the recording in the browser with the speech
