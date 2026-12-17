@@ -19,6 +19,9 @@ import { build } from "./audio";
 import { answer, FakeService } from "./fakeService";
 
 let clock = 0;
+// The rules of every piece after the first, which a long phrase is cut by
+// at 12 s (the first piece of a session is cut sooner, see tuning.ts).
+const LATER_RULES = { firstShrinkFrom: 3, firstShrinkUntil: 8, firstMaxPiece: 12 };
 
 class FakeSource implements AudioSource {
   readonly kind: "microphone" | "clip";
@@ -209,13 +212,13 @@ describe("LiveCaptioner", () => {
 
   // Piece 0 of a long phrase cut without a pause, answered with two lines.
   // The last line ends 0.2 s before the piece does. Its start is placed so
-  // that the point 1.5 s before the piece's end (the audio piece 1 also
+  // that the point 2.3 s before the piece's end (the 2 s piece 1 also
   // heard, and a 0.3 s margin) falls halfway through its fourth word, as
   // estimated from the letters: ذهبنا إلى السوق weigh 16 of the 30.
   function longPhraseLines(length: number, last: string) {
     const fraction = (16 / 30 + 25 / 30) / 2;
     const end = length - 0.2;
-    const start = (length - 1.5 - end * fraction) / (1 - fraction);
+    const start = (length - 2.3 - end * fraction) / (1 - fraction);
     return [
       { id: 0, start: 0.3, end: start - 0.1, text: "كان أبوي يقول" },
       { id: 1, start, end, text: last },
@@ -234,16 +237,16 @@ describe("LiveCaptioner", () => {
     );
     expect(live.service.transcribeCalls).toHaveLength(2);
     const [first, second] = live.captioner.getSnapshot().pending;
-    // The pieces share 1.2 s of audio around the cut.
-    expect(first.end - second.start).toBeCloseTo(1.2, 5);
+    // The pieces share 2 s of audio around the cut.
+    expect(first.end - second.start).toBeCloseTo(2, 5);
     return first;
   }
 
   it("never drops the piece that goes on from a long cut, however little speech it holds", async () => {
-    // With a 5 s minimum of speech, the 2.6 s left of the 14 s phrase after
-    // the cut at 12 s would count as a knock. It is sent all the same,
+    // With a 12 s minimum of speech, the 6 s or so left of the 14 s phrase
+    // after the long cut would count as a knock. It is sent all the same,
     // because the line held back from piece 0 waits for its answer.
-    const live = setup({ cutter: { minSpeech: 5 } });
+    const live = setup({ cutter: { ...LATER_RULES, minSpeech: 12 } });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     answer(
@@ -264,8 +267,35 @@ describe("LiveCaptioner", () => {
     expect(result.lines.map((line) => line.piece)).toEqual([0, 0, 1]);
   });
 
-  it("shows a long phrase at once, apart from the words the next piece heard too", async () => {
+  it("shows the first words of a session at once, even when their sentence runs on", async () => {
+    // The first piece of a session is cut by 5 s. Its one line runs into the
+    // audio the next piece hears too: the words before that show now, as
+    // nothing else is on screen yet.
     const live = setup();
+    await startReady(live);
+    await play(
+      live.source(),
+      build([
+        { kind: "room", seconds: 0.5 },
+        { kind: "speech", seconds: 9 },
+        { kind: "room", seconds: 1 },
+      ]),
+    );
+    expect(live.service.transcribeCalls).toHaveLength(2);
+    const [first] = live.captioner.getSnapshot().pending;
+    const length = first.end - first.start;
+    expect(length).toBeLessThanOrEqual(5);
+    answer(live.service.transcribeCalls[0], [
+      { id: 0, start: 0.3, end: length - 0.2, text: "كتبوا سمعنا ركضوا جلسوا دخلوا" },
+    ]);
+    await elapse(0);
+    expect(live.lines.length).toBe(1);
+    expect(live.lines[0].text).not.toBe("كتبوا سمعنا ركضوا جلسوا دخلوا");
+    expect("كتبوا سمعنا ركضوا جلسوا دخلوا".startsWith(live.lines[0].text)).toBe(true);
+  });
+
+  it("shows a long phrase at once, apart from the words the next piece heard too", async () => {
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     answer(
@@ -275,7 +305,7 @@ describe("LiveCaptioner", () => {
     await elapse(0);
     // Only the words that may lie in the shared audio wait for piece 1.
     expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول", "ذهبنا إلى السوق"]);
-    expect(live.lines[1].end).toBeLessThanOrEqual(first.end - 1.5 + 1e-6);
+    expect(live.lines[1].end).toBeLessThanOrEqual(first.end - 2.3 + 1e-6);
     answer(live.service.transcribeCalls[1], [
       { id: 0, start: 0, end: 2.5, text: "واشترينا السمك والرطب" },
     ]);
@@ -292,7 +322,7 @@ describe("LiveCaptioner", () => {
   });
 
   it("drops a word shown too early when the next piece heard it too", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     answer(
@@ -314,11 +344,11 @@ describe("LiveCaptioner", () => {
   });
 
   it("keeps a short last line whole until the next piece comes", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     answer(live.service.transcribeCalls[0], [
-      { id: 0, start: 0.3, end: length - 2, text: "كان أبوي يقول" },
+      { id: 0, start: 0.3, end: length - 2.8, text: "كان أبوي يقول" },
       { id: 1, start: length - 1.4, end: length - 0.2, text: "ذهبنا إلى السوق" },
     ]);
     await elapse(0);
@@ -328,15 +358,44 @@ describe("LiveCaptioner", () => {
       { id: 0, start: 0, end: 2.5, text: "السوق واشترينا السمك" },
     ]);
     await elapse(0);
+    // The held line ends no sentence, so it opens the next piece's line.
     expect(live.lines.map((line) => line.text)).toEqual([
       "كان أبوي يقول",
-      "ذهبنا إلى السوق",
-      "واشترينا السمك",
+      "ذهبنا إلى السوق واشترينا السمك",
     ]);
+    expect(live.lines.map((line) => line.piece)).toEqual([0, 1]);
+  });
+
+  it("shows a held line that ends a sentence as a line of its own", async () => {
+    const live = setup({ cutter: LATER_RULES });
+    const first = await playLongPhrase(live);
+    const length = first.end - first.start;
+    answer(live.service.transcribeCalls[0], [
+      { id: 0, start: 0.3, end: length - 2.8, text: "كان أبوي يقول" },
+      { id: 1, start: length - 2, end: length - 0.9, text: "ذهبنا إلى السوق." },
+      { id: 2, start: length - 0.8, end: length - 0.2, text: "واشترينا" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول"]);
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 1, text: "السوق." },
+      { id: 1, start: 1.1, end: 2.5, text: "واشترينا السمك والرطب" },
+    ]);
+    await elapse(0);
+    // The sentence the held words end shows on its own; the words after it
+    // open the next piece's first line.
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "ذهبنا إلى السوق.",
+      "واشترينا السمك والرطب",
+    ]);
+    expect(live.lines.map((line) => line.piece)).toEqual([0, 0, 1]);
+    // Its end is estimated from the letters of the held words.
+    expect(live.lines[1].end).toBeLessThan(live.lines[2].start + 0.1);
   });
 
   it("matches held words against every line the shared audio fell into", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     // The model split the shared audio over two lines on each side of the cut.
@@ -346,8 +405,9 @@ describe("LiveCaptioner", () => {
       { id: 2, start: length - 1.2, end: length - 0.2, text: "واشترينا" },
     ]);
     await elapse(0);
-    // Every word that may lie in the shared audio waits, over both lines.
-    expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول", "ذهبنا إلى"]);
+    // Every word that may lie in the shared audio waits, over both lines,
+    // and so does the start of their sentence, as little of it would show.
+    expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول"]);
     answer(live.service.transcribeCalls[1], [
       { id: 0, start: 0, end: 0.6, text: "السوق" },
       { id: 1, start: 0.7, end: 2.5, text: "واشترينا السمك والرطب" },
@@ -355,14 +415,13 @@ describe("LiveCaptioner", () => {
     await elapse(0);
     expect(live.lines.map((line) => line.text)).toEqual([
       "كان أبوي يقول",
-      "ذهبنا إلى",
-      "السوق واشترينا السمك والرطب",
+      "ذهبنا إلى السوق واشترينا السمك والرطب",
     ]);
-    expect(live.lines.map((line) => line.piece)).toEqual([0, 0, 1]);
+    expect(live.lines.map((line) => line.piece)).toEqual([0, 1]);
   });
 
   it("finds the held words in the next piece's second line when its first is a broken word", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     answer(live.service.transcribeCalls[0], [
@@ -370,7 +429,7 @@ describe("LiveCaptioner", () => {
       { id: 1, start: length - 4, end: length - 0.2, text: "ذهبنا إلى السوق واشترينا السمك" },
     ]);
     await elapse(0);
-    expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول", "ذهبنا إلى السوق"]);
+    expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول"]);
     // Piece 1 starts inside a word, and the model gave that piece a line.
     answer(live.service.transcribeCalls[1], [
       { id: 0, start: 0, end: 0.4, text: "سوق" },
@@ -379,17 +438,16 @@ describe("LiveCaptioner", () => {
     await elapse(0);
     expect(live.lines.map((line) => line.text)).toEqual([
       "كان أبوي يقول",
-      "ذهبنا إلى السوق",
-      "واشترينا السمك والرطب",
+      "ذهبنا إلى السوق واشترينا السمك والرطب",
     ]);
   });
 
   it("holds every line that lies in the shared audio, not only the last", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     answer(live.service.transcribeCalls[0], [
-      { id: 0, start: 0.3, end: length - 2, text: "كان أبوي يقول" },
+      { id: 0, start: 0.3, end: length - 2.8, text: "كان أبوي يقول" },
       { id: 1, start: length - 1.4, end: length - 0.9, text: "ذهبنا للسوق" },
       { id: 2, start: length - 0.8, end: length - 0.2, text: "واشترينا السمك" },
     ]);
@@ -402,14 +460,13 @@ describe("LiveCaptioner", () => {
     await elapse(0);
     expect(live.lines.map((line) => line.text)).toEqual([
       "كان أبوي يقول",
-      "ذهبنا للسوق واشترينا",
-      "السمك والرطب",
+      "ذهبنا للسوق واشترينا السمك والرطب",
     ]);
-    expect(live.lines.map((line) => line.piece)).toEqual([0, 0, 1]);
+    expect(live.lines.map((line) => line.piece)).toEqual([0, 1]);
   });
 
   it("shows the held words as the piece before's own when the next piece heard nothing new", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     answer(
@@ -429,7 +486,7 @@ describe("LiveCaptioner", () => {
   });
 
   it("keeps words said again after the shared audio", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     answer(
@@ -437,10 +494,10 @@ describe("LiveCaptioner", () => {
       longPhraseLines(length, "ذهبنا إلى السوق واشترينا السمك"),
     );
     await elapse(0);
-    // The line at 2 s starts after the shared audio: its words are new.
+    // The line at 2.8 s starts after the shared audio: its words are new.
     answer(live.service.transcribeCalls[1], [
       { id: 0, start: 0, end: 0.5, text: "السمك" },
-      { id: 1, start: 2, end: 2.5, text: "واشترينا السمك" },
+      { id: 1, start: 2.8, end: 3.3, text: "واشترينا السمك" },
     ]);
     await elapse(0);
     expect(live.lines.map((line) => line.text)).toEqual([
@@ -451,30 +508,39 @@ describe("LiveCaptioner", () => {
   });
 
   it("holds words that end just before the shared audio too, as their times are estimates", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
-    // Five words of five letters, 0.6 s each: the third ends 1.4 s before
-    // the end, 0.2 s before the shared audio.
+    // Ten words of five letters, 0.6 s each, in a sentence that has run
+    // long enough to show in part: the seventh ends 2.1 s before the end,
+    // 0.1 s before the shared audio.
     answer(live.service.transcribeCalls[0], [
-      { id: 0, start: 0.3, end: length - 3.4, text: "كان أبوي يقول" },
-      { id: 1, start: length - 3.2, end: length - 0.2, text: "كتبوا سمعنا ركضوا جلسوا دخلوا" },
-    ]);
-    await elapse(0);
-    expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول", "كتبوا سمعنا"]);
-    answer(live.service.transcribeCalls[1], [
-      { id: 0, start: 0, end: 2.5, text: "ركضوا جلسوا دخلوا وصلنا" },
+      { id: 0, start: 0.3, end: length - 6.5, text: "كان أبوي يقول" },
+      {
+        id: 1,
+        start: length - 6.3,
+        end: length - 0.3,
+        text: "كتبوا سمعنا ركضوا جلسوا دخلوا خرجوا لعبوا ضحكوا ناموا شربوا",
+      },
     ]);
     await elapse(0);
     expect(live.lines.map((line) => line.text)).toEqual([
       "كان أبوي يقول",
-      "كتبوا سمعنا",
-      "ركضوا جلسوا دخلوا وصلنا",
+      "كتبوا سمعنا ركضوا جلسوا دخلوا خرجوا",
+    ]);
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 2.5, text: "لعبوا ضحكوا ناموا شربوا وصلنا" },
+    ]);
+    await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual([
+      "كان أبوي يقول",
+      "كتبوا سمعنا ركضوا جلسوا دخلوا خرجوا",
+      "لعبوا ضحكوا ناموا شربوا وصلنا",
     ]);
   });
 
   it("holds the last words even when their times say they ended before the shared audio", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     answer(live.service.transcribeCalls[0], [
@@ -494,7 +560,7 @@ describe("LiveCaptioner", () => {
   });
 
   it("matches a next line that starts just after the shared audio, as line times are estimates", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     answer(
@@ -515,31 +581,35 @@ describe("LiveCaptioner", () => {
     ]);
   });
 
-  it("drops words by the pace of all the matched lines when no word agrees", async () => {
-    const live = setup();
+  it("splits the shared audio at the cut by time when no word agrees", async () => {
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
-    answer(
-      live.service.transcribeCalls[0],
-      longPhraseLines(length, "ذهبنا إلى السوق واشترينا السم"),
-    );
-    await elapse(0);
-    // No word agrees. Five words over 2.5 s put one in the 0.6 s before the
-    // cut; the short broken first line alone would make it four.
-    answer(live.service.transcribeCalls[1], [
-      { id: 0, start: 0, end: 0.3, text: "رينا" },
-      { id: 1, start: 0.4, end: 2.5, text: "سمكا طازجا من البحر" },
+    // The last line lies in the shared audio and waits whole. By its
+    // letters, its first two words lie before the cut (1 s into the
+    // shared audio) and the last two after it.
+    answer(live.service.transcribeCalls[0], [
+      { id: 0, start: 0.3, end: length - 3, text: "كان أبوي يقول" },
+      { id: 1, start: length - 2.2, end: length - 0.1, text: "ذهبنا للسوق واشترينا سمكة" },
     ]);
     await elapse(0);
+    expect(live.lines.map((line) => line.text)).toEqual(["كان أبوي يقول"]);
+    // Piece 1 heard the same words, all in other forms, so none agrees. Its
+    // first line lies before the cut and its second after it.
+    answer(live.service.transcribeCalls[1], [
+      { id: 0, start: 0, end: 0.8, text: "سوق" },
+      { id: 1, start: 0.9, end: 3.4, text: "اشتري سمك طازة من البحر" },
+    ]);
+    await elapse(0);
+    // Each word shows once, from the piece that heard it on its side.
     expect(live.lines.map((line) => line.text)).toEqual([
       "كان أبوي يقول",
-      "ذهبنا إلى السوق",
-      "واشترينا سمكا طازجا من البحر",
+      "ذهبنا للسوق اشتري سمك طازة من البحر",
     ]);
   });
 
   it("measures held words against the piece they came from", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     // Every word of piece 0 lies in the audio piece 1 heard too.
@@ -554,7 +624,7 @@ describe("LiveCaptioner", () => {
       { id: 0, start: 0, end: 2.5, text: "السوق واشترينا السمك" },
     ]);
     await elapse(0);
-    expect(live.lines.map((line) => line.text)).toEqual(["ذهبنا إلى السوق", "واشترينا السمك"]);
+    expect(live.lines.map((line) => line.text)).toEqual(["ذهبنا إلى السوق واشترينا السمك"]);
     const [held, next] = live.captioner.getSnapshot().pieces;
     // Piece 0 ends inside the speech, at its cut; piece 1's speech ends at
     // 14.5 s. Both show at the same moment, so piece 0 waited that much more.
@@ -566,7 +636,7 @@ describe("LiveCaptioner", () => {
   });
 
   it("marks a held piece as waited when the answer that shows its words waited", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     answer(
@@ -592,7 +662,7 @@ describe("LiveCaptioner", () => {
   });
 
   it("gives no delay to a piece whose answer shows only the words held from the one before", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     const length = first.end - first.start;
     answer(
@@ -1097,7 +1167,7 @@ describe("LiveCaptioner", () => {
     expect(live.lines.map((line) => line.arrivedAt)).toEqual([arrival, arrival]);
   });
   it("shows the waiting words of a long phrase when the next piece fails", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     answer(
       live.service.transcribeCalls[0],
@@ -1123,7 +1193,7 @@ describe("LiveCaptioner", () => {
   });
 
   it("shows the waiting words on stop when the next piece never answers", async () => {
-    const live = setup();
+    const live = setup({ cutter: LATER_RULES });
     const first = await playLongPhrase(live);
     answer(
       live.service.transcribeCalls[0],

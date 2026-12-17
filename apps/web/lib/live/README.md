@@ -201,13 +201,23 @@ their way, with their audio times) are there for a placeholder before the
 words arrive, such as a blurred line that holds the place.
 
 At a cut without a pause (a phrase longer than 12 seconds, or 5 for the
-first phrase), the words of the piece before are shown as soon as it comes
-back, except its last two to four words: those may lie in the 1.2 seconds
-both pieces heard, so they wait and open the next piece's first line. The
-model can split those seconds over two lines on either side, so the waiting
-words can come from two lines, and they are matched against every line of
-the next piece that starts in that audio. Before, the whole last line of
-the piece waited for the next piece, up to 7 seconds of speech.
+first phrase), both pieces hear the 2 seconds around the cut, so a word or
+a short phrase that the cut falls in is heard whole on both sides. The
+words of the piece before are shown as soon as it comes back, except those
+that may lie in those 2 seconds: they wait for the next piece. The model
+can split those seconds over two lines on either side, so the waiting words
+can come from two lines, and they are matched against every line of the
+next piece that starts in that audio. Each word heard twice shows once.
+When no word agrees, the shared audio is split at the cut by the words'
+estimated times, so each word shows from the piece that heard it on its
+side of the cut.
+
+A sentence that the cut falls in shows as one line where it can. When no
+more than 3 seconds of an unfinished sentence would show before the shared
+audio, that sentence waits whole: a line that runs into that audio is split
+after the last sentence it ends before it, or waits whole when it ends
+none. A sentence that has run longer shows its first words at once. The
+waiting words that end no sentence open the next piece's first line.
 
 ## Microphone permission before the first tap
 
