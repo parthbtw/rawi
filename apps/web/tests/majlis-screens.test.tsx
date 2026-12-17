@@ -353,7 +353,7 @@ describe("Majlis join card", () => {
   it("shows each link on one line without its scheme, and copies the whole link", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    const { container } = render(<JoinCard code="123456" roomId={ROOM_ID} stageLang="hi" />);
+    const { container } = render(<JoinCard code="123456" codeExpiresAt={null} roomId={ROOM_ID} stageLang="hi" />);
     const join = joinUrl(window.location.origin, "123456");
     const stage = `${window.location.origin}${stagePath(ROOM_ID, "hi")}`;
 
@@ -380,7 +380,7 @@ describe("Majlis join card", () => {
     window.localStorage.setItem(LANG_STORAGE_KEY, "ar");
     render(
       <LanguageProvider>
-        <JoinCard code="123456" roomId={ROOM_ID} stageLang="en" />
+        <JoinCard code="123456" codeExpiresAt={null} roomId={ROOM_ID} stageLang="en" />
       </LanguageProvider>,
     );
     expect(screen.getByText(ar.majlis.joinLink)).toBeTruthy();

@@ -99,6 +99,8 @@ describe("fixing words and making the request", () => {
     card = fixLine(card, 1, "الصالونة غدانا");
     expect(editedLineIds(card)).toEqual([1]);
     const request = toCreateRequest(card, {
+      kind: "person",
+      offer: "",
       speakerName: "Umm Saeed",
       place: "Liwa",
       whatsapp: " ",
@@ -117,6 +119,8 @@ describe("fixing words and making the request", () => {
     expect(checkCreateRequest(request)).toEqual({ ok: true });
 
     const emptied = toCreateRequest(fixLine(card, 0, "  "), {
+      kind: "person",
+      offer: "",
       speakerName: "Umm Saeed",
       place: "Liwa",
       whatsapp: "050 123 4567",
@@ -129,14 +133,28 @@ describe("fixing words and making the request", () => {
 
   it("makes no request until the person has agreed to the consent text", async () => {
     const card = await draft();
-    const details = { speakerName: "Umm Saeed", place: "Liwa", whatsapp: "", consentLanguage: "ar" as const };
+    const details = {
+      kind: "person" as const,
+      offer: "",
+      speakerName: "Umm Saeed",
+      place: "Liwa",
+      whatsapp: "",
+      consentLanguage: "ar" as const,
+    };
     expect(toCreateRequest(card, { ...details, agreed: false })).toBeNull();
     expect(toCreateRequest(card, { ...details, agreed: true })?.consent.given).toBe(true);
   });
 
   it("goes on only with lines the server takes: at least one kept, none too long", async () => {
     const card = await draft();
-    const details = { speakerName: "Umm Saeed", place: "Liwa", whatsapp: "", consentLanguage: "ar" as const };
+    const details = {
+      kind: "person" as const,
+      offer: "",
+      speakerName: "Umm Saeed",
+      place: "Liwa",
+      whatsapp: "",
+      consentLanguage: "ar" as const,
+    };
     // The server agrees each time: lines that are ready make a request it takes.
     const ready = (fixed: CardDraft) => {
       const request = toCreateRequest(fixed, { ...details, agreed: true }) as CreateCardRequest;
@@ -184,7 +202,15 @@ describe("fixing words and making the request", () => {
       ["\u{1F42A}".repeat(61), "\u{1F334}".repeat(81), "", { name: "too_long", place: "too_long" }],
     ];
     for (const [speakerName, place, whatsapp, expected] of cases) {
-      const details = { speakerName, place, whatsapp, consentLanguage: "ar" as const, agreed: true };
+      const details = {
+        kind: "person" as const,
+        offer: "",
+        speakerName,
+        place,
+        whatsapp,
+        consentLanguage: "ar" as const,
+        agreed: true,
+      };
       expect(detailsProblems(details), speakerName).toEqual(expected);
       // The server agrees: a form with no problems is a request it takes.
       const request = toCreateRequest(card, details) as CreateCardRequest;
@@ -192,9 +218,69 @@ describe("fixing words and making the request", () => {
     }
   });
 
+  it("sends a person card as before, without kind or offer", async () => {
+    const card = await draft();
+    const request = toCreateRequest(card, {
+      kind: "person",
+      offer: "left from a stall card",
+      speakerName: "Umm Saeed",
+      place: "Liwa",
+      whatsapp: "",
+      consentLanguage: "ar",
+      agreed: true,
+    }) as CreateCardRequest;
+    expect(request.consent.version).toBe("1");
+    expect("kind" in request).toBe(false);
+    expect("offer" in request).toBe(false);
+    expect(checkCreateRequest(request)).toEqual({ ok: true });
+  });
+
+  it("sends a stall card with its kind, what it sells and the stall consent text", async () => {
+    const card = await draft();
+    const request = toCreateRequest(card, {
+      kind: "stall",
+      offer: "Fresh dates",
+      speakerName: "Example date stall",
+      place: "Liwa",
+      whatsapp: "",
+      consentLanguage: "en",
+      agreed: true,
+    }) as CreateCardRequest;
+    expect(request).toMatchObject({
+      consent: { given: true, version: "stall-1", language: "en" },
+      kind: "stall",
+      offer: "Fresh dates",
+      speaker_name: "Example date stall",
+      whatsapp: null,
+    });
+    expect(checkCreateRequest(request)).toEqual({ ok: true });
+  });
+
+  it("points out what a stall sells, with the server's own rules", async () => {
+    const card = await draft();
+    const stall = { kind: "stall" as const, speakerName: "Example date stall", place: "Liwa", whatsapp: "" };
+    const cases: [string, DetailsProblems][] = [
+      ["Fresh dates", {}],
+      ["  ", { offer: "missing" }],
+      ["d".repeat(80), {}],
+      ["d".repeat(81), { offer: "too_long" }],
+      ["\u{1F334}".repeat(80), {}],
+    ];
+    for (const [offer, expected] of cases) {
+      const details = { ...stall, offer, consentLanguage: "ar" as const, agreed: true };
+      expect(detailsProblems(details), offer).toEqual(expected);
+      const request = toCreateRequest(card, details) as CreateCardRequest;
+      expect(checkCreateRequest(request).ok, offer).toBe(Object.keys(expected).length === 0);
+    }
+    // A person card never asks what it sells.
+    expect(detailsProblems({ ...stall, kind: "person", offer: "" })).toEqual({});
+  });
+
   it("checks the request with the server's rules before sending it", async () => {
     const card = await draft();
     const noName = toCreateRequest(card, {
+      kind: "person",
+      offer: "",
       speakerName: " ",
       place: "Liwa",
       whatsapp: "",
@@ -203,6 +289,8 @@ describe("fixing words and making the request", () => {
     }) as CreateCardRequest;
     expect(checkCreateRequest(noName)).toMatchObject({ ok: false, code: "invalid_request" });
     const badNumber = toCreateRequest(card, {
+      kind: "person",
+      offer: "",
       speakerName: "Umm Saeed",
       place: "Liwa",
       whatsapp: "call me",

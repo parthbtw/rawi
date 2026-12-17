@@ -1,0 +1,147 @@
+/* The stall poster. Sizes are in paper millimetres (--mm): on screen the
+   poster is scaled to the page's width, in print 1 mm is a millimetre.
+   The poster is 180 by 250 mm, so it fits inside the print page's A4
+   margins and still fits when a phone or a printer prints with wider
+   margins or on US Letter paper. Everything on it is black on white, and
+   the QR code is the darkest navy, so it prints the same in black and
+   white. */
+
+.poster {
+  --mm: calc(100cqw / 180);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100cqw;
+  aspect-ratio: 180 / 250;
+  padding: calc(8 * var(--mm));
+  box-sizing: border-box;
+  border-radius: 4px;
+  background: var(--color-white);
+  color: var(--color-black);
+  text-align: center;
+  box-shadow:
+    0 0 0 1px var(--color-outline),
+    0 8px 24px rgb(0 0 0 / 0.08);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.poster p {
+  margin: 0;
+}
+
+.who {
+  display: grid;
+  justify-items: center;
+  gap: calc(2.5 * var(--mm));
+  max-width: 100%;
+}
+
+.name {
+  max-width: 100%;
+  font-size: calc(18 * var(--mm));
+  line-height: 1.12;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.name[data-size="medium"] {
+  font-size: calc(13 * var(--mm));
+}
+
+.name[data-size="small"] {
+  font-size: calc(10 * var(--mm));
+}
+
+.offer {
+  max-width: 100%;
+  font-size: calc(8.5 * var(--mm));
+  line-height: 1.25;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.offer[data-size="small"] {
+  font-size: calc(7 * var(--mm));
+}
+
+.place {
+  max-width: 100%;
+  font-size: calc(6.5 * var(--mm));
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* The QR code and the line under it, in the middle of what is left. */
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block: auto;
+  padding-block: calc(4 * var(--mm));
+}
+
+.qr {
+  width: calc(100 * var(--mm));
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.scanLines {
+  display: grid;
+  gap: calc(2 * var(--mm));
+  margin-top: calc(5 * var(--mm));
+}
+
+.scan {
+  font-size: calc(8 * var(--mm));
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.foot {
+  display: grid;
+  justify-items: center;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: calc(2.5 * var(--mm));
+  font-size: calc(6 * var(--mm));
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.brandMark {
+  display: block;
+  width: calc(16 * var(--mm));
+}
+
+.brandMark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media print {
+  .poster {
+    --mm: 1mm;
+    width: 180mm;
+    height: 250mm;
+    margin-inline: auto;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+    break-inside: avoid;
+    break-after: page;
+  }
+
+  .poster:last-child {
+    break-after: auto;
+  }
+}

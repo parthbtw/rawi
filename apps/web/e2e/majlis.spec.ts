@@ -171,3 +171,75 @@ test("the host's page ends at its last card after many lines went to the room", 
   await page.evaluate(() => window.scrollTo(0, document.scrollingElement?.scrollHeight ?? 0));
   await expect(page.getByRole("button", { name: "End the Majlis" })).toBeInViewport();
 });
+
+// The poster of a room, to print for a wall or a table at a gathering. It
+// opens from the host page, reads the room once and never calls the speech
+// service, and prints on one A4 sheet.
+
+function keepHostRecord(page: Page) {
+  return page.addInitScript(
+    (record) => window.localStorage.setItem("rawi.majlis.hosts", JSON.stringify([record])),
+    { roomId: ROOM_ID, token: "e2e-host-token", code: CODE, title: ROOM.title, nextSeq: 0, stageLang: "en", createdAt: CREATED },
+  );
+}
+
+async function sidewaysScroll(page: Page): Promise<number> {
+  return page.evaluate(() => (document.scrollingElement?.scrollWidth ?? 0) - window.innerWidth);
+}
+
+test("the host prints a poster of the room on one A4 sheet", async ({ page, context, baseURL }) => {
+  await context.grantPermissions(["microphone"]);
+  await fakeMajlisServer(page);
+  await keepHostRecord(page);
+  await page.goto(`/majlis/host/${ROOM_ID}`);
+  await expect(page.getByText(/^The code works until .+, 24 hours after the start\./)).toBeVisible();
+  await page.getByRole("link", { name: "Print a poster" }).click();
+  await expect(page).toHaveURL(new RegExp(`/majlis/host/${ROOM_ID}/poster$`));
+
+  await expect(page.getByRole("heading", { level: 1, name: "Print a poster" })).toBeVisible();
+  const sheet = page.getByRole("region", { name: "The poster" });
+  await expect(sheet.getByText("Evening Majlis")).toBeVisible();
+  await expect(sheet.getByText("Scan to read along in your language")).toBeVisible();
+  await expect(sheet.getByText("امسح الرمز لتقرأ النص بلغتك")).toBeVisible();
+  await expect(sheet.getByText("123 456")).toBeVisible();
+  await expect(sheet.getByRole("img", { name: `${new URL(baseURL ?? "").origin}/majlis/join/${CODE}` })).toBeVisible();
+  await expect(sheet.getByText(/^This code works until .+\.$/)).toBeVisible();
+
+  await page.getByLabel("Title on the poster").fill("Poetry night");
+  await expect(sheet.getByText("Poetry night")).toBeVisible();
+  await expect(sheet.getByText("Evening Majlis")).toHaveCount(0);
+  expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
+
+  // In print, the sheet alone.
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("heading", { level: 1, name: "Print a poster" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
+  await expect(sheet.getByText("Poetry night")).toBeVisible();
+  const pdf = (await page.pdf({ format: "A4", printBackground: true })).toString("latin1");
+  expect(pdf.match(/\/Type\s*\/Page(?!s)/g)).toHaveLength(1);
+});
+
+test("the poster page works in Arabic and wakes nothing", async ({ page }) => {
+  const speech: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).port === "8000") speech.push(request.url());
+  });
+  await fakeMajlisServer(page);
+  await keepHostRecord(page);
+  await page.addInitScript(() => window.localStorage.setItem("rawi.lang", "ar"));
+  await page.goto(`/majlis/host/${ROOM_ID}/poster`);
+
+  await expect(page.getByRole("heading", { level: 1, name: "اطبع ملصقًا" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.dir)).toBe("rtl");
+  const sheet = page.getByRole("region", { name: "الملصق" });
+  await expect(sheet).toHaveAttribute("dir", "ltr");
+  await expect(sheet.getByText("Scan to read along in your language")).toBeVisible();
+  await expect(sheet.getByText("امسح الرمز لتقرأ النص بلغتك")).toBeVisible();
+  await expect(page.getByRole("button", { name: "اطبع", exact: true })).toBeVisible();
+  expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
+
+  await page.emulateMedia({ media: "print" });
+  const pdf = (await page.pdf({ format: "A4", printBackground: true })).toString("latin1");
+  expect(pdf.match(/\/Type\s*\/Page(?!s)/g)).toHaveLength(1);
+  expect(speech).toEqual([]);
+});

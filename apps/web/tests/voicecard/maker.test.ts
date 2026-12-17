@@ -6,6 +6,7 @@ import { type CardDraft, editedLineIds } from "@/lib/voicecard/draft";
 import {
   EMPTY_FIELDS,
   type MakerAction,
+  type MakerFields,
   type MakerState,
   RESUME_WINDOW_MS,
   type RecordProblem,
@@ -28,7 +29,7 @@ const DRAFT: CardDraft = {
     { id: 1, start: 2.1, end: 4.0, modelText: "هذا بشت", text: "هذا بشت" },
   ],
 };
-const FIELDS = { speakerName: "Umm Saeed", place: "Liwa", whatsapp: "" };
+const FIELDS: MakerFields = { kind: "person", speakerName: "Umm Saeed", offer: "", place: "Liwa", whatsapp: "" };
 const ID = "0b6f3a2e-1c4d-4e5f-8a9b-0c1d2e3f4a5b";
 const TOKEN = "A".repeat(43);
 const CREATED: CreateCardResponse = {
@@ -153,10 +154,39 @@ describe("the card maker's steps", () => {
     const ready = run(typed, { type: "edit", field: "whatsapp", value: "050 123 4567" }, { type: "agree" });
     expect(ready).toEqual({
       step: "publishing",
-      fields: { speakerName: "Umm Saeed", place: "Liwa", whatsapp: "050 123 4567" },
+      fields: { kind: "person", speakerName: "Umm Saeed", offer: "", place: "Liwa", whatsapp: "050 123 4567" },
       draft: DRAFT,
       phase: "saving",
       created: null,
+    });
+  });
+
+  it("chooses a stall card before recording, and keeps the choice when recording again", () => {
+    const stall = run(initialMakerState(), { type: "setKind", kind: "stall" });
+    expect(stall).toEqual({ step: "record", fields: { ...EMPTY_FIELDS, kind: "stall" }, problem: null });
+    const checked = run(stall, { type: "drafted", result: { ok: true, draft: DRAFT } });
+    expect(checked).toMatchObject({ step: "check", fields: { kind: "stall" } });
+    // After recording the kind stays as chosen: the words were spoken for it.
+    expect(run(checked, { type: "setKind", kind: "person" })).toBe(checked);
+    expect(run(checked, { type: "recordAgain" })).toMatchObject({ step: "record", fields: { kind: "stall" } });
+    expect(run(stall, { type: "setKind", kind: "person" })).toEqual(initialMakerState());
+  });
+
+  it("publishes a stall card only with the business name, what it sells and a place", () => {
+    const stallFields: MakerFields = { ...EMPTY_FIELDS, kind: "stall" };
+    const empty = run(atDetails(stallFields), { type: "agree" });
+    expect(empty).toMatchObject({ step: "details", showProblems: true });
+    const noOffer = run(
+      empty,
+      { type: "edit", field: "speakerName", value: "Example date stall" },
+      { type: "edit", field: "place", value: "Liwa" },
+      { type: "agree" },
+    );
+    expect(noOffer).toMatchObject({ step: "details", showProblems: true });
+    const ready = run(noOffer, { type: "edit", field: "offer", value: "Fresh dates" }, { type: "agree" });
+    expect(ready).toMatchObject({
+      step: "publishing",
+      fields: { kind: "stall", speakerName: "Example date stall", offer: "Fresh dates", place: "Liwa", whatsapp: "" },
     });
   });
 

@@ -14,6 +14,9 @@ export type Plural = {
 /** Version of the Voice card consent text below; stored with every card. */
 export const CONSENT_VERSION = 1;
 
+/** Version of the stall card consent text below (stallConsentPoints). */
+export const STALL_CONSENT_VERSION = "stall-1";
+
 export const en = {
   app: {
     name: "Rawi",
@@ -261,6 +264,41 @@ export const en = {
     // The print page
     printTitle: "Print Voice cards",
     printHint: "The cards fit on one A4 sheet. Cut along the lines.",
+    // Stall cards, drafted by the Voice card thread. A stall card is a
+    // Voice card for a family business or a stall. Its consent text,
+    // version stall-1, keeps every point of version 1 and adds what is
+    // different about a stall card. The screens fill {name} and {url}.
+    kindTitle: "What kind of card?",
+    kindPerson: "A card about me",
+    kindStall: "A card for my business or stall",
+    stallIntro: "Talk about your business: what you sell or make, and where to find you. Then check the words and publish.",
+    stallDetailsTitle: "About your business",
+    businessName: "Business or stall name, shown on the card",
+    businessNameMissing: "Add the business or stall name.",
+    offer: "What you sell or make, in a few words",
+    offerHint: "For example fresh dates and date syrup",
+    offerMissing: "Add what you sell or make.",
+    stallWhatsapp: "WhatsApp number (optional, recommended)",
+    stallWhatsappHint: "Visitors can message you from your card. This number is public: anyone who opens the card or scans the poster can see it and message you.",
+    stallConsentPoints: {
+      publicCard: "Your voice, the words, the business name, what you sell, the place, and your WhatsApp number if you add one, go on a public card.",
+      anyoneWithLink: "Anyone with the link or the QR code can see and hear it.",
+      sharedAndPrinted: "The card is public and meant to be shared and printed, for example as a poster with its QR code at your stall.",
+      whatsappPublic: "Anyone can see the WhatsApp number on the card and use it to message you.",
+      ownVoice: "Record only your own voice, or the voices of people who agreed.",
+      translation: "The words, not your voice, are sent to a translation service to write the English lines.",
+      deleteLink: "You get a private link that deletes the card and the recording at any time.",
+    },
+    stallAgree: "I agree. Publish my stall card.",
+    stallLabel: "Stall",
+    stallHeading: "Stall card: {name}",
+    infoBusiness: "Business",
+    infoOffer: "Sells",
+    stallWhatsappMessage: "Salam {name}, I listened to your stall card on Rawi: {url}",
+    printPoster: "Print the poster",
+    posterTitle: "Print the stall poster",
+    posterHint: "One A4 sheet, upright. It prints clearly in black and white.",
+    posterScan: "Scan to hear us in your language",
   },
   // Titles of the built-in sample clips, by clip id (lib/clip/samples.ts).
   sampleTitles: {
@@ -775,6 +813,20 @@ export const en = {
     fullScreen: "Full screen",
     stageWaiting: "The captions appear here when the speaker starts.",
     stageEnded: "This Majlis has ended. Thank you for listening.",
+    // The printed poster of a room (/majlis/host/[roomId]/poster). The sheet
+    // carries English and Arabic together, whatever the app's language.
+    printPoster: "Print a poster",
+    codeEndsAt: "The code works until {time}, 24 hours after the start. A printed poster stops working then too.",
+    posterIntro: "One A4 sheet for a wall or a table. Visitors scan it to read along on their own phones. It prints well in black and white.",
+    posterTitleLabel: "Title on the poster",
+    posterTitleHint: "Optional, for example Poetry night. It is printed, not saved.",
+    posterPrint: "Print",
+    posterSheet: "The poster",
+    posterCodeGone: "The code of this Majlis no longer works, so a poster would lead nowhere. Start a new Majlis to print one.",
+    posterEnded: "This Majlis has ended. Open it again on the host page before the gathering, so new lines reach the phones.",
+    posterScan: "Scan to read along in your language",
+    posterHow: "Live captions of the speaker, translated on your phone. No app and no account.",
+    posterUntil: "This code works until {time}.",
   },
   // The listener study (/study and /study/collect), drafted by the study
   // thread. The questions themselves are in lib/study/instrument.ts, frozen

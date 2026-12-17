@@ -11,6 +11,11 @@ import styles from "./CardFace.module.css";
 type CardFaceProps = {
   speakerName: string;
   place: string | null;
+  /**
+   * What a stall sells, on a stall card. The card then shows it under the
+   * business name, with the small label "Stall" at the top.
+   */
+  offer?: string | null;
   pattern: WovenPattern;
   example?: boolean;
   /** The card's own address, for the QR code on the back. */
@@ -25,6 +30,7 @@ type CardFaceProps = {
 export function CardFace({
   speakerName,
   place,
+  offer = null,
   pattern,
   example = false,
   cardUrl = null,
@@ -41,9 +47,9 @@ export function CardFace({
   ) : undefined;
   return (
     <TallCard
-      eyebrow={t.home.voiceCard}
+      eyebrow={offer ? t.voiceCard.stallLabel : t.home.voiceCard}
       title={speakerName}
-      subtitle={place ?? undefined}
+      subtitle={offer || place || undefined}
       art={<PatternArt pattern={pattern} />}
       badge={example ? t.common.exampleComputerVoice : undefined}
       back={back}

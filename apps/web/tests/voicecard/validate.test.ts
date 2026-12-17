@@ -3,6 +3,7 @@ import {
   MAX_LINES,
   MAX_LINE_CHARS,
   MAX_NAME_CHARS,
+  MAX_OFFER_CHARS,
   MAX_PLACE_CHARS,
   MAX_TOTAL_CHARS,
 } from "@/lib/voicecard/limits";
@@ -38,6 +39,96 @@ function line(id: number, start: number, end: number, text = "كلام") {
   return { id, start, end, text_ar: text, model_text_ar: text };
 }
 
+function stall(overrides: Record<string, unknown> = {}) {
+  return body({
+    consent: { given: true, version: "stall-1", language: "en" },
+    kind: "stall",
+    speaker_name: "  Example date stall ",
+    offer: " Fresh dates\nand date syrup ",
+    place: "Liwa",
+    whatsapp: null,
+    ...overrides,
+  });
+}
+
+describe("parseCreateRequest for a stall card", () => {
+  it("accepts a stall card and keeps the business name and what it sells", () => {
+    const result = parse(stall());
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toMatchObject({
+      consentVersion: "stall-1",
+      consentLanguage: "en",
+      kind: "stall",
+      speakerName: "Example date stall",
+      offer: "Fresh dates and date syrup",
+      place: "Liwa",
+      whatsapp: null,
+    });
+  });
+
+  it("reads a card that names no kind, or kind null, as a person card", () => {
+    for (const kind of [undefined, null, "person"]) {
+      const result = parse(body({ kind }));
+      expect(result.ok && result.value.kind).toBe("person");
+      expect(result.ok && result.value.offer).toBeNull();
+    }
+  });
+
+  it("refuses a kind that is not person or stall", () => {
+    for (const kind of ["shop", "Stall", 1, true, {}]) {
+      const result = parse(stall({ kind }));
+      expect(result).toMatchObject({ ok: false, status: 400, code: "invalid_request" });
+    }
+  });
+
+  it("needs what the stall sells, with 1 to 80 characters", () => {
+    for (const offer of [undefined, null, "", "   ", `${RLM}${ZWSP}`, 7]) {
+      expect(parse(stall({ offer })).ok).toBe(false);
+    }
+    const camel = "\u{1F42A}";
+    expect(MAX_OFFER_CHARS).toBe(80);
+    expect(parse(stall({ offer: camel.repeat(MAX_OFFER_CHARS) })).ok).toBe(true);
+    expect(parse(stall({ offer: camel.repeat(MAX_OFFER_CHARS + 1) })).ok).toBe(false);
+    expect(parse(stall({ offer: "d".repeat(MAX_OFFER_CHARS + 1) })).ok).toBe(false);
+  });
+
+  it("needs a business or stall name and a place", () => {
+    const noName = parse(stall({ speaker_name: "  " }));
+    expect(noName).toMatchObject({ ok: false, code: "invalid_request" });
+    expect(!noName.ok && noName.message).toContain("business or stall name");
+    expect(parse(stall({ place: "" })).ok).toBe(false);
+    expect(parse(stall({ place: undefined })).ok).toBe(false);
+  });
+
+  it("keeps the WhatsApp number optional on a stall card", () => {
+    expect(parse(stall({ whatsapp: undefined })).ok).toBe(true);
+    const withNumber = parse(stall({ whatsapp: "+971 50 123 4567" }));
+    expect(withNumber.ok && withNumber.value.whatsapp).toBe("971501234567");
+  });
+
+  it("refuses an offer on a person card", () => {
+    const result = parse(body({ offer: "Fresh dates" }));
+    expect(result).toMatchObject({ ok: false, code: "invalid_request" });
+    expect(parse(body({ offer: null })).ok).toBe(true);
+  });
+
+  it("takes only the consent text of the card's own kind", () => {
+    const stallWithPersonText = parse(
+      stall({ consent: { given: true, version: "1", language: "en" } }),
+    );
+    expect(stallWithPersonText).toMatchObject({ ok: false, code: "consent_required" });
+    const personWithStallText = parse(
+      body({ consent: { given: true, version: "stall-1", language: "ar" } }),
+    );
+    expect(personWithStallText).toMatchObject({ ok: false, code: "consent_required" });
+    expect(parse(stall({ consent: { given: false, version: "stall-1", language: "en" } }))).toMatchObject({
+      ok: false,
+      code: "consent_required",
+    });
+  });
+});
+
 describe("parseCreateRequest", () => {
   it("accepts a complete card and cleans what it keeps", () => {
     const result = parse(
@@ -52,7 +143,9 @@ describe("parseCreateRequest", () => {
       value: {
         consentVersion: "1",
         consentLanguage: "ar",
+        kind: "person",
         speakerName: "Umm Saeed",
+        offer: null,
         place: "Liwa",
         whatsapp: "971501234567",
         modelId: "parthbtw/rawi-emirati-asr",

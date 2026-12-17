@@ -1,14 +1,15 @@
-import { CURRENT_CONSENT_VERSION } from "@/lib/voicecard/consent";
+import { currentConsentVersion } from "@/lib/voicecard/consent";
 import {
   CARD_SAMPLE_RATE,
   MAX_AUDIO_BYTES,
   MAX_AUDIO_SECONDS,
   MAX_NAME_CHARS,
+  MAX_OFFER_CHARS,
   MAX_PLACE_CHARS,
   MIN_AUDIO_SECONDS,
 } from "@/lib/voicecard/limits";
 import { type WovenPattern, wovenPattern } from "@/lib/voicecard/pattern";
-import type { ConsentLanguage, CreateCardRequest } from "@/lib/voicecard/types";
+import type { CardKind, ConsentLanguage, CreateCardRequest } from "@/lib/voicecard/types";
 import { cleanText, parseCardLines, parseCreateRequest } from "@/lib/voicecard/validate";
 import { WavError, parseWav } from "@/lib/voicecard/wav";
 import { normaliseWhatsAppNumber } from "@/lib/voicecard/whatsapp";
@@ -116,7 +117,11 @@ export function editedLineIds(draft: CardDraft): number[] {
 }
 
 export type CardDetails = {
+  kind: CardKind;
+  // The speaker's name, or on a stall card the business or stall name.
   speakerName: string;
+  // What a stall sells or makes. Not sent for a person card.
+  offer: string;
   place: string;
   whatsapp: string;
   // The language the consent text was shown in.
@@ -126,11 +131,19 @@ export type CardDetails = {
 };
 
 // The body of POST /api/cards. Null until the person has agreed to the
-// consent text, so nothing with their voice or name can be sent before.
+// consent text, so nothing with their voice or name can be sent before. A
+// person card is sent as it was before stall cards, without kind or offer;
+// a stall card names its kind, what it sells and the stall consent text.
 export function toCreateRequest(draft: CardDraft, details: CardDetails): CreateCardRequest | null {
   if (details.agreed !== true) return null;
+  const stall = details.kind === "stall" ? { kind: "stall" as const, offer: details.offer } : {};
   return {
-    consent: { given: true, version: CURRENT_CONSENT_VERSION, language: details.consentLanguage },
+    consent: {
+      given: true,
+      version: currentConsentVersion(details.kind),
+      language: details.consentLanguage,
+    },
+    ...stall,
     speaker_name: details.speakerName,
     place: details.place,
     whatsapp: details.whatsapp.trim() === "" ? null : details.whatsapp,
@@ -164,17 +177,23 @@ export function linesReady(draft: CardDraft): boolean {
 // rules the server uses. Empty when the form is ready.
 export type DetailsProblems = {
   name?: "missing" | "too_long";
+  offer?: "missing" | "too_long";
   place?: "missing" | "too_long";
   whatsapp?: "invalid";
 };
 
 export function detailsProblems(
-  details: Pick<CardDetails, "speakerName" | "place" | "whatsapp">,
+  details: Pick<CardDetails, "kind" | "speakerName" | "offer" | "place" | "whatsapp">,
 ): DetailsProblems {
   const problems: DetailsProblems = {};
   const name = cleanText(details.speakerName);
   if (name === "") problems.name = "missing";
   else if ([...name].length > MAX_NAME_CHARS) problems.name = "too_long";
+  if (details.kind === "stall") {
+    const offer = cleanText(details.offer);
+    if (offer === "") problems.offer = "missing";
+    else if ([...offer].length > MAX_OFFER_CHARS) problems.offer = "too_long";
+  }
   const place = cleanText(details.place);
   if (place === "") problems.place = "missing";
   else if ([...place].length > MAX_PLACE_CHARS) problems.place = "too_long";
