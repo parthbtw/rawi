@@ -211,4 +211,25 @@ describe("the phrase of the day", () => {
     });
     expect(card().dataset.term).toBe("bisht");
   });
+
+  it("shows the day's word when the page comes back after the phone slept past midnight", () => {
+    at("2026-12-20T22:00:00+04:00");
+    show();
+    expect(card().dataset.term).toBe("shir-nabati");
+    // A phone asleep runs no timer: the clock moves on, the timer does not
+    // fire, and the page looks at the date again when it is seen again.
+    const wakes: [string, EventTarget, string][] = [
+      ["2026-12-21T07:00:00+04:00", document, "bisht"],
+      ["2026-12-22T07:00:00+04:00", window, "saloona"],
+      ["2026-12-23T07:00:00+04:00", window, "kanaad"],
+    ];
+    const events = ["visibilitychange", "pageshow", "focus"];
+    wakes.forEach(([when, target, word], index) => {
+      vi.setSystemTime(new Date(when));
+      act(() => {
+        target.dispatchEvent(new Event(events[index]));
+      });
+      expect(card().dataset.term).toBe(word);
+    });
+  });
 });
