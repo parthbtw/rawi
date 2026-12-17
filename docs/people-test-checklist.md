@@ -155,14 +155,16 @@ help them so the next task can run.
    their words, and the QR code opens the card on your phone.
    Where it is: **Make a Voice card** on Home, or **Save as Voice card** in
    Listen after **Stop**. Under **Length** they can choose 30 seconds, then
-   tap **Start recording**. The recording stops by itself at that length;
-   to stop sooner, they tap the square in the bar at the bottom of the
-   screen (**Stop recording**). Then come **Check the words** (a tap on a
-   line fixes a wrong word) and **Next**. On **About you**, a nickname is
-   fine for **Your name**, a **Place** is needed (for example Liwa), and
-   **WhatsApp number (optional)** can stay empty. Under the fields, the
-   same page lists the points of **Before you publish**. Let the tester
-   read them and decide alone. If they do not want a public card, write
+   tap **Start recording**. The recording stops by itself at that length; to
+   stop sooner, they tap the square in the bar at the bottom of the screen
+   (**Stop recording**). Then come **Check the words** (a tap on a line
+   fixes a wrong word) and **Next**. On **About you**, a nickname or a first
+   name goes under **Nickname or first name, shown on the card**, a
+   **Place** is needed (for example Liwa), and **WhatsApp number
+   (optional)** can stay empty. A number put there is public: anyone who
+   opens the card can see it and message the tester. Under the fields, the
+   same page lists the points of **Before you publish**. Let the tester read
+   them and decide alone. If they do not want a public card, write
    **Declined** for Task 3; it is not a No. After **I agree. Publish my
    card.** and **Your card is ready**, they tap **Open my card**, then the
    QR button at the bottom corner of the card (**Show the QR code**). Scan
