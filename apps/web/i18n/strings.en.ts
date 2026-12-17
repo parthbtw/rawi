@@ -925,7 +925,7 @@ export const en = {
     ruleErrors: "Word errors in {set}",
     ruleErrorsValue: "{rawi} against {v0}, of {words} words",
     studyTitle: "Listener study",
-    studyPendingTitle: "Planned for Thursday 17 December 2026",
+    studyPendingTitle: "Planned for Friday 18 December 2026",
     studyPending: "Its result will appear here, whatever it is.",
     studyAbout:
       "People heard ten real Emirati Arabic clips. Half carried Rawi's captions and half the captions of {model}, both translated to English the same way and shown in mixed order. Nobody was told which were which.",

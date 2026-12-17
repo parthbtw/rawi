@@ -287,7 +287,7 @@ describe("the results screen", () => {
     expect(screen.getByRole("heading", { name: "Where Rawi is weaker" })).toBeTruthy();
     expect(screen.getByText(/higher than version 0's: 9\.2 against 8\.4/)).toBeTruthy();
     expect(screen.getByText(/The heritage test set is synthetic speech\. Rawi was also trained/)).toBeTruthy();
-    expect(screen.getByText("Planned for Thursday 17 December 2026")).toBeTruthy();
+    expect(screen.getByText("Planned for Friday 18 December 2026")).toBeTruthy();
     expect(screen.getByText("11.880 against 16.021")).toBeTruthy();
     expect(screen.getByText("22.627 against 30.731")).toBeTruthy();
 
@@ -339,6 +339,17 @@ describe("the results screen", () => {
     expect(screen.getByRole("tab", { name: /التراث، 156/ })).toBeTruthy();
     expect(document.body.textContent).toMatch(/\d، \d/);
     expect(document.body.textContent).not.toMatch(/\d, \d/);
+  });
+
+  it("names the study's day in Arabic while there are no answers", () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, "ar");
+    window.history.replaceState(null, "", "/results");
+    render(
+      <LanguageProvider>
+        <ResultsScreen sessions={[]} problem={null} />
+      </LanguageProvider>,
+    );
+    expect(screen.getByText("مقررة يوم الجمعة 18 ديسمبر 2026")).toBeTruthy();
   });
 });
 

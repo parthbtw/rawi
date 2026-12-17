@@ -1,7 +1,7 @@
 # The listener study
 
-Six people, on Thursday 17 December 2026, read the captions of ten real
-Emirati Arabic clips. Half of the clips carry the captions of a general
+At least four people, on Friday 18 December 2026, read the captions of ten
+real Emirati Arabic clips. Half of the clips carry the captions of a general
 speech model, half carry Rawi's, both translated to English the same way,
 in mixed order. After each clip they answer three questions. Nobody gives a
 name.
@@ -88,11 +88,12 @@ the clip page with its saved captions. Its answers are never counted.
 
 ## Who sees what (fixed)
 
-- People are numbered 1 to 6 by the person running the study.
+- The person running the study gives each person a number of their own:
+  1, 2, 3 and so on.
 - Odd numbers are group A, even numbers group B.
 - Group A sees clips 1 to 5 of the draw with the general model's captions
   and clips 6 to 10 with Rawi's. Group B sees the reverse. So every clip is
-  seen with both kinds of captions, by three people each.
+  seen with both kinds of captions: with four people, by two people each.
 - The order of the ten clips is shuffled for each person by a generator
   seeded with their number (`plan.ts`), with two limits: never more
   than two clips with the same kind of captions in a row, and rows 163 and
@@ -136,14 +137,15 @@ heritage-2 (from `lib/translate/seed.json`), so it needs no request.
 - If one number takes part twice, the first finished session counts, and
   the other is listed as not counted.
 - Main number: right answers to question 1 with Rawi's captions and with the
-  general model's captions, each out of the answers given (30 each with six
-  people).
+  general model's captions, each out of the answers given (five per person
+  with each kind, so 20 each with four people).
 - Per person: right answers with each kind, and how many people had more
   right with Rawi, more with the general model, or the same.
 - Questions 2 and 3: the average from 1 to 5 under each kind, and how often
   each answer was given.
 - Every counted answer is shown. Nothing is left out. The result is the
-  result of six people and ten clips, and is described as that.
+  result of the people who took part and ten clips, and is described as
+  that.
 
 The code that counts is `analysis.ts`; its tests pin these rules.
 
@@ -158,13 +160,14 @@ The code that counts is `analysis.ts`; its tests pin these rules.
   result, so anyone can count again.
 - `/study/collect` reads the files of several phones and shows the count.
 
-## Running it on Thursday
+## Running it on Friday
 
-1. On each phone, open the study address and type the person's number.
-2. Headphones on. The practice clip first, then the ten clips: about 15
-   minutes.
-3. On the last screen, tap Share and send the file to Parth, or keep the
-   phone if it is his own.
+1. Parth sends each person the study address and their own number. Each
+   person uses their own phone, or his.
+2. Headphones on, or the sound up. The practice clip first, then the ten
+   clips: about 15 minutes.
+3. On the last screen, tap **Share the answers** and send the file to Parth,
+   or keep the phone if it is his own.
 4. Parth opens `/study/collect`, adds every file and saves the joined file.
    That file goes into a pull request as `result.json`, and the results page
    shows the count.

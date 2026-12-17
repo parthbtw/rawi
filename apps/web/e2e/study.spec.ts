@@ -38,7 +38,7 @@ test("the results page shows Rawi's numbers, the weak spot and the planned study
 
   await expect(page.getByRole("heading", { name: "Where Rawi is weaker" })).toBeAttached();
   await expect(page.getByText(/9\.2 against 8\.4/).first()).toBeAttached();
-  await expect(page.getByText("Planned for Thursday 17 December 2026")).toBeAttached();
+  await expect(page.getByText("Planned for Friday 18 December 2026")).toBeAttached();
   expect(outside).toEqual([]);
 });
 
