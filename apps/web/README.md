@@ -16,8 +16,8 @@ English and Arabic (mirrored).
 | `/search` | Search over words, stories and places. |
 | `/more` | App language, the language of the line under each caption, and caption size. |
 | `/listen` | Listen: live captions from the phone's microphone, phrase by phrase, with English under each line. `/listen/check` is a plain test page of the caption engine that nothing links to. |
-| `/card/new` | The Voice card maker: record up to 60 seconds, check the words, add a nickname or first name and a place, agree and publish. |
-| `/card/[id]` | A Voice card. `/card/[id]/delete` is its private delete page, and `/cards/print` puts cards on an A4 sheet. |
+| `/card/new` | The Voice card maker: first a card about you or a card for a business or stall, then record up to 60 seconds, check the words, add a nickname or first name and a place (for a stall card: the business name, what it sells and the place), agree and publish. |
+| `/card/[id]` | A Voice card, or a stall card with the small label Stall and what it sells. `/card/[id]/delete` is its private delete page, and `/cards/print` puts cards on an A4 sheet, or a stall card on an A4 poster. |
 | `/majlis` | The Majlis: join a room, or start one under it. `/majlis/new` starts a room, `/majlis/join` joins one with its 6 digit code, and `/majlis/host/[roomId]` is the host's page. |
 | `/stage/[roomId]` | A Majlis room's big screen, for a projector. |
 | `/passport` | The Word passport: every heritage word heard on this phone. |
@@ -206,10 +206,12 @@ total (`supabase/migrations/20261214220000_translate_address_days.sql`, table
 `translate_address_days`). The table never holds an address: the server
 sends a hash of it keyed with `SUPABASE_SECRET_KEY`, and the first call of
 each UAE day deletes the rows of days before yesterday. Everyone on one
-Wi-Fi shares one address and so one share: at about 0.00003 US dollars a
-Listen line, 0.40 US dollars is about 13,000 lines, so 5 people talking
-nonstop on one network for about 2.5 hours. Past its share an address gets
-the same note as for the day's cap.
+Wi-Fi shares one address and so one share: at about 0.000038 US dollars a
+Listen line with the line before as context, 0.40 US dollars is about
+10,500 lines. That lets 5 people talk nonstop on one network for nearly 2
+hours at the fastest pace a phone can send, and for over 3 hours at the
+pace measured on 17 December. Past its share an address gets the same note
+as for the day's cap.
 
 Translations are kept in the server's memory, keyed by the Arabic line
 alone (never by its `context`), so replaying a clip costs nothing. Lines in

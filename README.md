@@ -8,10 +8,10 @@ keep their story as a Voice card under their own name.
 
 Open **https://rawi-captions.vercel.app** on a phone. There is nothing to
 install and no account. The app opens in the phone's language, English or
-Arabic, and the menu at the top of the first screen leads to every screen
+Arabic, and **Menu** at the top of the first screen leads to every screen
 and switches the language.
 
-1. **A story.** Tap the menu, then **Home**. Home opens on the stories. Tap
+1. **A story.** Tap **Menu**, then **Home**. Home opens on the stories. Tap
    the first one, **A wedding, lunch and the fish market**, then **Play**.
    The Arabic captions follow the voice, with English under each line. Tap
    an underlined word, such as البشت (bisht), to read its meaning and its
@@ -42,7 +42,7 @@ and switches the language.
    under it. **Open the big screen** shows the room as a projector would.
    With a laptop only, open the join link from the host page in a second
    window.
-5. **Results.** Tap the menu, then **Results**. It shows the benchmark
+5. **Results.** Tap **Menu**, then **Results**. It shows the benchmark
    below.
 
 **The proof.** Word error rate on two public test sets of real Emirati
@@ -75,6 +75,7 @@ Live app: https://rawi-captions.vercel.app
 | Listen | `/listen` | Live captions from the phone's microphone, phrase by phrase, with English under each line. |
 | Majlis | `/majlis` | One microphone and every phone. The host starts a room, people join with a 6 digit code or a QR code, and each phone reads along in English, Hindi or Urdu, or in Arabic only. The big screen for a projector is at `/stage/[roomId]`. A recorded clip can stand in for the microphone. |
 | Voice card | `/card/new`, `/card/[id]` | Record up to 60 seconds, check the words, add a name, a place and, if you want, a WhatsApp number, agree and publish. The card plays the speaker's own voice, shows the story in Arabic and English and a pattern woven from the recording, and turns over to a QR code. `/cards/print` puts cards on an A4 sheet. |
+| Stall card | `/card/new`, `/card/[id]`, `/cards/print` | A Voice card for a family business or stall. In the maker, pick **A card for my business or stall**, then add the business name, what it sells and the place. The card leads with them, plays the owner's voice with Arabic captions and English, and shows a WhatsApp button if the owner adds a number. On the phone that made it, **Print the poster** gives one A4 sheet in black and white with the QR code and "Scan to hear us in your language" in English and Arabic. |
 | Word passport | `/passport` | Every heritage word heard on this phone, in the glossary's 9 groups, with its place and, where there is one, a time of year to visit. No account: the words stay on the phone. |
 | Word | `/word/[id]` | One heritage word: how to say it, what it means, its link to Al Dhafra, its place and its source. |
 | Search | `/search` | Words, stories and places, in Arabic or English. |
