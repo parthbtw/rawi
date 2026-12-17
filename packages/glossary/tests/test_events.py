@@ -279,6 +279,34 @@ def test_every_edition_is_backed_by_its_passages(events, places, check_evidence)
     assert wrong == []
 
 
+def test_an_event_held_in_several_places_is_named_with_its_place(events, places):
+    # When the editions cover only the stages held at the event's place, the
+    # months are that place's months, not the whole event's. Screens then show
+    # the event with its place, built from names that were seen on pages, so
+    # that a reader does not take the months for the whole event.
+    in_ar = "\N{ARABIC LETTER FEH}\N{ARABIC LETTER YEH}"
+    wrong = []
+    for event in events.values():
+        place = places[event["place"]]
+        editions = event["editions"]
+        in_stages = any(edition["dates_cover"] == "stage" for edition in editions)
+        expected = {
+            "en": f"{event['names_en'][0]} in {place['names_en'][0]}",
+            "ar": f"{event['name_ar']} {in_ar} {place['name_ar']}",
+        }
+        if in_stages and event.get("name_with_place") != expected:
+            wrong.append((event["id"], "needs its place in its shown name"))
+        if not in_stages and "name_with_place" in event:
+            wrong.append((event["id"], "is held at one place"))
+    assert wrong == []
+
+
+def test_schema_rejects_a_name_with_place_without_arabic(validator, events_file):
+    broken = copy.deepcopy(events_file)
+    broken["events"][0]["name_with_place"] = {"en": "Somewhere"}
+    assert not validator.is_valid(broken)
+
+
 def day_is_quoted(date: dt.date, quote: str, window: int = 20) -> bool:
     # True when the day of the month stands as a number of its own within
     # `window` characters of the month's name, as in "from 14 to 23 July" or

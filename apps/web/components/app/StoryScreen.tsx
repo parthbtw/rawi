@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Banner, EmptyState } from "@/components/ui";
 import { sampleUrl } from "@/lib/clip/samples";
+import { SCREENS } from "@/lib/app/screens";
 import { useRecording } from "@/lib/app/useRecording";
 import { SAVED_ENGLISH_MODEL, storyById } from "@/lib/stories";
 import { useLanguage } from "@/i18n/LanguageProvider";
@@ -15,7 +16,8 @@ export function storyMorphName(id: string): string {
 }
 
 type StoryScreenProps = {
-  id: string;
+  /** The story's id, or null for a link to a story that is not there. */
+  id: string | null;
   samplesBaseUrl: string | null;
 };
 
@@ -25,7 +27,7 @@ type StoryScreenProps = {
  */
 export function StoryScreen({ id, samplesBaseUrl }: StoryScreenProps) {
   const { t } = useLanguage();
-  const story = storyById(id);
+  const story = id === null ? undefined : storyById(id);
   const url = story && samplesBaseUrl ? sampleUrl(samplesBaseUrl, story) : null;
   const recording = useRecording(url);
   const translations = useMemo(() => {
@@ -39,7 +41,9 @@ export function StoryScreen({ id, samplesBaseUrl }: StoryScreenProps) {
   if (!story) {
     return (
       <main>
-        <EmptyState title={t.player.notFound} action={{ label: t.nav.home, href: "/home" }} />
+        {/* The screen's name for screen readers, as on a missing Voice card. */}
+        <h1 className="sr-only">{t.home.stories}</h1>
+        <EmptyState title={t.player.notFound} action={{ label: t.nav.home, href: SCREENS.home.href }} />
       </main>
     );
   }

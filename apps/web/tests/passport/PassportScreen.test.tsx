@@ -186,7 +186,7 @@ describe("the Word passport screen", () => {
     expect(within(sheet).getByText("haqayiq (singular haqqa)")).toBeTruthy();
     expect(within(sheet).getByText("Madinat Zayed")).toBeTruthy();
     expect(within(sheet).getByText("December and January")).toBeTruthy();
-    const event = within(sheet).getByRole("link", { name: "Al Dhafra Festival" });
+    const event = within(sheet).getByRole("link", { name: "Al Dhafra Festival in Madinat Zayed" });
     expect(event.getAttribute("href")).toMatch(/^https:\/\/www\.mediaoffice\.abudhabi\/en\//);
     expect(within(sheet).getByText("Abu Dhabi Media Office")).toBeTruthy();
     expect(within(sheet).getByText("Heard once · First heard 14 December · Heard in Clip and Majlis")).toBeTruthy();
@@ -344,7 +344,7 @@ describe("the Word passport in Arabic", () => {
     const sheet = screen.getByRole("dialog", { name: "صقر" });
     expect(within(sheet).getByText(ar.word.howToSay)).toBeTruthy();
     expect(within(sheet).getByText("مدينة زايد")).toBeTruthy();
-    const event = within(sheet).getByRole("link", { name: "مهرجان الظفرة" });
+    const event = within(sheet).getByRole("link", { name: "مهرجان الظفرة في مدينة زايد" });
     expect(event.getAttribute("href")).toMatch(/^https:\/\/www\.mediaoffice\.abudhabi\/ar\//);
     expect(within(sheet).getByText(ar.word.englishOnly)).toBeTruthy();
   });

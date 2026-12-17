@@ -17,7 +17,7 @@ describe("visitRows", () => {
       { label: "Time of year", value: "December and January" },
       {
         label: "Event",
-        value: "Al Dhafra Festival",
+        value: "Al Dhafra Festival in Madinat Zayed",
         href: expect.stringMatching(/^https:\/\/www\.mediaoffice\.abudhabi\/en\//),
       },
       { label: "Source", value: "Abu Dhabi Media Office" },
@@ -30,7 +30,7 @@ describe("visitRows", () => {
       { label: ar.word.timeOfYear, value: "ديسمبر ويناير" },
       {
         label: ar.passport.visit.event,
-        value: "مهرجان الظفرة",
+        value: "مهرجان الظفرة في مدينة زايد",
         href: expect.stringMatching(/^https:\/\/www\.mediaoffice\.abudhabi\/ar\//),
       },
       { label: ar.word.source, value: ar.passport.publishers["Abu Dhabi Media Office"] },
