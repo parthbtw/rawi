@@ -40,6 +40,15 @@
   color: var(--color-white);
 }
 
+/* The big number is Western digits in both languages, never Arabic text, so
+   it keeps its own line height in Arabic too; the taller Arabic leading is
+   for Arabic script. Without this the Arabic top is 20 px taller, and on an
+   iPhone in Safari with its toolbars showing the first story sits under the
+   floating bar. */
+.top .big:lang(ar) {
+  line-height: var(--type-number-xl-line);
+}
+
 /* The words under the big number say what it counts, as on the passport. */
 .counted {
   margin: var(--space-4) 0 0;

@@ -1,8 +1,8 @@
-/* Phrase of the day at the top of Home's sheet: a list group with one word
-   row and its actions on one line under the row. Its notes ride on the title
-   line, so the block has the same height on every day and in both languages,
-   and the first story stays above the floating bar on a phone. The text
-   buttons' own height leaves the room before the sheet's section. */
+/* Phrase of the day on Home's sheet, after the tab's list: a list group
+   with one word row and its actions on one line under the row. Its notes
+   ride on the title line, so the block has the same height on every day and
+   in both languages. Home's room under the last line keeps the actions clear
+   of the floating bar once the page is scrolled to its end. */
 .daily {
   min-width: 0;
 }

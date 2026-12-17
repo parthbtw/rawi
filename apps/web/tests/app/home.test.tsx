@@ -212,3 +212,29 @@ describe("Home's big number", () => {
     }
   });
 });
+
+// Parth, 17 December: the phrase of the day goes after the stories, so the
+// first story stays on the first screen in Safari on an iPhone.
+describe("the phrase of the day on Home", () => {
+  function phraseFollowsPanel() {
+    const panel = screen.getByRole("tabpanel");
+    const phrase = screen.getByTestId("daily-word");
+    expect(panel.contains(phrase)).toBe(false);
+    expect(panel.compareDocumentPosition(phrase) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    return phrase;
+  }
+
+  it("comes after the tab's list on every tab, and goes while searching", () => {
+    inLanguage(<HomeScreen />);
+    // Stories is the open tab at first: the phrase comes after the last story.
+    const phrase = phraseFollowsPanel();
+    const lastStory = screen.getAllByRole("link", { name: /Saved captions/ }).at(-1);
+    expect(lastStory && lastStory.compareDocumentPosition(phrase) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("tab")[0]);
+    phraseFollowsPanel();
+    fireEvent.click(screen.getAllByRole("tab")[2]);
+    phraseFollowsPanel();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "bisht" } });
+    expect(screen.queryByTestId("daily-word")).toBeNull();
+  });
+});

@@ -224,7 +224,6 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true, samplesBaseUrl
         </div>
         <Sheet className={styles.sheet} labelledBy="home-sheet-title">
           {!online ? <Banner tone="offline">{t.common.offline}</Banner> : null}
-          {!searching ? <DailyWord samplesBaseUrl={samplesBaseUrl} /> : null}
           {searching ? (
             <SearchResultsList
               query={query}
@@ -292,6 +291,11 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true, samplesBaseUrl
               ) : null}
             </div>
           )}
+          {/* The phrase of the day comes after the tab's list, so on the
+              Stories tab the first story stays on the first screen, clear of
+              the floating bar, even in Safari on an iPhone with its toolbars
+              showing. */}
+          {!searching ? <DailyWord samplesBaseUrl={samplesBaseUrl} /> : null}
           <div className={styles.pillSpace} />
         </Sheet>
         <HomePill asrUrl={asrUrl} savedCaptions={savedCaptions} />

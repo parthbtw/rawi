@@ -24,18 +24,18 @@ type DailyWordProps = {
 };
 
 /**
- * Phrase of the day at the top of Home: one heritage word, the same on every
- * phone on the same day in the UAE (see lib/app/dailyWord.ts). The row opens
- * the word's page, "Add to my passport" collects it as a heard word is
- * collected, and on a day whose word a saved story says, that line of the
- * story can be played.
+ * Phrase of the day on Home, after the tab's list: one heritage word, the
+ * same on every phone on the same day in the UAE (see lib/app/dailyWord.ts).
+ * The row opens the word's page, "Add to my passport" collects it as a heard
+ * word is collected, and on a day whose word a saved story says, that line
+ * of the story can be played.
  */
 export function DailyWord({ samplesBaseUrl = null }: DailyWordProps) {
   const { t } = useLanguage();
   const day = useUaeDay();
   if (day === null) {
     // The page is built ahead, so the server and the first paint have no
-    // date. The room is held, so the stories below do not jump.
+    // date. The room is held, so the page does not jump when the word comes.
     return (
       <div className={styles.daily} aria-busy="true" data-testid="daily-word">
         <ListGroup label={t.daily.title}>
@@ -61,9 +61,9 @@ function DailyWordCard({ term, samplesBaseUrl }: { term: GlossaryTerm; samplesBa
   const audioSrc = moment && samplesBaseUrl ? sampleUrl(samplesBaseUrl, moment.story) : null;
   // What a reader must know, in short on the title line: that an Arabic
   // meaning is a machine translation (or still in English), and that the
-  // sound is an example story's computer voice. A note line under the title
-  // would push the stories below the floating bar on a phone, so the block
-  // keeps the placeholder's height on every day.
+  // sound is an example story's computer voice. On the title line they cost
+  // no line of their own, so the block keeps the placeholder's height on
+  // every day.
   const tag = texts.note === "machine" ? t.daily.machine : texts.note === "english" ? t.daily.english : null;
   const label = [t.daily.title, tag, moment && audioSrc ? t.common.exampleComputerVoice : null]
     .filter(Boolean)
