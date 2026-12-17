@@ -53,7 +53,7 @@ function request(
   });
 }
 
-function cardBody() {
+function cardBody(overrides: Record<string, unknown> = {}) {
   return {
     consent: { given: true, version: "1", language: "en" },
     speaker_name: "Local test",
@@ -63,6 +63,7 @@ function cardBody() {
     lines: [
       { id: 0, start: 0.3, end: 1.5, text_ar: "العريس لبس البشت.", model_text_ar: "العريس لبس البشت." },
     ],
+    ...overrides,
   };
 }
 
@@ -91,8 +92,13 @@ function handlersAt(offsetMs = 0, translator?: Translator) {
   return { handlers, store, logs };
 }
 
-async function create(handlers: ReturnType<typeof handlersAt>["handlers"]) {
-  const response = await handlers.create(request("/api/cards", { method: "POST", body: cardBody() }));
+async function create(
+  handlers: ReturnType<typeof handlersAt>["handlers"],
+  overrides: Record<string, unknown> = {},
+) {
+  const response = await handlers.create(
+    request("/api/cards", { method: "POST", body: cardBody(overrides) }),
+  );
   expect(response.status).toBe(201);
   return (await response.json()) as CreateCardResponse;
 }
@@ -226,6 +232,40 @@ describe.skipIf(!(isLocal && secretKey))("Voice cards on a local Supabase stack"
     // The recording is gone. An empty WAV blocks the old upload link.
     expect(await store.downloadAudio(`cards/${card.id}.wav`)).toEqual(EMPTY_WAV);
     expect(logs).toEqual([]);
+  });
+
+  it("stores, publishes, reads and deletes a stall card with what it sells", async () => {
+    const { handlers, logs } = handlersAt();
+    const card = await create(handlers, {
+      consent: { given: true, version: "stall-1", language: "ar" },
+      kind: "stall",
+      speaker_name: "Local test stall",
+      offer: "Fresh dates",
+    });
+    expect((await browserUpload(card, encodeWav(recording(2), 16000))).status).toBe(200);
+    const published = await publish(handlers, card);
+    expect(published.status).toBe(200);
+    const shown = (await published.json()) as PublicCard;
+    expect(shown).toMatchObject({
+      kind: "stall",
+      offer: "Fresh dates",
+      speaker_name: "Local test stall",
+      place: "Sandbox",
+    });
+    const read = await handlers.read(request(`/api/cards/${card.id}`), card.id);
+    expect(await read.json()).toEqual(shown);
+    expect((await remove(handlers, card)).status).toBe(204);
+    expect((await handlers.read(request("/"), card.id)).status).toBe(404);
+    expect(logs).toEqual([]);
+  });
+
+  it("reads a card made the old way, with no kind, as a person card", async () => {
+    const { handlers } = handlersAt();
+    const card = await create(handlers);
+    expect((await browserUpload(card, encodeWav(recording(2), 16000))).status).toBe(200);
+    const shown = (await (await publish(handlers, card)).json()) as PublicCard;
+    expect(shown).toMatchObject({ kind: "person", offer: null });
+    expect((await remove(handlers, card)).status).toBe(204);
   });
 
   it("lets the bucket refuse other file types and files over 2 MiB", async () => {

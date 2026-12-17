@@ -7,7 +7,19 @@ page plays their voice, shows the captions, the heritage words and the
 woven pattern of the recording, and can open WhatsApp with a message ready.
 
 The database table and the bucket are in `docs/contract.md` sections 2.5
-and 2.6. The migration is `supabase/migrations/20261214010000_cards_voice_cards.sql`.
+and 2.6. The migrations are `supabase/migrations/20261214010000_cards_voice_cards.sql`
+and, for stall cards, `supabase/migrations/20261217220000_cards_stall.sql`.
+
+## Stall cards
+
+A stall card is a Voice card made for a family business or a stall. The
+request says `"kind": "stall"`, `speaker_name` is the business or stall
+name and `offer` says what it sells or makes (1 to 80 characters). The owner
+agrees to the stall consent text, version `stall-1` in `consent.ts`, which
+keeps every point of the person card's text. Everything else is the same as
+a person card: the routes, the caps, the English lines, the audio and the
+private delete link. A request that names no kind is a person card, and a
+person card never has an offer.
 
 ## How a card is made
 
@@ -107,7 +119,9 @@ the person speaks.
 - `supabase/tests/cards_voice_cards.test.sql` holds the pgTAP checks of the
   migration: consent, row level security with no policies, no grants to
   `anon` or `authenticated`, the private bucket and its limits, and the caps
-  on new cards. Run it as
+  on new cards. `supabase/tests/cards_stall.test.sql` checks the stall
+  columns: the default kind, a stall card needs an offer and a person card
+  has none, and the public roles still reach nothing. Run them as
   the `postgres` role on a local database with every migration applied,
   for example with `supabase test db`, or with psql:
 

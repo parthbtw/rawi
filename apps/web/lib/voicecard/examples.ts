@@ -61,6 +61,8 @@ export function exampleCard(id: string, samplesBaseUrl: string | null): PublicCa
     example: true,
     voice: card.voice,
     published_at: null,
+    kind: "person",
+    offer: null,
     speaker_name: "Example",
     place: null,
     whatsapp: null,

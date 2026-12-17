@@ -79,11 +79,18 @@ function termsOf(text: string): string[] {
 }
 
 export function toPublicCard(row: PublishedCardRow): PublicCard {
+  // The table keeps the two together: a stall card always has an offer and
+  // a person card never has one.
+  const kind =
+    row.kind === "stall" && row.offer !== null
+      ? { kind: "stall" as const, offer: row.offer }
+      : { kind: "person" as const, offer: null };
   return {
     id: row.id,
     example: false,
     voice: null,
     published_at: row.published_at,
+    ...kind,
     speaker_name: row.speaker_name,
     place: row.place,
     whatsapp: row.whatsapp,
@@ -215,7 +222,9 @@ export function createCardHandlers(deps: CardDeps) {
         consent_version: value.consentVersion,
         consent_language: value.consentLanguage,
         owner_token_hash: await hashOwnerToken(ownerToken),
+        kind: value.kind,
         speaker_name: value.speakerName,
+        offer: value.offer,
         place: value.place,
         whatsapp: value.whatsapp,
         model_id: value.modelId,
