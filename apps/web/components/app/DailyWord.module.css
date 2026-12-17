@@ -1,0 +1,16 @@
+/* Phrase of the day at the top of Home's sheet: a list group with one word
+   row, its actions on one line under the row, then the sheet's section. */
+.daily {
+  padding-bottom: var(--space-12);
+}
+
+/* Text buttons carry 12 px of room on each side, so their icons line up
+   with the row's icon tile at the page margin. A narrow phone wraps them. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-8);
+  min-height: var(--size-control);
+  padding-inline: calc(var(--space-page-margin) - 12px);
+}
