@@ -159,10 +159,19 @@ test("Welcome's menu and Home's passport badge show their names, and Home's four
           return box(range);
         })(),
         tabs: box(document.querySelector("[role='tablist']")),
+        // The search field's pill ends where the search row keeps room for
+        // the icons beside it.
+        pill: (() => {
+          const field = document.querySelector("input[type='search']")?.parentElement;
+          if (!field) return null;
+          const rect = field.getBoundingClientRect();
+          const room = Number.parseFloat(getComputedStyle(field).getPropertyValue("--search-rest-gap"));
+          return { start: rect.left + room, end: rect.right - room };
+        })(),
         width: window.innerWidth,
       };
     });
-    if (!place.badge || !place.icon || !place.beside || !place.word || !place.tabs) {
+    if (!place.badge || !place.icon || !place.beside || !place.word || !place.tabs || !place.pill) {
       throw new Error(`${lang}: the badge's parts are missing`);
     }
     expect(Math.abs(place.icon.top + place.icon.bottom - place.beside.top - place.beside.bottom) / 2).toBeLessThan(1);
@@ -174,6 +183,9 @@ test("Welcome's menu and Home's passport badge show their names, and Home's four
     );
     if (lang === "en") expect(place.word.right).toBeLessThanOrEqual(place.badge.right);
     else expect(place.word.left).toBeGreaterThanOrEqual(place.badge.left);
+    // The badge keeps its size, so the Majlis icon stays off the field.
+    if (lang === "en") expect(place.beside.left).toBeGreaterThanOrEqual(place.pill.end);
+    else expect(place.beside.right).toBeLessThanOrEqual(place.pill.start);
     expect(place.word.left).toBeGreaterThanOrEqual(8);
     expect(place.word.right).toBeLessThanOrEqual(place.width - 8);
 
