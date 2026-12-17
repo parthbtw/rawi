@@ -7,12 +7,16 @@
     ".": "./glossary.json",
     "./schema": "./glossary.schema.json",
     "./events": "./events.json",
-    "./events-schema": "./events.schema.json"
+    "./events-schema": "./events.schema.json",
+    "./explanations-ar": "./explanations-ar.json",
+    "./explanations-ar-schema": "./explanations-ar.schema.json"
   },
   "files": [
     "glossary.json",
     "glossary.schema.json",
     "events.json",
-    "events.schema.json"
+    "events.schema.json",
+    "explanations-ar.json",
+    "explanations-ar.schema.json"
   ]
 }

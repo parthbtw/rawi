@@ -504,6 +504,8 @@ export const en = {
     checking: "This explanation is still being checked.",
     noTime: "No dated event yet",
     englishOnly: "The meaning is in English for now.",
+    // Under a meaning shown in Arabic, while no native speaker has checked it.
+    machineArabic: "Machine translated from the English, not yet checked by a native speaker.",
     copy: "Copy how to say it",
     notFound: "This word is not in the glossary.",
   },

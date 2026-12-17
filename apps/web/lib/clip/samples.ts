@@ -65,6 +65,23 @@ export const SOURCE_NOTES: Record<SampleSource, string> = {
     "From Mixat, a dataset of Emirati speech by Maryam Khalifa Al Ali and Hanan Aldarmaki (2024), licence CC BY-NC-SA 4.0. Test split, used for playback only. Each clip is one whole row of the dataset, converted to mono 16 bit WAV and otherwise unchanged, under the same licence. These clips are chosen examples where general speech models go wrong, not a sample of typical accuracy.",
 };
 
+// A source note in Arabic for the app's Arabic mode, machine translated from
+// the English above and not yet checked by a native speaker. Each keeps the
+// English it was translated from, so a changed English note shows in English
+// until it is translated again. The Mixat credit stays in English.
+export const SOURCE_NOTES_AR: Partial<Record<SampleSource, { from: string; text: string }>> = {
+  synthetic: {
+    from: "Synthetic speech: sentences written for this project and voiced by text to speech. Not a real speaker, and not checked by a native speaker.",
+    text: "كلام مُركّب بالحاسوب: جمل كُتبت لهذا المشروع ونطقها برنامج يحوّل النص إلى كلام. ليس متحدثًا حقيقيًا، ولم يراجعه متحدث أصلي.",
+  },
+};
+
+/** A source's note in Arabic, or null when there is none for its current English. */
+export function sourceNoteAr(source: SampleSource): string | null {
+  const note = SOURCE_NOTES_AR[source];
+  return note !== undefined && note.from === SOURCE_NOTES[source] ? note.text : null;
+}
+
 // Where a source's material and its licence can be read. The licence of the
 // Mixat clips asks for both links next to the credit.
 export type SourceLink = { label: string; href: string };

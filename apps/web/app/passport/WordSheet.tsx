@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DragSheet, InfoRows } from "@/components/ui";
 import { type Strings } from "@/i18n/strings.en";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { wordNote, wordTexts } from "@/lib/passport/arabic";
 import type { PassportWord } from "@/lib/passport/groups";
 import { visitRows } from "@/lib/passport/visitRows";
 import styles from "./Passport.module.css";
@@ -16,7 +17,9 @@ type WordSheetProps = {
 
 /**
  * A heard word in full: the word in large Arabic, how to say it, its
- * meaning and link to Al Dhafra, then where and when to meet it there.
+ * meaning and link to Al Dhafra, then where and when to meet it there. In
+ * Arabic the meaning and link are the glossary's machine translated Arabic,
+ * with a note that says so.
  */
 export function WordSheet({ word: opened, onClose }: WordSheetProps) {
   const { t, lang, plural } = useLanguage();
@@ -26,9 +29,13 @@ export function WordSheet({ word: opened, onClose }: WordSheetProps) {
     setLast(opened);
   }
   const word = opened ?? last;
+  const texts = word
+    ? wordTexts({ id: word.id, explanation_en: word.explanation, al_dhafra_connection: word.connection }, lang)
+    : null;
+  const note = texts ? wordNote(texts.note, t) : null;
   return (
     <DragSheet open={opened !== undefined} onClose={onClose} label={word ? word.term : t.word.info}>
-      {word ? (
+      {word && texts ? (
         <div className={styles.wordSheet}>
           <h2 className={`type-word ${styles.word}`} lang="ar" dir="rtl">
             {word.term}
@@ -36,12 +43,12 @@ export function WordSheet({ word: opened, onClose }: WordSheetProps) {
           <InfoRows
             rows={[
               { label: t.word.howToSay, value: word.transliteration, valueLang: "en", copy: true },
-              { label: t.word.meaning, value: word.explanation, valueLang: "en" },
-              { label: t.word.alDhafra, value: word.connection, valueLang: "en" },
+              { label: t.word.meaning, value: texts.meaning, valueLang: texts.lang },
+              { label: t.word.alDhafra, value: texts.connection, valueLang: texts.lang },
               ...visitRows(word.visit, t, lang),
             ]}
           />
-          {lang === "ar" ? <p className={styles.note}>{t.word.englishOnly}</p> : null}
+          {note ? <p className={styles.note}>{note}</p> : null}
           {word.status === "needs_review" ? <p className={styles.note}>{t.word.checking}</p> : null}
           <p className={styles.heard}>{heardLine(word, t, lang, plural)}</p>
         </div>

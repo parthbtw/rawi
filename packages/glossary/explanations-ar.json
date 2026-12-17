@@ -1,0 +1,1527 @@
+{
+  "$schema": "./explanations-ar.schema.json",
+  "version": 1,
+  "machine_translated": true,
+  "native_speaker_checked": false,
+  "translated_on": "2026-12-17",
+  "entries": [
+    {
+      "id": "mazayna",
+      "explanation": {
+        "en": "A beauty contest judged against set standards. The Al Dhafra Festival runs mazayna contests for camels, falcons, salukis and Naeem sheep.",
+        "ar": "مسابقة جمال يُحكم فيها وفق معايير محددة. ويقيم مهرجان الظفرة مسابقات مزاينة للإبل والصقور والسلوقي وغنم النعيم."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Festival is held as part of Abu Dhabi's Camel Mazayna Season, and one of its stages takes place in Madinat Zayed.",
+        "ar": "يُقام مهرجان الظفرة ضمن موسم مزاينات الإبل في أبوظبي، وتُقام إحدى مراحله في مدينة زايد."
+      }
+    },
+    {
+      "id": "majahim",
+      "explanation": {
+        "en": "A category of camel that is judged separately in camel beauty contests (mazayna).",
+        "ar": "فئة من الإبل يُحكم عليها وحدها في مسابقات جمال الإبل (المزاينة)."
+      },
+      "al_dhafra_connection": {
+        "en": "Majahim is one of the four categories that share the camel mazayna prizes at the Al Dhafra Festival.",
+        "ar": "المجاهيم إحدى الفئات الأربع التي تتقاسم جوائز مزاينة الإبل في مهرجان الظفرة."
+      }
+    },
+    {
+      "id": "asayel",
+      "explanation": {
+        "en": "A category of camel that is judged separately in camel beauty contests (mazayna). Local Asayel camels and Asayel crossbreds each have their own rounds.",
+        "ar": "فئة من الإبل يُحكم عليها وحدها في مسابقات جمال الإبل (المزاينة). وللأصايل المحليات وللأصايل المهجنات أشواط خاصة بكل منهما."
+      },
+      "al_dhafra_connection": {
+        "en": "Asayel is one of the four categories that share the camel mazayna prizes at the Al Dhafra Festival.",
+        "ar": "الأصايل إحدى الفئات الأربع التي تتقاسم جوائز مزاينة الإبل في مهرجان الظفرة."
+      }
+    },
+    {
+      "id": "mahaliyat",
+      "explanation": {
+        "en": "The local camels, one of the categories judged in camel beauty contests (mazayna).",
+        "ar": "الإبل المحلية، وهي إحدى الفئات التي يُحكم عليها في مسابقات جمال الإبل (المزاينة)."
+      },
+      "al_dhafra_connection": {
+        "en": "Winners in the local and Majahim categories are honoured at the Al Dhafra Festival final in Madinat Zayed.",
+        "ar": "يُكرَّم الفائزون في فئتي المحليات والمجاهيم في نهائيات مهرجان الظفرة في مدينة زايد."
+      }
+    },
+    {
+      "id": "muhajjanat",
+      "explanation": {
+        "en": "Crossbred camels. Asayel crossbreds have their own category and rounds in camel beauty contests (mazayna).",
+        "ar": "الإبل المهجنة. وللأصايل المهجنات فئة وأشواط خاصة بها في مسابقات جمال الإبل (المزاينة)."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Festival added new rounds for Asayel crossbreds in its 20th edition.",
+        "ar": "أضاف مهرجان الظفرة أشواطًا جديدة للأصايل المهجنات في دورته العشرين."
+      }
+    },
+    {
+      "id": "wadh",
+      "explanation": {
+        "en": "A category of camel that is judged separately in camel beauty contests (mazayna).",
+        "ar": "فئة من الإبل يُحكم عليها وحدها في مسابقات جمال الإبل (المزاينة)."
+      },
+      "al_dhafra_connection": {
+        "en": "Wadh is one of the four categories that share the camel mazayna prizes at the Al Dhafra Festival.",
+        "ar": "الوضح إحدى الفئات الأربع التي تتقاسم جوائز مزاينة الإبل في مهرجان الظفرة."
+      }
+    },
+    {
+      "id": "mafrooda",
+      "explanation": {
+        "en": "One of the age groups that camels are entered under in camel beauty contests (mazayna).",
+        "ar": "إحدى الفئات العمرية التي تُسجَّل فيها الإبل في مسابقات جمال الإبل (المزاينة)."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Festival runs separate camel mazayna rounds for the Mafroodah age group.",
+        "ar": "يقيم مهرجان الظفرة أشواطًا مستقلة في مزاينة الإبل لفئة المفاريد العمرية."
+      }
+    },
+    {
+      "id": "haqayiq",
+      "explanation": {
+        "en": "One of the age groups that camels are entered under in camel beauty contests (mazayna).",
+        "ar": "إحدى الفئات العمرية التي تُسجَّل فيها الإبل في مسابقات جمال الإبل (المزاينة)."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Festival runs separate camel mazayna rounds for the Haqqah age group.",
+        "ar": "يقيم مهرجان الظفرة أشواطًا مستقلة في مزاينة الإبل لفئة الحقايق العمرية."
+      }
+    },
+    {
+      "id": "laqiya",
+      "explanation": {
+        "en": "One of the age groups that camels are entered under in camel beauty contests (mazayna).",
+        "ar": "إحدى الفئات العمرية التي تُسجَّل فيها الإبل في مسابقات جمال الإبل (المزاينة)."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Festival runs separate camel mazayna rounds for the Laqiyah age group.",
+        "ar": "يقيم مهرجان الظفرة أشواطًا مستقلة في مزاينة الإبل لفئة اللقايا العمرية."
+      }
+    },
+    {
+      "id": "yedaa",
+      "explanation": {
+        "en": "One of the age groups that camels are entered under in camel beauty contests (mazayna).",
+        "ar": "إحدى الفئات العمرية التي تُسجَّل فيها الإبل في مسابقات جمال الإبل (المزاينة)."
+      },
+      "al_dhafra_connection": {
+        "en": "The Razeen stage of the Al Dhafra Festival lists Yedaa among its six camel age categories.",
+        "ar": "تُدرج مرحلة رزين من مهرجان الظفرة الإيذاع ضمن فئاتها العمرية الست للإبل."
+      }
+    },
+    {
+      "id": "thaniya",
+      "explanation": {
+        "en": "One of the age groups that camels are entered under in camel beauty contests (mazayna).",
+        "ar": "إحدى الفئات العمرية التي تُسجَّل فيها الإبل في مسابقات جمال الإبل (المزاينة)."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Festival runs separate camel mazayna rounds for the Thaniyah age group.",
+        "ar": "يقيم مهرجان الظفرة أشواطًا مستقلة في مزاينة الإبل لفئة الثنايا العمرية."
+      }
+    },
+    {
+      "id": "jadhaa",
+      "explanation": {
+        "en": "One of the age groups that camels are entered under in camel beauty contests (mazayna).",
+        "ar": "إحدى الفئات العمرية التي تُسجَّل فيها الإبل في مسابقات جمال الإبل (المزاينة)."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Festival runs separate camel mazayna rounds for the Jada'ah age group.",
+        "ar": "يقيم مهرجان الظفرة أشواطًا مستقلة في مزاينة الإبل لفئة الجذاع العمرية."
+      }
+    },
+    {
+      "id": "hayel",
+      "explanation": {
+        "en": "One of the age groups that camels are entered under in camel beauty contests (mazayna).",
+        "ar": "إحدى الفئات العمرية التي تُسجَّل فيها الإبل في مسابقات جمال الإبل (المزاينة)."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Festival runs separate camel mazayna rounds for the Hayel age group.",
+        "ar": "يقيم مهرجان الظفرة أشواطًا مستقلة في مزاينة الإبل لفئة الحايل العمرية."
+      }
+    },
+    {
+      "id": "ibl",
+      "explanation": {
+        "en": "Camels as a group. Arabic uses jamal or ba'eer for one camel and naqa for a female.",
+        "ar": "الإبل جماعةً. وتقول العربية جمل أو بعير للواحد منها، وناقة للأنثى."
+      },
+      "al_dhafra_connection": {
+        "en": "Camels are the centre of the Al Dhafra Festival, whose organisers say it reinforces the role of camels in the UAE's culture and heritage.",
+        "ar": "الإبل محور مهرجان الظفرة، الذي يقول منظموه إنه يعزز دور الإبل في ثقافة الإمارات وتراثها."
+      }
+    },
+    {
+      "id": "naqa",
+      "explanation": {
+        "en": "A female camel.",
+        "ar": "أنثى الإبل."
+      },
+      "al_dhafra_connection": {
+        "en": "Camels are the centre of the Al Dhafra Festival, which includes a camel milking competition.",
+        "ar": "الإبل محور مهرجان الظفرة، الذي يضم مسابقة لحلب الإبل."
+      }
+    },
+    {
+      "id": "baeer",
+      "explanation": {
+        "en": "A camel. It is one of the everyday Arabic words for the animal, alongside jamal.",
+        "ar": "الجمل الواحد. وهي من الكلمات العربية اليومية لهذا الحيوان، إلى جانب كلمة جمل."
+      },
+      "al_dhafra_connection": {
+        "en": "Camels are the centre of the Al Dhafra Festival, whose organisers say it reinforces the role of camels in the UAE's culture and heritage.",
+        "ar": "الإبل محور مهرجان الظفرة، الذي يقول منظموه إنه يعزز دور الإبل في ثقافة الإمارات وتراثها."
+      }
+    },
+    {
+      "id": "hijin",
+      "explanation": {
+        "en": "Racing camels, and the sport of racing them.",
+        "ar": "إبل السباق، ورياضة سباقها."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Camel Racing Festival is held at Al Dhafra Racetrack.",
+        "ar": "يُقام مهرجان الظفرة لسباقات الهجن في ميدان الظفرة."
+      }
+    },
+    {
+      "id": "sibaq-al-hijin",
+      "explanation": {
+        "en": "Camel racing. Camels chosen by type, origin and age race on purpose-built tracks, a practice on UNESCO's intangible heritage list.",
+        "ar": "سباق الإبل. تتسابق فيه إبل تُختار حسب نوعها وأصلها وعمرها على مضامير مخصصة له، وهو ممارسة مدرجة في قائمة اليونسكو للتراث غير المادي."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Camel Racing Festival is held at Al Dhafra Racetrack.",
+        "ar": "يُقام مهرجان الظفرة لسباقات الهجن في ميدان الظفرة."
+      }
+    },
+    {
+      "id": "qaoud",
+      "explanation": {
+        "en": "A young camel.",
+        "ar": "الجمل الصغير السن."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Festival holds a contest named after it, Insaf Al Qa'oud, described as a young camel tackling challenge.",
+        "ar": "يقيم مهرجان الظفرة مسابقة تحمل اسمه، هي انسف القعود، وتوصف بأنها تحدٍّ لطرح الجمل الصغير."
+      }
+    },
+    {
+      "id": "mahalib",
+      "explanation": {
+        "en": "The camel milking competition held alongside camel beauty contests.",
+        "ar": "مسابقة حلب الإبل التي تُقام إلى جانب مسابقات جمال الإبل."
+      },
+      "al_dhafra_connection": {
+        "en": "Camel milking is one of the heritage competitions at the Al Dhafra Festival finale.",
+        "ar": "حلب الإبل إحدى المسابقات التراثية في المرحلة الختامية لمهرجان الظفرة."
+      }
+    },
+    {
+      "id": "mudammer",
+      "explanation": {
+        "en": "The person who tames and trains racing camels.",
+        "ar": "الشخص الذي يروّض إبل السباق ويدرّبها."
+      },
+      "al_dhafra_connection": {
+        "en": "Camel owners from across the Gulf race their camels at the Al Dhafra Camel Racing Festival.",
+        "ar": "يشارك ملاك الإبل من أنحاء الخليج بإبلهم في مهرجان الظفرة لسباقات الهجن."
+      }
+    },
+    {
+      "id": "rakib-ali",
+      "explanation": {
+        "en": "A robot jockey, the machine that rides a racing camel in place of a human jockey.",
+        "ar": "الراكب الآلي، وهو الجهاز الذي يركب جمل السباق بدلًا من الراكب البشري."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Camel Racing Festival is held at Al Dhafra Racetrack.",
+        "ar": "يُقام مهرجان الظفرة لسباقات الهجن في ميدان الظفرة."
+      }
+    },
+    {
+      "id": "hedaa",
+      "explanation": {
+        "en": "The calls and chants that herders use to direct their camels to water, pasture and milking. It is on UNESCO's intangible heritage list.",
+        "ar": "النداءات والأهازيج التي يستخدمها الرعاة لتوجيه إبلهم إلى الماء والمرعى والحلب. وهي مدرجة في قائمة اليونسكو للتراث غير المادي."
+      },
+      "al_dhafra_connection": {
+        "en": "Camels are the centre of the Al Dhafra Festival, whose organisers say it reinforces the role of camels in the UAE's culture and heritage.",
+        "ar": "الإبل محور مهرجان الظفرة، الذي يقول منظموه إنه يعزز دور الإبل في ثقافة الإمارات وتراثها."
+      }
+    },
+    {
+      "id": "insif-al-qaoud",
+      "explanation": {
+        "en": "A heritage contest that the organisers describe as a young camel tackling challenge.",
+        "ar": "مسابقة تراثية يصفها المنظمون بأنها تحدٍّ لطرح الجمل الصغير."
+      },
+      "al_dhafra_connection": {
+        "en": "It is one of the heritage competitions at the Al Dhafra Festival finale.",
+        "ar": "هي إحدى المسابقات التراثية في المرحلة الختامية لمهرجان الظفرة."
+      }
+    },
+    {
+      "id": "ashwat-al-rumooz",
+      "explanation": {
+        "en": "The elite rounds, the prestigious rounds that close a camel beauty contest season or a camel racing festival.",
+        "ar": "أشواط النخبة، وهي الأشواط المرموقة التي تختتم موسم مسابقات جمال الإبل أو مهرجانًا لسباقات الهجن."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Festival's camel mazayna season ends with the Elite Rounds (Al Romooz).",
+        "ar": "يُختتم موسم مزاينة الإبل في مهرجان الظفرة بأشواط الرموز."
+      }
+    },
+    {
+      "id": "ghanam-al-naeem",
+      "explanation": {
+        "en": "Naeem sheep, which have their own beauty contest (mazayna).",
+        "ar": "غنم النعيم، ولها مسابقة جمال خاصة بها (مزاينة)."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Naeem Sheep Mazayna is one of the heritage competitions at the Al Dhafra Festival finale.",
+        "ar": "مزاينة غنم النعيم إحدى المسابقات التراثية في المرحلة الختامية لمهرجان الظفرة."
+      }
+    },
+    {
+      "id": "saktoun",
+      "explanation": {
+        "en": "A type of rifle used in a traditional shooting contest.",
+        "ar": "نوع من البنادق يُستخدم في مسابقة رماية تقليدية."
+      },
+      "al_dhafra_connection": {
+        "en": "Saktoun rifle shooting is one of the heritage competitions at the Al Dhafra Festival finale.",
+        "ar": "الرماية ببندقية السكتون إحدى المسابقات التراثية في المرحلة الختامية لمهرجان الظفرة."
+      }
+    },
+    {
+      "id": "mahrajan-al-dhafra",
+      "explanation": {
+        "en": "The Al Dhafra Festival, a heritage festival built around camel beauty contests, with falconry, saluki and other heritage competitions and traditional markets.",
+        "ar": "مهرجان الظفرة، مهرجان تراثي تدور فعالياته حول مسابقات جمال الإبل، وفيه مسابقات الصقارة والسلوقي وغيرها من المسابقات التراثية، والأسواق التقليدية."
+      },
+      "al_dhafra_connection": {
+        "en": "The festival's season starts in late October, with stages across Abu Dhabi, Al Ain and Al Dhafra, and its camel mazayna final is held in Madinat Zayed in the Al Dhafra Region.",
+        "ar": "يبدأ موسم المهرجان في أواخر أكتوبر، بمراحل في أبوظبي والعين والظفرة، وتُقام نهائيات مزاينة الإبل فيه في مدينة زايد بمنطقة الظفرة."
+      }
+    },
+    {
+      "id": "mahrajan-liwa-lil-rutab",
+      "explanation": {
+        "en": "The Liwa Dates Festival, held every year during the rutab (semi-ripe date) harvest season. Farmers compete in rutab, fruit and model farm contests.",
+        "ar": "مهرجان ليوا للرطب، ويُقام كل عام في موسم جني الرطب (التمر قبل تمام نضجه). ويتنافس فيه المزارعون في مسابقات الرطب والفواكه والمزارع النموذجية."
+      },
+      "al_dhafra_connection": {
+        "en": "The festival is held in the city of Liwa in the Al Dhafra Region.",
+        "ar": "يُقام المهرجان في مدينة ليوا بمنطقة الظفرة."
+      }
+    },
+    {
+      "id": "mahrajan-al-dhafra-lil-tumoor",
+      "explanation": {
+        "en": "The Al Dhafra Dates Festival, with date beauty contests, date packaging competitions and a daily dates auction.",
+        "ar": "مهرجان الظفرة للتمور، وفيه مسابقات لجمال التمور ومسابقات لتعبئة التمور ومزاد يومي للتمور."
+      },
+      "al_dhafra_connection": {
+        "en": "The festival is held in Madinat Zayed in the Al Dhafra Region.",
+        "ar": "يُقام المهرجان في مدينة زايد بمنطقة الظفرة."
+      }
+    },
+    {
+      "id": "mahrajan-sibaq-dalma",
+      "explanation": {
+        "en": "The Dalma Historic Race Festival, a maritime heritage festival. Its main event is a long-distance sailing race for 60-foot dhows.",
+        "ar": "مهرجان سباق دلما التاريخي، مهرجان للتراث البحري. وأبرز فعالياته سباق شراعي لمسافات طويلة للسفن التقليدية بطول 60 قدمًا."
+      },
+      "al_dhafra_connection": {
+        "en": "The festival is held on Dalma Island in the Al Dhafra Region.",
+        "ar": "يُقام المهرجان في جزيرة دلما بمنطقة الظفرة."
+      }
+    },
+    {
+      "id": "mahrajan-al-sila-al-bahri",
+      "explanation": {
+        "en": "The Al Sila Marine Festival, with traditional rowing races, fishing, beach sports and heritage competitions.",
+        "ar": "مهرجان السلع البحري، وفيه سباقات التجديف التقليدية والصيد والرياضات الشاطئية والمسابقات التراثية."
+      },
+      "al_dhafra_connection": {
+        "en": "The festival is held on the waterfront of Sila City in the Al Dhafra Region.",
+        "ar": "يُقام المهرجان على الواجهة البحرية لمدينة السلع بمنطقة الظفرة."
+      }
+    },
+    {
+      "id": "mahrajan-liwa-al-dawli",
+      "explanation": {
+        "en": "The Liwa International Festival, which brings together Emirati heritage, motorsport, entertainment and family activities.",
+        "ar": "مهرجان ليوا الدولي، الذي يجمع بين التراث الإماراتي ورياضة المحركات والترفيه والأنشطة العائلية."
+      },
+      "al_dhafra_connection": {
+        "en": "The festival is held in the Liwa desert in the Al Dhafra Region, around the Tal Moreeb dune.",
+        "ar": "يُقام المهرجان في صحراء ليوا بمنطقة الظفرة، حول كثيب تل مرعب."
+      }
+    },
+    {
+      "id": "mahrajan-al-dhafra-lil-kitab",
+      "explanation": {
+        "en": "The Al Dhafra Book Festival, with panel discussions, workshops and programmes on poetry and folk heritage.",
+        "ar": "مهرجان الظفرة للكتاب، وفيه جلسات حوارية وورش عمل وبرامج عن الشعر والتراث الشعبي."
+      },
+      "al_dhafra_connection": {
+        "en": "The festival is held in the public park in Madinat Zayed, Al Dhafra.",
+        "ar": "يُقام المهرجان في الحديقة العامة بمدينة زايد في الظفرة."
+      }
+    },
+    {
+      "id": "souq-al-dhafra-al-turathi",
+      "explanation": {
+        "en": "The Al Dhafra Traditional Market, the heritage market that hosts heritage contests and cultural activities during the Al Dhafra Festival.",
+        "ar": "سوق الظفرة التراثي، وهو السوق التراثي الذي يستضيف مسابقات تراثية وأنشطة ثقافية خلال مهرجان الظفرة."
+      },
+      "al_dhafra_connection": {
+        "en": "The market runs throughout the final stage of the Al Dhafra Festival.",
+        "ar": "يستمر السوق طوال المرحلة الختامية لمهرجان الظفرة."
+      }
+    },
+    {
+      "id": "qarya-turathiyya",
+      "explanation": {
+        "en": "A heritage village, a festival area that shows traditional Emirati life through demonstrations and hands-on activities.",
+        "ar": "قرية تراثية، وهي منطقة في المهرجان تعرض الحياة الإماراتية التقليدية من خلال العروض الحية والأنشطة التفاعلية."
+      },
+      "al_dhafra_connection": {
+        "en": "Both the Liwa International Festival and the Dalma Historic Race Festival have a heritage village.",
+        "ar": "في كلٍّ من مهرجان ليوا الدولي ومهرجان سباق دلما التاريخي قرية تراثية."
+      }
+    },
+    {
+      "id": "fareej",
+      "explanation": {
+        "en": "A traditional Emirati neighbourhood.",
+        "ar": "حيّ إماراتي تقليدي."
+      },
+      "al_dhafra_connection": {
+        "en": "The heritage village at the Liwa International Festival is modelled on a traditional fareej.",
+        "ar": "صُممت القرية التراثية في مهرجان ليوا الدولي على هيئة فريج تقليدي."
+      }
+    },
+    {
+      "id": "mazayna-al-rutab",
+      "explanation": {
+        "en": "A beauty contest for rutab (semi-ripe dates), with a separate competition for each variety.",
+        "ar": "مسابقة جمال للرطب (التمر قبل تمام نضجه)، لكل صنف منه مسابقة مستقلة."
+      },
+      "al_dhafra_connection": {
+        "en": "The Liwa Dates Festival in Al Dhafra held 11 rutab mazayna competitions in 2026.",
+        "ar": "أقام مهرجان ليوا للرطب في الظفرة 11 مسابقة لمزاينة الرطب في عام 2026."
+      }
+    },
+    {
+      "id": "nakhla",
+      "explanation": {
+        "en": "The date palm. It grows in desert oases, and its leaves, fronds and fibres are used for traditional crafts.",
+        "ar": "نخلة التمر. تنمو في واحات الصحراء، وتُستخدم أوراقها وسعفها وليفها في الحرف التقليدية."
+      },
+      "al_dhafra_connection": {
+        "en": "The Liwa Dates Festival in Al Dhafra is held to reinforce the date palm's place in Emirati heritage.",
+        "ar": "يُقام مهرجان ليوا للرطب في الظفرة لتعزيز مكانة النخلة في التراث الإماراتي."
+      }
+    },
+    {
+      "id": "rutab",
+      "explanation": {
+        "en": "Semi-ripe dates, harvested and sold fresh.",
+        "ar": "التمر قبل تمام نضجه، ويُجنى ويُباع طازجًا."
+      },
+      "al_dhafra_connection": {
+        "en": "The Liwa Dates Festival is held in Liwa every year during the rutab harvest.",
+        "ar": "يُقام مهرجان ليوا للرطب في ليوا كل عام في موسم جني الرطب."
+      }
+    },
+    {
+      "id": "tamr",
+      "explanation": {
+        "en": "Dates, the fruit of the date palm.",
+        "ar": "التمر، ثمر النخلة."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Dates Festival in Madinat Zayed shows the quality and variety of Emirati dates.",
+        "ar": "يعرض مهرجان الظفرة للتمور في مدينة زايد جودة التمور الإماراتية وتنوعها."
+      }
+    },
+    {
+      "id": "bisr",
+      "explanation": {
+        "en": "The stage of a date's ripening that comes just before rutab.",
+        "ar": "مرحلة من نضج التمر تأتي قبل الرطب مباشرة."
+      },
+      "al_dhafra_connection": {
+        "en": "The Liwa Dates Festival in Al Dhafra is timed to the rutab harvest, the stage that follows bisr.",
+        "ar": "يُقام مهرجان ليوا للرطب في الظفرة في موسم جني الرطب، والرطب هو المرحلة التي تلي البسر."
+      }
+    },
+    {
+      "id": "dabbas",
+      "explanation": {
+        "en": "A date variety that has its own rutab beauty contest.",
+        "ar": "صنف من التمر له مسابقة خاصة به في مزاينة الرطب."
+      },
+      "al_dhafra_connection": {
+        "en": "Liwa has long been known for its dates, and Dabbas is the best known of them. It has its own contest at the Liwa Dates Festival.",
+        "ar": "اشتهرت ليوا منذ زمن طويل بتمورها، والدباس أشهرها. وله مسابقة خاصة به في مهرجان ليوا للرطب."
+      }
+    },
+    {
+      "id": "khenaizi",
+      "explanation": {
+        "en": "A date variety that has its own rutab beauty contest.",
+        "ar": "صنف من التمر له مسابقة خاصة به في مزاينة الرطب."
+      },
+      "al_dhafra_connection": {
+        "en": "Khenaizi has its own rutab mazayna contest at the Liwa Dates Festival in Al Dhafra.",
+        "ar": "للخنيزي مسابقة خاصة به في مزاينة الرطب بمهرجان ليوا للرطب في الظفرة."
+      }
+    },
+    {
+      "id": "bumaan",
+      "explanation": {
+        "en": "A date variety that has its own rutab beauty contest.",
+        "ar": "صنف من التمر له مسابقة خاصة به في مزاينة الرطب."
+      },
+      "al_dhafra_connection": {
+        "en": "Bumaan has its own contests at the Liwa Dates Festival and the Al Dhafra Dates Festival.",
+        "ar": "لبومعان مسابقات خاصة به في مهرجان ليوا للرطب ومهرجان الظفرة للتمور."
+      }
+    },
+    {
+      "id": "shishi",
+      "explanation": {
+        "en": "A date variety that has its own rutab beauty contest.",
+        "ar": "صنف من التمر له مسابقة خاصة به في مزاينة الرطب."
+      },
+      "al_dhafra_connection": {
+        "en": "Shishi has its own contests at the Liwa Dates Festival and the Al Dhafra Dates Festival.",
+        "ar": "للشيشي مسابقات خاصة به في مهرجان ليوا للرطب ومهرجان الظفرة للتمور."
+      }
+    },
+    {
+      "id": "zamli",
+      "explanation": {
+        "en": "A date variety that has its own rutab beauty contest.",
+        "ar": "صنف من التمر له مسابقة خاصة به في مزاينة الرطب."
+      },
+      "al_dhafra_connection": {
+        "en": "Zamli has its own contests at the Liwa Dates Festival and the Al Dhafra Dates Festival.",
+        "ar": "للزاملي مسابقات خاصة به في مهرجان ليوا للرطب ومهرجان الظفرة للتمور."
+      }
+    },
+    {
+      "id": "khalas",
+      "explanation": {
+        "en": "A date variety that has its own rutab beauty contest.",
+        "ar": "صنف من التمر له مسابقة خاصة به في مزاينة الرطب."
+      },
+      "al_dhafra_connection": {
+        "en": "Khalas has its own contests at the Liwa Dates Festival and the Al Dhafra Dates Festival.",
+        "ar": "للخلاص مسابقات خاصة به في مهرجان ليوا للرطب ومهرجان الظفرة للتمور."
+      }
+    },
+    {
+      "id": "mikhrafa",
+      "explanation": {
+        "en": "A basket made from palm fronds.",
+        "ar": "سلة تُصنع من سعف النخيل."
+      },
+      "al_dhafra_connection": {
+        "en": "The Liwa Dates Festival in Al Dhafra holds a competition for the best rutab basket.",
+        "ar": "يقيم مهرجان ليوا للرطب في الظفرة مسابقة لأفضل سلة رطب."
+      }
+    },
+    {
+      "id": "kharayef-al-bayt",
+      "explanation": {
+        "en": "Home Harvest, a competition for date palms that families grow and care for at home.",
+        "ar": "خرايف البيت، مسابقة للنخيل التي تزرعها الأسر وتعتني بها في بيوتها."
+      },
+      "al_dhafra_connection": {
+        "en": "The competition was launched at the Liwa Dates Festival on the directives of the Ruler's Representative in Al Dhafra Region.",
+        "ar": "أُطلقت المسابقة في مهرجان ليوا للرطب بتوجيهات من ممثل الحاكم في منطقة الظفرة."
+      }
+    },
+    {
+      "id": "fasila",
+      "explanation": {
+        "en": "A date palm offshoot.",
+        "ar": "نبتة صغيرة تخرج من أصل النخلة."
+      },
+      "al_dhafra_connection": {
+        "en": "Date palm offshoots are sold next to fresh rutab in the market of the Liwa Dates Festival in Al Dhafra.",
+        "ar": "تُباع فسائل النخيل إلى جانب الرطب الطازج في سوق مهرجان ليوا للرطب في الظفرة."
+      }
+    },
+    {
+      "id": "idhq",
+      "explanation": {
+        "en": "A bunch of dates.",
+        "ar": "عنقود من التمر."
+      },
+      "al_dhafra_connection": {
+        "en": "The Liwa Dates Festival in Al Dhafra has a competition for the largest date bunch.",
+        "ar": "في مهرجان ليوا للرطب في الظفرة مسابقة لأكبر عذق."
+      }
+    },
+    {
+      "id": "saaf",
+      "explanation": {
+        "en": "Palm fronds, the long leaves of the date palm, which grow four to six metres long.",
+        "ar": "سعف النخيل، وهو أوراق النخلة الطويلة التي يبلغ طولها من أربعة إلى ستة أمتار."
+      },
+      "al_dhafra_connection": {
+        "en": "The handicrafts pavilion at the Liwa Dates Festival shows products made from date palm materials.",
+        "ar": "يعرض جناح الحرف اليدوية في مهرجان ليوا للرطب منتجات مصنوعة من خامات النخلة."
+      }
+    },
+    {
+      "id": "leef",
+      "explanation": {
+        "en": "The fibre found on the trunk of the date palm.",
+        "ar": "الألياف الموجودة على جذع النخلة."
+      },
+      "al_dhafra_connection": {
+        "en": "The handicrafts pavilion at the Liwa Dates Festival shows products made from date palm materials.",
+        "ar": "يعرض جناح الحرف اليدوية في مهرجان ليوا للرطب منتجات مصنوعة من خامات النخلة."
+      }
+    },
+    {
+      "id": "saqr",
+      "explanation": {
+        "en": "A falcon. Falconers train and fly falcons to hunt.",
+        "ar": "طائر الصقر. يدرّب الصقارون الصقور ويطلقونها للصيد."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Festival finale includes falconry competitions and a falcon beauty contest.",
+        "ar": "تضم المرحلة الختامية لمهرجان الظفرة مسابقات للصقارة ومسابقة لجمال الصقور."
+      }
+    },
+    {
+      "id": "saqqar",
+      "explanation": {
+        "en": "A falconer, a person who breeds, trains, flies and cares for falcons.",
+        "ar": "الصقار، وهو من يربي الصقور ويدربها ويطلقها ويعتني بها."
+      },
+      "al_dhafra_connection": {
+        "en": "Falconers compete at the Al Dhafra Festival and at the falconry championship of the Dalma Historic Race Festival.",
+        "ar": "يتنافس الصقارون في مهرجان الظفرة وفي بطولة الصقارة ضمن مهرجان سباق دلما التاريخي."
+      }
+    },
+    {
+      "id": "saqara",
+      "explanation": {
+        "en": "Falconry, the art of training and flying falcons to hunt, practised for more than 4,000 years. It is on UNESCO's intangible heritage list.",
+        "ar": "الصقارة، فن تدريب الصقور وإطلاقها للصيد، وتُمارس منذ أكثر من 4000 عام. وهي مدرجة في قائمة اليونسكو للتراث غير المادي."
+      },
+      "al_dhafra_connection": {
+        "en": "The Falconry Tent at the Liwa International Festival in Al Dhafra shows how falcons are raised, trained and cared for.",
+        "ar": "تعرض خيمة الصقارة في مهرجان ليوا الدولي في الظفرة كيف تُربّى الصقور وتُدرَّب ويُعتنى بها."
+      }
+    },
+    {
+      "id": "sayd-bil-suqoor",
+      "explanation": {
+        "en": "Hunting with falcons. Abu Dhabi sets a traditional hunting season for it.",
+        "ar": "الصيد بالصقور. وتحدد أبوظبي له موسم صيد تقليديًا."
+      },
+      "al_dhafra_connection": {
+        "en": "Falconry competitions are part of the Al Dhafra Festival finale.",
+        "ar": "مسابقات الصقارة جزء من المرحلة الختامية لمهرجان الظفرة."
+      }
+    },
+    {
+      "id": "shaheen",
+      "explanation": {
+        "en": "The peregrine falcon.",
+        "ar": "صقر الشاهين."
+      },
+      "al_dhafra_connection": {
+        "en": "The Falconry Tent at the Liwa International Festival in Al Dhafra shows how falcons are raised, trained and cared for.",
+        "ar": "تعرض خيمة الصقارة في مهرجان ليوا الدولي في الظفرة كيف تُربّى الصقور وتُدرَّب ويُعتنى بها."
+      }
+    },
+    {
+      "id": "saqr-hurr",
+      "explanation": {
+        "en": "The saker falcon, the most traditional falcon flown against the houbara in West Asia.",
+        "ar": "الصقر الحر، وهو أعرق الصقور التي تُطلق على الحبارى في غرب آسيا."
+      },
+      "al_dhafra_connection": {
+        "en": "The Falconry Tent at the Liwa International Festival in Al Dhafra shows how falcons are raised, trained and cared for.",
+        "ar": "تعرض خيمة الصقارة في مهرجان ليوا الدولي في الظفرة كيف تُربّى الصقور وتُدرَّب ويُعتنى بها."
+      }
+    },
+    {
+      "id": "hubara",
+      "explanation": {
+        "en": "The houbara bustard, the bird that falconers traditionally hunt.",
+        "ar": "طائر الحبارى، وهو الطائر الذي يصيده الصقارون تقليديًا."
+      },
+      "al_dhafra_connection": {
+        "en": "In Abu Dhabi's falconry season, only captive-bred houbara may be hunted, in open areas across the emirate. Falconry contests are part of the Al Dhafra Festival.",
+        "ar": "في موسم الصقارة في أبوظبي لا يُسمح إلا بصيد الحبارى المرباة في الأسر، في المناطق المفتوحة في أنحاء الإمارة. ومسابقات الصقارة جزء من مهرجان الظفرة."
+      }
+    },
+    {
+      "id": "burqa",
+      "explanation": {
+        "en": "The leather hood that covers a falcon's head and eyes when it is not flying. The same word names a face covering worn by women.",
+        "ar": "الغطاء الجلدي الذي يغطي رأس الصقر وعينيه حين لا يطير. والكلمة نفسها اسم لغطاء وجه تلبسه النساء."
+      },
+      "al_dhafra_connection": {
+        "en": "Children make model falcon hoods in workshops at the Liwa International Festival in Al Dhafra.",
+        "ar": "يصنع الأطفال نماذج لبراقع الصقور في ورش عمل بمهرجان ليوا الدولي في الظفرة."
+      }
+    },
+    {
+      "id": "wakr",
+      "explanation": {
+        "en": "The wooden perch a falcon rests on, a flat top fixed to a stake that is pushed into the sand.",
+        "ar": "المجثم الخشبي الذي يستريح عليه الصقر، وهو سطح مستوٍ مثبت على وتد يُغرس في الرمل."
+      },
+      "al_dhafra_connection": {
+        "en": "The Falconry Tent at the Liwa International Festival in Al Dhafra shows the tools used in falconry.",
+        "ar": "تعرض خيمة الصقارة في مهرجان ليوا الدولي في الظفرة الأدوات المستخدمة في الصقارة."
+      }
+    },
+    {
+      "id": "mazayna-al-suqoor",
+      "explanation": {
+        "en": "A falcon beauty contest.",
+        "ar": "مسابقة لجمال الصقور."
+      },
+      "al_dhafra_connection": {
+        "en": "The Falcon Mazayna is one of the heritage competitions at the Al Dhafra Festival finale.",
+        "ar": "مزاينة الصقور إحدى المسابقات التراثية في المرحلة الختامية لمهرجان الظفرة."
+      }
+    },
+    {
+      "id": "saluki",
+      "explanation": {
+        "en": "The Arabian saluki, a hound that hunts by sight and was once used by nomadic tribes to run down game.",
+        "ar": "السلوقي العربي، كلب صيد يطارد فريسته بالنظر، وكانت القبائل الرحّل تستخدمه قديمًا لمطاردة الطرائد."
+      },
+      "al_dhafra_connection": {
+        "en": "The Arabian Saluki Championship holds rounds in Al Dhafra, and the Al Dhafra Festival has saluki racing and a saluki beauty contest.",
+        "ar": "تقيم بطولة السلوقي العربي جولات في الظفرة، وفي مهرجان الظفرة سباقات للسلوقي ومسابقة لجمال السلوقي."
+      }
+    },
+    {
+      "id": "shir-nabati",
+      "explanation": {
+        "en": "Poetry composed in colloquial Arabic, also known as the people's poetry and Bedouin poetry.",
+        "ar": "شعر يُنظم باللهجة العامية، ويُعرف أيضًا بالشعر الشعبي والشعر البدوي."
+      },
+      "al_dhafra_connection": {
+        "en": "The House of Poetry and Poets at the Liwa International Festival introduces visitors to Nabati poetry, and the Outstanding Poet of Al Dhafra initiative supports young poets.",
+        "ar": "يعرّف بيت الشعر والشعراء في مهرجان ليوا الدولي الزوار بالشعر النبطي، وتدعم مبادرة شاعر الظفرة المتميز الشعراء الشباب."
+      }
+    },
+    {
+      "id": "qasida",
+      "explanation": {
+        "en": "A poem in an ancient Arabic form of poetry, often translated as ode. Nabati poetry is also called al-qasid.",
+        "ar": "نص شعري يُنظم على شكل قديم من أشكال الشعر العربي. ويُسمى الشعر النبطي أيضًا القصيد."
+      },
+      "al_dhafra_connection": {
+        "en": "Poetry sessions at the Liwa International Festival in Al Dhafra introduce visitors to Nabati poetry, and the Al Dhafra Book Festival has programmes on poetry.",
+        "ar": "تعرّف جلسات الشعر في مهرجان ليوا الدولي في الظفرة الزوار بالشعر النبطي، وفي مهرجان الظفرة للكتاب برامج عن الشعر."
+      }
+    },
+    {
+      "id": "shallat-al-dhafra",
+      "explanation": {
+        "en": "A contest of heritage poetry chants held at the Al Dhafra Festival.",
+        "ar": "مسابقة في الشلات الشعرية التراثية تُقام في مهرجان الظفرة."
+      },
+      "al_dhafra_connection": {
+        "en": "The contest is part of the Al Dhafra Festival and is held at the Al Dhafra Traditional Market.",
+        "ar": "المسابقة جزء من مهرجان الظفرة، وتُقام في سوق الظفرة التراثي."
+      }
+    },
+    {
+      "id": "taghrooda",
+      "explanation": {
+        "en": "Bedouin chanted poetry, composed and recited by men travelling on camelback through the desert. Short poems of seven lines or less are improvised and repeated between two groups of riders.",
+        "ar": "شعر بدوي يُنشد، ينظمه ويلقيه الرجال وهم يسافرون على ظهور الإبل في الصحراء. وتُرتجل قصائد قصيرة من سبعة أبيات أو أقل، وتتردد بين مجموعتين من الركبان."
+      },
+      "al_dhafra_connection": {
+        "en": "Taghrooda is chanted at festivities, particularly camel races, and Al Dhafra holds the Al Dhafra Camel Racing Festival.",
+        "ar": "تُنشد التغرودة في الاحتفالات، ولا سيما سباقات الهجن، وتستضيف الظفرة مهرجان الظفرة لسباقات الهجن."
+      }
+    },
+    {
+      "id": "ayyala",
+      "explanation": {
+        "en": "A performance of chanted poetry, drum music and dance that simulates a battle scene. Two rows of about twenty men face each other, carrying thin bamboo sticks to signify spears or swords.",
+        "ar": "عرض من الشعر المُنشد وقرع الطبول والرقص يحاكي مشهد معركة. يقف صفان من نحو عشرين رجلًا متقابلين، يحملون عصيًا رفيعة من الخيزران ترمز إلى الرماح أو السيوف."
+      },
+      "al_dhafra_connection": {
+        "en": "Al-Ayyala is practised throughout the UAE, and folk troupes perform at Al Dhafra festivals such as the Liwa Dates Festival.",
+        "ar": "تُمارس العيالة في أنحاء الإمارات، وتقدم الفرق الشعبية عروضها في مهرجانات الظفرة مثل مهرجان ليوا للرطب."
+      }
+    },
+    {
+      "id": "razfa",
+      "explanation": {
+        "en": "A traditional performing art in which two facing lines of men sing chants to drums, many of them verses of Nabati poetry. Dancers between the lines hold wooden replica rifles.",
+        "ar": "فن أدائي تقليدي يقف فيه صفان متقابلان من الرجال يرددون الأهازيج على إيقاع الطبول، وكثير منها أبيات من الشعر النبطي. ويحمل المؤدون بين الصفين بنادق خشبية مقلدة."
+      },
+      "al_dhafra_connection": {
+        "en": "Al-Razfa is practised throughout the UAE, and folk troupes perform at Al Dhafra festivals such as the Liwa Dates Festival.",
+        "ar": "تُمارس الرزفة في أنحاء الإمارات، وتقدم الفرق الشعبية عروضها في مهرجانات الظفرة مثل مهرجان ليوا للرطب."
+      }
+    },
+    {
+      "id": "razeef",
+      "explanation": {
+        "en": "An improvised poetry that expresses strength, courage, pride and unity, performed at social and national occasions. It was inscribed on UNESCO's Representative List in 2015.",
+        "ar": "شعر مرتجل يعبّر عن القوة والشجاعة والفخر والوحدة، ويُؤدى في المناسبات الاجتماعية والوطنية. وأُدرج في القائمة التمثيلية لليونسكو عام 2015."
+      },
+      "al_dhafra_connection": {
+        "en": "A documentation project is recording Al Razeef's performance styles across the UAE, and folk performances are part of Al Dhafra festivals such as the Al Sila Marine Festival.",
+        "ar": "يعمل مشروع توثيقي على تسجيل أساليب أداء الرزيف في أنحاء الإمارات، والعروض الشعبية جزء من مهرجانات الظفرة مثل مهرجان السلع البحري."
+      }
+    },
+    {
+      "id": "yola",
+      "explanation": {
+        "en": "An Emirati and Omani folk dance in which the performers spin a weapon, a sword or a stick. It is common at weddings and folk festivals.",
+        "ar": "رقصة شعبية إماراتية وعمانية يدير فيها المؤدون سلاحًا بأيديهم، سيفًا أو عصا. وهي شائعة في الأعراس والمهرجانات الشعبية."
+      },
+      "al_dhafra_connection": {
+        "en": "Folk troupes perform at Al Dhafra festivals such as the Liwa Dates Festival and the Al Sila Marine Festival.",
+        "ar": "تقدم الفرق الشعبية عروضها في مهرجانات الظفرة مثل مهرجان ليوا للرطب ومهرجان السلع البحري."
+      }
+    },
+    {
+      "id": "sadu",
+      "explanation": {
+        "en": "The traditional weaving of the UAE, inscribed by UNESCO in 2011. Weavers gather in small groups to spin and weave wool, exchanging family news and sometimes chanting poetry.",
+        "ar": "النسيج التقليدي في الإمارات، وقد أدرجته اليونسكو في قوائمها عام 2011. يجتمع النساجون في مجموعات صغيرة لغزل الصوف ونسجه، ويتبادلون أخبار العائلة، وينشدون الشعر أحيانًا."
+      },
+      "al_dhafra_connection": {
+        "en": "Traditional Emirati crafts are shown at Al Dhafra festivals, for example at Khanour Fort during the Liwa International Festival and in the heritage village of the Dalma Race Festival.",
+        "ar": "تُعرض الحرف الإماراتية التقليدية في مهرجانات الظفرة، ومن ذلك في حصن خنور خلال مهرجان ليوا الدولي، وفي القرية التراثية لمهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "talli",
+      "explanation": {
+        "en": "A traditional embroidery braided by women, usually from six cotton threads with a silver thread in the middle.",
+        "ar": "تطريز تقليدي تجدله النساء، ويكون عادة من ستة خيوط قطنية يتوسطها خيط فضي."
+      },
+      "al_dhafra_connection": {
+        "en": "Traditional Emirati crafts are shown at Al Dhafra festivals, for example at Khanour Fort during the Liwa International Festival and in the heritage village of the Dalma Race Festival.",
+        "ar": "تُعرض الحرف الإماراتية التقليدية في مهرجانات الظفرة، ومن ذلك في حصن خنور خلال مهرجان ليوا الدولي، وفي القرية التراثية لمهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "khoos",
+      "explanation": {
+        "en": "Palm leaves used as a craft material. Artisans weave and braid them into traditional products.",
+        "ar": "أوراق النخيل التي تُستخدم مادة للحرف. ويسفّها الحرفيون ويجدلونها لصنع منتجات تقليدية."
+      },
+      "al_dhafra_connection": {
+        "en": "Workshops in making khoos products are part of the heritage area at the Liwa International Festival in Al Dhafra.",
+        "ar": "ورش صناعة منتجات الخوص جزء من المنطقة التراثية في مهرجان ليوا الدولي في الظفرة."
+      }
+    },
+    {
+      "id": "bisht",
+      "explanation": {
+        "en": "A traditional outer garment worn by men on special occasions such as weddings and festivals. It is draped over the shoulders and made from natural materials such as wool and camel or goat hair.",
+        "ar": "رداء خارجي تقليدي يلبسه الرجال في المناسبات الخاصة مثل الأعراس والمهرجانات. يوضع على الكتفين، ويُصنع من خامات طبيعية مثل الصوف ووبر الإبل أو شعر الماعز."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات لأفضل زي تقليدي، ومنها في مهرجان الظفرة ومهرجان السلع البحري."
+      }
+    },
+    {
+      "id": "kandura",
+      "explanation": {
+        "en": "A long-sleeved, ankle-length robe traditionally worn by men. Kandura is one of the names of the thawb.",
+        "ar": "ثوب طويل الأكمام يصل إلى الكاحلين، يلبسه الرجال تقليديًا. والكندورة من أسماء الثوب."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات لأفضل زي تقليدي، ومنها في مهرجان الظفرة ومهرجان السلع البحري."
+      }
+    },
+    {
+      "id": "ghutra",
+      "explanation": {
+        "en": "A traditional headdress worn by men, made from a square scarf that is usually cotton.",
+        "ar": "غطاء رأس تقليدي يلبسه الرجال، يُصنع من قطعة قماش مربعة تكون عادة من القطن."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات لأفضل زي تقليدي، ومنها في مهرجان الظفرة ومهرجان السلع البحري."
+      }
+    },
+    {
+      "id": "agal",
+      "explanation": {
+        "en": "A doubled black cord that men wear to keep the headdress in place. It is traditionally made of goat or camel hair.",
+        "ar": "حبل أسود مزدوج يلبسه الرجال لتثبيت غطاء الرأس. ويُصنع تقليديًا من شعر الماعز أو وبر الإبل."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات لأفضل زي تقليدي، ومنها في مهرجان الظفرة ومهرجان السلع البحري."
+      }
+    },
+    {
+      "id": "abaya",
+      "explanation": {
+        "en": "A robe that women wear over their ordinary clothes when they leave the house. It is traditionally black.",
+        "ar": "رداء تلبسه النساء فوق ملابسهن العادية عند الخروج من البيت. ولونه تقليديًا أسود."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold best traditional dress contests, for example at the Al Dhafra Festival and the Al Sila Marine Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات لأفضل زي تقليدي، ومنها في مهرجان الظفرة ومهرجان السلع البحري."
+      }
+    },
+    {
+      "id": "jilafa",
+      "explanation": {
+        "en": "The traditional craft of building traditional boats (mahmal).",
+        "ar": "الحرفة التقليدية لبناء القوارب التقليدية (المحامل)."
+      },
+      "al_dhafra_connection": {
+        "en": "The boats this craft builds race in Al Dhafra: the Dalma Historic Race is a long-distance race for 60-foot sailing mahmals.",
+        "ar": "تتسابق القوارب التي تبنيها هذه الحرفة في الظفرة: فسباق دلما التاريخي سباق لمسافات طويلة للمحامل الشراعية بطول 60 قدمًا."
+      }
+    },
+    {
+      "id": "badu",
+      "explanation": {
+        "en": "The Bedouin: Arab tribes of herders who have historically lived in the desert, moving from place to place in search of water and pasture.",
+        "ar": "البدو: قبائل عربية من الرعاة عاشت تاريخيًا في الصحراء، تتنقل من مكان إلى آخر بحثًا عن الماء والمرعى."
+      },
+      "al_dhafra_connection": {
+        "en": "Ghayathi, a town in Al Dhafra Region, began as a Bedouin settlement.",
+        "ar": "بدأت غياثي، البلدة الواقعة في منطقة الظفرة، مستقرًا للبدو."
+      }
+    },
+    {
+      "id": "ghaf",
+      "explanation": {
+        "en": "A desert tree, and the national tree of the United Arab Emirates.",
+        "ar": "شجرة صحراوية، وهي الشجرة الوطنية لدولة الإمارات العربية المتحدة."
+      },
+      "al_dhafra_connection": {
+        "en": "Ghaf is one of the trees of the Al Wudaihi forests in the Madinat Zayed sector of Al Dhafra.",
+        "ar": "الغاف من أشجار غابات الوضيحي في قطاع مدينة زايد بالظفرة."
+      }
+    },
+    {
+      "id": "sidr",
+      "explanation": {
+        "en": "A thorny evergreen tree, also called Christ's thorn jujube. Its fruit is known as nabag.",
+        "ar": "شجرة شوكية دائمة الخضرة، تُسمى أيضًا عنّاب شوكة المسيح. ويُعرف ثمرها بالنبق."
+      },
+      "al_dhafra_connection": {
+        "en": "Sidr is one of the trees of the Al Wudaihi forests in the Madinat Zayed sector of Al Dhafra.",
+        "ar": "السدر من أشجار غابات الوضيحي في قطاع مدينة زايد بالظفرة."
+      }
+    },
+    {
+      "id": "falaj",
+      "explanation": {
+        "en": "A traditional irrigation system that carries water through an underground tunnel from its source to a basin. Surface channels then share the water among local farms.",
+        "ar": "نظام ري تقليدي ينقل الماء عبر نفق تحت الأرض من منبعه إلى حوض. ثم تقسم قنوات على سطح الأرض الماء بين المزارع المحلية."
+      },
+      "al_dhafra_connection": {
+        "en": "There is a falaj at Qasr Al Sarab in the Liwa Oasis.",
+        "ar": "يوجد فلج في قصر السراب بواحة ليوا."
+      }
+    },
+    {
+      "id": "rub-al-khali",
+      "explanation": {
+        "en": "The Empty Quarter, a desert that covers most of the southern third of the Arabian Peninsula.",
+        "ar": "الربع الخالي، صحراء تغطي معظم الثلث الجنوبي من شبه الجزيرة العربية."
+      },
+      "al_dhafra_connection": {
+        "en": "The Liwa Oasis lies on the northern edge of the Rub' al Khali, and Tal Moreeb near Liwa is one of its dunes.",
+        "ar": "تقع واحة ليوا على الطرف الشمالي للربع الخالي، وتل مرعب القريب من ليوا أحد كثبانه."
+      }
+    },
+    {
+      "id": "tal-moreeb",
+      "explanation": {
+        "en": "The tallest dune in the UAE, more than 300 metres high, near the Liwa Oasis.",
+        "ar": "أعلى كثيب رملي في الإمارات، يزيد ارتفاعه على 300 متر، ويقع قرب واحة ليوا."
+      },
+      "al_dhafra_connection": {
+        "en": "The Liwa International Festival is held around Tal Moreeb in the Liwa desert in Al Dhafra Region.",
+        "ar": "يُقام مهرجان ليوا الدولي حول تل مرعب في صحراء ليوا بمنطقة الظفرة."
+      }
+    },
+    {
+      "id": "katheeb",
+      "explanation": {
+        "en": "A sand dune.",
+        "ar": "تلّ من الرمال."
+      },
+      "al_dhafra_connection": {
+        "en": "Tal Moreeb, a large sand dune near the Liwa Oasis in Al Dhafra, is more than 300 metres high.",
+        "ar": "يزيد ارتفاع تل مرعب، الكثيب الرملي الكبير قرب واحة ليوا في الظفرة، على 300 متر."
+      }
+    },
+    {
+      "id": "liwa",
+      "explanation": {
+        "en": "A large oasis area in the west of the Emirate of Abu Dhabi, on the northern edge of the Rub' al Khali desert.",
+        "ar": "منطقة واحات كبيرة في غرب إمارة أبوظبي، على الطرف الشمالي لصحراء الربع الخالي."
+      },
+      "al_dhafra_connection": {
+        "en": "Liwa is in Al Dhafra Region and hosts the Liwa Dates Festival.",
+        "ar": "تقع ليوا في منطقة الظفرة، وتستضيف مهرجان ليوا للرطب."
+      }
+    },
+    {
+      "id": "al-dhafra",
+      "explanation": {
+        "en": "One of the three municipal regions of the Emirate of Abu Dhabi. Until 2017 it was known as Al Gharbia or the Western Region.",
+        "ar": "إحدى المناطق البلدية الثلاث في إمارة أبوظبي. وكانت تُعرف حتى عام 2017 باسم الغربية أو المنطقة الغربية."
+      },
+      "al_dhafra_connection": {
+        "en": "This is the region itself. Its capital is Madinat Zayed.",
+        "ar": "هذه هي المنطقة نفسها. وعاصمتها مدينة زايد."
+      }
+    },
+    {
+      "id": "madinat-zayed",
+      "explanation": {
+        "en": "A town 180 km southwest of Abu Dhabi city, on the road that leads south to the Liwa Oasis.",
+        "ar": "بلدة تقع على بعد 180 كيلومترًا جنوب غرب مدينة أبوظبي، على الطريق المتجه جنوبًا إلى واحة ليوا."
+      },
+      "al_dhafra_connection": {
+        "en": "Madinat Zayed is the capital of Al Dhafra Region. It hosts the Al Dhafra Dates Festival and the final of the Al Dhafra Festival.",
+        "ar": "مدينة زايد عاصمة منطقة الظفرة. وتستضيف مهرجان الظفرة للتمور ونهائيات مهرجان الظفرة."
+      }
+    },
+    {
+      "id": "ghayathi",
+      "explanation": {
+        "en": "A town that began as a Bedouin settlement. Many of its people now work in agriculture.",
+        "ar": "بلدة بدأت مستقرًا للبدو. ويعمل كثير من أهلها اليوم في الزراعة."
+      },
+      "al_dhafra_connection": {
+        "en": "Ghayathi is a town in Al Dhafra Region.",
+        "ar": "غياثي بلدة في منطقة الظفرة."
+      }
+    },
+    {
+      "id": "bani-yas",
+      "explanation": {
+        "en": "A tribal confederation of the United Arab Emirates, made up of around 20 tribes.",
+        "ar": "حلف قبلي في دولة الإمارات العربية المتحدة، يتكون من نحو 20 قبيلة."
+      },
+      "al_dhafra_connection": {
+        "en": "About half of the Bani Yas lived in the Liwa Oasis, and men from Liwa were pearl divers on the coast in summer.",
+        "ar": "عاش نحو نصف بني ياس في واحة ليوا، وكان رجال من ليوا يعملون غواصين على اللؤلؤ في الساحل صيفًا."
+      }
+    },
+    {
+      "id": "qaidh",
+      "explanation": {
+        "en": "The peak summer season. By tradition, caravans moved from the coast to the oases for it.",
+        "ar": "ذروة موسم الصيف. وجرت العادة أن تنتقل القوافل فيه من الساحل إلى الواحات."
+      },
+      "al_dhafra_connection": {
+        "en": "The Liwa Dates Festival in Al Dhafra is held during the rutab harvest season, when dates are picked fresh.",
+        "ar": "يُقام مهرجان ليوا للرطب في الظفرة في موسم جني الرطب، حين يُقطف التمر طازجًا."
+      }
+    },
+    {
+      "id": "mahadir-liwa",
+      "explanation": {
+        "en": "The name used for the settlements of the Liwa oasis, which now include more than 60 villages.",
+        "ar": "الاسم الذي يُطلق على مستقرات واحة ليوا، وهي تضم اليوم أكثر من 60 قرية."
+      },
+      "al_dhafra_connection": {
+        "en": "The Liwa Dates Festival judges model farms in two groups, Western and Eastern Liwa Mahadhir.",
+        "ar": "يحكّم مهرجان ليوا للرطب المزارع النموذجية في مجموعتين، محاضر ليوا الغربية ومحاضر ليوا الشرقية."
+      }
+    },
+    {
+      "id": "tila",
+      "explanation": {
+        "en": "A traditional folk game.",
+        "ar": "لعبة شعبية تقليدية."
+      },
+      "al_dhafra_connection": {
+        "en": "Tila is one of the folk games in the heritage area of the Liwa International Festival in Al Dhafra.",
+        "ar": "التيلة من الألعاب الشعبية في المنطقة التراثية بمهرجان ليوا الدولي في الظفرة."
+      }
+    },
+    {
+      "id": "karabi",
+      "explanation": {
+        "en": "A traditional folk game.",
+        "ar": "لعبة شعبية تقليدية."
+      },
+      "al_dhafra_connection": {
+        "en": "Karabi is one of the folk games in the heritage area of the Liwa International Festival in Al Dhafra.",
+        "ar": "الكرابي من الألعاب الشعبية في المنطقة التراثية بمهرجان ليوا الدولي في الظفرة."
+      }
+    },
+    {
+      "id": "ghaus",
+      "explanation": {
+        "en": "Pearl diving: recovering pearls from wild oysters in the sea. It was a traditional trade of the Gulf.",
+        "ar": "الغوص على اللؤلؤ: استخراج اللؤلؤ من المحار البري في البحر. وكان مهنة تقليدية في الخليج."
+      },
+      "al_dhafra_connection": {
+        "en": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+        "ar": "كان رجال من ليوا يعملون غواصين على اللؤلؤ في الساحل في أشهر الصيف، وكانت جزيرة دلما لقرون سوقًا لتجارة اللؤلؤ."
+      }
+    },
+    {
+      "id": "ghais",
+      "explanation": {
+        "en": "The diver on a pearling boat, who goes down into the sea to collect oysters.",
+        "ar": "الغواص على سفينة الغوص، وهو الذي ينزل إلى البحر لجمع المحار."
+      },
+      "al_dhafra_connection": {
+        "en": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+        "ar": "كان رجال من ليوا يعملون غواصين على اللؤلؤ في الساحل في أشهر الصيف، وكانت جزيرة دلما لقرون سوقًا لتجارة اللؤلؤ."
+      }
+    },
+    {
+      "id": "seib",
+      "explanation": {
+        "en": "The crewman on a pearling boat who pulls the diver up from the seabed.",
+        "ar": "البحار على سفينة الغوص الذي يسحب الغواص من قاع البحر."
+      },
+      "al_dhafra_connection": {
+        "en": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+        "ar": "كان رجال من ليوا يعملون غواصين على اللؤلؤ في الساحل في أشهر الصيف، وكانت جزيرة دلما لقرون سوقًا لتجارة اللؤلؤ."
+      }
+    },
+    {
+      "id": "diyeen",
+      "explanation": {
+        "en": "A bag spun from thick thread that the pearl diver hangs around his neck to hold the oysters he collects.",
+        "ar": "كيس منسوج من خيط غليظ يعلّقه الغواص في عنقه ليضع فيه المحار الذي يجمعه."
+      },
+      "al_dhafra_connection": {
+        "en": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+        "ar": "كان رجال من ليوا يعملون غواصين على اللؤلؤ في الساحل في أشهر الصيف، وكانت جزيرة دلما لقرون سوقًا لتجارة اللؤلؤ."
+      }
+    },
+    {
+      "id": "qaffal",
+      "explanation": {
+        "en": "The day of return at the end of a pearl diving trip.",
+        "ar": "يوم العودة في نهاية رحلة الغوص على اللؤلؤ."
+      },
+      "al_dhafra_connection": {
+        "en": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+        "ar": "كان رجال من ليوا يعملون غواصين على اللؤلؤ في الساحل في أشهر الصيف، وكانت جزيرة دلما لقرون سوقًا لتجارة اللؤلؤ."
+      }
+    },
+    {
+      "id": "naham",
+      "explanation": {
+        "en": "The singer on a pearling boat. He sings to the crew to ease the long trip and spur them on to work.",
+        "ar": "المغني على سفينة الغوص. يغني للبحارة ليخفف عنهم طول الرحلة ويحثهم على العمل."
+      },
+      "al_dhafra_connection": {
+        "en": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+        "ar": "كان رجال من ليوا يعملون غواصين على اللؤلؤ في الساحل في أشهر الصيف، وكانت جزيرة دلما لقرون سوقًا لتجارة اللؤلؤ."
+      }
+    },
+    {
+      "id": "tawwash",
+      "explanation": {
+        "en": "A pearl merchant who travels between the pearl diving boats.",
+        "ar": "تاجر لؤلؤ يتنقل بين سفن الغوص."
+      },
+      "al_dhafra_connection": {
+        "en": "Dalma Island in Al Dhafra was for centuries a marketplace for the pearl trade.",
+        "ar": "كانت جزيرة دلما في الظفرة لقرون سوقًا لتجارة اللؤلؤ."
+      }
+    },
+    {
+      "id": "mahar",
+      "explanation": {
+        "en": "Oysters, the shells that pearl divers collect from the sea.",
+        "ar": "المحار، وهو الأصداف التي يجمعها غواصو اللؤلؤ من البحر."
+      },
+      "al_dhafra_connection": {
+        "en": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+        "ar": "كان رجال من ليوا يعملون غواصين على اللؤلؤ في الساحل في أشهر الصيف، وكانت جزيرة دلما لقرون سوقًا لتجارة اللؤلؤ."
+      }
+    },
+    {
+      "id": "lulu",
+      "explanation": {
+        "en": "Pearls, which form inside the shells of some molluscs and oysters.",
+        "ar": "اللآلئ، وتتكون داخل أصداف بعض الرخويات والمحار."
+      },
+      "al_dhafra_connection": {
+        "en": "Men from Liwa were pearl divers on the coast in the summer months, and Dalma Island was for centuries a marketplace for the pearl trade.",
+        "ar": "كان رجال من ليوا يعملون غواصين على اللؤلؤ في الساحل في أشهر الصيف، وكانت جزيرة دلما لقرون سوقًا لتجارة اللؤلؤ."
+      }
+    },
+    {
+      "id": "nokhada",
+      "explanation": {
+        "en": "The owner and captain of a fishing or trading boat, whom all the sailors turn to for decisions.",
+        "ar": "مالك سفينة الصيد أو التجارة وقبطانها، الذي يرجع إليه جميع البحارة في القرارات."
+      },
+      "al_dhafra_connection": {
+        "en": "The Noukhthat Abu Dhabi summer programme trained young sailors in traditional sailing and dhow handling, with activities at Al Mirfa and on Dalma Island in Al Dhafra.",
+        "ar": "درّب برنامج نواخذة أبوظبي الصيفي البحارة الشباب على الإبحار التقليدي وقيادة السفن الخشبية، بأنشطة في المرفأ وفي جزيرة دلما في الظفرة."
+      }
+    },
+    {
+      "id": "mahmal",
+      "explanation": {
+        "en": "A traditional boat. The boats that carried the pearl divers were called mahmal.",
+        "ar": "قارب تقليدي. وكانت السفن التي تحمل غواصي اللؤلؤ تُسمى المحامل."
+      },
+      "al_dhafra_connection": {
+        "en": "The Dalma Historic Race in Al Dhafra is a long-distance race for 60-foot sailing mahmals.",
+        "ar": "سباق دلما التاريخي في الظفرة سباق لمسافات طويلة للمحامل الشراعية بطول 60 قدمًا."
+      }
+    },
+    {
+      "id": "jalboot",
+      "explanation": {
+        "en": "A small to medium-sized dhow. It was the main pearl diving boat in parts of the Gulf.",
+        "ar": "سفينة خشبية صغيرة إلى متوسطة الحجم. وكانت سفينة الغوص الرئيسية في أجزاء من الخليج."
+      },
+      "al_dhafra_connection": {
+        "en": "Traditional sailing dhows race from Dalma Island in Al Dhafra at the Dalma Race Festival.",
+        "ar": "تنطلق السفن الشراعية التقليدية في سباقها من جزيرة دلما في الظفرة خلال مهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "sanbouk",
+      "explanation": {
+        "en": "A traditional wooden sailing dhow, the largest type seen in the Gulf today.",
+        "ar": "سفينة شراعية خشبية تقليدية، وهي أكبر نوع يُرى في الخليج اليوم."
+      },
+      "al_dhafra_connection": {
+        "en": "Traditional sailing dhows race from Dalma Island in Al Dhafra at the Dalma Race Festival.",
+        "ar": "تنطلق السفن الشراعية التقليدية في سباقها من جزيرة دلما في الظفرة خلال مهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "boom",
+      "explanation": {
+        "en": "A large dhow with a tapering stern. It carried trade and water and served the pearl trade in the Gulf before oil.",
+        "ar": "سفينة خشبية كبيرة ذات مؤخرة مدببة. كانت تنقل البضائع والماء، وتخدم تجارة اللؤلؤ في الخليج قبل النفط."
+      },
+      "al_dhafra_connection": {
+        "en": "Traditional sailing dhows race from Dalma Island in Al Dhafra at the Dalma Race Festival.",
+        "ar": "تنطلق السفن الشراعية التقليدية في سباقها من جزيرة دلما في الظفرة خلال مهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "shira",
+      "explanation": {
+        "en": "A sail, such as the sails made for mahmal boats.",
+        "ar": "قلع السفينة، مثل الأشرعة التي تُصنع للمحامل."
+      },
+      "al_dhafra_connection": {
+        "en": "The Dalma Historic Race in Al Dhafra is a long-distance race for sailing dhows.",
+        "ar": "سباق دلما التاريخي في الظفرة سباق لمسافات طويلة للسفن الشراعية."
+      }
+    },
+    {
+      "id": "tajdeef",
+      "explanation": {
+        "en": "Rowing. Traditional rowing boats race at heritage sea festivals.",
+        "ar": "دفع القارب بالمجاديف. وتتسابق قوارب التجديف التقليدية في المهرجانات البحرية التراثية."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Sila Marine Festival in Al Dhafra is led by a race for 40-foot traditional rowing boats.",
+        "ar": "يتصدر فعاليات مهرجان السلع البحري في الظفرة سباق لقوارب التجديف التقليدية بطول 40 قدمًا."
+      }
+    },
+    {
+      "id": "gargoor",
+      "explanation": {
+        "en": "A fish trap: a cage shaped like half an egg, made of palm fronds or wire. Its funnel-shaped entrance stops the fish escaping.",
+        "ar": "فخ للسمك: قفص على شكل نصف بيضة، يُصنع من سعف النخيل أو الأسلاك. ومدخله على شكل قمع يمنع السمك من الهرب."
+      },
+      "al_dhafra_connection": {
+        "en": "Fishing is part of Al Dhafra's sea heritage. The Al Dhafra Grand Kingfish Championships are fishing contests named after the region.",
+        "ar": "صيد السمك جزء من التراث البحري للظفرة. وبطولات الظفرة الكبرى لصيد الكنعد مسابقات صيد تحمل اسم المنطقة."
+      }
+    },
+    {
+      "id": "kanaad",
+      "explanation": {
+        "en": "Kingfish, a fish caught in fishing contests.",
+        "ar": "الكنعد، نوع من السمك يُصطاد في مسابقات الصيد."
+      },
+      "al_dhafra_connection": {
+        "en": "The Abu Dhabi Heritage Authority runs the Al Dhafra Grand Kingfish Championships, whose Arabic name uses this word.",
+        "ar": "تنظم هيئة أبوظبي للتراث بطولات الظفرة الكبرى لصيد الكنعد، والكلمة جزء من اسمها."
+      }
+    },
+    {
+      "id": "dalma",
+      "explanation": {
+        "en": "An Emirati island in the Gulf, about 42 kilometres off the coast of the Emirate of Abu Dhabi. For centuries it was a marketplace for the pearl trade.",
+        "ar": "جزيرة إماراتية في الخليج، تبعد نحو 42 كيلومترًا عن ساحل إمارة أبوظبي. وكانت لقرون سوقًا لتجارة اللؤلؤ."
+      },
+      "al_dhafra_connection": {
+        "en": "Dalma Island is in Al Dhafra Region and hosts the Dalma Race Festival.",
+        "ar": "تقع جزيرة دلما في منطقة الظفرة، وتستضيف مهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "sir-bani-yas",
+      "explanation": {
+        "en": "A natural island 170 km southwest of Abu Dhabi city, which Sheikh Zayed made into a nature reserve.",
+        "ar": "جزيرة طبيعية تقع على بعد 170 كيلومترًا جنوب غرب مدينة أبوظبي، حوّلها الشيخ زايد إلى محمية طبيعية."
+      },
+      "al_dhafra_connection": {
+        "en": "Sir Bani Yas is one of the islands of Al Dhafra Region, and the Dalma dhow race passes it.",
+        "ar": "صير بني ياس إحدى جزر منطقة الظفرة، ويمر بها سباق دلما للسفن التقليدية."
+      }
+    },
+    {
+      "id": "gahwa",
+      "explanation": {
+        "en": "Arabic coffee, a symbol of generosity and hospitality. Older people and guests are served first, and it is poured with the right hand.",
+        "ar": "القهوة العربية، رمز الكرم والضيافة. يُبدأ بكبار السن والضيوف في تقديمها، وتُصب باليد اليمنى."
+      },
+      "al_dhafra_connection": {
+        "en": "A live workshop at the Liwa International Festival in Al Dhafra shows how Emirati gahwa is presented and served.",
+        "ar": "تعرض ورشة حية في مهرجان ليوا الدولي في الظفرة طريقة تقديم القهوة الإماراتية وصبّها."
+      }
+    },
+    {
+      "id": "dallah",
+      "explanation": {
+        "en": "The Arabic coffee pot, used to brew and serve coffee.",
+        "ar": "إبريق القهوة العربية، ويُستخدم لإعداد القهوة وصبّها."
+      },
+      "al_dhafra_connection": {
+        "en": "A live workshop at the Liwa International Festival in Al Dhafra shows how Emirati gahwa is presented and served.",
+        "ar": "تعرض ورشة حية في مهرجان ليوا الدولي في الظفرة طريقة تقديم القهوة الإماراتية وصبّها."
+      }
+    },
+    {
+      "id": "finjan",
+      "explanation": {
+        "en": "The small cup in which Arabic coffee is served.",
+        "ar": "الكوب الصغير الذي تُقدم فيه القهوة العربية."
+      },
+      "al_dhafra_connection": {
+        "en": "A live workshop at the Liwa International Festival in Al Dhafra shows how Emirati gahwa is presented and served.",
+        "ar": "تعرض ورشة حية في مهرجان ليوا الدولي في الظفرة طريقة تقديم القهوة الإماراتية وصبّها."
+      }
+    },
+    {
+      "id": "hail",
+      "explanation": {
+        "en": "Cardamom, a spice often added to Arabic coffee.",
+        "ar": "الهيل، بهار يُضاف كثيرًا إلى القهوة العربية."
+      },
+      "al_dhafra_connection": {
+        "en": "A live workshop at the Liwa International Festival in Al Dhafra shows how Emirati gahwa is presented and served.",
+        "ar": "تعرض ورشة حية في مهرجان ليوا الدولي في الظفرة طريقة تقديم القهوة الإماراتية وصبّها."
+      }
+    },
+    {
+      "id": "harees",
+      "explanation": {
+        "en": "A dish made mainly from wheat grain, meat or chicken, and ghee, simmered and pounded until smooth. It is served in shared dishes and linked to important occasions.",
+        "ar": "طبق يُعد أساسًا من حبوب القمح واللحم أو الدجاج والسمن، يُطهى على نار هادئة ويُضرب حتى يصبح ناعمًا. ويُقدم في صحون مشتركة، ويرتبط بالمناسبات المهمة."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات للطبخ التقليدي، ومنها في مهرجان الظفرة ومهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "luqaimat",
+      "explanation": {
+        "en": "A sweet of deep-fried balls of batter, rolled in sesame seeds and drizzled with date honey or honey.",
+        "ar": "حلوى من كرات العجين المقلية في الزيت، تُغطى بالسمسم ويُسكب عليها دبس التمر أو العسل."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold best dessert contests, at the Dalma Race Festival and the Al Sila Marine Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات لأفضل حلوى، في مهرجان سباق دلما ومهرجان السلع البحري."
+      }
+    },
+    {
+      "id": "khameer",
+      "explanation": {
+        "en": "A bread eaten at breakfast, served with cheese, date syrup or eggs.",
+        "ar": "خبز يؤكل في الفطور، ويُقدم مع الجبن أو دبس التمر أو البيض."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات للطبخ التقليدي، ومنها في مهرجان الظفرة ومهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "regag",
+      "explanation": {
+        "en": "A bread eaten at breakfast with cheese, date syrup or eggs. It is also the base of thareed.",
+        "ar": "خبز يؤكل في الفطور مع الجبن أو دبس التمر أو البيض. وهو أيضًا أساس الثريد."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات للطبخ التقليدي، ومنها في مهرجان الظفرة ومهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "machboos",
+      "explanation": {
+        "en": "A meal based on long-grain rice, served across the Gulf and often cooked with lamb, goat or chicken.",
+        "ar": "وجبة أساسها الأرز طويل الحبة، تُقدم في أنحاء الخليج، وتُطبخ كثيرًا بلحم الضأن أو الماعز أو الدجاج."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات للطبخ التقليدي، ومنها في مهرجان الظفرة ومهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "thareed",
+      "explanation": {
+        "en": "An old and popular Emirati dish of regag bread with meat or chicken broth poured over it.",
+        "ar": "طبق إماراتي قديم ومحبوب، من خبز الرقاق يُسكب عليه مرق اللحم أو الدجاج."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات للطبخ التقليدي، ومنها في مهرجان الظفرة ومهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "balaleet",
+      "explanation": {
+        "en": "A Gulf dish made mainly of vermicelli, cardamom, saffron and sugar. It is usually served with fried egg.",
+        "ar": "طبق خليجي يُعد أساسًا من الشعيرية والهيل والزعفران والسكر. ويُقدم عادة مع البيض المقلي."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات للطبخ التقليدي، ومنها في مهرجان الظفرة ومهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "khabeesa",
+      "explanation": {
+        "en": "A sweet made from toasted flour, water, sugar and saffron.",
+        "ar": "حلوى تُصنع من الطحين المحمص والماء والسكر والزعفران."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold best dessert contests, at the Dalma Race Festival and the Al Sila Marine Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات لأفضل حلوى، في مهرجان سباق دلما ومهرجان السلع البحري."
+      }
+    },
+    {
+      "id": "saloona",
+      "explanation": {
+        "en": "A broth or soup of lamb, chicken or seafood with spices.",
+        "ar": "مرق أو حساء من لحم الضأن أو الدجاج أو المأكولات البحرية مع البهارات."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات للطبخ التقليدي، ومنها في مهرجان الظفرة ومهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "laban-hamidh",
+      "explanation": {
+        "en": "Sour milk.",
+        "ar": "حليب حامض."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Festival holds a sour milk contest alongside its cooking and traditional dress contests.",
+        "ar": "يقيم مهرجان الظفرة مسابقة للبن الحامض إلى جانب مسابقات الطبخ والزي التقليدي."
+      }
+    },
+    {
+      "id": "bezar",
+      "explanation": {
+        "en": "The Emirati spice blend used in cooking.",
+        "ar": "خلطة البهارات الإماراتية المستخدمة في الطبخ."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات للطبخ التقليدي، ومنها في مهرجان الظفرة ومهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "loomi",
+      "explanation": {
+        "en": "Dried lime, used to flavour dishes such as machboos.",
+        "ar": "الليمون المجفف، ويُستخدم لإضفاء النكهة على أطباق مثل المجبوس."
+      },
+      "al_dhafra_connection": {
+        "en": "Al Dhafra festivals hold traditional cooking contests, for example at the Al Dhafra Festival and the Dalma Race Festival.",
+        "ar": "تقيم مهرجانات الظفرة مسابقات للطبخ التقليدي، ومنها في مهرجان الظفرة ومهرجان سباق دلما."
+      }
+    },
+    {
+      "id": "dibs",
+      "explanation": {
+        "en": "Date syrup: a thick, dark brown, very sweet syrup extracted from dates.",
+        "ar": "عصارة التمر: شراب كثيف بني داكن شديد الحلاوة يُستخلص من التمر."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Dates Festival in Madinat Zayed includes a competition for cooking with dates and date products.",
+        "ar": "يضم مهرجان الظفرة للتمور في مدينة زايد مسابقة للطبخ بالتمور ومنتجاتها."
+      }
+    },
+    {
+      "id": "halib-al-ibl",
+      "explanation": {
+        "en": "Camel milk, which has long supported nomad and herding cultures.",
+        "ar": "حليب الإبل، الذي اعتمدت عليه ثقافات الرحّل والرعي منذ زمن طويل."
+      },
+      "al_dhafra_connection": {
+        "en": "The Al Dhafra Festival holds camel milking competitions.",
+        "ar": "يقيم مهرجان الظفرة مسابقات لحلب الإبل."
+      }
+    },
+    {
+      "id": "majlis",
+      "explanation": {
+        "en": "A sitting place where community members gather to discuss local events, exchange news, receive guests and socialise. It usually has carpets, cushions and a fire for making coffee.",
+        "ar": "مكان للجلوس يجتمع فيه أفراد المجتمع لمناقشة الأحداث المحلية وتبادل الأخبار واستقبال الضيوف والتواصل فيما بينهم. ويكون فيه عادة سجاد ووسائد ونار لإعداد القهوة."
+      },
+      "al_dhafra_connection": {
+        "en": "An Emirati Majlis in the Heritage Village of the Liwa International Festival in Al Dhafra teaches visitors majlis manners.",
+        "ar": "يعلّم مجلس إماراتي في القرية التراثية بمهرجان ليوا الدولي في الظفرة الزوار آداب المجلس."
+      }
+    },
+    {
+      "id": "sana",
+      "explanation": {
+        "en": "Emirati social etiquette: the right way to enter, greet, sit, and welcome and honour guests.",
+        "ar": "آداب السلوك الاجتماعي الإماراتية: الطريقة الصحيحة للدخول والسلام والجلوس، والترحيب بالضيوف وإكرامهم."
+      },
+      "al_dhafra_connection": {
+        "en": "The Heritage Village at the Liwa International Festival in Al Dhafra teaches sana' through an Emirati Majlis.",
+        "ar": "تعلّم القرية التراثية في مهرجان ليوا الدولي في الظفرة السنع من خلال مجلس إماراتي."
+      }
+    }
+  ]
+}
