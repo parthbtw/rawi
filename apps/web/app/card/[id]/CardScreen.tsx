@@ -409,10 +409,10 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
                               type="button"
                               className={styles.from}
                               onClick={() => play(line.start)}
-                              aria-label={fill(t.player.playFrom, { time: formatTime(line.start) })}
+                              aria-label={fill(t.player.playFrom, { time: line.time })}
                             >
                               <Icon name="play" size={10} />
-                              <span dir="ltr">{formatTime(line.start)}</span>
+                              <span dir="ltr">{line.time}</span>
                             </button>
                             <CaptionLine
                               text={line.text}
