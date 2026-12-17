@@ -23,8 +23,8 @@ and switches the language.
    and allow the microphone. Speak Emirati Arabic, or play a story on a
    second device next to the phone. Captions appear phrase by phrase, with
    English under each line. Tap **Stop** to end. If the speech model was
-   asleep, the screen says **Waking the speech model**, and the first
-   captions can take a few minutes.
+   asleep, the screen says **Waking the speech model** for about 20
+   seconds before the first captions.
 3. **A Voice card.** Open
    https://rawi-captions.vercel.app/card/example-heritage-2, an example card
    made with a computer voice. Tap **Play** to hear it with its captions,
@@ -53,9 +53,10 @@ scores 22.6, against 30.7 and 36.8. Rawi was never trained, tuned or chosen
 on these test sets. On a heritage test set of computer voices it wrote 181
 of 191 heritage words, against 134, which shows that it learned to write
 them, not that it hears them better from people. On Tuesday 15 December
-2026 three testers also used the live app on their own iPhones to caption
-their own Arabic speech, and all five parts held up. The full table, the
-limits and the people test are under [The proof](#the-proof).
+2026 three testers who speak Emirati Arabic used the live app on their own
+iPhones. All three got Arabic captions with English for their own speech
+and said Rawi got most of it right. The full table, the limits and the
+people test are under [The proof](#the-proof).
 
 ## What it does
 
@@ -115,10 +116,12 @@ real Emirati speech. Rawi was never trained, tuned or chosen on them.
 All of this, with every model, the rules and the known limits, is in
 [docs/benchmark.md](docs/benchmark.md).
 
-Real people used the app too. On Tuesday 15 December 2026 three testers used
-the live app on their own iPhones and captioned their own Arabic speech, and
-all five parts held up: the screens, Listen, the Voice card, the Majlis and
-the Word passport.
+Real people used the app too. On Tuesday 15 December 2026 three testers who
+speak Emirati Arabic used the live app on their own iPhones. They captioned
+about 30 seconds of their own speech and tried a story, Listen, a Voice card
+and the Word passport. All three got Arabic captions with English for their
+own speech and said Rawi got most of it right. They also found problems,
+such as a slow first caption, which were fixed on 18 December.
 
 ## How it is built
 

@@ -9,10 +9,14 @@ Updated on Friday 18 December 2026, before the final submission.
 | Tuesday 15 December 2026, 23:59 | Milestone 3: working core | The core works end to end and has been tested with at least 2 real people. |
 | Saturday 19 December 2026, 23:59 | Final submission | The entry is submitted to the TATWEER Hackathon, Track 2: Community. Parth submits by 18:00. |
 
-Milestone 3 passed. On Tuesday 15 December 2026 three testers used the live
-app on their own iPhones and captioned their own Arabic speech, and all five
-parts held up. Building stops on Friday 18 December at 20:00, UAE time.
-After that only fixes, and Saturday is for checking and submitting.
+Milestone 3 passed. On Tuesday 15 December 2026 three testers who speak
+Emirati Arabic used the live app on their own iPhones. They captioned about
+30 seconds of their own speech and tried a story, Listen, a Voice card and
+the Word passport. All three got Arabic captions with English for their own
+speech and said Rawi got most of it right. They also found problems, such as
+a slow first caption, which were fixed on 18 December.
+Building stops on Friday 18 December at 20:00, UAE time. After that only
+fixes, and Saturday is for checking and submitting.
 
 Judging is on 21 to 23 December 2026, and the top 10 are named on
 23 December. If Rawi reaches the top 10, Parth presents it in person in
@@ -131,8 +135,8 @@ Rules for this round, on top of `CLAUDE.md`:
 
 The work ran ahead of this table. By the night of Monday 14 December all
 five parts of the MVP were live: the new screens, Listen, the Voice card,
-the Majlis and the Word passport. The people test ran on them on Tuesday
-15 December.
+the Majlis and the Word passport. The people test ran on the live app on
+Tuesday 15 December.
 
 Parth's brief of Thursday 17 December set the final stretch: small fixes
 for what the testers found, each in its own pull request and Listen first,
