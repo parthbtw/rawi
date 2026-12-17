@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { SectionHeader } from "@/components/ui";
-import { SOURCE_LINKS, SOURCE_NOTES, type SampleSource } from "@/lib/clip/samples";
+import { SOURCE_LINKS, SOURCE_NOTES, type SampleSource, sourceNoteAr } from "@/lib/clip/samples";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import styles from "./CaptionsAbout.module.css";
 
@@ -33,10 +33,12 @@ export function formatDay(day: string, lang: "en" | "ar"): string {
 
 /**
  * Which models wrote the captions and the English, when, and where the
- * speech comes from with its credit and licence links.
+ * speech comes from with its credit and licence links. In Arabic a source
+ * note that has a machine translated Arabic shows it, with a note that says so.
  */
 export function CaptionsAbout({ modelId, versionZero = false, savedOn, englishModel, speech }: CaptionsAboutProps) {
   const { t, lang } = useLanguage();
+  const noteAr = speech && lang === "ar" ? sourceNoteAr(speech) : null;
   return (
     <section className={styles.about} aria-labelledby="captions-about">
       <SectionHeader id="captions-about" title={t.player.aboutCaptions} level={3} />
@@ -58,8 +60,8 @@ export function CaptionsAbout({ modelId, versionZero = false, savedOn, englishMo
         </p>
       ) : null}
       {speech ? (
-        <p className={styles.credit} lang="en" dir="ltr">
-          {SOURCE_NOTES[speech]}
+        <p className={styles.credit} lang={noteAr ? "ar" : "en"} dir={noteAr ? "rtl" : "ltr"}>
+          {noteAr ? `${noteAr} ${t.word.machineArabic}` : SOURCE_NOTES[speech]}
           {SOURCE_LINKS[speech].map((link) => (
             <Fragment key={link.href}>
               {" "}

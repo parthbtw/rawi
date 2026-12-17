@@ -27,6 +27,7 @@ import { useLanguage } from "@/i18n/LanguageProvider";
 import { SCREENS } from "@/lib/app/screens";
 import { formatTime } from "@/lib/clip/samples";
 import { termById } from "@/lib/glossary/terms";
+import { wordNote, wordTexts } from "@/lib/passport/arabic";
 import { collect } from "@/lib/passport/store";
 import { fill, formatDay, scriptLang } from "@/lib/voicecard/format";
 import type { CardLookup } from "@/lib/voicecard/handlers";
@@ -505,22 +506,33 @@ function CardDetail({ first, origin }: { first: PublicCard; origin: string }) {
         </ListGroup>
       </DragSheet>
       <DragSheet open={openTerm !== null} onClose={() => setOpenTerm(null)} label={t.word.info}>
-        {openTerm ? (
-          <div className={styles.word}>
-            <p className={styles.term} lang="ar" dir="rtl">
-              {openTerm.term}
-            </p>
-            <InfoRows
-              rows={[
-                { label: t.word.howToSay, value: openTerm.transliteration, valueLang: "en" },
-                { label: t.word.meaning, value: openTerm.explanation, valueLang: "en" },
-              ]}
-            />
-            {lang === "ar" ? <p className={styles.note}>{t.word.englishOnly}</p> : null}
-          </div>
-        ) : null}
+        {openTerm ? <CardWord word={openTerm} /> : null}
       </DragSheet>
     </SheetHost>
+  );
+}
+
+// A heritage word from the card's lines: how to say it and what it means. In
+// Arabic the meaning is the glossary's machine translated Arabic, with a note
+// that says so.
+function CardWord({ word }: { word: CardTermView }) {
+  const { t, lang } = useLanguage();
+  const term = termById(word.id) ?? { id: word.id, explanation_en: word.explanation, al_dhafra_connection: "" };
+  const texts = wordTexts(term, lang);
+  const note = wordNote(texts.note, t);
+  return (
+    <div className={styles.word}>
+      <p className={styles.term} lang="ar" dir="rtl">
+        {word.term}
+      </p>
+      <InfoRows
+        rows={[
+          { label: t.word.howToSay, value: word.transliteration, valueLang: "en" },
+          { label: t.word.meaning, value: texts.meaning, valueLang: texts.lang },
+        ]}
+      />
+      {note ? <p className={styles.note}>{note}</p> : null}
+    </div>
   );
 }
 

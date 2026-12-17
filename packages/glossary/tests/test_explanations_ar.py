@@ -10,7 +10,10 @@ from jsonschema import Draft202012Validator
 
 PACKAGE_DIR = Path(__file__).resolve().parents[1]
 
-FIELDS = {"explanation": "explanation_en", "al_dhafra_connection": "al_dhafra_connection"}
+FIELDS = {
+    "explanation": "explanation_en",
+    "al_dhafra_connection": "al_dhafra_connection",
+}
 
 ARABIC_LETTER = re.compile("[\N{ARABIC LETTER HAMZA}-\N{ARABIC LETTER YEH}]")
 LATIN_LETTER = re.compile("[A-Za-z]")
@@ -70,7 +73,8 @@ def test_it_says_the_arabic_is_machine_translated(arabic):
 
 
 def test_every_glossary_entry_has_arabic_in_the_glossary_order(arabic, terms):
-    assert [entry["id"] for entry in arabic["entries"]] == [term["id"] for term in terms]
+    ids = [entry["id"] for entry in arabic["entries"]]
+    assert ids == [term["id"] for term in terms]
 
 
 def test_the_arabic_was_made_from_the_current_english(arabic, terms):

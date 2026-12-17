@@ -10,6 +10,7 @@ export const CATEGORY_IDS: readonly string[] =
 export type PassportWord = CollectedWord & {
   term: string;
   transliteration: string;
+  // What the word means, in English. lib/passport/arabic gives the Arabic.
   explanation: string;
   // How the word ties to Al Dhafra, in English.
   connection: string;

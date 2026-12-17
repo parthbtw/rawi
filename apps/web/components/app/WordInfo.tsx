@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { type InfoRow, InfoRows } from "@/components/ui";
 import type { GlossaryTerm } from "@/lib/glossary/terms";
+import { wordNote, wordTexts } from "@/lib/passport/arabic";
 import { getPassport, getServerPassport, subscribe } from "@/lib/passport/store";
 import { formatMonths, visitFor } from "@/lib/passport/visit";
 import { useLanguage } from "@/i18n/LanguageProvider";
@@ -31,8 +32,9 @@ type WordInfoProps = {
 /**
  * Everything about one heritage word: the word in large Arabic, how to say
  * it, its meaning, its link to Al Dhafra, the place and the time of year to
- * come back, and its source. Every sentence comes from packages/glossary;
- * nothing is written by a model.
+ * come back, and its source. Every sentence comes from packages/glossary.
+ * In Arabic the meaning and the link to Al Dhafra are machine translations
+ * of the glossary's English, and a note under them says so.
  */
 export function WordInfo({ term, level = 2 }: WordInfoProps) {
   const { t, lang } = useLanguage();
@@ -42,11 +44,13 @@ export function WordInfo({ term, level = 2 }: WordInfoProps) {
   const place = visit?.place;
   const Heading = level === 1 ? "h1" : "h2";
   const categories: Record<string, string> = t.categories;
+  const texts = wordTexts(term, lang);
+  const note = wordNote(texts.note, t);
 
   const rows: InfoRow[] = [
     { label: t.word.howToSay, value: term.transliteration, valueLang: "en", copy: true },
-    { label: t.word.meaning, value: term.explanation_en, valueLang: "en" },
-    { label: t.word.alDhafra, value: term.al_dhafra_connection, valueLang: "en" },
+    { label: t.word.meaning, value: texts.meaning, valueLang: texts.lang },
+    { label: t.word.alDhafra, value: texts.connection, valueLang: texts.lang },
   ];
   if (place) rows.push({ label: t.word.place, value: lang === "ar" ? place.nameAr : place.name });
   if (event) {
@@ -73,7 +77,7 @@ export function WordInfo({ term, level = 2 }: WordInfoProps) {
       </header>
       <InfoRows title={t.word.info} rows={rows} />
       {term.status !== "verified" ? <p className={styles.note}>{t.word.checking}</p> : null}
-      {lang === "ar" ? <p className={styles.note}>{t.word.englishOnly}</p> : null}
+      {note ? <p className={styles.note}>{note}</p> : null}
     </article>
   );
 }
