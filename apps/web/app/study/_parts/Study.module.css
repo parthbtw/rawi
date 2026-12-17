@@ -1,0 +1,186 @@
+/* The study screens follow Home's composition, as the clip page does: the
+   dark gradient top with the title, then the white sheet. Text on the
+   gradient stays in its dark part, so it keeps 4.5:1 against the ground. */
+
+.screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--color-black);
+}
+
+/* The light lower part of Home's gradient runs on under the sheet: a study
+   screen has no tiles to put there, and its title and text always sit on the
+   dark part, at 4.5:1 or more. */
+.top {
+  position: relative;
+  padding-bottom: 286px;
+  margin-bottom: -255px;
+  color: var(--color-white);
+  isolation: isolate;
+}
+
+.topContent {
+  position: relative;
+  z-index: 1;
+  padding-top: max(calc(var(--safe-top) - 4.75px), 8px);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-hit-min);
+  padding-inline: 8px;
+}
+
+.hero {
+  padding: 4px var(--space-page-margin) 0;
+}
+
+.mark {
+  margin-bottom: 16px;
+  color: var(--color-white);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-white);
+}
+
+/* The title takes focus when a step opens, for screen readers; it is not a
+   control, so it shows no ring. */
+.title:focus {
+  outline: none;
+}
+
+.lead {
+  max-width: 346px;
+  margin: 8px 0 0;
+  color: var(--color-white);
+  text-wrap: pretty;
+}
+
+.player {
+  margin-top: 22px;
+}
+
+/* The sheet reaches the bottom of the screen, however short the step. */
+.sheet {
+  position: relative;
+  z-index: 2;
+  flex: 1 0 auto;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 var(--space-page-margin);
+}
+
+.stack:empty {
+  display: none;
+}
+
+.pager {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 10px;
+}
+
+.block {
+  margin-top: 20px;
+  padding-inline: var(--space-page-margin);
+}
+
+.label {
+  margin: 0 0 10px;
+  color: var(--color-ink-label);
+}
+
+.caption {
+  padding-bottom: 4px;
+}
+
+.note {
+  margin: 8px 0 0;
+  padding-inline: var(--space-page-margin);
+  color: var(--color-ink-soft);
+}
+
+.block .note,
+.next .note {
+  padding-inline: 0;
+}
+
+.section {
+  margin-top: 28px;
+}
+
+.text {
+  margin: 0 0 12px;
+  padding-inline: var(--space-page-margin);
+  color: var(--color-black);
+}
+
+.question {
+  margin-top: 28px;
+}
+
+.questionNumber {
+  margin: 0 0 4px;
+  padding-inline: var(--space-page-margin);
+  color: var(--color-ink-label);
+}
+
+.next {
+  margin-top: 28px;
+  padding-inline: var(--space-page-margin);
+}
+
+.next .note {
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  padding-inline: var(--space-page-margin);
+}
+
+.actions + * {
+  margin-top: 20px;
+}
+
+.section .actions {
+  margin-top: 20px;
+}
+
+/* As the keypad is shown in the gallery. */
+.keypadBox {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 393px;
+  margin-inline: auto;
+  padding-top: 8px;
+}
+
+.keypadBox .next {
+  margin-top: 0;
+}
+
+.end {
+  height: calc(48px + var(--safe-bottom));
+}
+
+/* On a laptop the page keeps a phone-like column in the middle. */
+@media (min-width: 760px) {
+  .topContent,
+  .sheet {
+    padding-inline: calc((100% - 560px) / 2);
+  }
+}

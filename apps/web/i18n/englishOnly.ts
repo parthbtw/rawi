@@ -4,8 +4,6 @@
 // strings files, its thread takes the path off this list in the same PR.
 export const ENGLISH_ONLY_PATHS: readonly string[] = [
   "/listen/check",
-  "/study",
-  "/results",
 ];
 
 /** True for a listed path and every path below it; "/" matches only itself. */

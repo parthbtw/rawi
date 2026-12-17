@@ -1,9 +1,9 @@
 # Rawi
 
-Rawi (راوي) captions Emirati Arabic speech, translates each line to English
-and explains Al Dhafra heritage terms, then saves the story under the
-speaker's name. It is a speech model fine-tuned on Emirati dialect with an
-installable web app (PWA) around it.
+Rawi (راوي) captions Emirati Arabic speech, translates each line and
+explains Al Dhafra heritage terms. A speaker can keep their story as a Voice
+card under their own name. It is a speech model fine-tuned on Emirati
+dialect with an installable web app (PWA) around it.
 
 It is Parth's solo entry for the TATWEER Hackathon, Track 2: Community. The
 proof for judges is a benchmark showing that general speech AI mishears
@@ -14,6 +14,10 @@ people run inside the app.
 
 - Tuesday 15 December 2026: a working core tested with at least 2 real people.
 - Saturday 19 December 2026: final submission.
+
+Judging is on 21 to 23 December 2026. If Rawi reaches the top 10, Parth
+presents it in person in Liwa on Saturday 26 December 2026, with the stage
+script in `docs/demo-script.md`. The live app must keep working until then.
 
 Speed matters, but a broken foundation costs more than a slow one.
 
@@ -60,6 +64,12 @@ Speed matters, but a broken foundation costs more than a slow one.
     another thread's folders. Ask the coordinator instead.
 12. Parth is a beginner with some of these tools. Give him numbered steps and
     exact names, with no assumed knowledge.
+13. Training is over. The speech model and the live speech service stay
+    frozen. Do not unfreeze, redeploy or change them.
+14. Never invent people, quotes, listener counts or statistics. Examples are
+    labelled as examples.
+15. No test calls the live speech service or OpenAI. Tests use the stand-in
+    server and saved captions.
 
 ## Definition of done
 
@@ -74,7 +84,7 @@ A change is done when all of these are true:
 
 | Path | What lives there |
 | --- | --- |
-| `apps/web` | Next.js App Router app with TypeScript, Tailwind and PWA support. Routes: `/listen`, `/clip`, `/story/[id]`, `/stage`, `/study`, `/results`. |
+| `apps/web` | Next.js App Router app with TypeScript, Tailwind and PWA support. Routes: `/` (Welcome), `/home`, `/clip`, `/story/[id]`, `/word/[id]`, `/search`, `/more`, `/listen`, `/card/new`, `/card/[id]`, `/majlis`, `/stage/[roomId]`, `/passport`, `/study`, `/results`. `lib/app/screens.ts` says which screens the app links to. |
 | `apps/web/components/ui` | The shared components of the design system. Every one is shown in every state on `/gallery`, which nothing in the app links to. |
 | `apps/web/design` | `tokens.ts`, the single source of every colour, type style, space and motion value, and the logo geometry. |
 | `apps/web/i18n` | All interface text in English and Arabic, and the language switch. |
@@ -125,9 +135,11 @@ python3 scripts/check_hygiene.py --base origin/main
 - The web app runs Next.js 16.5, which differs from older versions in
   routing types, caching and config. Read the matching guide in
   `apps/web/node_modules/next/dist/docs/` before writing web code.
-- `cacheComponents` is on. A page that reads request data such as `params`
-  must do it inside a `Suspense` boundary. `apps/web/app/story/[id]/page.tsx`
-  shows the pattern.
+- `cacheComponents` is on. A page that reads request data such as
+  `searchParams` or cookies must do it inside a `Suspense` boundary. So must
+  a page that reads `params`, unless `generateStaticParams` lists its values.
+  See "With Cache Components" in
+  `apps/web/node_modules/next/dist/docs/app/api-reference/file-conventions/dynamic-routes.md`.
 - Stay on TypeScript 5. `eslint-config-next` does not support TypeScript 7
   yet.
 - Each Python project has its own `pyproject.toml` and `uv.lock`, so threads
@@ -135,3 +147,4 @@ python3 scripts/check_hygiene.py --base origin/main
 - In Python source, write special characters by name, for example
   `"\N{EM DASH}"`, so the hygiene check and reviewers can see them.
 - Datasets, audio files and model weights never go into git.
+- A merge to main publishes https://rawi-captions.vercel.app at once.

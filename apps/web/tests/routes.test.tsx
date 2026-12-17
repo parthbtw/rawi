@@ -24,6 +24,7 @@ const PAGE_FILES: Record<string, string> = {
   "/majlis": "majlis/page.tsx",
   "/majlis/join": "majlis/join/page.tsx",
   "/majlis/new": "majlis/new/page.tsx",
+  "/results": "results/page.tsx",
 };
 
 describe("app routes", () => {
@@ -54,13 +55,19 @@ describe("app routes", () => {
 
   it.each([
     ["Stage", StagePage],
-    ["Study", StudyPage],
-    ["Results", ResultsPage],
   ])("renders the %s placeholder with its heading", (title, Page) => {
     render(<Page />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
     expect(
       screen.getByRole("link", { name: "Back to home" }).getAttribute("href"),
     ).toBe("/");
+  });
+
+  it.each([
+    ["Listener study", StudyPage],
+    ["Results", ResultsPage],
+  ])("renders the %s screen with its heading", (title, Page) => {
+    render(<Page />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
   });
 });
