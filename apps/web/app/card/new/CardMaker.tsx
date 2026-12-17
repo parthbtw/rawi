@@ -40,6 +40,7 @@ import {
 import {
   MAX_LINE_CHARS,
   MAX_NAME_CHARS,
+  MAX_OFFER_CHARS,
   MAX_PLACE_CHARS,
   MAX_RECORDING_SECONDS,
   RECORDING_LENGTHS,
@@ -50,6 +51,7 @@ import {
   type MakerAction,
   type MakerFields,
   type MakerState,
+  type MakerTextField,
   makerReducer,
   type PublishProblem,
   type RecordProblem,
@@ -57,19 +59,22 @@ import {
 } from "@/lib/voicecard/maker";
 import { rememberOwnedCard } from "@/lib/voicecard/owned";
 import { flatPattern, type WovenPattern } from "@/lib/voicecard/pattern";
+import type { CardKind } from "@/lib/voicecard/types";
 import { cardPath, cardUrl } from "@/lib/voicecard/view";
 import { CardFace } from "../_parts/CardFace";
 import { PatternArt } from "../_parts/PatternArt";
 import styles from "./CardMaker.module.css";
 
-// Making a Voice card: record up to a minute while the pattern weaves
-// itself, check and fix the words, add a name, a place and maybe a
-// WhatsApp number, agree to the consent text and publish. Before they
-// agree, nothing is stored and nothing goes to the card server: the speech
-// service hears the recording only to write the lines, as the screen says.
-// Recording, checking and the details use a white sheet with a centred
-// title, outlined pills, white cards on the grey band and the recording
-// time as the huge number. Publishing shows the finished card.
+// Making a Voice card: choose a card about me or a stall card for a
+// business, record up to a minute while the pattern weaves itself, check
+// and fix the words, add a name (or the business name and what it sells),
+// a place and maybe a WhatsApp number, agree to the consent text and
+// publish. Before they agree, nothing is stored and nothing goes to the
+// card server: the speech service hears the recording only to write the
+// lines, as the screen says. Recording, checking and the details use a
+// white sheet with a centred title, outlined pills, white cards on the grey
+// band and the recording time as the huge number. Publishing shows the
+// finished card.
 
 const WEAVE_EVERY_MS = 400;
 const CLOCK_EVERY_MS = 250;
@@ -247,6 +252,7 @@ export function CardMaker({ asrUrl, savedCaptions }: CardMakerProps) {
         createdAt: new Date().toISOString(),
         place: result.value.card.place,
         pattern: result.value.card.pattern,
+        offer: result.value.card.offer ?? null,
       });
     } catch {
       // Storage may be blocked. The private link on screen still works.
@@ -272,6 +278,8 @@ export function CardMaker({ asrUrl, savedCaptions }: CardMakerProps) {
       {receiving ? <ReceivingStep /> : null}
       {!receiving && state.step === "record" ? (
         <RecordStep
+          kind={state.fields.kind}
+          onKind={(kind) => dispatch({ type: "setKind", kind })}
           problem={state.problem ?? engineProblem}
           pattern={pattern}
           recording={recording}
@@ -358,6 +366,8 @@ function recordProblemText(t: ReturnType<typeof useLanguage>["t"], problem: Reco
 }
 
 type RecordStepProps = {
+  kind: CardKind;
+  onKind: (kind: CardKind) => void;
   problem: RecordProblem | null;
   pattern: WovenPattern;
   recording: boolean;
@@ -380,6 +390,8 @@ const LANGUAGE_OPTIONS: { value: Lang; label: string; lang: Lang }[] = [
 ];
 
 function RecordStep({
+  kind,
+  onKind,
   problem,
   pattern,
   recording,
@@ -405,6 +417,21 @@ function RecordStep({
             {t.voiceCard.makeTitle}
           </h1>
         </div>
+
+        {/* The first choice: a card about the person, as before, or a
+            stall card for their business. Like the language switch below,
+            it is for before recording. */}
+        {idle ? (
+          <ChoiceGroup
+            title={t.voiceCard.kindTitle}
+            options={[
+              { value: "person", label: t.voiceCard.kindPerson },
+              { value: "stall", label: t.voiceCard.kindStall },
+            ]}
+            value={kind}
+            onChange={(value) => onKind(value === "stall" ? "stall" : "person")}
+          />
+        ) : null}
 
         {/* The language switch is for before recording. While recording it
             is gone, so nothing big sits above the pattern and the time. */}
@@ -446,7 +473,13 @@ function RecordStep({
           </p>
           {/* Not a live region: a screen reader would read every second. */}
           <p className={styles.soft}>
-            {recording ? plural(t.voiceCard.secondsLeft, left) : idle ? t.voiceCard.makeIntro : null}
+            {recording
+              ? plural(t.voiceCard.secondsLeft, left)
+              : idle
+                ? kind === "stall"
+                  ? t.voiceCard.stallIntro
+                  : t.voiceCard.makeIntro
+                : null}
           </p>
           {finishing ? (
             <p className={styles.finishing} role="status">
@@ -595,7 +628,7 @@ function DraftPlayer({ wav, duration }: { wav: Blob; duration: number }) {
 type DetailsStepProps = {
   fields: MakerFields;
   showProblems: boolean;
-  onEdit: (field: keyof MakerFields, value: string) => void;
+  onEdit: (field: MakerTextField, value: string) => void;
   onAgree: () => void;
   onBack: () => void;
 };
@@ -603,14 +636,18 @@ type DetailsStepProps = {
 function DetailsStep({ fields, showProblems, onEdit, onAgree, onBack }: DetailsStepProps) {
   const { t } = useLanguage();
   const problems = showProblems ? detailsProblems(fields) : {};
-  const points = Object.values(t.voiceCard.consentPoints);
+  // A stall card asks for the business or stall name and what it sells,
+  // not the person's own name, and its consent text says what is different
+  // about a stall card.
+  const stall = fields.kind === "stall";
+  const points = Object.values(stall ? t.voiceCard.stallConsentPoints : t.voiceCard.consentPoints);
   return (
     <div className={styles.night}>
       <Sheet as="main" grabber="dark" className={styles.sheet} labelledBy="maker-details">
         <div className={styles.titleRow}>
           <IconButton name="back" label={t.common.back} onClick={onBack} className={styles.titleAction} />
           <h1 id="maker-details" className={styles.title}>
-            {t.voiceCard.detailsTitle}
+            {stall ? t.voiceCard.stallDetailsTitle : t.voiceCard.detailsTitle}
           </h1>
         </div>
         <div className={styles.body}>
@@ -620,20 +657,43 @@ function DetailsStep({ fields, showProblems, onEdit, onAgree, onBack }: DetailsS
             onSubmit={(event) => {
               event.preventDefault();
               const missing = detailsProblems(fields);
-              const first = missing.name ? "card-name" : missing.place ? "card-place" : missing.whatsapp ? "card-whatsapp" : null;
+              const first = missing.name
+                ? "card-name"
+                : missing.offer
+                  ? "card-offer"
+                  : missing.place
+                    ? "card-place"
+                    : missing.whatsapp
+                      ? "card-whatsapp"
+                      : null;
               if (first) document.getElementById(first)?.focus();
               onAgree();
             }}
           >
             <Field
+              // A new field for the other kind, so the browser offers the
+              // right saved names.
+              key={stall ? "business" : "person"}
               id="card-name"
-              label={t.voiceCard.name}
+              label={stall ? t.voiceCard.businessName : t.voiceCard.name}
               value={fields.speakerName}
               onChange={(value) => onEdit("speakerName", value)}
               maxLength={MAX_NAME_CHARS}
-              autoComplete="given-name"
-              problem={problems.name ? t.voiceCard.nameMissing : null}
+              autoComplete={stall ? "organization" : "given-name"}
+              problem={problems.name ? (stall ? t.voiceCard.businessNameMissing : t.voiceCard.nameMissing) : null}
             />
+            {stall ? (
+              <Field
+                id="card-offer"
+                label={t.voiceCard.offer}
+                hint={t.voiceCard.offerHint}
+                value={fields.offer}
+                onChange={(value) => onEdit("offer", value)}
+                maxLength={MAX_OFFER_CHARS}
+                autoComplete="off"
+                problem={problems.offer ? t.voiceCard.offerMissing : null}
+              />
+            ) : null}
             <Field
               id="card-place"
               label={t.voiceCard.place}
@@ -646,8 +706,8 @@ function DetailsStep({ fields, showProblems, onEdit, onAgree, onBack }: DetailsS
             />
             <Field
               id="card-whatsapp"
-              label={t.voiceCard.whatsapp}
-              hint={t.voiceCard.whatsappHint}
+              label={stall ? t.voiceCard.stallWhatsapp : t.voiceCard.whatsapp}
+              hint={stall ? t.voiceCard.stallWhatsappHint : t.voiceCard.whatsappHint}
               value={fields.whatsapp}
               onChange={(value) => onEdit("whatsapp", value)}
               maxLength={24}
@@ -667,7 +727,7 @@ function DetailsStep({ fields, showProblems, onEdit, onAgree, onBack }: DetailsS
               </ul>
             </section>
             <Button type="submit" variant="dark" block>
-              {t.voiceCard.agree}
+              {stall ? t.voiceCard.stallAgree : t.voiceCard.agree}
             </Button>
           </form>
         </div>
@@ -785,6 +845,7 @@ function PublishStep({ state, onRetry, onBack, onRecordAgain }: PublishStepProps
         <CardFace
           speakerName={state.fields.speakerName.trim()}
           place={state.fields.place.trim()}
+          offer={state.fields.kind === "stall" ? state.fields.offer.trim() : null}
           pattern={pattern}
           cardUrl={url}
           flipped={turned}
@@ -836,7 +897,7 @@ function PublishStep({ state, onRetry, onBack, onRecordAgain }: PublishStepProps
             </Button>
             {privateLink ? <PrivateLink link={privateLink} /> : null}
             <Button variant="textDark" icon="download" href={`/cards/print?ids=${encodeURIComponent(done.card.id)}`}>
-              {t.voiceCard.printCards}
+              {done.card.kind === "stall" ? t.voiceCard.printPoster : t.voiceCard.printCards}
             </Button>
             <Button variant="textDark" icon="plus" onClick={onRecordAgain}>
               {t.home.addVoiceCard}

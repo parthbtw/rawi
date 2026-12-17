@@ -7,7 +7,7 @@ import {
 } from "@/lib/voicecard/limits";
 import type { WovenPattern } from "@/lib/voicecard/pattern";
 import { type Supabase, SupabaseError } from "@/lib/voicecard/supabase";
-import type { CardLine } from "@/lib/voicecard/types";
+import type { CardKind, CardLine } from "@/lib/voicecard/types";
 import { isCardId } from "@/lib/voicecard/validate";
 import { encodeWav } from "@/lib/voicecard/wav";
 
@@ -20,7 +20,9 @@ export type NewCardRow = {
   consent_version: string;
   consent_language: "ar" | "en";
   owner_token_hash: string;
+  kind: CardKind;
   speaker_name: string;
+  offer: string | null;
   place: string;
   whatsapp: string | null;
   model_id: string;
@@ -39,7 +41,9 @@ export type OwnerCardRow = {
 export type PublishedCardRow = {
   id: string;
   published_at: string;
+  kind: CardKind;
   speaker_name: string;
+  offer: string | null;
   place: string | null;
   whatsapp: string | null;
   model_id: string;
@@ -50,7 +54,7 @@ export type PublishedCardRow = {
 };
 
 const PUBLIC_COLUMNS =
-  "id,published_at,speaker_name,place,whatsapp,model_id,duration,lines,terms,pattern";
+  "id,published_at,kind,speaker_name,offer,place,whatsapp,model_id,duration,lines,terms,pattern";
 
 export const AUDIO_FOLDER = "cards";
 

@@ -34,6 +34,10 @@ export function WelcomeScreen() {
             <svg width="32" height="14" viewBox="0 0 32 14" aria-hidden="true" className="flip-rtl">
               <path d="M0 1H18.5M0 11H31.5" stroke="currentColor" strokeWidth="2" />
             </svg>
+            {/* Seen, so the way to Home, Stories and the passport does not
+                rest on the icon alone. The button's name ("Open the menu")
+                holds this word, for voice control. */}
+            <span className={styles.menuLabel}>{t.welcome.menu}</span>
           </button>
         </header>
         <div className={styles.logo}>

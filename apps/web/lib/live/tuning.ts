@@ -60,8 +60,9 @@ export type CutterSettings = {
   firstShrinkUntil: number;
   firstMaxPiece: number;
   // A cut without a real pause can fall inside a word. Both pieces then
-  // share this much audio on each side of the cut, and the words heard in
-  // both are joined once (see merge.ts).
+  // share this much audio on each side of the cut, so a word or a short
+  // phrase that the cut falls in is heard whole by both, and the words
+  // heard in both are joined once (see merge.ts).
   overlap: number;
 };
 
@@ -84,7 +85,7 @@ export const DEFAULT_CUTTER_SETTINGS: CutterSettings = {
   firstShrinkFrom: 1,
   firstShrinkUntil: 3,
   firstMaxPiece: 5,
-  overlap: 0.6,
+  overlap: 1,
 };
 
 // The pause that ends a phrase of `length` seconds; `first` for the first

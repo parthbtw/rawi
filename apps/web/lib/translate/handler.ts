@@ -3,6 +3,7 @@ import {
   MAX_BODY_BYTES,
   MAX_CHARS_PER_LINE,
   MAX_CHARS_PER_REQUEST,
+  MAX_CONTEXT_CHARS,
   MAX_LINES_PER_REQUEST,
 } from "@/lib/translate/limits";
 import { type Booking, type DayBudget, shareAddress } from "@/lib/translate/dayBudget";
@@ -103,7 +104,8 @@ async function readBody(request: Request): Promise<string | null> {
 }
 
 type ParsedLines =
-  | { ok: true; lines: TranslateLine[] }
+  // context: the line said before the first line, or "" (types.ts).
+  | { ok: true; lines: TranslateLine[]; context: string }
   | { ok: false; status: number; code: TranslateErrorCode; message: string };
 
 export function parseLines(raw: string): ParsedLines {
@@ -129,7 +131,13 @@ export function parseLines(raw: string): ParsedLines {
   if (typeof data !== "object" || data === null || !("lines" in data)) {
     return invalid("The body must have a lines array.");
   }
-  const { lines } = data as { lines: unknown };
+  const { lines, context = "" } = data as { lines: unknown; context?: unknown };
+  if (typeof context !== "string") {
+    return invalid("The context must be text.");
+  }
+  if (context.length > MAX_CONTEXT_CHARS) {
+    return tooLarge(`The context can have at most ${MAX_CONTEXT_CHARS} characters.`);
+  }
   if (!Array.isArray(lines) || lines.length === 0) {
     return invalid("The lines array must have at least one line.");
   }
@@ -163,7 +171,7 @@ export function parseLines(raw: string): ParsedLines {
       `One request can have at most ${MAX_CHARS_PER_REQUEST} characters in total.`,
     );
   }
-  return { ok: true, lines: parsed };
+  return { ok: true, lines: parsed, context: context.trim() };
 }
 
 function messageOf(error: unknown): string {
@@ -241,7 +249,12 @@ export function createTranslateHandler(deps: TranslateDeps) {
           { "Retry-After": String(visitorCheck.retryAfterSeconds) },
         );
       }
-      const chars = missing.reduce((sum, line) => sum + line.text.length, 0);
+      // The line said before the first line sent to OpenAI goes with it, so
+      // a name or a meaning carries over. The cache stays keyed by the line
+      // alone, so stored lines are found whatever came before them.
+      const first = parsed.lines.indexOf(missing[0]);
+      const before = (first > 0 ? parsed.lines[first - 1].text : parsed.context).slice(-MAX_CONTEXT_CHARS);
+      const chars = missing.reduce((sum, line) => sum + line.text.length, before.length);
       const charCheck = deps.visitorCharLimiter.peek(visitor, now, chars);
       if (!charCheck.allowed) {
         return errorResponse(
@@ -269,7 +282,7 @@ export function createTranslateHandler(deps: TranslateDeps) {
       // everyone and from this address's share of it. When the database
       // cannot say, nothing is sent to OpenAI.
       const texts = missing.map((line) => line.text);
-      const reserved = reserveFor(deps.model, texts);
+      const reserved = reserveFor(deps.model, texts, before);
       const address = shareAddress(visitor);
       let booking: Booking;
       try {
@@ -297,7 +310,7 @@ export function createTranslateHandler(deps: TranslateDeps) {
 
       let translation: Translation;
       try {
-        translation = await deps.translator(texts);
+        translation = await deps.translator(texts, before);
       } catch (error) {
         deps.log?.(`translate: ${messageOf(error)}`);
         await settle(

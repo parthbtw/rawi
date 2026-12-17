@@ -2,7 +2,9 @@
 
 export type TranslateLine = { id: number; text: string };
 
-export type TranslateRequest = { lines: TranslateLine[] };
+// context: the line said just before the first line, so a name or a
+// meaning carries over. It is not translated.
+export type TranslateRequest = { lines: TranslateLine[]; context?: string };
 
 export type TranslatedLine = { id: number; text_en: string };
 

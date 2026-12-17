@@ -26,3 +26,39 @@
   font-weight: 600;
 }
 
+/* The badge's name under its icon, in the caps the tiles and tabs use. It
+   sits low in the 44 px target, so the icon stays level with the icon
+   beside it and the line clears the tabs under the search field. Its box
+   reaches from the badge's end to the same distance past the icon's centre
+   (8 px of padding plus half of the 17 px icon), so a word that fits is
+   centred on the icon between two equal spaces. A word too wide for the
+   box, as "PASSPORT" can be where it is drawn a little wider, leaves the
+   spaces empty, and the reversed row packs it from the badge's end, so it
+   grows toward the field instead. It never comes closer to the screen's
+   edge than the badge does. */
+.name {
+  position: absolute;
+  top: calc(50% + 11px);
+  inset-inline-end: 0;
+  display: flex;
+  flex-direction: row-reverse;
+  width: calc(2 * (100% - 16.5px));
+  font-size: var(--type-caps-size);
+  line-height: var(--type-caps-line);
+  font-weight: var(--type-caps-weight);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.name::before,
+.name::after {
+  content: "";
+  flex: 1;
+}
+
+.name:lang(ar) {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0;
+}

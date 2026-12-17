@@ -47,7 +47,9 @@ function publicRow(row: Row): PublishedCardRow {
   return {
     id: row.id,
     published_at: row.published_at as string,
+    kind: row.kind,
     speaker_name: row.speaker_name,
+    offer: row.offer,
     place: row.place,
     whatsapp: row.whatsapp,
     model_id: row.model_id,
@@ -262,7 +264,9 @@ function storeEarlierCards(t: Setup, count: number, at: number) {
       consent_version: "1",
       consent_language: "ar",
       owner_token_hash: String(i).padStart(64, "0"),
+      kind: "person",
       speaker_name: "Earlier",
+      offer: null,
       place: "Liwa",
       whatsapp: null,
       model_id: "parthbtw/rawi-emirati-asr",
@@ -429,7 +433,9 @@ describe("POST /api/cards", () => {
       consent_version: "1",
       consent_language: "ar",
       owner_token_hash: await hashOwnerToken(created.owner_token),
+      kind: "person",
       speaker_name: "Umm Saeed",
+      offer: null,
       place: "Liwa",
       whatsapp: "971501234567",
       audio_path: `cards/${created.id}.wav`,
@@ -440,6 +446,49 @@ describe("POST /api/cards", () => {
     expect(JSON.stringify(row)).not.toContain(created.owner_token);
     // The recording goes straight to storage later; nothing is stored yet.
     expect(t.objects.size).toBe(0);
+  });
+
+  it("stores a stall card with the business name, what it sells and the stall consent text", async () => {
+    const t = setup();
+    const response = await t.handlers.create(
+      request("/api/cards", {
+        method: "POST",
+        body: cardBody({
+          consent: { given: true, version: "stall-1", language: "en" },
+          kind: "stall",
+          speaker_name: " Example date stall ",
+          offer: " Fresh dates ",
+          whatsapp: null,
+        }),
+      }),
+    );
+    expect(response.status).toBe(201);
+    const created = (await response.json()) as CreateCardResponse;
+    expect(t.rows.get(created.id)).toMatchObject({
+      status: "uploading",
+      consent_version: "stall-1",
+      consent_language: "en",
+      kind: "stall",
+      speaker_name: "Example date stall",
+      offer: "Fresh dates",
+      place: "Liwa",
+      whatsapp: null,
+    });
+  });
+
+  it("stores nothing for a stall card without what it sells or with the person consent text", async () => {
+    const t = setup();
+    for (const overrides of [
+      { consent: { given: true, version: "stall-1", language: "en" }, kind: "stall" },
+      { consent: { given: true, version: "1", language: "en" }, kind: "stall", offer: "Dates" },
+      { offer: "Dates" },
+    ]) {
+      const response = await t.handlers.create(
+        request("/api/cards", { method: "POST", body: cardBody(overrides) }),
+      );
+      expect(response.status).toBe(400);
+    }
+    expect(t.rows.size).toBe(0);
   });
 
   it("refuses calls from other sites, bodies that are not JSON and bodies that are too large", async () => {
@@ -963,8 +1012,10 @@ describe("GET /api/cards/{id}", () => {
         "duration",
         "example",
         "id",
+        "kind",
         "lines",
         "model_id",
+        "offer",
         "pattern",
         "place",
         "published_at",
@@ -978,6 +1029,22 @@ describe("GET /api/cards/{id}", () => {
       ["edited", "end", "id", "start", "terms", "text_ar", "translations"].sort(),
     );
     expect(JSON.stringify(read)).not.toContain(card.owner_token);
+  });
+
+  it("shows a stall card as a stall card, with what it sells", async () => {
+    const t = setup();
+    const { card, published } = await publishedCard(t, {
+      consent: { given: true, version: "stall-1", language: "ar" },
+      kind: "stall",
+      speaker_name: "Example date stall",
+      offer: "Fresh dates",
+    });
+    expect(published).toMatchObject({ kind: "stall", offer: "Fresh dates", speaker_name: "Example date stall" });
+    const response = await t.handlers.read(request(`/api/cards/${card.id}`), card.id);
+    const read = (await response.json()) as PublicCard;
+    expect(read).toMatchObject({ kind: "stall", offer: "Fresh dates", place: "Liwa" });
+    const person = await publishedCard(t);
+    expect(person.published).toMatchObject({ kind: "person", offer: null });
   });
 
   it("reads only the database, never the speech service or the translator", async () => {

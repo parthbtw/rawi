@@ -109,6 +109,104 @@ test("The icons beside Home's search field open their screens once those are in"
   }
 });
 
+// Welcome's menu had no visible label and Home's passport badge had none.
+// Both now show their name, and Home's fourth action tile runs off the edge
+// so the row reads as one that scrolls, as in the design.
+test("Welcome's menu and Home's passport badge show their names, and Home's fourth tile peeks in, in English and in Arabic", async ({
+  page,
+}) => {
+  const names = {
+    en: { menu: "Menu", passport: "Passport", tiles: "Actions" },
+    ar: { menu: "القائمة", passport: "الجواز", tiles: "الإجراءات" },
+  };
+  const size = page.viewportSize() ?? { width: 412, height: 839 };
+  await page.goto("/more");
+  for (const lang of ["en", "ar"] as const) {
+    await page.evaluate((value) => window.localStorage.setItem("rawi.lang", value), lang);
+    await page.setViewportSize(size);
+
+    // Welcome: the menu says what it is, and its name holds that word for
+    // voice control.
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    const menu = page.locator("header button[aria-haspopup='dialog']");
+    await expect(menu.getByText(names[lang].menu, { exact: true })).toBeVisible();
+    await expect(menu).toHaveAccessibleName(new RegExp(names[lang].menu, "i"));
+
+    // Home: the badge's word sits under its icon, which stays level with the
+    // Majlis icon beside it; the word is nearer the passport icon than the
+    // Majlis icon, never passes the badge's end, clears the tabs and the
+    // screen's edges, and is part of the link's name.
+    await page.goto("/home");
+    const badge = page.getByTestId("passport-count");
+    await expect(badge.getByText(names[lang].passport, { exact: true })).toBeVisible();
+    await expect(badge).toHaveAccessibleName(new RegExp(names[lang].passport));
+    const place = await badge.evaluate((link) => {
+      const box = (el: Element | Range | null | undefined) => {
+        const rect = el?.getBoundingClientRect();
+        return rect ? { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } : null;
+      };
+      return {
+        badge: box(link),
+        icon: box(link.querySelector("svg")),
+        beside: box(link.previousElementSibling?.querySelector("svg")),
+        // The text itself, not its box, which is wider to centre it.
+        word: (() => {
+          const name = link.querySelector("span[class*='_name']");
+          if (!name) return null;
+          const range = document.createRange();
+          range.selectNodeContents(name);
+          return box(range);
+        })(),
+        tabs: box(document.querySelector("[role='tablist']")),
+        // The search field's pill ends where the search row keeps room for
+        // the icons beside it.
+        pill: (() => {
+          const field = document.querySelector("input[type='search']")?.parentElement;
+          if (!field) return null;
+          const rect = field.getBoundingClientRect();
+          const room = Number.parseFloat(getComputedStyle(field).getPropertyValue("--search-rest-gap"));
+          return { start: rect.left + room, end: rect.right - room };
+        })(),
+        width: window.innerWidth,
+      };
+    });
+    if (!place.badge || !place.icon || !place.beside || !place.word || !place.tabs || !place.pill) {
+      throw new Error(`${lang}: the badge's parts are missing`);
+    }
+    expect(Math.abs(place.icon.top + place.icon.bottom - place.beside.top - place.beside.bottom) / 2).toBeLessThan(1);
+    expect(place.word.top).toBeGreaterThanOrEqual(place.icon.bottom);
+    expect(place.word.bottom).toBeLessThanOrEqual(place.tabs.top - 8);
+    const middle = (edges: { left: number; right: number }) => (edges.left + edges.right) / 2;
+    expect(Math.abs(middle(place.word) - middle(place.icon))).toBeLessThan(
+      Math.abs(middle(place.word) - middle(place.beside)),
+    );
+    if (lang === "en") expect(place.word.right).toBeLessThanOrEqual(place.badge.right);
+    else expect(place.word.left).toBeGreaterThanOrEqual(place.badge.left);
+    // The badge keeps its size, so the Majlis icon stays off the field.
+    if (lang === "en") expect(place.beside.left).toBeGreaterThanOrEqual(place.pill.end);
+    else expect(place.beside.right).toBeLessThanOrEqual(place.pill.start);
+    expect(place.word.left).toBeGreaterThanOrEqual(8);
+    expect(place.word.right).toBeLessThanOrEqual(place.width - 8);
+
+    // On phones 375 to 430 points wide, a quarter to three quarters of the
+    // fourth tile shows at the row's end.
+    const row = page.getByRole("navigation", { name: names[lang].tiles });
+    for (const width of [375, 390, 430]) {
+      await page.setViewportSize({ width, height: size.height });
+      const shown = await row.evaluate((nav) =>
+        [...nav.querySelectorAll("a, button")].map((tile) => {
+          const rect = tile.getBoundingClientRect();
+          return (Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0)) / rect.width;
+        }),
+      );
+      for (const share of shown.slice(0, 3)) expect(share, `${lang} ${width}`).toBeCloseTo(1, 2);
+      expect(shown[3], `${lang} ${width}`).toBeGreaterThan(0.25);
+      expect(shown[3], `${lang} ${width}`).toBeLessThan(0.75);
+    }
+  }
+});
+
 test("Home's Majlis tile opens the Majlis page, where joining comes first", async ({ page }) => {
   test.skip(!SCREENS.majlis.ready, "The Majlis page is not in yet.");
   await page.goto("/home");

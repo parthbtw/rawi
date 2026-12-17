@@ -9,7 +9,7 @@ import {
   fixLine,
   linesReady,
 } from "@/lib/voicecard/draft";
-import type { CreateCardResponse } from "@/lib/voicecard/types";
+import type { CardKind, CreateCardResponse } from "@/lib/voicecard/types";
 
 // The steps of making a Voice card on /card/new, as a pure state machine:
 // record, check and fix the words, add the details and agree, publish,
@@ -17,11 +17,28 @@ import type { CreateCardResponse } from "@/lib/voicecard/types";
 // only says which step comes next, so every path can be tested without a
 // microphone or a server.
 
-// What the person typed. Kept when they record again, so a second card
-// does not ask for the name twice.
-export type MakerFields = { speakerName: string; place: string; whatsapp: string };
+// What the person chose and typed. Kept when they record again, so a second
+// card does not ask for the name twice. kind is chosen before recording: a
+// card about the person, or a stall card for their business. On a stall
+// card speakerName is the business or stall name and offer what it sells.
+export type MakerFields = {
+  kind: CardKind;
+  speakerName: string;
+  offer: string;
+  place: string;
+  whatsapp: string;
+};
 
-export const EMPTY_FIELDS: MakerFields = { speakerName: "", place: "", whatsapp: "" };
+// The fields a person types on the details step.
+export type MakerTextField = Exclude<keyof MakerFields, "kind">;
+
+export const EMPTY_FIELDS: MakerFields = {
+  kind: "person",
+  speakerName: "",
+  offer: "",
+  place: "",
+  whatsapp: "",
+};
 
 // Why the recorder is back at its start.
 export type RecordProblem =
@@ -78,10 +95,12 @@ export type MakerAction =
   | { type: "handedOver"; result: DraftResult }
   | { type: "recordFailed"; problem: RecordProblem }
   | { type: "recordAgain" }
+  // The first choice, before recording: a card about me or a stall card.
+  | { type: "setKind"; kind: CardKind }
   | { type: "fixLine"; id: number; text: string }
   | { type: "toDetails" }
   | { type: "backToCheck" }
-  | { type: "edit"; field: keyof MakerFields; value: string }
+  | { type: "edit"; field: MakerTextField; value: string }
   | { type: "agree" }
   | { type: "phase"; phase: PublishStep }
   | { type: "created"; response: CreateCardResponse; at: number }
@@ -168,6 +187,10 @@ export function makerReducer(state: MakerState, action: MakerAction): MakerState
     case "recordAgain":
       if (state.step === "publishing") return state;
       return initialMakerState(state.fields);
+    case "setKind":
+      // Chosen before recording only, so the words spoken fit the card.
+      if (state.step !== "record") return state;
+      return { ...state, fields: { ...state.fields, kind: action.kind } };
     case "fixLine":
       if (state.step !== "check") return state;
       return { ...state, draft: fixLine(state.draft, action.id, action.text) };

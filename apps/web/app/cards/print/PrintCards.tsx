@@ -21,11 +21,13 @@ import type { PublicCard } from "@/lib/voicecard/types";
 import { cardUrl } from "@/lib/voicecard/view";
 import { PatternArt } from "../../card/_parts/PatternArt";
 import styles from "./PrintCards.module.css";
+import { StallPoster } from "./StallPoster";
 
 // Voice cards laid out on A4 for printing: each card with its woven
-// pattern, the name and place, and the QR code that opens it. On screen
-// the sheet is a preview that fits the phone; the print button prints
-// only the sheets.
+// pattern, the name and place, and the QR code that opens it. A stall card
+// prints as a poster instead, one upright A4 sheet each. On screen the
+// sheets are a preview that fits the phone; the print button prints only
+// the sheets.
 
 type PrintCardsProps = {
   cards: PublicCard[];
@@ -53,14 +55,18 @@ export function PrintCards({ cards, asked, unavailable, origin }: PrintCardsProp
       </Page>
     );
   }
-  const sheets = printSheets(cards);
+  const people = cards.filter((card) => card.kind !== "stall");
+  const stalls = cards.filter((card) => card.kind === "stall");
+  const sheets = printSheets(people);
+  // Only stall cards: the page is about their posters.
+  const posters = people.length === 0;
   return (
     <Page>
       <header className={styles.intro}>
-        <h1 className="type-title-1">{t.voiceCard.printTitle}</h1>
-        <p className={styles.soft}>{t.voiceCard.printHint}</p>
+        <h1 className="type-title-1">{posters ? t.voiceCard.posterTitle : t.voiceCard.printTitle}</h1>
+        <p className={styles.soft}>{posters ? t.voiceCard.posterHint : t.voiceCard.printHint}</p>
         <Button variant="dark" icon="download" onClick={() => window.print()}>
-          {t.voiceCard.printCards}
+          {posters ? t.voiceCard.printPoster : t.voiceCard.printCards}
         </Button>
       </header>
       <div className={styles.sheets}>
@@ -70,6 +76,9 @@ export function PrintCards({ cards, asked, unavailable, origin }: PrintCardsProp
               <PrintCard key={slot} card={card} origin={origin} />
             ))}
           </section>
+        ))}
+        {stalls.map((card) => (
+          <StallPoster key={card.id} card={card} origin={origin} />
         ))}
       </div>
     </Page>

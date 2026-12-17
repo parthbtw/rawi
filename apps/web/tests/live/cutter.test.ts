@@ -126,13 +126,15 @@ describe("PhraseCutter", () => {
     const pieces = cut(audio, 320, LATER_RULES);
     expect(pieces.map((piece) => piece.reason)).toEqual(["long", "pause"]);
     const [first, second] = pieces;
-    const shared = 0.6 * SAMPLE_RATE;
+    const shared = DEFAULT_CUTTER_SETTINGS.overlap * SAMPLE_RATE;
     const cutAt = first.end - shared;
-    // The cut is in the dip, the quietest moment between 6 and 11.4 s.
+    // The cut is in the dip, the quietest moment between 6.7 and 11.7 s
+    // (half the longest piece in, and the shared second before 12.7 s).
     expect(seconds(cutAt)).toBeGreaterThanOrEqual(9);
     expect(seconds(cutAt)).toBeLessThanOrEqual(9.08);
-    expect(seconds(first.end - first.start)).toBeLessThanOrEqual(12.6);
-    // Both pieces hold the same 1.2 s around the cut.
+    // Never longer than the longest piece.
+    expect(seconds(first.end - first.start)).toBeLessThanOrEqual(12);
+    // Both pieces hold the same 2 s around the cut.
     expect(first.sharedAfter).toBe(2 * shared);
     expect(second.sharedBefore).toBe(2 * shared);
     expect(second.start).toBe(first.end - 2 * shared);
@@ -306,9 +308,9 @@ describe("PhraseCutter", () => {
     it("is sent within 5 seconds when the speaker never pauses, cut at its quietest moment", () => {
       const parts: Part[] = [
         { kind: "room", seconds: 1 },
-        { kind: "speech", seconds: 4 },
+        { kind: "speech", seconds: 3 },
         { kind: "dip", seconds: 0.08 },
-        { kind: "speech", seconds: 8 },
+        { kind: "speech", seconds: 9 },
         { kind: "room", seconds: 1 },
       ];
       const audio = build(parts);
@@ -324,14 +326,15 @@ describe("PhraseCutter", () => {
       cutter.flush();
       expect(pieces.map((piece) => piece.reason)).toEqual(["long", "pause"]);
       const [first, second] = pieces;
-      const shared = 0.6 * SAMPLE_RATE;
+      const shared = DEFAULT_CUTTER_SETTINGS.overlap * SAMPLE_RATE;
       // The speaker starts at 1 s; the first piece leaves 5 s after its
       // start (0.3 s of audio before the speech), not after 12 s.
       expect(sentAt[0]).toBeLessThanOrEqual(1 - 0.3 + 5 + 0.05);
-      expect(seconds(first.end - first.start)).toBeLessThanOrEqual(5 + 0.6);
-      // The cut is in the dip, the quietest moment of its second half.
-      expect(seconds(first.end - shared)).toBeGreaterThanOrEqual(5);
-      expect(seconds(first.end - shared)).toBeLessThanOrEqual(5.08);
+      expect(seconds(first.end - first.start)).toBeLessThanOrEqual(5);
+      // The cut is in the dip, the quietest moment between 2.5 s into the
+      // piece and the shared second before it leaves.
+      expect(seconds(first.end - shared)).toBeGreaterThanOrEqual(4);
+      expect(seconds(first.end - shared)).toBeLessThanOrEqual(4.08);
       // Both pieces hold the same audio around the cut, as for any long cut.
       expect(first.sharedAfter).toBe(2 * shared);
       expect(second.sharedBefore).toBe(2 * shared);

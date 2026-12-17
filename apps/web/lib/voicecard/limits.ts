@@ -25,6 +25,8 @@ export const MAX_LINE_CHARS = 500;
 export const MAX_TOTAL_CHARS = 6000;
 export const MAX_NAME_CHARS = 60;
 export const MAX_PLACE_CHARS = 80;
+// What a stall sells or makes, in a few words (the column offer).
+export const MAX_OFFER_CHARS = 80;
 export const MAX_MODEL_ID_CHARS = 200;
 
 // New cards from one address (by IP). A hall shares one address, so this is

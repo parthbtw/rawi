@@ -7,9 +7,10 @@ build against it.
 It changes only through a pull request that updates this file and both sides
 in the same change.
 
-Version: 4 (14 December 2026). Version 3 added Voice cards to the database
-(sections 2.5 and 2.6) and version 4 adds Majlis rooms (sections 2.7 and
-2.8). The speech service part is unchanged.
+Version: 5 (17 December 2026). Version 3 added Voice cards to the database
+(sections 2.5 and 2.6), version 4 added Majlis rooms (sections 2.7 and
+2.8) and version 5 adds stall cards to section 2.5. The speech service part
+is unchanged.
 
 ## 1. Speech service
 
@@ -298,6 +299,13 @@ wants, a WhatsApp number. Anyone with the card's link or QR code can see it.
 The web app makes a row only after the person has agreed to the consent
 text, so no name or voice is stored without consent.
 
+A stall card is a Voice card made for a family business or a stall
+(`kind` is `stall`). Its `speaker_name` is the business or stall name, and
+`offer` says what it sells or makes. It lives in the same table and bucket,
+with the same caps, consent row and private delete link as any card. Its
+consent text has its own version, `stall-1`, which keeps every point of the
+person card's text and adds what is different about a stall card.
+
 A card starts as `uploading`. Nobody can read it until the web app has
 checked the recording and set it to `published`. Only the web app's server
 reads or writes this table, with the secret key.
@@ -317,11 +325,13 @@ its day, while it no longer counts toward the 400.
 | `status` | text | `uploading`, then `published`. |
 | `published_at` | timestamptz | Set when the card is published, null before. |
 | `consent_given` | boolean | Must be true. |
-| `consent_version` | text | Version of the consent text the person agreed to, for example `1`. The text of each version is kept with the interface strings. |
+| `consent_version` | text | Version of the consent text the person agreed to: `1` for a person card, `stall-1` for a stall card. The text of each version is kept with the interface strings. |
 | `consent_language` | text | `ar` or `en`: the language the consent text was shown in. |
 | `consent_at` | timestamptz | When the person agreed. |
 | `owner_token_hash` | text | SHA-256 of the owner's private token, as 64 lowercase hex digits. The token itself is never stored. |
-| `speaker_name` | text | Required, 1 to 60 characters. |
+| `kind` | text | `person` (the default) or `stall`. Added in version 5, so a card made before it is a `person` card. |
+| `speaker_name` | text | Required, 1 to 60 characters. The speaker's name, or on a stall card the business or stall name. |
+| `offer` | text | On a stall card, and required there: what the business sells or makes, 1 to 80 characters. Null on a person card. The table refuses a stall card without it and a person card with it. |
 | `place` | text | 1 to 80 characters. The web app always asks for it. |
 | `whatsapp` | text | Optional. Digits only, in full international format without a plus sign, as WhatsApp's click to chat link `https://wa.me/<number>` needs it. |
 | `model_id` | text | The `model_id` the speech service reported for the captions. |
