@@ -9,7 +9,7 @@ English and Arabic (mirrored).
 | Address | Screen |
 | --- | --- |
 | `/` | Welcome: the logo, what Rawi does, and the way in. |
-| `/home` | Home: search, the heritage words, the saved stories and the Al Dhafra places, with their real numbers. |
+| `/home` | Home: search, the heritage words, the saved stories and the Al Dhafra places, with their real numbers, and the phrase of the day above them. |
 | `/clip` | Clip: the saved stories, and an upload of the visitor's own audio. |
 | `/story/[id]` | A saved story in the caption player. |
 | `/word/[id]` | A heritage word's own page. Inside a screen, a word opens in a sheet instead. |

@@ -70,6 +70,7 @@ Live app: https://rawi-captions.vercel.app
 | --- | --- | --- |
 | Welcome | `/` | The way in. |
 | Home | `/home` | The heritage words, the saved stories and the Al Dhafra places, with their real numbers, your Voice cards, and the way to every other screen. The record button in the bar at the bottom records in place and takes the recording to the Voice card maker. |
+| Phrase of the day | `/home` | On Home, above the lists: one heritage word a day, the same on every phone and new at midnight in the UAE, with its meaning and a link to its word page. **Add to my passport** puts it in the Word passport. On days when a saved computer voice story says the word, **Hear it** plays that line. |
 | Story | `/story/[id]` | A saved story plays at once: Arabic captions, an English line under each, and the heritage words marked. It does not wake the speech model. |
 | Clip | `/clip` | An upload of your own audio file, which the speech model captions, and then the saved stories. |
 | Listen | `/listen` | Live captions from the phone's microphone, phrase by phrase, with English under each line. |

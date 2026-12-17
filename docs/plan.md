@@ -148,8 +148,8 @@ people test of 15 December.
 In the night of 17 to 18 December Parth added three features for the stalls
 and the gatherings in Liwa, each to be ready by Friday 18:00 or dropped:
 stall cards, a Voice card for a family business or stall with an A4 poster;
-a printable poster for a Majlis room; and a phrase of the day on Home. Stall
-cards and the Majlis poster went live that night.
+a printable poster for a Majlis room; and a phrase of the day on Home. All
+three went live that night.
 
 ### If something slips
 
