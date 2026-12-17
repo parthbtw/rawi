@@ -203,8 +203,30 @@ test("a word has its own page", async ({ page }) => {
   await page.goto("/word/bisht");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(bisht.term);
   await expect(page.getByText(bisht.explanation_en)).toBeVisible();
-  await page.goto("/word/no-such-word");
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
+});
+
+test("a link to a word or a story that is not here opens Rawi's own page, in English and in Arabic", async ({
+  page,
+}) => {
+  await page.goto("/more");
+  for (const [lang, word, story, home] of [
+    ["en", "This word is not in the glossary.", "This story is not here.", "Home"],
+    ["ar", "هذه الكلمة ليست في قائمة الكلمات.", "هذه القصة غير موجودة.", "الرئيسية"],
+  ] as const) {
+    await page.evaluate((value) => window.localStorage.setItem("rawi.lang", value), lang);
+    for (const [path, text] of [
+      ["/word/no-such-word", word],
+      ["/story/no-such-story", story],
+    ] as const) {
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.getByText(text), `${lang} ${path}`).toBeVisible();
+      await expect(page.getByText("This page could not be found.")).toHaveCount(0);
+      await expect(page.getByRole("link", { name: home, exact: true })).toHaveAttribute("href", "/home");
+    }
+  }
+  await page.getByRole("link", { name: "الرئيسية", exact: true }).click();
+  await expect(page).toHaveURL(/\/home$/);
 });
 
 /** -1 when the button's icon is drawn mirrored, 1 when not, counting every flip. */
@@ -225,7 +247,8 @@ test("every screen names itself with one main heading, in English and in Arabic"
   await page.goto("/more");
   for (const lang of ["en", "ar"]) {
     await page.evaluate((value) => window.localStorage.setItem("rawi.lang", value), lang);
-    for (const path of ["/", "/home", "/clip", "/search", "/more", "/story/heritage-2", "/word/bisht"]) {
+    const paths = ["/", "/home", "/clip", "/search", "/more", "/story/heritage-2", "/word/bisht", "/word/no-such-word"];
+    for (const path of paths) {
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       const main = page.getByRole("heading", { level: 1 });

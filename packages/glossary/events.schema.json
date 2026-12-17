@@ -176,6 +176,21 @@
           "description": "An Arabic page that shows name_ar.",
           "$ref": "#/$defs/url"
         },
+        "name_with_place": {
+          "description": "Required when an edition covers only a stage. The event is then held in several places and its months are those of its stages at its own place, so screens show this name instead: the event's first English name and Arabic name, each followed by its place's name.",
+          "type": "object",
+          "required": ["en", "ar"],
+          "additionalProperties": false,
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "ar": {
+              "$ref": "#/$defs/arabicName"
+            }
+          }
+        },
         "glossary_id": {
           "description": "The glossary entry for this event, when there is one.",
           "oneOf": [

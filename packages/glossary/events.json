@@ -1,7 +1,7 @@
 {
   "$schema": "./events.schema.json",
   "version": 1,
-  "checked_on": "2026-12-13",
+  "checked_on": "2026-12-17",
   "places": [
     {
       "id": "madinat-zayed",
@@ -107,6 +107,10 @@
       ],
       "name_ar": "مهرجان الظفرة",
       "name_ar_seen_at": "https://www.mediaoffice.abudhabi/ar/arts-culture/under-patronage-of-uae-president-20th-al-dhafra-festival-to-begin-october-27/",
+      "name_with_place": {
+        "en": "Al Dhafra Festival in Madinat Zayed",
+        "ar": "مهرجان الظفرة في مدينة زايد"
+      },
       "glossary_id": "mahrajan-al-dhafra",
       "place": "madinat-zayed",
       "months": [

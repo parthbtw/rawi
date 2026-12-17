@@ -35,6 +35,24 @@ describe("visitFor", () => {
     ]);
   });
 
+  it("names the Al Dhafra Festival with Madinat Zayed, whose months are only its stages there", () => {
+    // The festival starts in late October elsewhere in Abu Dhabi. Its months
+    // here are those of its Madinat Zayed stages, so its name says so.
+    const festival = visitFor("bisht")?.events[0];
+    expect(festival).toMatchObject({
+      id: "al-dhafra-festival",
+      name: "Al Dhafra Festival in Madinat Zayed",
+      nameAr: "مهرجان الظفرة في مدينة زايد",
+      months: [12, 1],
+    });
+    // An event held at one place keeps its own name.
+    expect(visitFor("bisht")?.events[1]).toMatchObject({
+      id: "al-sila-marine-festival",
+      name: "Al Sila Marine Festival",
+      nameAr: "مهرجان السلع البحري",
+    });
+  });
+
   it("gives a pearling word a place and no time of year", () => {
     expect(visitFor("lulu")).toEqual({
       place: { id: "dalma", name: "Dalma Island", nameAr: "جزيرة دلما" },
