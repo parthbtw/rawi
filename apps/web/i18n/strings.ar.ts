@@ -308,6 +308,13 @@ export const ar: Strings = {
     posterTitle: "اطبع ملصق البسطة",
     posterHint: "ورقة A4 واحدة بالطول. تُطبع بوضوح بالأبيض والأسود.",
     posterScan: "امسح الرمز لتسمعنا بلغتك",
+    exampleStallNotice: "بطاقة بسطة للمثال. ليست مشروعًا حقيقيًا. صوت حاسوبي.",
+    exampleStallCaptions: "النص هو ما قرأه الصوت الحاسوبي، والترجمة الإنجليزية مكتوبة باليد.",
+    exampleStall: {
+      name: "بسطة تمر للمثال",
+      offer: "رطب ودبس التمر",
+      place: "ليوا",
+    },
   },
   sampleTitles: {
     "heritage-2": "عرس وغداء وسوق السمك",

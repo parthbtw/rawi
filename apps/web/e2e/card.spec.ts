@@ -175,3 +175,43 @@ test.describe("the stall card maker", () => {
     });
   }
 });
+
+// The example stall card and its poster, as a judge opens them from the
+// README: a made up stall with a computer voice, labelled so on the page and
+// on the poster, at 390 by 844 in English and in Arabic.
+for (const [lang, t] of [
+  ["en", en],
+  ["ar", ar],
+] as const) {
+  test(`opens the example stall card and its poster (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(
+      ([key, value]) => {
+        window.localStorage.setItem(key, value);
+      },
+      [LANG_STORAGE_KEY, lang] as const,
+    );
+    await page.goto("/card/example-stall-dates");
+    await expect(page.getByText(t.voiceCard.exampleStallNotice)).toBeVisible();
+    await expect(page.getByText(t.voiceCard.stallLabel, { exact: true })).toBeVisible();
+    await expect(page.getByText(t.voiceCard.exampleStall.offer).first()).toBeVisible();
+    await expect(page.getByText("هلا والله، حياكم في بسطتنا في ليوا.").first()).toBeAttached();
+    if (lang === "en") await expect(page.getByText("Hello and welcome to our stall in Liwa.")).toBeAttached();
+    expect(await page.evaluate(() => document.scrollingElement?.scrollWidth ?? 0)).toBeLessThanOrEqual(390);
+
+    // Its poster, from the more menu.
+    await page.getByRole("button", { name: t.pill.more }).click();
+    await page.getByRole("link", { name: t.voiceCard.printPoster }).click();
+    await expect(page).toHaveURL(/\/cards\/print\?ids=example-stall-dates$/);
+    const poster = page.getByRole("region", {
+      name: t.voiceCard.stallHeading.replace("{name}", t.voiceCard.exampleStall.name),
+    });
+    await expect(poster).toBeVisible();
+    await expect(poster.getByText(en.voiceCard.exampleStallNotice)).toBeVisible();
+    await expect(poster.getByText(ar.voiceCard.exampleStallNotice)).toBeVisible();
+    await expect(poster.getByText(en.voiceCard.posterScan)).toBeVisible();
+    await expect(poster.getByText(ar.voiceCard.posterScan)).toBeVisible();
+    await expect(poster.getByRole("img", { name: t.voiceCard.posterScan })).toBeVisible();
+    expect(await page.evaluate(() => document.scrollingElement?.scrollWidth ?? 0)).toBeLessThanOrEqual(390);
+  });
+}

@@ -1,10 +1,11 @@
 {
-  "_about": "Built in example Voice cards. The audio is synthetic speech in the public sample store (NEXT_PUBLIC_SAMPLES_BASE_URL). The captions are what the live speech service wrote for the file: the fine-tuned model's answer of 13 December 2026, the same answer that lib/stories/saved.json keeps for the story of that file. The English lines are the clip page's saved English lines for the same sentences (lib/translate/seed.json). The pattern is the woven pattern of the file, from lib/voicecard/pattern.ts.",
+  "_about": "Built in example Voice cards. The audio is synthetic speech in the public sample store (NEXT_PUBLIC_SAMPLES_BASE_URL). For a card whose captions are \"model\", the captions are what the live speech service wrote for the file: the fine-tuned model's answer of 13 December 2026, the same answer that lib/stories/saved.json keeps for the story of that file, and the English lines are the clip page's saved English lines for the same sentences (lib/translate/seed.json). For a card whose captions are \"script\", no model wrote them: they are the script the computer voice read, model_id says \"script\", and the English lines were written by hand. A stall example is a made up stall: the card page shows its name, what it sells and its place from the interface text, in the visitor's language. The pattern is the woven pattern of the file, from lib/voicecard/pattern.ts.",
   "cards": [
     {
       "id": "example-heritage-2",
       "file": "heritage-2.wav",
       "voice": "Computer voices: Azure text to speech ar-AE-FatimaNeural and ar-AE-HamdanNeural",
+      "captions": "model",
       "model_id": "parthbtw/rawi-emirati-asr",
       "captions_saved_on": "2026-12-13",
       "duration": 10.43,
@@ -30,6 +31,48 @@
           "end": 9.47,
           "text_ar": "الكنعد من أغلى الأسماك في السوق.",
           "text_en": "Kingfish is one of the most expensive fish at the market."
+        }
+      ]
+    },
+    {
+      "id": "example-stall-dates",
+      "kind": "stall",
+      "stall": { "name": "Example date stall", "offer": "Fresh dates and date syrup", "place": "Liwa" },
+      "file": "stall-dates.wav",
+      "voice": "Computer voice: Chatterbox multilingual, an open text to speech model (MIT licence), with its built-in voice",
+      "captions": "script",
+      "model_id": "script",
+      "captions_saved_on": null,
+      "duration": 15.35,
+      "pattern": [7, 6, 5, 4, 3, 3, 4, 5, 4, 3, 2, 1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 5, 6, 7, 8, 7, 6, 5, 4, 3, 4, 5, 6, 5, 4, 3, 2, 3, 4, 3, 2, 2, 3, 4, 5, 6, 7, 6, 5, 4, 5, 6, 7, 6, 5],
+      "lines": [
+        {
+          "id": 0,
+          "start": 0.35,
+          "end": 4.33,
+          "text_ar": "هلا والله، حياكم في بسطتنا في ليوا.",
+          "text_en": "Hello and welcome to our stall in Liwa."
+        },
+        {
+          "id": 1,
+          "start": 4.78,
+          "end": 7.47,
+          "text_ar": "عندنا رطب الخلاص والخنيزي من مزرعتنا.",
+          "text_en": "We have fresh khalas and khenaizi dates from our farm."
+        },
+        {
+          "id": 2,
+          "start": 7.92,
+          "end": 9.77,
+          "text_ar": "ونسوي دبس التمر في البيت.",
+          "text_en": "We also make date syrup at home."
+        },
+        {
+          "id": 3,
+          "start": 10.22,
+          "end": 14.85,
+          "text_ar": "تواصلوا ويانا على الواتساب، ونوصل لكم.",
+          "text_en": "Message us on WhatsApp and we will bring them to you."
         }
       ]
     }
