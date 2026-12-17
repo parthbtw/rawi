@@ -12,6 +12,7 @@ import { ar } from "@/i18n/strings.ar";
 import { CONSENT_VERSION, en, STALL_CONSENT_VERSION } from "@/i18n/strings.en";
 import { handOverRecording, hasRecording } from "@/lib/live/handoff";
 import { CURRENT_CONSENT_VERSION, CURRENT_STALL_CONSENT_VERSION } from "@/lib/voicecard/consent";
+import { exampleCard } from "@/lib/voicecard/examples";
 import { fill } from "@/lib/voicecard/format";
 import { MAX_LINE_CHARS } from "@/lib/voicecard/limits";
 import { OWNED_CARDS_KEY, ownedCards } from "@/lib/voicecard/owned";
@@ -175,6 +176,9 @@ const STALL: PublicCard = {
   whatsapp: "971501234567",
 };
 
+// The built in example stall card, a made up stall with a computer voice.
+const EXAMPLE_STALL = exampleCard("example-stall-dates", null) as PublicCard;
+
 function owns(...cards: PublicCard[]) {
   window.localStorage.setItem(
     OWNED_CARDS_KEY,
@@ -238,6 +242,7 @@ describe("the card page", () => {
     expect(document.body.textContent).toContain("السلام عليكم");
     expect(document.body.textContent).toContain("أنا من أهل الظفرة");
     expect(screen.getByText("Peace be upon you")).toBeTruthy();
+    expect(screen.getByText(en.voiceCard.machineTranslation)).toBeTruthy();
     expect(screen.getByText(en.voiceCard.edited)).toBeTruthy();
     expect(screen.getByRole("heading", { name: en.voiceCard.heritageWords })).toBeTruthy();
     const whatsapp = screen.getByRole("link", { name: en.voiceCard.messageOnWhatsapp });
@@ -409,6 +414,46 @@ describe("the card page", () => {
     );
   });
 
+  it("labels the example stall card as made up, in the visitor's language, and lets anyone print its poster", () => {
+    for (const [lang, t] of [
+      ["en", en],
+      ["ar", ar],
+    ] as const) {
+      inLanguage(lang, <CardScreen lookup={{ found: true, card: EXAMPLE_STALL }} origin={ORIGIN} />);
+      expect(screen.getByText(t.voiceCard.exampleStallNotice)).toBeTruthy();
+      expect(screen.getByText(t.voiceCard.stallLabel)).toBeTruthy();
+      expect(screen.getAllByText(t.common.exampleComputerVoice).length).toBeGreaterThan(0);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+        fill(t.voiceCard.stallHeading, { name: t.voiceCard.exampleStall.name }),
+      );
+      const rows = Array.from(document.querySelectorAll("dt")).map((term) => term.textContent);
+      expect(rows).toEqual([
+        t.voiceCard.infoBusiness,
+        t.voiceCard.infoOffer,
+        t.voiceCard.place,
+        t.voiceCard.infoVoice,
+        t.voiceCard.infoLink,
+      ]);
+      expect(screen.getByText(t.voiceCard.exampleStall.offer, { selector: "dd" })).toBeTruthy();
+      expect(screen.getByText(t.voiceCard.exampleStall.place, { selector: "dd" })).toBeTruthy();
+      // No model wrote these captions, and the page says what they are.
+      expect(screen.getByText(t.voiceCard.exampleStallCaptions)).toBeTruthy();
+      expect(document.body.textContent).not.toContain("script,");
+      // Its English lines were written by hand, so no line says machine translation.
+      if (lang === "en") expect(screen.getByText("Hello and welcome to our stall in Liwa.")).toBeTruthy();
+      expect(screen.queryByText(t.voiceCard.machineTranslation)).toBeNull();
+      // A made up stall has no number to message.
+      expect(screen.queryByRole("link", { name: t.voiceCard.messageOnWhatsapp })).toBeNull();
+      // A visitor can print its poster, never delete it.
+      fireEvent.click(screen.getByRole("button", { name: t.pill.more }));
+      expect(screen.getByRole("link", { name: t.voiceCard.printPoster }).getAttribute("href")).toBe(
+        "/cards/print?ids=example-stall-dates",
+      );
+      expect(screen.queryByRole("link", { name: t.voiceCard.deleteButton })).toBeNull();
+      cleanup();
+    }
+  });
+
   it("says so when there is no card", () => {
     inLanguage("ar", <CardScreen lookup={{ found: false, reason: "not_found" }} origin={ORIGIN} />);
     expect(screen.getByText(ar.voiceCard.notFound)).toBeTruthy();
@@ -494,6 +539,23 @@ describe("the print page", () => {
       // in the language of the phone that scans it.
       expect(poster.getAllByRole("img", { name: t.voiceCard.posterScan })).toHaveLength(1);
       expect(vi.mocked(makeQrCode).mock.calls.map((call) => call[0])).toEqual([`${ORIGIN}/card/${ID3}`]);
+      cleanup();
+    }
+  });
+
+  it("says on the example stall card's poster, in both languages, that it is not a real business", () => {
+    for (const [lang, t] of [
+      ["en", en],
+      ["ar", ar],
+    ] as const) {
+      inLanguage(lang, <PrintCards cards={[EXAMPLE_STALL]} asked={1} unavailable={false} origin={ORIGIN} />);
+      const poster = within(
+        screen.getByRole("region", { name: fill(t.voiceCard.stallHeading, { name: t.voiceCard.exampleStall.name }) }),
+      );
+      expect(poster.getByText(t.voiceCard.exampleStall.name)).toBeTruthy();
+      expect(poster.getByText(t.voiceCard.exampleStall.offer)).toBeTruthy();
+      expect(poster.getByText(en.voiceCard.exampleStallNotice).getAttribute("lang")).toBe("en");
+      expect(poster.getByText(ar.voiceCard.exampleStallNotice).getAttribute("lang")).toBe("ar");
       cleanup();
     }
   });

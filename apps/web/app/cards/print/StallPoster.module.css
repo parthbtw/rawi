@@ -103,6 +103,19 @@
   font-weight: 600;
 }
 
+/* On the example stall card's poster: it is an example, not a business. */
+.example {
+  display: grid;
+  gap: calc(1.2 * var(--mm));
+  margin-bottom: calc(4 * var(--mm));
+  padding: calc(2.5 * var(--mm)) calc(5 * var(--mm));
+  border: calc(0.4 * var(--mm)) solid var(--color-black);
+  border-radius: calc(2 * var(--mm));
+  font-size: calc(4.4 * var(--mm));
+  line-height: 1.3;
+  font-weight: 600;
+}
+
 .foot {
   display: grid;
   justify-items: center;

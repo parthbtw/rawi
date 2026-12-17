@@ -1,6 +1,6 @@
 import { type CaptionPart, findTermSpans, splitCaption } from "@/lib/glossary/match";
 import { termById } from "@/lib/glossary/terms";
-import { exampleCaptionsSavedOn } from "@/lib/voicecard/examples";
+import { exampleCaptionsFromScript, exampleCaptionsSavedOn } from "@/lib/voicecard/examples";
 import { lineStartTimes } from "@/lib/voicecard/format";
 import type { WovenPattern } from "@/lib/voicecard/pattern";
 import type { PublicCard } from "@/lib/voicecard/types";
@@ -51,6 +51,9 @@ export type CardView = {
   // captions were saved.
   modelId: string;
   captionsSavedOn: string | null;
+  // For an example card: its captions are the script its computer voice
+  // read, not words a model wrote.
+  captionsFromScript: boolean;
   publishedAt: string | null;
   duration: number;
   lines: CardLineView[];
@@ -130,6 +133,7 @@ export function cardView(card: PublicCard, options: CardViewOptions): CardView {
     place: card.place,
     modelId: card.model_id,
     captionsSavedOn: card.example ? exampleCaptionsSavedOn(card.id) : null,
+    captionsFromScript: card.example && exampleCaptionsFromScript(card.id),
     publishedAt: card.published_at,
     duration: card.duration,
     lines,

@@ -33,7 +33,13 @@ and switches the language.
    tap the stop button. Check the words, tap **Next**, add a first name and
    a place, and tap **I agree. Publish my card.** Anyone with the card's
    link can see and hear it, and you get a private link that deletes it.
-4. **A Majlis.** This needs a second screen. On a laptop, open
+4. **A stall card.** A stall card is a Voice card for a family business or
+   a stall. Open https://rawi-captions.vercel.app/card/example-stall-dates,
+   an example for a made up date stall with a computer voice. Tap the
+   **More** button at the top, then **Print the poster** to see its A4
+   poster with the QR code. To make one, choose **A card for my business
+   or stall** before recording.
+5. **A Majlis.** This needs a second screen. On a laptop, open
    https://rawi-captions.vercel.app/majlis/new and click **Start the
    Majlis**. On the phone, tap **Join a Majlis** on the first screen, pick
    **English** under **Read in**, and type the 6 digit code shown on the
@@ -42,7 +48,7 @@ and switches the language.
    under it. **Open the big screen** shows the room as a projector would.
    With a laptop only, open the join link from the host page in a second
    window.
-5. **Results.** Tap **Menu**, then **Results**. It shows the benchmark
+6. **Results.** Tap **Menu**, then **Results**. It shows the benchmark
    below.
 
 **The proof.** Word error rate on two public test sets of real Emirati

@@ -9,6 +9,7 @@ import { fill, scriptLang } from "@/lib/voicecard/format";
 import { makeQrCode } from "@/lib/voicecard/qr";
 import type { PublicCard } from "@/lib/voicecard/types";
 import { cardUrl } from "@/lib/voicecard/view";
+import { cardTexts } from "../../card/_parts/cardTexts";
 import styles from "./StallPoster.module.css";
 
 // Longer names and offers get smaller type, so the longest the card allows
@@ -31,24 +32,26 @@ function sizeFor(text: string, long: number, longer: number): "large" | "medium"
  * the card's address without a language, so the card opens in the language
  * of the phone that scans it. Black on white, so it prints the same in
  * black and white. Sizes are in paper millimetres (--mm, see the styles).
+ * The example stall card's poster says, in both languages, that it is an
+ * example and not a real business.
  */
 export function StallPoster({ card, origin }: { card: PublicCard; origin: string }) {
   const { t } = useLanguage();
   const url = cardUrl(origin, card.id);
   const code = useMemo(() => makeQrCode(url), [url]);
-  const offer = card.kind === "stall" ? card.offer : null;
+  const { name, offer, place } = cardTexts(card, t);
   return (
     // Left to right as a whole, so the sheet is the same from a phone in
     // either language; each line carries its own direction.
-    <section className={styles.poster} aria-label={fill(t.voiceCard.stallHeading, { name: card.speaker_name })} dir="ltr">
+    <section className={styles.poster} aria-label={fill(t.voiceCard.stallHeading, { name })} dir="ltr">
       <header className={styles.who}>
         <p
           className={styles.name}
-          data-size={sizeFor(card.speaker_name, LONG_NAME, LONGER_NAME)}
-          lang={scriptLang(card.speaker_name)}
+          data-size={sizeFor(name, LONG_NAME, LONGER_NAME)}
+          lang={scriptLang(name)}
           dir="auto"
         >
-          {card.speaker_name}
+          {name}
         </p>
         {offer ? (
           <p
@@ -60,9 +63,9 @@ export function StallPoster({ card, origin }: { card: PublicCard; origin: string
             {offer}
           </p>
         ) : null}
-        {card.place ? (
-          <p className={styles.place} lang={scriptLang(card.place)} dir="auto">
-            {card.place}
+        {place ? (
+          <p className={styles.place} lang={scriptLang(place)} dir="auto">
+            {place}
           </p>
         ) : null}
       </header>
@@ -80,6 +83,16 @@ export function StallPoster({ card, origin }: { card: PublicCard; origin: string
           </p>
         </div>
       </div>
+      {card.example ? (
+        <div className={styles.example}>
+          <p lang="en" dir="ltr">
+            {en.voiceCard.exampleStallNotice}
+          </p>
+          <p lang="ar" dir="rtl">
+            {ar.voiceCard.exampleStallNotice}
+          </p>
+        </div>
+      ) : null}
       <footer className={styles.foot}>
         <p className={styles.brand}>
           <span className={styles.brandMark}>
