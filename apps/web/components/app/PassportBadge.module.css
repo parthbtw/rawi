@@ -26,15 +26,22 @@
   font-weight: 600;
 }
 
-/* The badge's name under its icon, in the caps the tiles and tabs use. It
-   hangs below the 44 px target, so the icon stays level with the icon
-   beside it and the line clears the tabs under the search field. Centred
-   on the icon (8 px of padding plus half of 17 px), it keeps clear of the
-   screen's edge. */
+/* Named, as on Home: wide enough for its word, so the word stays inside the
+   badge's own target, clear of the screen's edge and of the button beside
+   it. 64 px also holds the icon and a number of three digits, so the badge
+   keeps one width as words are heard. */
+.named {
+  min-width: var(--space-64);
+}
+
+/* The badge's name, centred under its icon and number, in the caps the
+   tiles and tabs use. It sits low in the 44 px target, so the icon stays
+   level with the icon beside it and the line clears the tabs under the
+   search field. */
 .name {
   position: absolute;
   top: calc(50% + 11px);
-  inset-inline-start: 16.5px;
+  left: 50%;
   transform: translateX(-50%);
   font-size: var(--type-caps-size);
   line-height: var(--type-caps-line);
@@ -42,10 +49,6 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
-}
-
-[dir="rtl"] .name {
-  transform: translateX(50%);
 }
 
 .name:lang(ar) {

@@ -109,10 +109,9 @@ test("The icons beside Home's search field open their screens once those are in"
   }
 });
 
-// The three testers missed the way to Home behind Welcome's unnamed menu
-// icon and did not know Home's passport icon. Both now show their name, and
-// Home's fourth action tile runs off the edge so the row reads as one that
-// scrolls, as in the design.
+// Welcome's menu had no visible label and Home's passport badge had none.
+// Both now show their name, and Home's fourth action tile runs off the edge
+// so the row reads as one that scrolls, as in the design.
 test("Welcome's menu and Home's passport badge show their names, and Home's fourth tile peeks in, in English and in Arabic", async ({
   page,
 }) => {
@@ -135,7 +134,8 @@ test("Welcome's menu and Home's passport badge show their names, and Home's four
     await expect(menu).toHaveAccessibleName(new RegExp(names[lang].menu, "i"));
 
     // Home: the badge's word sits under its icon, which stays level with the
-    // Majlis icon beside it; the word clears the tabs and the screen's edge
+    // Majlis icon beside it; the word stays inside the badge, so it covers
+    // no part of the Majlis button, clears the tabs and the screen's edge,
     // and is part of the link's name.
     await page.goto("/home");
     const badge = page.getByTestId("passport-count");
@@ -147,6 +147,7 @@ test("Welcome's menu and Home's passport badge show their names, and Home's four
         return rect ? { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } : null;
       };
       return {
+        badge: box(link),
         icon: box(link.querySelector("svg")),
         beside: box(link.previousElementSibling?.querySelector("svg")),
         word: box(link.querySelector("span[class*='_name']")),
@@ -154,10 +155,14 @@ test("Welcome's menu and Home's passport badge show their names, and Home's four
         width: window.innerWidth,
       };
     });
-    if (!place.icon || !place.beside || !place.word || !place.tabs) throw new Error(`${lang}: the badge's parts are missing`);
+    if (!place.badge || !place.icon || !place.beside || !place.word || !place.tabs) {
+      throw new Error(`${lang}: the badge's parts are missing`);
+    }
     expect(Math.abs(place.icon.top + place.icon.bottom - place.beside.top - place.beside.bottom) / 2).toBeLessThan(1);
     expect(place.word.top).toBeGreaterThanOrEqual(place.icon.bottom);
     expect(place.word.bottom).toBeLessThanOrEqual(place.tabs.top - 8);
+    expect(place.word.left).toBeGreaterThanOrEqual(place.badge.left);
+    expect(place.word.right).toBeLessThanOrEqual(place.badge.right);
     expect(place.word.left).toBeGreaterThanOrEqual(8);
     expect(place.word.right).toBeLessThanOrEqual(place.width - 8);
 
