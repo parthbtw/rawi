@@ -8,7 +8,13 @@
 
 import { PhraseCutter, type CutReason, type FrameInfo, type Piece } from "@/lib/live/cutter";
 import { GLOW_SPEED, LevelMeter, SILENCE_DB } from "@/lib/live/level";
-import { countWords, dropLeadingWords, holdTail, mergeShared } from "@/lib/live/merge";
+import {
+  countWords,
+  dropLeadingWords,
+  holdTail,
+  mergeShared,
+  splitAfterSentence,
+} from "@/lib/live/merge";
 import { EMPTY_SUMMARY, summarise, type DelaySummary, type PieceReport } from "@/lib/live/metrics";
 import { Resampler } from "@/lib/live/resample";
 import { PieceSender, type JobResult, type ServiceStatus } from "@/lib/live/sender";
@@ -215,6 +221,12 @@ const HOLD_MARGIN_SECONDS = 0.3;
 // At least this many words wait, so a split never shows a word the next
 // piece will show again.
 const MIN_HELD_WORDS = 2;
+// A line that runs into that audio waits whole, rather than show the start
+// of a sentence on its own, when no more than this much of it would show
+// now (see holdTail). A sentence that has run longer shows its first words
+// at once, so they do not wait for the next piece too, and so does the
+// first caption of a session.
+const SHORT_PHRASE_SECONDS = 3;
 
 type PieceInfo = {
   start: number;
@@ -909,28 +921,34 @@ export class LiveCaptioner {
           const front = lines.slice(0, count);
           const after = front.map((line) => line.text).join(" ");
           const merged = mergeShared({
-            before: held.text,
-            beforeSeconds: held.end - held.start,
-            after,
-            afterSeconds: front[count - 1].end - front[0].start,
-            sharedSeconds: info.sharedBefore / 2 / SAMPLE_RATE,
+            before: held,
+            after: front,
+            cut: info.start + info.sharedBefore / 2 / SAMPLE_RATE,
           });
           lines = [
             ...dropLeadingWords(front, countWords(after) - countWords(merged.after)),
             ...lines.slice(count),
           ];
-          if (held.rest && lines.length > 0) {
-            // The first part of the held line is on screen already. Its
-            // last words open this piece's first line, so no line is left
-            // with two or three words of its own.
+          // The held words that end no sentence open this piece's first
+          // line, so a sentence the cut fell in shows as one line: all of
+          // them when the first part of their line is on screen already,
+          // else those after the last sentence they end, which shows now.
+          // The words kept are the first of the held words (mergeShared).
+          const parts = held.rest
+            ? { first: "", second: merged.before, time: held.start }
+            : splitAfterSentence(held.text, held.start, held.end, countWords(merged.before));
+          if (parts.second !== "" && lines.length > 0) {
             lines[0] = {
               ...lines[0],
-              start: Math.min(held.start, lines[0].start),
-              text: joinWords(merged.before, lines[0].text),
+              start: Math.min(parts.time, lines[0].start),
+              text: joinWords(parts.second, lines[0].text),
             };
-            held.text = "";
+            held.text = parts.first;
+            held.end = parts.time;
           } else {
             held.text = merged.before;
+            // Held words heard again in this piece are dropped from the end.
+            if (parts.second === "" && parts.first !== "") held.end = parts.time;
           }
         }
         if (held.text !== "") shown.push(held);
@@ -940,7 +958,12 @@ export class LiveCaptioner {
         // may lie in that audio wait for it, over as many lines as they
         // span. The words before them are shown now.
         const sharedFrom = info.end - info.sharedAfter / SAMPLE_RATE;
-        const tail = holdTail(lines, sharedFrom - HOLD_MARGIN_SECONDS, MIN_HELD_WORDS);
+        const holdFrom = sharedFrom - HOLD_MARGIN_SECONDS;
+        let tail = holdTail(lines, holdFrom, MIN_HELD_WORDS, SHORT_PHRASE_SECONDS);
+        if (tail.shown.length === 0 && shown.length === 0 && this.snapshot.lines.length === 0) {
+          // The first caption of a session never waits for a whole line.
+          tail = holdTail(lines, holdFrom, MIN_HELD_WORDS);
+        }
         lines = tail.shown;
         if (tail.held !== null) this.held = { ...tail.held, rest: tail.rest };
       }
