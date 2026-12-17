@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import type {
   HostViewResponse,
   JoinResponse,
@@ -78,9 +78,12 @@ test.use({
   },
 });
 
-/** A room that already holds LINES. Every line the host sends gets all of them back. */
-async function fakeMajlisServer(page: Page) {
-  await page.route("**/api/majlis/**", async (route) => {
+/**
+ * A room that already holds LINES. Every line the host sends gets all of them back.
+ * Given the browser context, it answers every tab, a tab the page opens too.
+ */
+async function fakeMajlisServer(target: Page | BrowserContext) {
+  await target.route("**/api/majlis/**", async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
     const room = `/api/majlis/rooms/${ROOM_ID}`;
@@ -187,14 +190,21 @@ async function sidewaysScroll(page: Page): Promise<number> {
   return page.evaluate(() => (document.scrollingElement?.scrollWidth ?? 0) - window.innerWidth);
 }
 
-test("the host prints a poster of the room on one A4 sheet", async ({ page, context, baseURL }) => {
+test("the host prints a poster of the room on one A4 sheet", async ({ page: host, context, baseURL }) => {
   await context.grantPermissions(["microphone"]);
-  await fakeMajlisServer(page);
-  await keepHostRecord(page);
-  await page.goto(`/majlis/host/${ROOM_ID}`);
-  await expect(page.getByText(/^The code works until .+, 24 hours after the start\./)).toBeVisible();
-  await page.getByRole("link", { name: "Print a poster" }).click();
+  await fakeMajlisServer(context);
+  await keepHostRecord(host);
+  await host.goto(`/majlis/host/${ROOM_ID}`);
+  await expect(host.getByText(/^The code works until .+, 24 hours after the start\./)).toBeVisible();
+  // The host prints during the gathering: the poster opens in a tab of its
+  // own and the microphone keeps sending to the room.
+  await host.getByRole("button", { name: "Start listening" }).click();
+  await expect(host.getByRole("button", { name: "Stop listening" })).toBeVisible();
+  const opened = context.waitForEvent("page");
+  await host.getByRole("link", { name: "Print a poster" }).click();
+  const page = await opened;
   await expect(page).toHaveURL(new RegExp(`/majlis/host/${ROOM_ID}/poster$`));
+  await expect(host).toHaveURL(new RegExp(`/majlis/host/${ROOM_ID}$`));
 
   await expect(page.getByRole("heading", { level: 1, name: "Print a poster" })).toBeVisible();
   const sheet = page.getByRole("region", { name: "The poster" });
@@ -217,6 +227,11 @@ test("the host prints a poster of the room on one A4 sheet", async ({ page, cont
   await expect(sheet.getByText("Poetry night")).toBeVisible();
   const pdf = (await page.pdf({ format: "A4", printBackground: true })).toString("latin1");
   expect(pdf.match(/\/Type\s*\/Page(?!s)/g)).toHaveLength(1);
+
+  // Back on the host's tab, the microphone is still on.
+  await page.close();
+  await expect(host.getByRole("button", { name: "Stop listening" })).toBeVisible();
+  await host.getByRole("button", { name: "Stop listening" }).click();
 });
 
 test("the poster page works in Arabic and wakes nothing", async ({ page }) => {

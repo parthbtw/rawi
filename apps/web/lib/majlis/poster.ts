@@ -13,6 +13,18 @@ export function posterPath(roomId: string): string {
 }
 
 /**
+ * Whether Rawi runs as the app installed on the home screen (the manifest's
+ * display is standalone). There an iPhone opens a link to a new tab in
+ * Safari's own view, which cannot read what the app keeps on the device,
+ * such as the host's key, so the poster opens in the same tab instead.
+ */
+export function inInstalledApp(): boolean {
+  if (typeof window === "undefined") return false;
+  if ((window.navigator as Navigator & { standalone?: boolean }).standalone === true) return true;
+  return typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches;
+}
+
+/**
  * The title as the poster shows it: one line, spaces tidied, at most
  * POSTER_TITLE_MAX characters. Empty means no title.
  */
