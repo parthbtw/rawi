@@ -9,7 +9,7 @@ English and Arabic (mirrored).
 | Address | Screen |
 | --- | --- |
 | `/` | Welcome: the logo, what Rawi does, and the way in. |
-| `/home` | Home: search, the heritage words, the saved stories and the Al Dhafra places, with their real numbers. |
+| `/home` | Home: search, the heritage words, the saved stories and the Al Dhafra places, with their real numbers, and the phrase of the day above them. |
 | `/clip` | Clip: the saved stories, and an upload of the visitor's own audio. |
 | `/story/[id]` | A saved story in the caption player. |
 | `/word/[id]` | A heritage word's own page. Inside a screen, a word opens in a sheet instead. |
@@ -18,7 +18,7 @@ English and Arabic (mirrored).
 | `/listen` | Listen: live captions from the phone's microphone, phrase by phrase, with English under each line. `/listen/check` is a plain test page of the caption engine that nothing links to. |
 | `/card/new` | The Voice card maker: first a card about you or a card for a business or stall, then record up to 60 seconds, check the words, add a nickname or first name and a place (for a stall card: the business name, what it sells and the place), agree and publish. |
 | `/card/[id]` | A Voice card, or a stall card with the small label Stall and what it sells. `/card/[id]/delete` is its private delete page, and `/cards/print` puts cards on an A4 sheet, or a stall card on an A4 poster. |
-| `/majlis` | The Majlis: join a room, or start one under it. `/majlis/new` starts a room, `/majlis/join` joins one with its 6 digit code, and `/majlis/host/[roomId]` is the host's page. |
+| `/majlis` | The Majlis: join a room, or start one under it. `/majlis/new` starts a room, `/majlis/join` joins one with its 6 digit code, and `/majlis/host/[roomId]` is the host's page, with its printable A4 poster at `/majlis/host/[roomId]/poster`. |
 | `/stage/[roomId]` | A Majlis room's big screen, for a projector. |
 | `/passport` | The Word passport: every heritage word heard on this phone. |
 | `/results` | The benchmark's numbers, the same as in `docs/benchmark.md`. |
