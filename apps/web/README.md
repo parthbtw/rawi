@@ -146,7 +146,7 @@ browser cache named `rawi-v2-audio`.
 | `OPENAI_MAJLIS_API_KEY` | **Yes** | The Majlis's own OpenAI key. Server only. |
 | `RAWI_MAJLIS_MODEL`, `RAWI_MAJLIS_ROOM_CAP_USD`, `RAWI_MAJLIS_DAY_CAP_USD` | No | Optional. The Majlis's model and spending caps, in `lib/majlis/README.md`. |
 
-The two `NEXT_PUBLIC_` values are built into the page, so a change needs a
+The `NEXT_PUBLIC_` values are built into the page, so a change needs a
 new deployment.
 
 The origin of the deployed app must be in the speech service's
