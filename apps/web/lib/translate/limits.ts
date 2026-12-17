@@ -9,6 +9,10 @@ export const MAX_LINES_PER_REQUEST = 20;
 export const MAX_CHARS_PER_LINE = 1000;
 export const MAX_CHARS_PER_REQUEST = 6000;
 export const MAX_BODY_BYTES = 32 * 1024;
+// The line said before a request's first line, sent with it so a name or
+// a meaning carries over (app/listen/translation.ts). It is never
+// translated, and pages send only its last MAX_CONTEXT_CHARS characters.
+export const MAX_CONTEXT_CHARS = 300;
 
 // One visitor (by IP address) in 10 minutes: requests that reach OpenAI,
 // and the characters of Arabic in them. Phones on one Wi-Fi share an
