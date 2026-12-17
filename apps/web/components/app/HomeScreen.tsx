@@ -35,6 +35,7 @@ import { useOwnedCards, voiceCardMorphName } from "@/lib/app/voiceCards";
 import { wordName } from "@/lib/app/words";
 import { STORIES } from "@/lib/stories";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { DailyWord } from "./DailyWord";
 import { HomePill } from "./HomePill";
 import { PassportBadge } from "./PassportBadge";
 import { SearchLine } from "./SearchLine";
@@ -63,9 +64,11 @@ type HomeScreenProps = {
   asrUrl?: string | null;
   /** Placeholder captions instead of the speech service, as on preview builds. */
   savedCaptions?: boolean;
+  /** Public folder of the stories' audio, for the phrase of the day's sound. */
+  samplesBaseUrl?: string | null;
 };
 
-export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenProps = {}) {
+export function HomeScreen({ asrUrl = null, savedCaptions = true, samplesBaseUrl = null }: HomeScreenProps = {}) {
   const { t, plural, number, lang } = useLanguage();
   const online = useOnline();
   const passport = usePassport();
@@ -221,6 +224,7 @@ export function HomeScreen({ asrUrl = null, savedCaptions = true }: HomeScreenPr
         </div>
         <Sheet className={styles.sheet} labelledBy="home-sheet-title">
           {!online ? <Banner tone="offline">{t.common.offline}</Banner> : null}
+          {!searching ? <DailyWord samplesBaseUrl={samplesBaseUrl} /> : null}
           {searching ? (
             <SearchResultsList
               query={query}

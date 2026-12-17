@@ -358,6 +358,7 @@ export const en = {
       story: "Story",
       majlis: "Majlis",
       card: "Voice card",
+      daily: "Phrase of the day",
     },
     visit: {
       place: "Place",
@@ -459,6 +460,17 @@ export const en = {
       one: "1 word in your passport",
       other: "{n} words in your passport",
     } satisfies Plural,
+  },
+  // Phrase of the day: one heritage word a day at the top of Home.
+  daily: {
+    title: "Phrase of the day",
+    add: "Add to my passport",
+    added: "Added to your passport",
+    already: "Already in your passport",
+    play: "Hear it",
+    stop: "Stop",
+    // Under the title on the days whose word a saved story says.
+    sound: "Sound from an example story, computer voice.",
   },
   clip: {
     title: "Clip",
@@ -809,6 +821,20 @@ export const en = {
     fullScreen: "Full screen",
     stageWaiting: "The captions appear here when the speaker starts.",
     stageEnded: "This Majlis has ended. Thank you for listening.",
+    // The printed poster of a room (/majlis/host/[roomId]/poster). The sheet
+    // carries English and Arabic together, whatever the app's language.
+    printPoster: "Print a poster",
+    codeEndsAt: "The code works until {time}, 24 hours after the start. A printed poster stops working then too.",
+    posterIntro: "One A4 sheet for a wall or a table. Visitors scan it to read along on their own phones. It prints well in black and white.",
+    posterTitleLabel: "Title on the poster",
+    posterTitleHint: "Optional, for example Poetry night. It is printed, not saved.",
+    posterPrint: "Print",
+    posterSheet: "The poster",
+    posterCodeGone: "The code of this Majlis no longer works, so a poster would lead nowhere. Start a new Majlis to print one.",
+    posterEnded: "This Majlis has ended. Open it again on the host page before the gathering, so new lines reach the phones.",
+    posterScan: "Scan to read along in your language",
+    posterHow: "Live captions of the speaker, translated on your phone. No app and no account.",
+    posterUntil: "This code works until {time}.",
   },
   // The listener study (/study and /study/collect), drafted by the study
   // thread. The questions themselves are in lib/study/instrument.ts, frozen

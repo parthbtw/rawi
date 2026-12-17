@@ -157,7 +157,12 @@ export function HostConsole({ roomId, token, code, title, stageLang, asrUrl, pra
 
       <div className={styles.columns}>
         <div className={styles.column}>
-          <JoinCard code={room?.code ?? code} roomId={roomId} stageLang={stageLang} />
+          <JoinCard
+            code={room?.code ?? code}
+            codeExpiresAt={room?.code_expires_at ?? null}
+            roomId={roomId}
+            stageLang={stageLang}
+          />
           <section className={styles.card} aria-labelledby="majlis-source">
             <h2 id="majlis-source" className={styles.cardTitle}>
               {t.majlis.source}

@@ -1,0 +1,18 @@
+/* Phrase of the day at the top of Home's sheet: a list group with one word
+   row and its actions on one line under the row. The text buttons' own
+   height leaves the room before the sheet's section, so the stories stay on
+   the first screen. */
+.daily {
+  min-width: 0;
+}
+
+/* Text buttons carry 12 px of room on each side, so their icons line up
+   with the row's icon tile at the page margin, and two buttons side by side
+   keep 24 px between them with no gap added. A narrow phone wraps them. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: var(--size-control);
+  padding-inline: calc(var(--space-page-margin) - 12px);
+}
