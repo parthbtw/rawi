@@ -81,6 +81,18 @@ test("Listen captions the microphone with English, collects heritage words and o
   if (SCREENS.voiceCardNew.ready) await expect(save).toHaveAttribute("href", SCREENS.voiceCardNew.href);
   else await expect(save).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start again" })).toBeVisible();
+
+  // The screen never scrolls. Scrolled, it showed its black ground as a
+  // block under Start again; the captions list was long enough to give it a
+  // hidden scroll range.
+  const sheet = page.locator('section[aria-labelledby="listen-status"]');
+  const screen = await sheet.evaluate((element) => {
+    const box = element.parentElement as HTMLElement;
+    box.scrollTop = 400;
+    return { scrollTop: box.scrollTop, bottom: element.getBoundingClientRect().bottom, height: window.innerHeight };
+  });
+  expect(screen.scrollTop).toBe(0);
+  expect(screen.bottom).toBe(screen.height);
   expect(outside).toEqual([]);
 });
 
