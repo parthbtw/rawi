@@ -301,6 +301,15 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
   });
   useEffect(() => handleLines(), [snapshot.lines, session]);
 
+  // Once the session ends, the English still on its way is asked for at
+  // once, and a line still without it a few seconds later says it could
+  // not be translated (translation.ts). Start again makes a new session,
+  // and the engine is starting before that session first renders.
+  const ended = snapshot.state === "stopping" || snapshot.state === "stopped" || snapshot.state === "error";
+  useEffect(() => {
+    if (ended) session.translations.finish();
+  }, [ended, session]);
+
   // English that could not be fetched while offline is asked for again.
   useEffect(() => {
     const online = () => session.translations.retryNow();
@@ -508,14 +517,20 @@ function Line({ session, line, saved, english, health, reserve }: LineProps) {
   // Before the line is handled the passport has not changed yet, so the
   // words it lacks are the ones this line brings.
   const fresh = saved ? [] : (session.newWordsOf(line.id) ?? termIdsOf(marks).filter((id) => !hasWord(id)));
+  const englishState = englishStateOf(english, health);
   return (
-    <div className={styles.line} data-listen-line={`${session.id}-${line.id}`} data-testid="listen-line">
+    <div
+      className={styles.line}
+      data-listen-line={`${session.id}-${line.id}`}
+      data-english={englishState}
+      data-testid="listen-line"
+    >
       <CaptionLine
         text={line.text}
         final
         translation={english?.status === "done" ? english.text : undefined}
         translationLang="en"
-        translationState={englishStateOf(english, health)}
+        translationState={englishState}
         translationLines={reserve}
         marks={marks}
         freshMarks={fresh}

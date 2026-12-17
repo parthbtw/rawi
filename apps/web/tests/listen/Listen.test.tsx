@@ -16,7 +16,7 @@ import {
   WAKING_BANNER_MS,
 } from "../../app/listen/Listen";
 import { CARD_SECONDS } from "../../app/listen/card";
-import type { SendBatch, SendResult } from "../../app/listen/translation";
+import { FINISH_WAIT_MS, type SendBatch, type SendResult } from "../../app/listen/translation";
 import { angleForLoudness, OPEN_ANGLE } from "@/design/mark";
 import { build, ROOM } from "../live/audio";
 import { answer, FakeService } from "../live/fakeService";
@@ -378,16 +378,59 @@ describe("Listen", () => {
     // One request at a time: the second line waits behind the first.
     expect(send).toHaveBeenCalledTimes(1);
 
+    // Stop asks for the waiting line at once, beside the first request.
     fireEvent.click(screen.getByRole("button", { name: en.listen.actions.stop }));
     await elapse(0);
+    expect(send).toHaveBeenCalledTimes(2);
     fireEvent.click(await vi.waitFor(() => screen.getByRole("button", { name: en.listen.actions.startAgain })));
     await elapse(0);
     expect(calls[0].signal.aborted).toBe(true);
+    expect(calls[1].signal.aborted).toBe(true);
 
-    // The old request answering late sends nothing more for the old lines.
+    // The old requests answering late send nothing more for the old lines.
     await act(async () => calls[0].resolve({ ok: true, lines: [{ id: 0, text_en: "Peace be upon you" }] }));
+    await act(async () => calls[1].resolve({ ok: false, code: "network" }));
     await elapse(30_000);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives every line on screen at Stop its English, or says it has none, within seconds", async () => {
+    const calls: ((result: SendResult) => void)[] = [];
+    const send = vi.fn<SendBatch>(() => new Promise<SendResult>((resolve) => calls.push(resolve)));
+    const { service, source } = setup(send);
+    await act(async () => service.healthy());
+    await start(service);
+    await play(source(), SPEECH);
+    await act(async () => answer(service.transcribeCalls[0], "السلام عليكم"));
+    await elapse(0);
+    await play(source(), SPEECH);
+    await act(async () => answer(service.transcribeCalls[1], "أنا من الظفرة"));
+    await elapse(0);
+    // The first line's English has no answer yet, so the second waits.
     expect(send).toHaveBeenCalledTimes(1);
+
+    // Stop asks for the waiting line at once.
+    fireEvent.click(screen.getByRole("button", { name: en.listen.actions.stop }));
+    await elapse(0);
+    expect(send).toHaveBeenCalledTimes(2);
+    await act(async () => calls[1]({ ok: true, lines: [{ id: 1, text_en: "I am from Al Dhafra" }] }));
+    await elapse(0);
+    const lines = screen.getAllByTestId("listen-line");
+    expect(lines.map((line) => line.dataset.english)).toEqual(["pending", "ready"]);
+
+    // A few seconds after Stop, the line still without English says so
+    // instead of keeping its grey bars.
+    await elapse(FINISH_WAIT_MS - 1);
+    expect(lines[0].dataset.english).toBe("pending");
+    await elapse(1);
+    expect(lines[0].dataset.english).toBe("failed");
+    expect(within(lines[0]).getByText(en.caption.translationFailed)).toBeTruthy();
+
+    // English that comes later still takes the note's place.
+    await act(async () => calls[0]({ ok: true, lines: [{ id: 0, text_en: "Peace be upon you" }] }));
+    await elapse(0);
+    expect(lines[0].dataset.english).toBe("ready");
+    expect(within(lines[0]).getByText("Peace be upon you")).toBeTruthy();
   });
 
   it("asks again for English as soon as the phone is back online", async () => {

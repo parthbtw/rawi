@@ -78,6 +78,9 @@ test("Listen captions the microphone with English, collects heritage words and o
 
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(status).toHaveText("Stopped", { timeout: 15_000 });
+  // Every line has its English, or says it has none, a few seconds after Stop.
+  await expect(lines.and(page.locator('[data-english="pending"]'))).toHaveCount(0, { timeout: 7_000 });
+  await expect(lines.and(page.locator('[data-english="ready"]'))).toHaveCount(await lines.count());
   // The card maker's own pull request turns it on (lib/app/screens.ts).
   const save = page.getByRole("link", { name: "Save as Voice card" });
   if (SCREENS.voiceCardNew.ready) await expect(save).toHaveAttribute("href", SCREENS.voiceCardNew.href);

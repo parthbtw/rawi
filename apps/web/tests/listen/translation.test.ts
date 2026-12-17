@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  FINISH_IN_FLIGHT,
+  FINISH_WAIT_MS,
   MAX_ATTEMPTS,
   OFFLINE_WAIT_MS,
   RATE_LIMIT_WAIT_MS,
+  REQUEST_TIMEOUT_MS,
   type SendResult,
   sendToRoute,
   TRANSLATE_BURST,
@@ -12,6 +15,7 @@ import {
 import {
   GLOBAL_LIMIT,
   GLOBAL_WINDOW_MS,
+  MAX_LINES_PER_REQUEST,
   VISITOR_CHAR_LIMIT,
   VISITOR_LIMIT,
   VISITOR_WINDOW_MS,
@@ -386,6 +390,100 @@ describe("TranslationQueue", () => {
     const now = vi.fn(() => 0);
     new TranslationQueue({ send: vi.fn(), clock: { now, setTimeout: vi.fn(), clearTimeout: vi.fn() } });
     expect(now).not.toHaveBeenCalled();
+  });
+
+  it("gives up a request with no answer and tries its lines once more", async () => {
+    const { queue, requests, advance, english } = harness();
+    queue.add({ id: 0, text: "السلام عليكم" });
+    await advance(REQUEST_TIMEOUT_MS - 1);
+    expect(requests).toHaveLength(1);
+    await advance(1);
+    expect(requests[0].signal.aborted).toBe(true);
+    expect(requests).toHaveLength(2);
+    // A late answer to the request given up changes nothing.
+    await requests[0].answer(english(requests[0].lines));
+    expect(queue.get(0)).toEqual({ status: "waiting" });
+    await advance(REQUEST_TIMEOUT_MS);
+    expect(queue.get(0)).toEqual({ status: "failed" });
+    expect(requests).toHaveLength(MAX_ATTEMPTS);
+  });
+});
+
+// Every line on screen when the session stops gets its English, or says it
+// has none, within a few seconds.
+describe("TranslationQueue after the session stops", () => {
+  it("sends the lines still waiting at once, beside a request on its way, whatever the budget", () => {
+    const { queue, requests } = harness({ burst: 1 });
+    queue.add({ id: 0, text: "السلام عليكم" });
+    queue.add({ id: 1, text: "أنا من الظفرة" });
+    expect(requests).toHaveLength(1);
+    queue.finish();
+    expect(requests).toHaveLength(2);
+    expect(requests[1].lines.map((line) => line.id)).toEqual([1]);
+    expect(requests[0].signal.aborted).toBe(false);
+  });
+
+  it(`has at most ${FINISH_IN_FLIGHT} requests on their way at once`, async () => {
+    const { queue, requests, english } = harness({ burst: 1 });
+    queue.add({ id: 0, text: "سطر" });
+    for (let id = 1; id <= 3 * MAX_LINES_PER_REQUEST; id += 1) queue.add({ id, text: "سطر" });
+    queue.finish();
+    expect(requests).toHaveLength(FINISH_IN_FLIGHT);
+    await requests[1].answer(english(requests[1].lines));
+    expect(requests).toHaveLength(FINISH_IN_FLIGHT + 1);
+    expect(requests.flatMap((request) => request.lines)).toHaveLength(1 + 3 * MAX_LINES_PER_REQUEST);
+  });
+
+  it("says a line has no English a few seconds after the stop, and later English replaces it", async () => {
+    const { queue, requests, advance, english } = harness();
+    queue.add({ id: 0, text: "السلام عليكم" });
+    queue.finish();
+    await advance(FINISH_WAIT_MS - 1);
+    expect(queue.get(0)).toEqual({ status: "waiting" });
+    await advance(1);
+    expect(queue.get(0)).toEqual({ status: "failed" });
+    await requests[0].answer(english(requests[0].lines));
+    expect(queue.get(0)).toEqual({ status: "done", text: "English 0" });
+  });
+
+  it("counts the wait of a line of the last phrase from when it arrives", async () => {
+    const { queue, requests, advance } = harness();
+    queue.finish();
+    await advance(4_000);
+    queue.add({ id: 0, text: "السلام عليكم" });
+    expect(requests).toHaveLength(1);
+    await advance(FINISH_WAIT_MS - 1);
+    expect(queue.get(0)).toEqual({ status: "waiting" });
+    await advance(1);
+    expect(queue.get(0)).toEqual({ status: "failed" });
+  });
+
+  it("still waits as a 429 asks, and says in time that a line has no English yet", async () => {
+    const { queue, requests, advance, english } = harness();
+    queue.add({ id: 0, text: "السلام عليكم" });
+    await requests[0].answer({ ok: false, code: "rate_limited", retryAfterMs: 20_000 });
+    queue.finish();
+    expect(requests).toHaveLength(1);
+    await advance(FINISH_WAIT_MS);
+    expect(queue.get(0)).toEqual({ status: "failed" });
+    expect(requests).toHaveLength(1);
+    await advance(20_000 - FINISH_WAIT_MS);
+    expect(requests).toHaveLength(2);
+    await requests[1].answer(english(requests[1].lines));
+    expect(queue.get(0)).toEqual({ status: "done", text: "English 0" });
+  });
+
+  it("fails every waiting line at once when English stops for the day", async () => {
+    const { queue, requests } = harness();
+    queue.add({ id: 0, text: "السلام عليكم" });
+    queue.add({ id: 1, text: "أنا من الظفرة" });
+    queue.finish();
+    expect(requests).toHaveLength(2);
+    await requests[0].answer({ ok: false, code: "daily_limit" });
+    expect(requests[1].signal.aborted).toBe(true);
+    expect(queue.get(0)).toEqual({ status: "failed" });
+    expect(queue.get(1)).toEqual({ status: "failed" });
+    expect(queue.health).toBe("spent");
   });
 });
 
