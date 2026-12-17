@@ -290,8 +290,9 @@ the next request (at most 20 lines and 6,000 characters), at most 3.6
 seconds later. A 429 `rate_limited` waits as long as it asks and says why,
 a lost connection backs off from 5 to 60 seconds, and a server without
 translation turns English off for the session. When the route's spending
-cap for the day is used up (429 `daily_limit`), English stops for the
-session, the captions carry on in Arabic and a note says why. Every number
+cap for the day, or the phone's network's share of it, is used up (429
+`daily_limit`), English stops for the session, the captions carry on in
+Arabic and a note says why. Every number
 is at the top of that file.
 
 ## Delay from the end of a phrase to its caption

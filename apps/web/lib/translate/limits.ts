@@ -33,6 +33,12 @@ export const GLOBAL_WINDOW_MS = 60 * 60 * 1000;
 // until midnight in the UAE, and pages show captions without English.
 export const DEFAULT_DAY_CAP_USD = 1;
 export const MOST_DAY_CAP_USD = 20;
+// One address may spend at most this share of the day's cap, so one script
+// cannot use up the day and stop English for everyone. An IPv6 address
+// counts by its first 64 bits, the part one home or phone network gets.
+// Everyone on one Wi-Fi shares one address and so one share. Past it the
+// route answers 429 daily_limit to that address until midnight in the UAE.
+export const ADDRESS_DAY_SHARE = 0.4;
 // How long the database may take to answer.
 export const DAY_BUDGET_TIMEOUT_MS = 5_000;
 

@@ -5,7 +5,7 @@ import {
   MAX_CHARS_PER_REQUEST,
   MAX_LINES_PER_REQUEST,
 } from "@/lib/translate/limits";
-import type { Booking, DayBudget } from "@/lib/translate/dayBudget";
+import { type Booking, type DayBudget, shareAddress } from "@/lib/translate/dayBudget";
 import {
   costOf,
   type MeteredTranslator,
@@ -33,7 +33,7 @@ export type TranslateDeps = {
   // Characters of Arabic each visitor sends to OpenAI.
   visitorCharLimiter: FixedWindowLimiter;
   globalLimiter: FixedWindowLimiter;
-  // What OpenAI may cost today, for everyone together.
+  // What OpenAI may cost today, for everyone together and for one address.
   dayBudget: DayBudget;
   now: () => number;
   log?: (message: string) => void;
@@ -181,10 +181,16 @@ export function failedCallCost(model: string, error: unknown, reserved: number):
 
 // Settles a reservation. When the database cannot be reached the whole
 // reservation stays counted, which only makes the cap stricter.
-async function settle(deps: TranslateDeps, day: string, reserved: number, actual: number) {
+async function settle(
+  deps: TranslateDeps,
+  day: string,
+  address: string,
+  reserved: number,
+  actual: number,
+) {
   if (actual === reserved) return;
   try {
-    await deps.dayBudget.settle(day, reserved, actual);
+    await deps.dayBudget.settle(day, address, reserved, actual);
   } catch (error) {
     deps.log?.(`translate: ${messageOf(error)}`);
   }
@@ -260,12 +266,14 @@ export function createTranslateHandler(deps: TranslateDeps) {
       deps.globalLimiter.hit(GLOBAL_KEY, now);
 
       // Reserve the most this call can cost from today's budget for
-      // everyone. When the database cannot say, nothing is sent to OpenAI.
+      // everyone and from this address's share of it. When the database
+      // cannot say, nothing is sent to OpenAI.
       const texts = missing.map((line) => line.text);
       const reserved = reserveFor(deps.model, texts);
+      const address = shareAddress(visitor);
       let booking: Booking;
       try {
-        booking = await deps.dayBudget.reserve(reserved);
+        booking = await deps.dayBudget.reserve(reserved, address);
       } catch (error) {
         deps.log?.(`translate: ${messageOf(error)}`);
         return errorResponse(
@@ -275,10 +283,14 @@ export function createTranslateHandler(deps: TranslateDeps) {
         );
       }
       if (!booking.ok) {
+        // Pages show the same note for both caps: English stops until
+        // tomorrow and the Arabic captions carry on.
         return errorResponse(
           429,
           "daily_limit",
-          "English lines have stopped until tomorrow: today's translation budget is used up.",
+          booking.reason === "address"
+            ? "English lines have stopped until tomorrow: this network has used its share of today's translation budget."
+            : "English lines have stopped until tomorrow: today's translation budget is used up.",
           { "Retry-After": String(booking.retryAfterSeconds) },
         );
       }
@@ -288,7 +300,13 @@ export function createTranslateHandler(deps: TranslateDeps) {
         translation = await deps.translator(texts);
       } catch (error) {
         deps.log?.(`translate: ${messageOf(error)}`);
-        await settle(deps, booking.day, reserved, failedCallCost(deps.model, error, reserved));
+        await settle(
+          deps,
+          booking.day,
+          address,
+          reserved,
+          failedCallCost(deps.model, error, reserved),
+        );
         return errorResponse(
           502,
           "translation_failed",
@@ -297,7 +315,7 @@ export function createTranslateHandler(deps: TranslateDeps) {
       }
       const actual =
         translation.usage === null ? reserved : costOf(deps.model, translation.usage);
-      await settle(deps, booking.day, reserved, actual);
+      await settle(deps, booking.day, address, reserved, actual);
       missing.forEach((line, index) => {
         const text = translation.lines[index];
         english.set(line.id, text);
