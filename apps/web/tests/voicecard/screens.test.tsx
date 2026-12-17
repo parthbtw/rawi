@@ -567,6 +567,45 @@ describe("making a card", () => {
     expect(calls).not.toHaveBeenCalled();
   });
 
+  it("asks for a nickname or first name, and says by the WhatsApp field that the number is public", async () => {
+    // "Your name" right above a number that goes on the public card made the
+    // three testers stop and wonder what would be shown.
+    expect(en.voiceCard.name).toBe("Nickname or first name, shown on the card");
+    expect(en.voiceCard.whatsappHint).toMatch(/^This number is public\./);
+    expect(ar.voiceCard.whatsappHint).toMatch(/^هذا الرقم عام\./);
+
+    const calls = vi.fn(async () => new Response("unexpected", { status: 500 }));
+    vi.stubGlobal("fetch", calls);
+    for (const [lang, t] of [
+      ["en", en],
+      ["ar", ar],
+    ] as const) {
+      fakeLive.reset();
+      fakeLive.setRecording(new Blob([encodeWav(new Int16Array(32000), 16000)], { type: "audio/wav" }));
+      inLanguage(lang, <CardMaker asrUrl={null} savedCaptions />);
+      fireEvent.click(screen.getAllByRole("button", { name: t.voiceCard.start })[0]);
+      await act(async () => {
+        await fakeLive.captioner.stop();
+      });
+      fireEvent.click(await screen.findByRole("button", { name: t.voiceCard.next }));
+      expect(screen.getByRole("heading", { name: t.voiceCard.detailsTitle })).toBeTruthy();
+
+      // The browser may offer a first name, never a full name.
+      expect(screen.getByLabelText(t.voiceCard.name).getAttribute("autocomplete")).toBe("given-name");
+      // The note is tied to the number field, so a screen reader reads it there too.
+      const number = screen.getByLabelText(t.voiceCard.whatsapp);
+      const notes = (number.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id));
+      expect(notes.map((note) => note?.textContent)).toEqual([t.voiceCard.whatsappHint]);
+
+      // Agreeing with no name names the field by its new words.
+      fireEvent.click(screen.getByRole("button", { name: t.voiceCard.agree }));
+      expect(screen.getByText(t.voiceCard.nameMissing)).toBeTruthy();
+      expect(document.activeElement).toBe(screen.getByLabelText(t.voiceCard.name));
+      cleanup();
+    }
+    expect(calls).not.toHaveBeenCalled();
+  });
+
   it("finishes publishing while the person is on another screen, and shows the card when they come back", async () => {
     // The publish request waits until the test answers it. Like a browser,
     // it fails at once if the maker gives up on it.
