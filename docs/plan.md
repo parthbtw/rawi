@@ -182,27 +182,33 @@ Nothing below is planned before the final submission:
 
 ## Licence
 
-Recommended on 14 December 2026. Parth decides, and no `LICENSE` file is
-added until he does.
+The code and docs written for Rawi are under the MIT licence, in `LICENSE`,
+with Parth Kotak as the copyright holder. It was recommended on 14 December
+2026 and Parth chose it. The hackathon terms say submissions are open
+sourced, and the MIT licence lets the organisers, the judges and anyone else
+reuse the code. It is one short page and widely known, and Next.js and React,
+which the app is built on, use it too. Apache 2.0 was the other choice
+considered.
 
-The hackathon terms say submissions are open sourced. This repository is
-public but has no licence, so its code can be read but is not licensed for
-reuse.
-
-### Recommendation: the MIT licence for the code
-
-Use the MIT licence for the code and docs written for Rawi. It is one short
-page, it is widely known, and it lets the organisers, the judges and anyone
-else reuse the code. Next.js and React, which the app is built on, use it
-too.
-
-The other good choice is Apache 2.0. It gives the same freedoms, and adds an
-explicit patent licence and a clause that it grants no rights to the
-project's name. It is longer, and asks that changed files say they were
-changed.
+`LICENSE` holds the plain MIT text and nothing else, so that GitHub names the
+licence. The exceptions below are listed in the Licence section of
+`README.md`.
 
 ### What the code licence does not cover
 
+- **The Rawi name and logo.** They are left out of the code licence, so they
+  stay Parth's: the licence gives no right to use the name or the logo, and
+  the logo files and app icons are not licensed for reuse. This is the
+  choice that is easy to change: opening them later is simple, but a licence
+  once given cannot be taken back.
+- **The fine-tuned model weights are not published.** They stay in a
+  private Hugging Face repository. The model was trained on Casablanca,
+  licensed CC BY-NC-ND 4.0, which does not allow sharing adapted material,
+  and on Mixat, whose licence would bind any shared copy. Whether a model
+  counts as adapted material is not settled, so the safe line in
+  `docs/research.md` stands: never publish weights trained on Casablanca.
+  The code that trains it is in this repository. Its base model, Cohere
+  Transcribe 2.0, is licensed Apache 2.0.
 - **The Mixat clips keep their own licence, CC BY-NC-SA 4.0.** That covers
   the audio the app plays, which is kept in the sample store and never in
   git, and the text made from those clips: their saved captions and
@@ -212,14 +218,6 @@ changed.
   They are used only for non-commercial purposes, with the credit the Clip
   page shows: Mixat, by Maryam Khalifa Al Ali and Hanan Aldarmaki, with
   links to the dataset and the licence.
-- **The fine-tuned model weights are not published.** They stay in a
-  private Hugging Face repository. The model was trained on Casablanca,
-  licensed CC BY-NC-ND 4.0, which does not allow sharing adapted material,
-  and on Mixat, whose licence would bind any shared copy. Whether a model
-  counts as adapted material is not settled, so the safe line in
-  `docs/research.md` stands: never publish weights trained on Casablanca.
-  The code that trains it is in this repository. Its base model, Cohere
-  Transcribe 2.0, is licensed Apache 2.0.
 - **No Casablanca audio or text** is in this repository or in the app.
 - **The fonts**, Albert Sans and Readex Pro, keep the SIL Open Font License
   1.1. Their licence texts sit next to them in `apps/web/app/fonts`.
@@ -230,19 +228,6 @@ changed.
   sources, each with its link, to show where each fact comes from: the Abu
   Dhabi Media Office, Visit Abu Dhabi, UNESCO and Wikipedia. They keep their
   publishers' terms.
-- **The Rawi name and logo.** Leave them out of the code licence, so they
-  stay Parth's: the licence section of the README then says that the name
-  and the logo files are not licensed. This is the choice that is easy to
-  change: opening them later is simple, but a licence once given cannot be
-  taken back.
-
-### What Parth does to pick
-
-1. Write which licence: MIT or Apache 2.0.
-2. Write whether the Rawi name and logo stay out of it.
-3. A thread then adds the `LICENSE` file, with Parth's name as the
-   copyright holder, and a Licence section in `README.md` that lists the
-   exceptions above, in one pull request.
 
 ## Risks to watch
 
