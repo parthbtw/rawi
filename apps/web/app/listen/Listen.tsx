@@ -32,7 +32,7 @@ import {
   RollingNumber,
   Sheet,
 } from "@/components/ui";
-import { duration, num, size } from "@/design/tokens";
+import { duration, mark as markTokens, num, size } from "@/design/tokens";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import type { Strings } from "@/i18n/strings.en";
 import { hrefOf } from "@/lib/app/screens";
@@ -96,6 +96,18 @@ function watchShortScreen(onChange: () => void): () => void {
 
 // Pages render upright on the server; a short screen shows once it hydrates.
 const tallOnServer = () => false;
+
+// The mark and the gradient read a loudness (RMS) and open between the
+// meter's floor and ceiling. Listen hands them the voice above the room
+// (the engine's level, 0 to 1) in that form instead, so they open with the
+// voice whatever the phone's microphone level: the room keeps them flat,
+// a voice 30 dB over it opens them fully.
+export function meterLoudness(level: number): number {
+  if (!(level > 0)) return 0;
+  const floor = num(markTokens.meterFloor);
+  const ceiling = num(markTokens.meterCeiling);
+  return 10 ** ((floor + Math.min(1, level) * (ceiling - floor)) / 20);
+}
 
 type StatusKey = keyof Strings["listen"]["status"];
 
@@ -207,11 +219,13 @@ export function Listen({ asrUrl, saved, engine, translate }: ListenProps) {
   useEffect(() => () => session.dispose(), [session]);
 
   // The voice drives the mark and the living gradient with the same
-  // loudness, 50 times a second, without a render. The engine sends a
-  // silent frame when the audio stops, so both come to rest.
+  // loudness, 50 times a second, without a render, from the first frame
+  // the microphone sends. The engine sends a silent frame when the audio
+  // stops, so both come to rest.
   useLoudness(captioner, (frame) => {
-    if (markStateRef.current === "meter") markRef.current?.setLoudness(frame.rms);
-    backdropRef.current?.setLoudness(frame.rms);
+    const loudness = meterLoudness(frame.level);
+    if (markStateRef.current === "meter") markRef.current?.setLoudness(loudness);
+    backdropRef.current?.setLoudness(loudness);
   });
 
   // Leaving the meter, the mark settles to its still shape.

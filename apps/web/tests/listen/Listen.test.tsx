@@ -10,13 +10,15 @@ import {
   englishStateOf,
   Listen,
   markStateOf,
+  meterLoudness,
   notesFor,
   statusOf,
   WAKING_BANNER_MS,
 } from "../../app/listen/Listen";
 import { CARD_SECONDS } from "../../app/listen/card";
 import type { SendBatch, SendResult } from "../../app/listen/translation";
-import { build } from "../live/audio";
+import { angleForLoudness, OPEN_ANGLE } from "@/design/mark";
+import { build, ROOM } from "../live/audio";
 import { answer, FakeService } from "../live/fakeService";
 
 // Listen offers a Voice card only once the card maker is in
@@ -268,6 +270,43 @@ describe("Listen", () => {
     fireEvent.click(screen.getByRole("button", { name: en.listen.actions.stop }));
     await elapse(0);
     expect(level()).toBe(0);
+  });
+
+  it("opens the meter with the voice on a quiet phone microphone too", async () => {
+    const { service, source } = setup();
+    await act(async () => service.healthy());
+    await start(service);
+    const level = () => {
+      for (const element of document.querySelectorAll<HTMLElement>('[aria-hidden="true"]')) {
+        const value = element.style.getPropertyValue("--level");
+        if (value !== "") return Number(value);
+      }
+      return null;
+    };
+    // A microphone 18 dB quieter than the one above, in a quiet room: the
+    // voice peaks near -40 dB, far under the meter's -12 dB ceiling, yet it
+    // stands 35 dB over the room.
+    const quiet = 10 ** (-18 / 20);
+    let highest = 0;
+    const audio = build(
+      [
+        { kind: "room", seconds: 0.5 },
+        { kind: "speech", seconds: 1, gain: quiet },
+      ],
+      16_000,
+      1,
+      ROOM * 10 ** (-15 / 20),
+    );
+    const size = 320;
+    for (let i = 0; i < audio.length; i += size) {
+      await act(async () => {
+        clock += 20;
+        source().emit({ type: "chunk", samples: audio.slice(i, i + size), sampleRate: 16_000, at: clock });
+        await vi.advanceTimersByTimeAsync(20);
+      });
+      highest = Math.max(highest, level() ?? 0);
+    }
+    expect(highest).toBeGreaterThan(0.9);
   });
 
   it("collects a word only the first time it is heard", async () => {
@@ -547,6 +586,13 @@ describe("Listen helpers", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("gives the mark the voice above the room: flat for the room, open for a voice 30 dB over it", () => {
+    expect(meterLoudness(0)).toBe(0);
+    expect(angleForLoudness(meterLoudness(1))).toBeCloseTo(OPEN_ANGLE, 5);
+    expect(angleForLoudness(meterLoudness(0.5))).toBeCloseTo(OPEN_ANGLE / 2, 5);
+    expect(angleForLoudness(meterLoudness(3))).toBeCloseTo(OPEN_ANGLE, 5);
   });
 
   it("makes the mark a meter only while the microphone is open", () => {

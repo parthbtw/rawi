@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { PhraseCutter, type Piece } from "@/lib/live/cutter";
-import { SAMPLE_RATE } from "@/lib/live/tuning";
+import { type CutterSettings, DEFAULT_CUTTER_SETTINGS, pauseNeeded, SAMPLE_RATE } from "@/lib/live/tuning";
 import { build, inChunks, random, spans, type Part } from "./audio";
 
-function cut(audio: Float32Array, chunk = 320): Piece[] {
+function cut(audio: Float32Array, chunk = 320, settings: Partial<CutterSettings> = {}): Piece[] {
   const pieces: Piece[] = [];
-  const cutter = new PhraseCutter({ piece: (piece) => pieces.push(piece) });
+  const cutter = new PhraseCutter({ piece: (piece) => pieces.push(piece) }, settings);
   inChunks(audio, chunk, (part) => cutter.push(part));
   cutter.flush();
   return pieces;
 }
+
+// The first piece of a session has its own, quicker rules (tested at the
+// end). With these settings it follows the rules of every later piece.
+const LATER_RULES: Partial<CutterSettings> = { firstShrinkFrom: 3, firstShrinkUntil: 8, firstMaxPiece: 12 };
 
 const seconds = (samples: number) => samples / SAMPLE_RATE;
 
@@ -91,6 +95,8 @@ describe("PhraseCutter", () => {
         { kind: "speech", seconds: 1.5 },
         { kind: "room", seconds: 1 },
       ]),
+      320,
+      LATER_RULES,
     );
     expect(short).toHaveLength(1);
     const long = cut(
@@ -101,6 +107,8 @@ describe("PhraseCutter", () => {
         { kind: "speech", seconds: 1.5 },
         { kind: "room", seconds: 1 },
       ]),
+      320,
+      LATER_RULES,
     );
     expect(long.map((piece) => piece.reason)).toEqual(["pause", "pause"]);
     expect(seconds(long[0].end)).toBeLessThanOrEqual(10.4);
@@ -115,7 +123,7 @@ describe("PhraseCutter", () => {
       { kind: "room", seconds: 1 },
     ];
     const audio = build(parts);
-    const pieces = cut(audio);
+    const pieces = cut(audio, 320, LATER_RULES);
     expect(pieces.map((piece) => piece.reason)).toEqual(["long", "pause"]);
     const [first, second] = pieces;
     const shared = 0.6 * SAMPLE_RATE;
@@ -293,5 +301,93 @@ describe("PhraseCutter", () => {
     expect(
       cut(steady([{ db: -90, seconds: 2 }, { db: -52, seconds: 2 }, { db: -90, seconds: 2 }])),
     ).toHaveLength(1);
+  });
+  describe("the first piece of a session", () => {
+    it("is sent within 5 seconds when the speaker never pauses, cut at its quietest moment", () => {
+      const parts: Part[] = [
+        { kind: "room", seconds: 1 },
+        { kind: "speech", seconds: 4 },
+        { kind: "dip", seconds: 0.08 },
+        { kind: "speech", seconds: 8 },
+        { kind: "room", seconds: 1 },
+      ];
+      const audio = build(parts);
+      const pieces: Piece[] = [];
+      const sentAt: number[] = [];
+      const cutter = new PhraseCutter({
+        piece: (piece) => {
+          pieces.push(piece);
+          sentAt.push(seconds(cutter.samplesSeen));
+        },
+      });
+      inChunks(audio, 320, (part) => cutter.push(part));
+      cutter.flush();
+      expect(pieces.map((piece) => piece.reason)).toEqual(["long", "pause"]);
+      const [first, second] = pieces;
+      const shared = 0.6 * SAMPLE_RATE;
+      // The speaker starts at 1 s; the first piece leaves 5 s after its
+      // start (0.3 s of audio before the speech), not after 12 s.
+      expect(sentAt[0]).toBeLessThanOrEqual(1 - 0.3 + 5 + 0.05);
+      expect(seconds(first.end - first.start)).toBeLessThanOrEqual(5 + 0.6);
+      // The cut is in the dip, the quietest moment of its second half.
+      expect(seconds(first.end - shared)).toBeGreaterThanOrEqual(5);
+      expect(seconds(first.end - shared)).toBeLessThanOrEqual(5.08);
+      // Both pieces hold the same audio around the cut, as for any long cut.
+      expect(first.sharedAfter).toBe(2 * shared);
+      expect(second.sharedBefore).toBe(2 * shared);
+      expect(second.start).toBe(first.end - 2 * shared);
+      // The rest follows the rules of every later piece: one piece to the pause.
+      expect(seconds(second.end)).toBeGreaterThanOrEqual(13.08);
+      expectExactAudio(audio, pieces);
+    });
+
+    it("ends at a shorter pause than later phrases", () => {
+      // The same sentence twice: a 0.4 s pause after 2 s ends the first
+      // phrase of the session, but not a later one.
+      const sentence: Part[] = [
+        { kind: "speech", seconds: 2 },
+        { kind: "room", seconds: 0.4 },
+        { kind: "speech", seconds: 1.5 },
+      ];
+      const audio = build([
+        { kind: "room", seconds: 1 },
+        ...sentence,
+        { kind: "room", seconds: 1.5 },
+        ...sentence,
+        { kind: "room", seconds: 1 },
+      ]);
+      const pieces = cut(audio);
+      expect(pieces.map((piece) => piece.reason)).toEqual(["pause", "pause", "pause"]);
+      // The first phrase is cut inside its pause, after the first 2 s.
+      expect(seconds(pieces[0].end)).toBeGreaterThanOrEqual(3);
+      expect(seconds(pieces[0].end)).toBeLessThanOrEqual(3.4);
+      // The later sentence stays whole.
+      expect(seconds(pieces[2].end - pieces[2].start)).toBeGreaterThan(3.9);
+    });
+
+    it("still keeps a first word and a short gap together", () => {
+      // Within its first second a phrase needs the full half second pause.
+      const pieces = cut(
+        build([
+          { kind: "room", seconds: 1 },
+          { kind: "speech", seconds: 0.6 },
+          { kind: "room", seconds: 0.3 },
+          { kind: "speech", seconds: 1.5 },
+          { kind: "room", seconds: 1 },
+        ]),
+      );
+      expect(pieces).toHaveLength(1);
+    });
+
+    it("needs a pause shrinking from 0.5 s at 1 s to 0.25 s at 3 s; later phrases from 3 s to 8 s", () => {
+      const s = DEFAULT_CUTTER_SETTINGS;
+      expect(pauseNeeded(1, s, true)).toBe(0.5);
+      expect(pauseNeeded(2, s, true)).toBeCloseTo(0.375, 5);
+      expect(pauseNeeded(3, s, true)).toBe(0.25);
+      expect(pauseNeeded(3, s)).toBe(0.5);
+      expect(pauseNeeded(8, s)).toBe(0.25);
+      expect(s.firstMaxPiece).toBe(5);
+      expect(s.maxPiece).toBe(12);
+    });
   });
 });
