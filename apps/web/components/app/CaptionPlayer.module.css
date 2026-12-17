@@ -206,8 +206,22 @@
   margin-top: 22px;
 }
 
+/* Room under the last line, so Play and Pause never cover it once the page
+   is scrolled to its end: the button's own distance from the bottom and its
+   height (as in .control and .play below), then 64 px of clear space. On a
+   phone whose browser toolbar shrinks and grows back, such as Safari on
+   iPhone, the button rises with the toolbar while the page stays put, so
+   the room also takes the height the toolbar can take back (100lvh -
+   100svh, which is 0 where the toolbar never changes). */
 .controlSpace {
-  height: 120px;
+  --toolbar-room: 0px;
+  height: calc(max(calc(var(--safe-bottom) + 6px), 20px) + var(--size-pill-height) + var(--space-64) + var(--toolbar-room));
+}
+
+@supports (height: 1svh) {
+  .controlSpace {
+    --toolbar-room: calc(100lvh - 100svh);
+  }
 }
 
 .control {

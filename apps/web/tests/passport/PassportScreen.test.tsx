@@ -7,6 +7,7 @@ import { resetNavigationForTests, useNoteNavigation } from "@/lib/app/navigation
 import { firstReady } from "@/lib/app/screens";
 import { ar } from "@/i18n/strings.ar";
 import { en } from "@/i18n/strings.en";
+import arabicFile from "@rawi/glossary/explanations-ar";
 import { GLOSSARY_TERMS } from "@/lib/glossary/terms";
 import { makePicture } from "@/lib/passport/picture";
 import { sharePicture } from "@/lib/passport/sharePicture";
@@ -337,7 +338,7 @@ describe("the Word passport in Arabic", () => {
     });
   });
 
-  it("labels the word sheet in Arabic and says the meaning is in English for now", () => {
+  it("labels the word sheet in Arabic and gives the meaning in Arabic, marked as machine translated", () => {
     heard("saqr");
     renderPassport("ar");
     fireEvent.click(wordRow(/^صقر/));
@@ -346,7 +347,12 @@ describe("the Word passport in Arabic", () => {
     expect(within(sheet).getByText("مدينة زايد")).toBeTruthy();
     const event = within(sheet).getByRole("link", { name: "مهرجان الظفرة في مدينة زايد" });
     expect(event.getAttribute("href")).toMatch(/^https:\/\/www\.mediaoffice\.abudhabi\/ar\//);
-    expect(within(sheet).getByText(ar.word.englishOnly)).toBeTruthy();
+    const saqr = arabicFile.entries.find((entry) => entry.id === "saqr");
+    expect(within(sheet).getByText(saqr!.explanation.ar).getAttribute("lang")).toBe("ar");
+    expect(within(sheet).getByText(saqr!.al_dhafra_connection.ar).getAttribute("lang")).toBe("ar");
+    expect(within(sheet).queryByText(saqr!.explanation.en)).toBeNull();
+    expect(within(sheet).getByText(ar.word.machineArabic)).toBeTruthy();
+    expect(within(sheet).queryByText(ar.word.englishOnly)).toBeNull();
   });
 });
 

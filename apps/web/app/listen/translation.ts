@@ -8,7 +8,9 @@
 // seconds. Only a long burst of fast speech can empty it, and then waiting
 // lines go together in the next request, at most one refill later. When
 // the route's spending cap for the day is used up, English stops for the
-// session and the captions carry on in Arabic. Every number is here.
+// session and the captions carry on in Arabic. Once the session stops, the
+// English still on its way is asked for at once, and a line still without
+// it a few seconds later says so (finish). Every number is here.
 
 import {
   MAX_CHARS_PER_LINE,
@@ -27,6 +29,17 @@ export const RATE_LIMIT_WAIT_MS = 60_000;
 export const OFFLINE_WAIT_MS = [5_000, 10_000, 20_000, 40_000, 60_000];
 // A line whose request failed this many times is given up.
 export const MAX_ATTEMPTS = 2;
+// A request with no answer after this long is given up and its lines are
+// tried once more. The route gives OpenAI 25 seconds.
+export const REQUEST_TIMEOUT_MS = 30_000;
+// Once the session stops, the lines still waiting go at once, up to this
+// many requests at a time, without waiting for the budget: the session
+// asks for nothing more after them.
+export const FINISH_IN_FLIGHT = 3;
+// Once the session stops, a line still without English this long after
+// the stop, or after it arrived if that was later, says it could not be
+// translated. English that comes later still takes the note's place.
+export const FINISH_WAIT_MS = 6_000;
 
 export type LineTranslation =
   | { status: "waiting" }
@@ -60,6 +73,8 @@ export type TranslationQueueOptions = {
   clock?: Clock;
   burst?: number;
   refillMs?: number;
+  requestTimeoutMs?: number;
+  finishWaitMs?: number;
   onChange?: () => void;
 };
 
@@ -70,6 +85,8 @@ export class TranslationQueue {
   private readonly clock: Clock;
   private readonly burst: number;
   private readonly refillMs: number;
+  private readonly requestTimeoutMs: number;
+  private readonly finishWaitMs: number;
   private readonly onChange: () => void;
   private readonly results = new Map<number, LineTranslation>();
   private queue: Waiting[] = [];
@@ -80,9 +97,14 @@ export class TranslationQueue {
   // No request before this time (a 429 or a lost connection).
   private holdUntil = 0;
   private offlineTries = 0;
-  private inFlight: AbortController | null = null;
+  private readonly inFlight = new Set<AbortController>();
   private timer: unknown = null;
   private disposed = false;
+  // The session has stopped (finish).
+  private finishing = false;
+  // When each line still waiting after the stop says it has no English.
+  private readonly deadlines = new Map<number, number>();
+  private deadlineTimer: unknown = null;
   health: TranslationHealth = "working";
 
   constructor(options: TranslationQueueOptions = {}) {
@@ -90,6 +112,8 @@ export class TranslationQueue {
     this.clock = options.clock ?? realClock;
     this.burst = options.burst ?? TRANSLATE_BURST;
     this.refillMs = options.refillMs ?? TRANSLATE_REFILL_MS;
+    this.requestTimeoutMs = options.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
+    this.finishWaitMs = options.finishWaitMs ?? FINISH_WAIT_MS;
     this.onChange = options.onChange ?? (() => undefined);
     this.tokens = this.burst;
   }
@@ -120,10 +144,29 @@ export class TranslationQueue {
       }
       this.results.set(line.id, { status: "waiting" });
       this.queue.push({ id: line.id, text, attempts: 0 });
+      if (this.finishing) this.deadlines.set(line.id, this.clock.now() + this.finishWaitMs);
       queued = true;
     }
     if (changed) this.onChange();
-    if (queued) this.pump();
+    if (queued) {
+      this.armDeadline();
+      this.pump();
+    }
+  }
+
+  // The session has stopped. The lines still waiting go at once, and each
+  // line still without English FINISH_WAIT_MS later (or after it arrives,
+  // for a line of the last phrase) says it could not be translated. Lines
+  // that come after this, from the last phrase, are treated the same way.
+  finish(): void {
+    if (this.disposed || this.finishing) return;
+    this.finishing = true;
+    const deadline = this.clock.now() + this.finishWaitMs;
+    for (const [id, result] of this.results) {
+      if (result.status === "waiting") this.deadlines.set(id, deadline);
+    }
+    this.armDeadline();
+    this.pump();
   }
 
   // Tries again at once, for example when the phone is back online.
@@ -142,10 +185,42 @@ export class TranslationQueue {
 
   dispose(): void {
     this.disposed = true;
-    this.inFlight?.abort();
-    this.inFlight = null;
+    for (const controller of this.inFlight) controller.abort();
+    this.inFlight.clear();
     if (this.timer !== null) this.clock.clearTimeout(this.timer);
     this.timer = null;
+    if (this.deadlineTimer !== null) this.clock.clearTimeout(this.deadlineTimer);
+    this.deadlineTimer = null;
+  }
+
+  // Lines past their deadline that still wait say so; the earliest
+  // deadline still to come is watched.
+  private armDeadline(): void {
+    if (this.disposed) return;
+    if (this.deadlineTimer !== null) this.clock.clearTimeout(this.deadlineTimer);
+    this.deadlineTimer = null;
+    const now = this.clock.now();
+    let changed = false;
+    let next = Infinity;
+    for (const [id, at] of this.deadlines) {
+      if (this.results.get(id)?.status !== "waiting") {
+        this.deadlines.delete(id);
+      } else if (at <= now) {
+        // Still asked for: English that comes later takes the note's place.
+        this.results.set(id, { status: "failed" });
+        this.deadlines.delete(id);
+        changed = true;
+      } else {
+        next = Math.min(next, at);
+      }
+    }
+    if (next !== Infinity) {
+      this.deadlineTimer = this.clock.setTimeout(() => {
+        this.deadlineTimer = null;
+        this.armDeadline();
+      }, next - now);
+    }
+    if (changed) this.onChange();
   }
 
   private refill(now: number): number {
@@ -173,19 +248,28 @@ export class TranslationQueue {
   }
 
   private pump(): void {
-    if (this.disposed || this.inFlight !== null || this.queue.length === 0) return;
-    const now = this.clock.now();
-    if (now < this.holdUntil) {
-      this.wake(this.holdUntil);
-      return;
+    // One request at a time while the session runs; after the stop, the
+    // rest at once.
+    const most = this.finishing ? FINISH_IN_FLIGHT : 1;
+    while (!this.disposed && this.inFlight.size < most && this.queue.length > 0) {
+      const now = this.clock.now();
+      if (now < this.holdUntil) {
+        this.wake(this.holdUntil);
+        return;
+      }
+      if (!this.finishing) {
+        const refilledAt = this.refill(now);
+        if (this.tokens < 1) {
+          this.wake(refilledAt + this.refillMs);
+          return;
+        }
+        this.tokens -= 1;
+      }
+      this.sendNext();
     }
-    const refilledAt = this.refill(now);
-    if (this.tokens < 1) {
-      this.wake(refilledAt + this.refillMs);
-      return;
-    }
-    this.tokens -= 1;
+  }
 
+  private sendNext(): void {
     const batch: Waiting[] = [];
     let chars = 0;
     while (
@@ -198,19 +282,26 @@ export class TranslationQueue {
       batch.push(next);
     }
     const controller = new AbortController();
-    this.inFlight = controller;
+    this.inFlight.add(controller);
+    // No answer in time: the request is given up and its lines are tried
+    // once more, as after a failed request.
+    const timeout = this.clock.setTimeout(() => {
+      controller.abort();
+      this.settle(controller, batch, { ok: false, code: "translation_failed" });
+    }, this.requestTimeoutMs);
+    const answered = (result: SendResult) => {
+      this.clock.clearTimeout(timeout);
+      this.settle(controller, batch, result);
+    };
     this.send(
       batch.map(({ id, text }) => ({ id, text })),
       controller.signal,
-    ).then(
-      (result) => this.settle(controller, batch, result),
-      () => this.settle(controller, batch, { ok: false, code: "network" }),
-    );
+    ).then(answered, () => answered({ ok: false, code: "network" }));
   }
 
   private settle(controller: AbortController, batch: Waiting[], result: SendResult): void {
-    if (this.inFlight !== controller || this.disposed) return;
-    this.inFlight = null;
+    if (!this.inFlight.has(controller) || this.disposed) return;
+    this.inFlight.delete(controller);
     if (result.ok) {
       const english = new Map(result.lines.map((line) => [line.id, line.text_en.trim()]));
       for (const line of batch) {
@@ -223,8 +314,12 @@ export class TranslationQueue {
       // No translation on this server (a preview, or no key), or none left
       // today for anyone: stop asking. The captions carry on in Arabic.
       this.health = result.code === "daily_limit" ? "spent" : "unavailable";
-      for (const line of [...batch, ...this.queue]) this.results.set(line.id, { status: "failed" });
       this.queue = [];
+      for (const other of this.inFlight) other.abort();
+      this.inFlight.clear();
+      for (const [id, line] of this.results) {
+        if (line.status === "waiting") this.results.set(id, { status: "failed" });
+      }
     } else if (result.code === "rate_limited") {
       this.health = "limited";
       this.queue.unshift(...batch);
@@ -250,6 +345,7 @@ export class TranslationQueue {
       }
       this.queue.unshift(...again);
     }
+    this.armDeadline();
     this.onChange();
     this.pump();
   }

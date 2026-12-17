@@ -13,7 +13,7 @@ import {
 import { prepareAudioFile } from "@/lib/asr/audioFile";
 import { fetchHealth, TranscribeError, transcribeClip } from "@/lib/asr/client";
 import type { HealthResponse, Segment, TranscribeResponse } from "@/lib/asr/contract";
-import { SOURCE_LINKS, SOURCE_NOTES } from "@/lib/clip/samples";
+import { SOURCE_LINKS, SOURCE_NOTES, sourceNoteAr } from "@/lib/clip/samples";
 import { planBatches, translateBatch } from "@/lib/translate/client";
 import { decodeEnvelope } from "@/lib/app/loudness";
 import { useBack } from "@/lib/app/navigation";
@@ -52,7 +52,9 @@ const RETRYABLE = ["network", "timeout", "internal_error", "model_unavailable", 
  * captions. The English lines come from the app's own translation route.
  */
 export function ClipScreen({ asrUrl }: ClipScreenProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  // In Arabic the synthetic speech note has its own Arabic paragraph.
+  const syntheticAr = lang === "ar" ? sourceNoteAr("synthetic") : null;
   const online = useOnline();
   const back = useBack("/home");
   const [phase, setPhase] = useState<Phase>("idle");
@@ -358,8 +360,13 @@ export function ClipScreen({ asrUrl }: ClipScreenProps) {
               {storyRows("mixat")}
             </ListGroup>
           </div>
+          {syntheticAr ? (
+            <p className={styles.credit} lang="ar" dir="rtl">
+              {syntheticAr} {t.word.machineArabic}
+            </p>
+          ) : null}
           <p className={styles.credit} lang="en" dir="ltr">
-            {SOURCE_NOTES.synthetic}{" "}
+            {syntheticAr ? null : <>{SOURCE_NOTES.synthetic}{" "}</>}
             {SOURCE_NOTES.mixat}
             {SOURCE_LINKS.mixat.map((link) => (
               <Fragment key={link.href}>
