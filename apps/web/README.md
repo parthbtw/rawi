@@ -15,15 +15,28 @@ English and Arabic (mirrored).
 | `/word/[id]` | A heritage word's own page. Inside a screen, a word opens in a sheet instead. |
 | `/search` | Search over words, stories and places. |
 | `/more` | App language, the language of the line under each caption, and caption size. |
+| `/listen` | Listen: live captions from the phone's microphone, phrase by phrase, with English under each line. `/listen/check` is a plain test page of the caption engine that nothing links to. |
+| `/card/new` | The Voice card maker: record up to 60 seconds, check the words, add a name and a place, agree and publish. |
+| `/card/[id]` | A Voice card. `/card/[id]/delete` is its private delete page, and `/cards/print` puts cards on an A4 sheet. |
+| `/majlis` | The Majlis: join a room, or start one under it. `/majlis/new` starts a room, `/majlis/join` joins one with its 6 digit code, and `/majlis/host/[roomId]` is the host's page. |
+| `/stage/[roomId]` | A Majlis room's big screen, for a projector. |
+| `/passport` | The Word passport: every heritage word heard on this phone. |
+| `/study` | The listener study. `/study/collect` reads the study's answers files on one device and counts them. |
+| `/results` | The benchmark, and the listener study's result once it has answers. |
 | `/offline.html` | Shown for a page that was never opened while the phone is offline. |
 
-Listen, Majlis, Voice cards, the Word passport and the results are built in
-their own threads. `lib/app/screens.ts` lists every screen with a `ready`
-flag, and Home, the menu and the floating pill link to a screen only once it
-is ready, so nothing in the app leads to an unfinished page.
+Every screen is finished. `lib/app/screens.ts` lists the screens with a
+`ready` flag, and Home, the menu and the floating pill link to a screen only
+when it is ready, so nothing in the app leads to an unfinished page. Listen,
+the Majlis, Voice cards and the study have their own notes in
+`lib/live/README.md`, `lib/majlis/README.md`, `lib/voicecard/README.md` and
+`lib/study/README.md`.
 
-No screen calls the speech service or the translation route when it opens.
-Only an upload on Clip wakes the speech model.
+The speech model wakes only when someone opens Listen, the Voice card maker
+or a Majlis host page with the microphone as its source, taps record on
+Home, prepares a clip for a Majlis or uploads a clip on Clip. Every other
+screen uses saved captions. No screen calls the translation route when it
+opens.
 
 ## Saved stories
 
@@ -127,6 +140,11 @@ browser cache named `rawi-v2-audio`.
 | `OPENAI_API_KEY` | **Yes** | The OpenAI key for translation. Server only. Without it captions still work and English lines are missing. |
 | `RAWI_TRANSLATE_MODEL` | No | Optional. Defaults to `gpt-6-luna`. |
 | `OPENAI_BASE_URL` | No | Optional. Tests point it at a stand-in. |
+| `RAWI_TRANSLATE_DAY_CAP_USD` | No | Optional. What the translate route may spend a day, from 0 to 20 US dollars. Defaults to 1. |
+| `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | No | The Supabase project's address and its publishable key, for the Majlis, Voice cards and the day's English budget. |
+| `SUPABASE_SECRET_KEY` | **Yes** | Server only. Without it the Majlis and Voice card routes answer 503, and each server counts the day's English on its own. |
+| `OPENAI_MAJLIS_API_KEY` | **Yes** | The Majlis's own OpenAI key. Server only. |
+| `RAWI_MAJLIS_MODEL`, `RAWI_MAJLIS_ROOM_CAP_USD`, `RAWI_MAJLIS_DAY_CAP_USD` | No | Optional. The Majlis's model and spending caps, in `lib/majlis/README.md`. |
 
 The two `NEXT_PUBLIC_` values are built into the page, so a change needs a
 new deployment.
@@ -276,9 +294,11 @@ It is not part of CI, because it needs the live service and a GPU.
 ## Deployment on Vercel
 
 The app is the Vercel project `rawi`, built from the folder `apps/web`. The
-`main` branch deploys to https://rawi-captions.vercel.app. Every pull request
-gets a preview address. Preview addresses ask for a Vercel login, so testers
-use the main address only.
+`main` branch deploys to https://rawi-captions.vercel.app. Only `main` and
+branches whose names start with `preview-` deploy (`vercel.json`), which
+keeps the account's daily deployments for `main`, so most pull requests get
+no preview address. Preview addresses ask for a Vercel login, so testers use
+the main address only.
 
 What is set up in the project:
 
@@ -288,6 +308,10 @@ What is set up in the project:
 | `NEXT_PUBLIC_SAMPLES_BASE_URL` | Production, Preview, Development | The `samples` folder of the Blob store `rawi-samples`. |
 | `OPENAI_API_KEY` | Production | The key `rawi-web-vercel`, marked Sensitive. |
 | `BLOB_READ_WRITE_TOKEN` | Production, Preview, Development | Added by Vercel when the Blob store was connected. The app does not read it. |
+
+The Supabase and Majlis settings, and which of them each target has, are
+listed in `lib/majlis/README.md`. The secret key and the Majlis key are set
+for Production only.
 
 The sample audio is in the public Vercel Blob store `rawi-samples`, under
 `samples/`. Only synthetic clips and credited Mixat clips go into it. Vercel

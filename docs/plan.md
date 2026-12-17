@@ -1,6 +1,6 @@
 # Plan
 
-Updated on Monday 14 December 2026, during round 3.
+Updated on Friday 18 December 2026, before the final submission.
 
 ## Gates
 
@@ -9,9 +9,15 @@ Updated on Monday 14 December 2026, during round 3.
 | Tuesday 15 December 2026, 23:59 | Milestone 3: working core | The core works end to end and has been tested with at least 2 real people. |
 | Saturday 19 December 2026, 23:59 | Final submission | The entry is submitted to the TATWEER Hackathon, Track 2: Community. Parth submits by 18:00. |
 
-Judging is on 21 to 23 December 2026. If Rawi reaches the top 10, Parth
-presents it in person in Liwa on Saturday 26 December 2026, in a public hall
-with local people and up to 30 family business stalls. The stage script is
+Milestone 3 passed. On Tuesday 15 December 2026 three testers used the live
+app on their own iPhones and captioned their own Arabic speech, and all five
+parts held up. Building stops on Friday 18 December at 20:00, UAE time.
+After that only fixes, and Saturday is for checking and submitting.
+
+Judging is on 21 to 23 December 2026, and the top 10 are named on
+23 December. If Rawi reaches the top 10, Parth presents it in person in
+Liwa on Saturday 26 December 2026, in a public hall with local people and
+up to 30 family business stalls. The stage script is
 `docs/demo-script.md`.
 
 ## How work is organised
@@ -85,7 +91,7 @@ Parth's decisions for this round:
 | 5. Live captions and Majlis | Listen: captions from the phone's microphone, cut at pauses. Majlis: one microphone and every phone, with a stage view for a projector and a recorded clip as the backup. | Live captions, Majlis |
 | 6. Voice card | Record up to 60 seconds, check the words, publish. The card has the speaker's own voice, the woven pattern, WhatsApp and a QR code, and a print page. | Voice card |
 | 7. Word passport | The heritage words heard on a phone, in the glossary's groups, each with a place and, where one is known, a time of year to come back, and a picture to share. | Word passport and glossary |
-| 8. Proof | The listener study on Thursday 17 December, and the Results screen with the numbers of `docs/benchmark.md`. | Study |
+| 8. Proof | The listener study on Friday 18 December, and the Results screen with the numbers of `docs/benchmark.md`. | Study |
 | 9. The finish | README, `CLAUDE.md`, this plan, the stage script and the licence recommendation. | App screens |
 
 The folders each thread owns are listed under "Round 3: who owns which
@@ -119,13 +125,21 @@ Rules for this round, on top of `CLAUDE.md`:
 | Monday 14 December | Logo ideas, and Welcome and Home as pictures. Server work for live captions, Majlis and Voice card started. |
 | Tuesday 15 December | The design system is ready and goes live with the first screens. |
 | Wednesday 16 December | Welcome, Home, Clip and Listen work on Parth's iPhone. The database is running. |
-| Thursday 17 December | Majlis and Voice card work end to end. The study runs. |
-| Friday 18 December | Word passport, Results, polish and a full rehearsal. No new features after 20:00. |
+| Thursday 17 December | Majlis and Voice card work end to end. |
+| Friday 18 December | The listener study runs. Word passport, Results, polish and a full rehearsal. No new features after 20:00. |
 | Saturday 19 December | Fixes only. Parth submits by 18:00. |
 
 The work ran ahead of this table. By the night of Monday 14 December all
 five parts of the MVP were live: the new screens, Listen, the Voice card,
-the Majlis and the Word passport. The people test runs on them.
+the Majlis and the Word passport. The people test ran on them on Tuesday
+15 December.
+
+Parth's brief of Thursday 17 December set the final stretch: small fixes
+for what the testers found, each in its own pull request and Listen first,
+the listener study on Friday 18 December with at least four people, the
+README's "Try Rawi in three minutes", the MIT licence, and on Saturday at
+14:00 a check of the live site as a judge would use it. No new features
+beyond that list.
 
 ### If something slips
 
@@ -231,8 +245,8 @@ licence. The exceptions below are listed in the Licence section of
 
 ## Risks to watch
 
-- Many pull requests merge within days, in the order Parth set on 14
-  December. They share files such as `docs/research.md` and
+- Many small pull requests merge on 18 and 19 December, each as soon as it
+  is ready. They share files such as `docs/research.md` and
   `apps/web/playwright.config.ts`, so after each merge the next branch takes
   main in and runs its checks again.
 - The speech model can take minutes to wake. Before any session, keep it
@@ -241,7 +255,11 @@ licence. The exceptions below are listed in the Licence section of
   an hour.
 - Supabase pauses a free project after a week of low activity. Majlis
   rooms, Voice cards and the English on Listen and Clip then stop until it
-  is resumed. It must stay active through judging and Liwa.
+  is resumed. It must stay active through judging and Liwa. Supabase's docs
+  count real requests from the app and a visit to the project in the
+  Supabase dashboard as activity, and Supabase emails a warning about a
+  week before a pause. Playing stories and reading Results never touch the
+  database, so a quiet week could still pause it.
 - Majlis translation has spending caps per room and per day. A rehearsal on
   the day of a show spends from the same day cap.
 - The translate route, which gives Listen and Clip their English, may
@@ -249,6 +267,14 @@ licence. The exceptions below are listed in the Licence section of
   the cap holds across servers. Once it is spent, the Arabic captions carry
   on and English stops until midnight in the UAE.
   `RAWI_TRANSLATE_DAY_CAP_USD` sets the cap, from 0 to 20.
+- Since 17 December 2026 one address may spend at most 40 percent of the
+  day's cap, 0.40 US dollars at the default, counted in the database in the
+  same step. An IPv6 address counts by its first 64 bits, and the database
+  keeps only a hash of the address, keyed with the server's secret. Past its
+  share an address gets no English until midnight in the UAE, with the same
+  note as for the day's cap. Everyone on one Wi-Fi, a hall's included,
+  shares one address and so one share, which `apps/web/README.md` puts at
+  about 13,000 Listen lines.
 - The same route also allows 1,200 requests and 120,000 Arabic characters
   per address in 10 minutes, and 12,000 requests an hour for everyone. That
   fits 5 people on Listen on one Wi-Fi and 10 in total. Each server counts

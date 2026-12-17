@@ -4,13 +4,65 @@ Rawi (راوي), the storyteller, captions Emirati Arabic speech, translates
 each line and explains the Al Dhafra heritage words it hears. A speaker can
 keep their story as a Voice card under their own name.
 
+## Try Rawi in three minutes
+
+Open **https://rawi-captions.vercel.app** on a phone. There is nothing to
+install and no account. The app opens in the phone's language, English or
+Arabic, and the menu at the top of the first screen leads to every screen
+and switches the language.
+
+1. **A story.** Tap the menu, then **Home**. Home opens on the stories. Tap
+   the first one, **A wedding, lunch and the fish market**, then **Play**.
+   The Arabic captions follow the voice, with English under each line. Tap
+   an underlined word, such as البشت (bisht), to read its meaning and its
+   link to Al Dhafra. This story is a computer voice. The four under
+   **Real speech, from Mixat** are real Emirati speech, chosen where general
+   speech models go wrong, so they are not a sample of typical accuracy.
+   Stories play from saved captions and do not wake the speech model.
+2. **Listen.** Go back to Home, tap **Listen**, then **Start listening**,
+   and allow the microphone. Speak Emirati Arabic, or play a story on a
+   second device next to the phone. Captions appear phrase by phrase, with
+   English under each line. Tap **Stop** to end. If the speech model was
+   asleep, the screen says **Waking the speech model**, and the first
+   captions can take a few minutes.
+3. **A Voice card.** Open
+   https://rawi-captions.vercel.app/card/example-heritage-2, an example card
+   made with a computer voice. Tap **Play** to hear it with its captions,
+   and **Show the QR code** to turn it over. To make your own, tap **Voice
+   card** on Home, then **Start recording**. Speak for up to a minute and
+   tap the stop button. Check the words, tap **Next**, add a first name and
+   a place, and tap **I agree. Publish my card.** Anyone with the card's
+   link can see and hear it, and you get a private link that deletes it.
+4. **A Majlis.** This needs a second screen. On a laptop, open
+   https://rawi-captions.vercel.app/majlis/new and click **Start the
+   Majlis**. On the phone, tap **Join a Majlis** on the first screen, pick
+   **English** under **Read in**, and type the 6 digit code shown on the
+   laptop, or tap **Scan a QR code**. On the laptop, click **Start
+   listening** and speak: the phone shows each Arabic line with English
+   under it. **Open the big screen** shows the room as a projector would.
+   With a laptop only, open the join link from the host page in a second
+   window.
+5. **Results.** Tap the menu, then **Results**. It shows the benchmark
+   below and, once the listener study of Friday 18 December 2026 has
+   answers, its result with the real number of people.
+
+**The proof.** Word error rate on two public test sets of real Emirati
+speech, lower is better. On the Mixat test set Rawi scores 11.9 percent,
+against 16.0 for Cohere Transcribe 2.0, the model it was fine-tuned from,
+and 17.7 for OpenAI gpt-transcribe. On the Casablanca Emirati test set it
+scores 22.6, against 30.7 and 36.8. Rawi was never trained, tuned or chosen
+on these test sets. On a heritage test set of computer voices it wrote 181
+of 191 heritage words, against 134, which shows that it learned to write
+them, not that it hears them better from people. The full table and the
+limits are under [The proof](#the-proof).
+
+## What it does
+
 Rawi is a speech model fine-tuned on Emirati speech, with an installable web
 app around it, in English and Arabic. It is Parth Kotak's solo entry for the
 TATWEER Hackathon, Track 2: Community.
 
 Live app: https://rawi-captions.vercel.app
-
-## What it does
 
 | Screen | Address | What it does |
 | --- | --- | --- |
@@ -25,7 +77,7 @@ Live app: https://rawi-captions.vercel.app
 | Word | `/word/[id]` | One heritage word: how to say it, what it means, its link to Al Dhafra, its place and its source. |
 | Search | `/search` | Words, stories and places, in Arabic or English. |
 | More | `/more` | App language (English, or Arabic with the layout mirrored), the language of the line under each caption, and caption size. |
-| Study | `/study` | The listener study of Thursday 17 December 2026. |
+| Study | `/study` | The listener study of Friday 18 December 2026. |
 | Results | `/results` | The benchmark below, and the study's result once it exists. |
 
 The speech model wakes only when someone opens Listen or the Voice card
@@ -63,6 +115,12 @@ real Emirati speech. Rawi was never trained, tuned or chosen on them.
 All of this, with every model, the rules and the known limits, is in
 [docs/benchmark.md](docs/benchmark.md).
 
+Real people used the app too. On Tuesday 15 December 2026 three testers used
+the live app on their own iPhones and captioned their own Arabic speech, and
+all five parts held up: the screens, Listen, the Voice card, the Majlis and
+the Word passport. The listener study runs on Friday 18 December 2026, and
+Results shows its result once it has answers.
+
 ## How it is built
 
 - **Speech model.** Cohere Transcribe 2.0, fine-tuned with the pipeline in
@@ -75,8 +133,11 @@ All of this, with every model, the rules and the known limits, is in
   [apps/web/README.md](apps/web/README.md) lists its screens and settings.
 - **Translation.** An OpenAI model, called only by the app's server. A
   Majlis line is translated once on the server for every language in use.
-- **Database.** Supabase, for Majlis rooms and Voice cards, with the
-  migrations in `supabase`.
+  The English on Listen and Clip may cost at most 1 US dollar a day in all,
+  and one network at most 40 percent of that. Past it the Arabic captions
+  carry on without English.
+- **Database.** Supabase, for Majlis rooms, Voice cards and the day's
+  English budget, with the migrations in `supabase`.
 - **Glossary.** `packages/glossary`: 138 Al Dhafra heritage terms in 9
   groups, each with a link to its source, and the region's places and
   recurring events.

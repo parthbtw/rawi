@@ -467,8 +467,8 @@ the app and in the people test. The other six are kept for demonstrations.
 | `mixat_test-00455` | 455 | 11.7 | Cohere Transcribe Arabic 07-2026 | 50 | 5 | Demonstrations |
 | `mixat_test-00636` | 636 | 9.7 | Whisper large-v3 | 70 | 15 | Demonstrations |
 
-Ten more Mixat test clips are planned for the listener study on Thursday
-17 December 2026. They are not chosen examples. They were drawn on
+Ten more Mixat test clips are played in the listener study, which runs on
+Friday 18 December 2026. They are not chosen examples. They were drawn on
 14 December 2026 by a fixed rule that reads no model output, from the 535
 test clips that Mixat labels Arabic, that last 6 to 15 seconds, that have at
 least 15 words in the reference and that are not one of the 16 clips chosen
