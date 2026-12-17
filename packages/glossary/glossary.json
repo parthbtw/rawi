@@ -459,7 +459,7 @@
       "explanation_en": "The Al Dhafra Festival, a heritage festival built around camel beauty contests, with falconry, saluki and other heritage competitions and traditional markets.",
       "category": "festival_events",
       "distinctive": true,
-      "al_dhafra_connection": "The festival's camel mazayna final is held in Madinat Zayed in the Al Dhafra Region.",
+      "al_dhafra_connection": "The festival's season starts in late October, with stages across Abu Dhabi, Al Ain and Al Dhafra, and its camel mazayna final is held in Madinat Zayed in the Al Dhafra Region.",
       "place": "madinat-zayed",
       "events": [
         "al-dhafra-festival"
@@ -1410,7 +1410,7 @@
       "explanation_en": "A desert tree, and the national tree of the United Arab Emirates.",
       "category": "desert_life",
       "distinctive": true,
-      "al_dhafra_connection": "Ghaf is one of the trees named among the plants of the Liwa area.",
+      "al_dhafra_connection": "Ghaf is one of the trees of the Al Wudaihi forests in the Madinat Zayed sector of Al Dhafra.",
       "place": "madinat-zayed",
       "events": [],
       "source_url": "https://en.wikipedia.org/wiki/Prosopis_cineraria",
@@ -1424,7 +1424,7 @@
       "explanation_en": "A thorny evergreen tree, also called Christ's thorn jujube. Its fruit is known as nabag.",
       "category": "desert_life",
       "distinctive": false,
-      "al_dhafra_connection": "Sidr is one of the trees named among the plants of the Liwa area.",
+      "al_dhafra_connection": "Sidr is one of the trees of the Al Wudaihi forests in the Madinat Zayed sector of Al Dhafra.",
       "place": "madinat-zayed",
       "events": [],
       "source_url": "https://en.wikipedia.org/wiki/Ziziphus_spina-christi",

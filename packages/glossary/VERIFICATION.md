@@ -5,7 +5,9 @@ Checked on 10 December 2026. `glossary.json` has 138 entries: 131 are
 says whether the term is distinctive: 93 are and 45 are not. See
 "Distinctive terms" below. Since 13 December 2026 every entry also points to
 a place in Al Dhafra and to the recurring events where a visitor can meet the
-term, for the Word passport. See "Places and times of year" below.
+term, for the Word passport. See "Places and times of year" below. On 17
+December 2026 every place and time of year was checked against its sources
+again. See "Checked again on 17 December 2026" below.
 
 | Category | Entries | Verified | Needs review |
 | --- | --- | --- | --- |
@@ -178,10 +180,10 @@ come back. Every entry now has two more fields:
 No other field of any entry changed, so the heritage term scores do not move.
 
 `events.json` has 10 places and 9 recurring events. Each event lists its
-editions since 1 January 2024, up to the editions already announced, with
-passages from Abu Dhabi Media Office pages that give the first and last day
-and the place. An event's `months` are exactly the months its listed
-editions cover.
+editions that began on or after 1 January 2024, up to the editions already
+announced, with passages from Abu Dhabi Media Office pages that give the
+first and last day and the place. An event's `months` are exactly the months
+its listed editions cover.
 
 | Event | Place | Months | Editions listed |
 | --- | --- | --- | --- |
@@ -245,7 +247,17 @@ Corniche, not in Al Dhafra.
   December and the final in January. The 20th edition's final (12 to 19
   December 2026) and Elite Rounds (3 to 12 January 2027) are left out because
   the announcement gives no place for them, although past finals were in
-  Madinat Zayed.
+  Madinat Zayed. Since 17 December 2026 the event has a `name_with_place`,
+  "Al Dhafra Festival in Madinat Zayed" and "مهرجان الظفرة في مدينة زايد",
+  which the word pages and the Word passport show, so that nobody takes
+  December and January for the whole festival. A test requires this name for
+  every event whose editions cover only stages, and builds it from the event's
+  and the place's names, which were both seen on Arabic pages.
+- An edition of the Al Dhafra Festival is a whole season, from October to
+  January. The 17th edition began in October 2023, so its final stage in
+  Madinat Zayed, 20 January to 8 February 2024, is not listed although it
+  ended after 1 January 2024. Listing it would add February, which no later
+  edition covers.
 - The camel racing pages report race days, not the first and last day of an
   edition. Those editions are single days, marked `dates_cover: day`.
 - The Historic Dalma Race Festival moves: April to May 2024, May to June 2025,
@@ -274,15 +286,51 @@ Corniche, not in Al Dhafra.
   article 13 to 20 December), Al Sila Marine Festival 2025 (calendar 3 to 7
   December, English and Arabic articles 7 to 16 November) and Al Dhafra Book
   Festival 2024 (calendar 4 to 10 December, article 9 to 15 December).
-- `ghaf` and `sidr` say the tree is "named among the plants of the Liwa
+- `ghaf` and `sidr` said the tree is "named among the plants of the Liwa
   area". On the Arabic Liwa Oasis article the passage is about the Al Wudaihi
   forests of the Madinat Zayed sector, so their place is Madinat Zayed. The
-  connection text is shown on the clip page, so it stays until the people
-  test is done. A better text: "Ghaf is one of the trees of the Al Wudaihi
-  forests in the Madinat Zayed sector of Al Dhafra."
+  text waited until the people test was done and was corrected on 17
+  December 2026: "Ghaf is one of the trees of the Al Wudaihi forests in the
+  Madinat Zayed sector of Al Dhafra", and the same for sidr.
 - `yedaa` needs review. The Al Dhafra Camel Racing Festival runs races for an
   age group that its pages call Eydha in English and الإيذاع in Arabic, which
   may help the Arabic speaker who decides that entry.
+
+### Checked again on 17 December 2026
+
+Every place and every time of year in the glossary was read against its own
+source again.
+
+1. `check_evidence.py` re-read every page: all passages of the 138 entries
+   and the 9 events, every spelling and every Arabic name are still on their
+   pages, and every event link opens. The Visit Abu Dhabi page of the Liwa
+   International Festival shows 11 December 2026 to 2 January 2027, which
+   matches December and January.
+2. The Media Office site map of 16 December 2026 has no newer edition of any
+   of the 9 events, so no month changes.
+3. The Al Dhafra Festival read as if the whole festival were in December and
+   January, while its page says the festival begins on 27 October. Its first
+   two stages are in Al Ain and Abu Dhabi, outside Al Dhafra, so its months
+   stay those of Madinat Zayed and the screens now name it "Al Dhafra
+   Festival in Madinat Zayed" (see "Choices that are easy to change"). The
+   festival's own entry, `mahrajan-al-dhafra`, now also says that its season
+   starts in late October, with stages across Abu Dhabi, Al Ain and Al
+   Dhafra, quoted from the 20th edition's page.
+4. `ghaf` and `sidr` now name the Al Wudaihi forests of the Madinat Zayed
+   sector, as their passage does (see "Found along the way").
+5. `bani-yas` says men from Liwa were pearl divers on the coast in summer.
+   Its passage now quotes the whole sentence, which says "during the summer
+   months".
+6. No date was removed, because every date has a passage that gives it. The
+   months of the events come from their editions, and these are the other
+   times of year that the texts give, each with its passage: the rutab
+   harvest season of the Liwa Dates Festival (`mahrajan-liwa-lil-rutab`,
+   `rutab`, `bisr`, `qaidh`), the summer months of pearl diving (the pearling
+   words and `bani-yas`), the peak summer season (`qaidh`), the summer
+   programme of Noukhthat Abu Dhabi (`nokhada`), the falconry hunting season
+   (`sayd-bil-suqoor`, `hubara`), the 11 rutab contests of 2026
+   (`mazayna-al-rutab`) and the 20th edition of the Al Dhafra Festival
+   (`muhajjanat`).
 
 ## Sources
 
