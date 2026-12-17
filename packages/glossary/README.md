@@ -10,8 +10,13 @@ points to one place and to the events where a visitor can meet the term, so
 the Word passport can say where to go and at what time of year.
 `events.schema.json` defines its shape.
 
-The web app imports them as `@rawi/glossary` and `@rawi/glossary/events`. The
-eval package reads the glossary with `rawi_eval.load_glossary`.
+`explanations-ar.json` holds the Arabic of every entry's `explanation_en` and
+`al_dhafra_connection`, for the app's Arabic mode. See "Arabic explanations"
+below. `explanations-ar.schema.json` defines its shape.
+
+The web app imports them as `@rawi/glossary`, `@rawi/glossary/events` and
+`@rawi/glossary/explanations-ar`. The eval package reads the glossary with
+`rawi_eval.load_glossary`.
 
 ## Entry fields
 
@@ -76,6 +81,23 @@ To show where and when for a term, show the first English name of the
 term's place. When the term has events, add the first event's English name,
 its months and its link. When it has none, show the place alone, with no
 time of year.
+
+## Arabic explanations
+
+The English in `glossary.json` stays the source. `explanations-ar.json` keeps
+each Arabic text next to the English it was translated from, one entry per
+glossary entry, in the same order.
+
+The Arabic was translated by machine and no native speaker has checked it
+yet, so `native_speaker_checked` is `false` and the app says so under every
+Arabic meaning. Set it to `true` only once a native speaker has read and
+corrected every text.
+
+When you change an English `explanation_en` or `al_dhafra_connection`,
+translate the new English and update both `en` and `ar` of that entry in
+`explanations-ar.json`. A test fails until they match. The app shows the
+Arabic only while its `en` equals the glossary's English, and shows the
+English otherwise. When you add an entry, add its Arabic too.
 
 ## The distinctive flag
 
