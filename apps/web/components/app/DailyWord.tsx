@@ -7,7 +7,7 @@ import { dailyWord, type StoryMoment, storyMoment } from "@/lib/app/dailyWord";
 import { wordHref } from "@/lib/app/screens";
 import { useUaeDay } from "@/lib/app/useUaeDay";
 import type { GlossaryTerm } from "@/lib/glossary/terms";
-import { wordNote, wordTexts } from "@/lib/passport/arabic";
+import { wordTexts } from "@/lib/passport/arabic";
 import { collect, hasWord } from "@/lib/passport/store";
 import { usePassport } from "@/lib/passport/usePassport";
 import { useLanguage } from "@/i18n/LanguageProvider";
@@ -59,9 +59,15 @@ function DailyWordCard({ term, samplesBaseUrl }: { term: GlossaryTerm; samplesBa
   const texts = wordTexts(term, lang);
   const moment = storyMoment(term.id);
   const audioSrc = moment && samplesBaseUrl ? sampleUrl(samplesBaseUrl, moment.story) : null;
-  // What a reader must know: that an Arabic meaning is a machine translation,
-  // and where the sound comes from.
-  const note = [wordNote(texts.note, t), moment && audioSrc ? t.daily.sound : null].filter(Boolean).join(" ");
+  // What a reader must know, in short on the title line: that an Arabic
+  // meaning is a machine translation (or still in English), and that the
+  // sound is an example story's computer voice. A note line under the title
+  // would push the stories below the floating bar on a phone, so the block
+  // keeps the placeholder's height on every day.
+  const tag = texts.note === "machine" ? t.daily.machine : texts.note === "english" ? t.daily.english : null;
+  const label = [t.daily.title, tag, moment && audioSrc ? t.common.exampleComputerVoice : null]
+    .filter(Boolean)
+    .join(" · ");
 
   const add = () => {
     // Already there: the button says so instead.
@@ -76,7 +82,7 @@ function DailyWordCard({ term, samplesBaseUrl }: { term: GlossaryTerm; samplesBa
 
   return (
     <div ref={blockRef} className={styles.daily} data-testid="daily-word" data-term={term.id}>
-      <ListGroup label={t.daily.title} note={note || undefined}>
+      <ListGroup label={label}>
         {lang === "ar" ? (
           <ListRow
             icon="word"
