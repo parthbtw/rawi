@@ -21,7 +21,7 @@ export const en = {
   },
   common: {
     loading: "Loading",
-    wakingModel: "Waking the speech model. This can take a few minutes.",
+    wakingModel: "Waking the speech model. This usually takes about 20 seconds, sometimes longer.",
     offline: "You are offline. Saved captions still work.",
     error: "Something went wrong.",
     tryAgain: "Try again",
@@ -76,7 +76,7 @@ export const en = {
       privacy:
         "Your voice goes to Rawi's speech model to write the captions, and the words go to a translation service for the English lines. Rawi stores no recording unless you make a Voice card.",
       permissionPrompt: "Your phone will ask to use the microphone.",
-      waking: "The first wake can take a few minutes. You can start now: captions follow once it is awake.",
+      waking: "The first wake usually takes about 20 seconds, sometimes longer. You can start now: captions follow once it is awake.",
       noConnectionListening: "Keep talking. Captions follow when the connection is back.",
       noConnectionIdle: "Rawi cannot reach the speech model right now. Check the connection and try again.",
       paused: "The phone paused the microphone. Listening goes on by itself when it can.",
@@ -423,14 +423,14 @@ export const en = {
     yourClip: "Your own clip",
     uploadLabel: "Upload your own audio file",
     uploadHint:
-      "At most 25 MB and 5 minutes. Rawi's speech model wakes up to write the captions, which usually takes about 30 seconds.",
+      "At most 25 MB and 5 minutes. Rawi's speech model wakes up to write the captions, which usually takes about 20 seconds, sometimes longer.",
     chooseFile: "Choose an audio file",
     loading: "Loading the clip.",
     writing:
-      "Writing the captions. The first clip usually takes about 30 seconds while the speech model starts, and can take a few minutes.",
+      "Writing the captions. The first clip usually takes about 20 seconds while the speech model starts, sometimes longer.",
     noSpeech: "No speech was found in this clip.",
     statusStarting:
-      "Speech model: starting. This usually takes about 30 seconds and can take a few minutes.",
+      "Speech model: starting. This usually takes about 20 seconds, sometimes longer.",
     statusReady: "Speech model ready:",
     statusRevision: "revision",
     statusNoAnswer:
@@ -668,7 +668,7 @@ export const en = {
     activity: {
       off: "Not listening",
       ready: "Speech model ready",
-      waking: "Waking the speech model. This can take a minute.",
+      waking: "Waking the speech model. This usually takes about 20 seconds, sometimes longer.",
       starting: "Starting",
       listening: "Listening",
       hearing: "Hearing speech",
@@ -692,7 +692,7 @@ export const en = {
     clipIntro: "A backup for the day. Prepare a recorded clip once on this device: it then plays aloud and its captions go to every phone, without the speech model.",
     clipLimits: "An audio file of at most 5 minutes and 25 MB.",
     chooseClip: "Prepare a clip",
-    writingCaptions: "Writing the captions once. If the speech model is asleep, this can take a few minutes.",
+    writingCaptions: "Writing the captions once. If the speech model is asleep, waking it usually takes about 20 seconds, sometimes longer.",
     preparingTranslations: "Preparing the translations",
     clipLines: {
       one: "1 line",
