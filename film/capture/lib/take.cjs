@@ -2,6 +2,7 @@
 // actions, and a file with every event's time counted from the first frame.
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 const { BASE, sleep, settle, writeJson } = require("./phone.cjs");
 const screen = require("./screen.cjs");
 const { watcher } = require("./watch.cjs");
@@ -42,6 +43,7 @@ async function recordTake({
   extra = {},
   prepare = null,
   webAudio = false,
+  blankStart = false,
 }) {
   fs.mkdirSync(outDir, { recursive: true });
   const work = path.join(outDir, "_work", id);
@@ -166,6 +168,26 @@ async function recordTake({
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       mark("drag_end", { what, moves });
     },
+    // A finger that rests on one place for a while. A resting finger is
+    // never perfectly still, so it drifts by a pixel or two (`drift` lists
+    // the small moves, in CSS pixels from the place it came down, spread
+    // evenly over the first half of the press).
+    async press(x, y, ms, what, drift = [[1, 0], [1, 1], [2, 1], [1, 1]]) {
+      mark("press", { x, y, ms, what, drift });
+      const touch = (type, dx = 0, dy = 0) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: x + dx, y: y + dy, radiusX: 8, radiusY: 8, force: 0.5 }] });
+      const t0 = Date.now();
+      await touch("touchStart");
+      for (let i = 0; i < drift.length; i += 1) {
+        const due = t0 + ((i + 1) * ms) / (2 * (drift.length + 1));
+        const wait = due - Date.now();
+        if (wait > 0) await sleep(wait);
+        await touch("touchMove", drift[i][0], drift[i][1]);
+      }
+      const left = t0 + ms - Date.now();
+      if (left > 0) await sleep(left);
+      await touch("touchEnd");
+      mark("press_end", { what });
+    },
     // Typing into the field that has the focus, one key at a time.
     async type(text, what, delay = 85) {
       mark("type", { text, what, ms_per_key: delay });
@@ -183,13 +205,16 @@ async function recordTake({
   try {
     if (lang === "ar") {
       await ctx.goto("/more");
-      await page.locator('button[role="radio"][lang="ar"]').first().click();
+      // A finger tap, not a mouse click: see linkBar below.
+      await page.locator('button[role="radio"][lang="ar"]').first().tap();
       await page.waitForFunction(() => document.documentElement.lang === "ar", null, { timeout: 15_000 });
       await settle(page, 500);
     }
     await setup(ctx);
     cal = await screen.calibrate(page, scale, work);
-    if (cal.mse === null || cal.mse > 6) throw new Error(`the display does not match the page (mse ${cal.mse})`);
+    // A take that begins on an empty page is checked on its last screen
+    // instead: white against white would prove nothing.
+    if (!blankStart && (cal.mse === null || cal.mse > 6)) throw new Error(`the display does not match the page (mse ${cal.mse})`);
     recorder = screen.startRecording(raw, cal.region);
     // ffmpeg needs a moment before its first frame.
     for (let i = 0; i < 40 && !(fs.existsSync(raw) && fs.statSync(raw).size > 1000); i += 1) await sleep(100);
@@ -201,6 +226,10 @@ async function recordTake({
     stopped = await recorder.stop();
     recorder = null;
     pageUrl = new URL(page.url());
+    if (blankStart) {
+      cal = await screen.calibrate(page, scale, work);
+      if (cal.mse === null || cal.mse > 6) throw new Error(`the display does not match the page at the end of the take (mse ${cal.mse})`);
+    }
   } catch (error) {
     failure = error;
   } finally {
@@ -215,6 +244,7 @@ async function recordTake({
     const measured = screen.length(mp4);
     if (measured.frames !== fin.slots) throw new Error(`${path.basename(mp4)} has ${measured.frames} frames, the recording fills ${fin.slots}`);
     const repeats = screen.judder(mp4, work);
+    const bar = linkBar(mp4);
     const t = (wall) => Math.round(wall - fin.firstFrameWall) / 1000;
     const timed = events.map(({ wall, ...rest }) => ({ t: t(wall), ...rest })).sort((a, b) => a.t - b.t);
     const result = {
@@ -237,6 +267,7 @@ async function recordTake({
       placing: fin.placing,
       repeated_frames_in_motion: repeats,
       display_matches_page_mse: cal ? cal.mse : null,
+      browser_link_bar: bar,
       encoder_errors: stopped && stopped.errors ? stopped.errors.slice(0, 300) : "",
       take_failed: failure ? redactText(failure.message || failure).slice(0, 400) : null,
       events: timed.filter((e) => e.t >= -0.05),
@@ -252,6 +283,20 @@ async function recordTake({
     return result;
   };
   return { id, raw, failure, finish, actionResult };
+}
+
+// A desktop browser draws the address of a link in a small bar at the bottom
+// left of its window while its mouse rests on that link. A phone has no such
+// bar, so a take that shows it must be recorded again. The steps before a
+// recording use finger taps for that reason; this looks at the file itself.
+function linkBar(mp4) {
+  const run = spawnSync("python3", [path.join(__dirname, "..", "check-link-bar.py"), mp4], { encoding: "utf8" });
+  try {
+    const found = JSON.parse(run.stdout.trim().split("\n")[0]);
+    return { seen: found.link_bar_seen, at_seconds: found.at_seconds, how: "check-link-bar.py reads the bottom left corner four times a second." };
+  } catch {
+    return { seen: null, error: String(run.stderr || run.error || "no answer").trim().slice(-200) };
+  }
 }
 
 // The numbers that say how smooth a take is, counted in the lossless
@@ -276,4 +321,4 @@ async function runTake(options) {
   return await take.finish();
 }
 
-module.exports = { recordTake, runTake, redact, redactText, screen_numbers };
+module.exports = { recordTake, runTake, redact, redactText, screen_numbers, linkBar };

@@ -40,10 +40,10 @@ CUES: list[tuple[int, float, str]] = [
     (19, 1, "Calm and sparse, to sit far under a speaking voice: a dark pad below"
             " the range of speech, a soft pulse on beats 1 and 3, single notes of"
             " the motif."),
-    (FACTS_BAR, 1, "The first fact lands: the motif returns in full, softly, over"
-                   " warm strings."),
-    (FACTS_BAR + 2, 1, "The second fact: the second half of the motif. A shaker"
-                       " joins."),
+    (FACTS_BAR, 1, "The first fact has just appeared: the motif returns in full,"
+                   " softly, over warm strings."),
+    (FACTS_BAR + 2, 1, "The second half of the motif, for the second fact. A"
+                       " shaker joins at 1:12.0."),
     (38, 1, "A soft rise leads into the next scene."),
     (39, 1, "The groove starts: a light hand drum, bass and the first bar of the"
             " motif."),
@@ -111,7 +111,8 @@ CHANGES: list[str] = [
     "Scene 2 follows the picture: the word at 0:10.0 with the ring of the"
     " thread, the count from 0:21.0 and the number at 0:22.0. Nothing hits"
     " at 0:25.0 any more.",
-    "Scene 4: the motif returns with the first fact at 1:08.0.",
+    "Scene 4: the motif returns in full at 1:06.0, on the bar line after the"
+    " first fact appears.",
     "Scenes 5 and 6 are written around the real lengths of the voices: one"
     " sentence in scene 5, the stall once in scene 6. The motif plays more,"
     " and the lift at 2:02.0 is played in full.",
@@ -156,11 +157,17 @@ CHOICES: list[tuple[str, str]] = [
         " to D.",
     ),
     (
-        "The music sits at least 10 LU under a voice, and 14 LU under the"
-        " voice of the live take in scene 4.",
-        "The film asks that each word is clear. The live take is the heart of"
-        " the film, so it gets more room. Both numbers are this project's own,"
-        " well above what broadcast practice asks (section 6).",
+        "The music sits at least 13 LU under a voice, and 20 LU under the"
+        " two voices that are people speaking Emirati Arabic over music: the"
+        " one word of scene 2 and the live take of scene 4.",
+        "The film asks that each word of an Emirati voice is clear, and the"
+        " film is about hearing those voices, so they get the room that a"
+        " recording of speech should have (the 20 dB of the accessibility"
+        " yardstick in section 6). The 13 LU is for the two computer voices"
+        " that speak over the groove. Both figures are close to the room that"
+        " the film's first cut gave the same voices with version 1 of the"
+        " music and the mix's own duck. A voice cue of the film's cue sheet"
+        " can ask for its own figure.",
     ),
     (
         "The dip is by band and by stem, not one fader on the whole music.",
@@ -226,24 +233,30 @@ CHOICES: list[tuple[str, str]] = [
 
 # What is known to be imperfect in this version, and what happens about it.
 KNOWN_ISSUES: list[str] = [
-    "The times of the room's voice in scene 7 are not final, because the live"
-    " room had not been filmed when this was rendered. The music dips for a"
-    " voice from 2:12.0 to 2:17.7 and from 2:18.3 to 2:26.0 as a stand-in."
-    " When the film's cue sheet holds the real times, one command renders"
-    " the music again from the sheet.",
-    "If the second clip of the live take runs to 1:09.8, as in the take that"
-    " was filmed first, the first bar of the returning motif (1:08.0 to"
-    " 1:10.0) is still under the voice and is heard only faintly. With the"
-    " shorter retake it is in the clear.",
-    "The dip is measured against a voice at -17 LUFS, the level the director"
-    " gives every voice in the mix. No voice file was available here, so the"
-    " margin was not measured against the real voices. A voice that is"
-    " quieter in places than its overall level has less room there.",
+    "The film has no voice in scene 7 yet, because the take of the live room"
+    " had not been cut in when this was rendered. The music does not dip"
+    " there. When the film's cue sheet holds that voice, one command renders"
+    " the music again from the sheet and it dips for it.",
+    "The voices of the live take run to 1:09.8 in this cut, so the first two"
+    " bars of the returning motif (1:06.0 to 1:10.0) are under the voice and"
+    " are heard only faintly. A retake with shorter voices is planned. The"
+    " music is rendered again when its times are in the cue sheet.",
+    "The margins are counted against a voice at -17 LUFS, a round figure for"
+    " the voices in the film's mix. No voice file was available here, so the"
+    " margin was not measured against the real voices: the film's own mix"
+    " check does that and has the last word. A voice that is quieter than"
+    " that figure, or quieter in places, has less room there.",
     "The calm scenes are darker than the three example films: they hold"
     " less of their energy between 2 and 5 kHz (the table in section 7"
     " against the -12 to -18 dB of the examples). That is the warm sound the"
     " brief asks for, but on a phone speaker it may read as soft. One setting"
     " brightens the strings and the plucked string.",
+    "On small speakers the deep hits and the dark pad of scenes 9 and 11"
+    " lose most of their weight, because most of their sound lies under"
+    " 200 Hz. This was found by filtering the file the way a phone speaker"
+    " does, after this version was written, and it is not yet among the"
+    " measurements of this report. The next version gives the hits and the"
+    " pad a body that small speakers can play, and measures it here.",
     "In the loud scenes the drums read about 8 to 10 LU under the strings"
     " (the table in section 5). That is by design, but whether the drums are"
     " present enough on small speakers can only be judged by ear. One number"
@@ -265,8 +278,8 @@ NOT_CHECKED: list[str] = [
     "Whether the dip under a voice sounds natural, or can be heard as the"
     " music moving away, was not judged. The meters only show how far it"
     " goes and how fast.",
-    "Playback on phone and laptop speakers was not tried. The meters only"
-    " show that the tone balance is close to the three example films.",
+    "Playback on real phone and laptop speakers was not tried. The meters"
+    " only show that the tone balance is close to the three example films.",
     "The three example films were measured for loudness and tone balance"
     " only, to set the yardsticks. Nothing of their sound is in this film.",
 ]

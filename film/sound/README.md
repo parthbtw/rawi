@@ -85,7 +85,9 @@ between 250 Hz and 5 kHz, the band that speech needs: the strings and the
 plucked string step back, the drums and the bass keep the beat. How deep the
 dip goes is found by measuring. For each voice the score dips the stems on
 trial and keeps the smallest depth that leaves the music's loudest three
-seconds 10 LU under the voice (14 LU under the live take in scene 4).
+seconds 13 LU under the voice, and 20 LU under the two voices that are people
+speaking Emirati Arabic over music (the one word of scene 2 and the live take
+of scene 4).
 
 The times of the voices come from the film's cue sheet, `film/audio/cues.json`:
 every cue there with `"voice": true`. `music.py` holds a copy of them for a
@@ -97,7 +99,8 @@ render without the sheet.
   `ROOM_BAR`, `LANGUAGES_BAR`) place the return of the motif in scene 4, the
   opening of the room and the three phones in scene 7. The score follows.
 - A voice moved: render again with `--cues`. Nothing else is needed.
-- More or less room under a voice: `MARGIN_LU` and `MARGIN_LIVE_TAKE_LU`.
+- More or less room under a voice: `MARGIN_LU` and `MARGIN_BY_SCENE` in
+  `music.py`, or `"under_lu"` on one voice cue of the sheet.
 - Louder or quieter in one scene: the `TARGET` table in `music.py` holds the
   loudness of each stem in each scene.
 - A different note or rhythm: the phrases (`THEME_A` and the others) and the

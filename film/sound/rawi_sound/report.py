@@ -107,7 +107,9 @@ def under_voices(full: np.ndarray, render: dict) -> list[dict]:
 
     The times of the voices are the ones the music was rendered with. For
     each, the loudest three seconds of the finished file are measured, whole
-    and inside the band that speech needs.
+    and inside the band that speech needs. The plain level of the file over
+    the whole voice is given too, in dB RMS: it is the figure that the film's
+    own mix check prints for the music under a voice.
     """
     listed = [(row, True) for row in render.get("voice_dips", [])]
     listed += [(row, False) for row in render.get("voices_left_to_the_score", [])]
@@ -118,6 +120,7 @@ def under_voices(full: np.ndarray, render: dict) -> list[dict]:
         band = speech_band(full[a - pad : b + SR])
         loudest = loudest_stretch_lufs(full, a, b)
         in_band = loudest_stretch_lufs(band, pad, pad + b - a)
+        plain = float(np.sqrt(np.mean(full[a:b] ** 2)))
         rows.append(
             {
                 "voice": row["voice"],
@@ -130,6 +133,9 @@ def under_voices(full: np.ndarray, render: dict) -> list[dict]:
                 "under_the_voice_lu": round(VOICE_LUFS - loudest, 1),
                 "loudest_3_s_in_the_speech_band_lufs": round(in_band, 1),
                 "speech_band_under_the_voice_lu": round(VOICE_LUFS - in_band, 1),
+                "music_over_the_whole_voice_db_rms": round(
+                    20.0 * float(np.log10(max(plain, 1e-9))), 1
+                ),
             }
         )
     return rows
@@ -405,7 +411,8 @@ def voices_row(result: dict) -> list[list[str]]:
         [
             "The music ducks under every voice (this project's yardstick: its"
             f" loudest three seconds at least {asked} LU under a voice at"
-            f" {result['voice_lufs']:g} LUFS, the larger margin for the live take)",
+            f" {result['voice_lufs']:g} LUFS, the larger margin where a person"
+            " speaks Emirati Arabic)",
             f"Under the {len(rows)} voices that the music dips for, its loudest"
             f" three seconds sit {least:.1f} to {most:.1f} LU under the voice. The"
             f" smallest spare over what was asked is {spare:.1f} LU (section 6)",
@@ -575,10 +582,13 @@ def voices_section(result: dict, render: dict) -> list[str]:
         " each word is clear. From this version the music does that itself, and"
         " the film's mix no longer turns the whole music down. The table is"
         " measured on the finished file: the loudest three seconds of music"
-        f" while each voice speaks, against a voice at {voice:g} LUFS, which is"
-        " the level the film's mix brings every voice to before its own master"
-        " gain. The times of the voices"
-        f" come from {render.get('voice_times_from', 'the score')}."
+        f" while each voice speaks, against a voice at {voice:g} LUFS. That is a"
+        " round figure for the voices in the film's mix before its master"
+        " gain, not a measurement: the voice files are in the film's mix, and"
+        " its own mix check (`film/scripts/mixcheck.py`) measures the real"
+        " voices against this music. The last column but one is in that"
+        " check's own measure, so the two can be compared. The times of the"
+        f" voices come from {render.get('voice_times_from', 'the score')}."
     )
     add("")
     body = []
@@ -593,6 +603,7 @@ def voices_section(result: dict, render: dict) -> list[str]:
                 f"{row['under_the_voice_lu']:.1f}",
                 asked,
                 f"{row['speech_band_under_the_voice_lu']:.1f}",
+                f"{row['music_over_the_whole_voice_db_rms']:.1f}",
                 depths,
             ]
         )
@@ -605,6 +616,7 @@ def voices_section(result: dict, render: dict) -> list[str]:
                 "Under the voice, LU",
                 "Asked, LU",
                 "Under the voice between 250 Hz and 5 kHz, LU",
+                "Music over the whole voice, dB RMS",
                 "Depth of the dip",
             ],
             body,
@@ -643,10 +655,9 @@ def voices_section(result: dict, render: dict) -> list[str]:
     left = [row for row in rows if not row["dipped"]]
     if left:
         add(
-            "Voices marked with a dash are left to the score. The first voice"
+            "A voice marked with a dash is left to the score. The first voice"
             " speaks into the silence of bars 1 and 2 and then over the low tone"
-            " as it starts to grow. For the one word at 0:10.0 the pulse itself"
-            " steps back for two beats and no hit lands."
+            " as it starts to grow."
         )
         add("")
     for second, _, _ in OPENINGS:
