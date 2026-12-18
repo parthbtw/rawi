@@ -2,12 +2,18 @@
 // the speech service and OpenAI blocked. Words reach the Word passport only
 // by playing saved stories and cards and by the app's own "Add" button.
 //
-//   node stills.cjs <out dir> <en|ar>
+//   node stills.cjs <out dir> <en|ar> [steps]
+//
+// steps: names of steps to take again, separated by commas (for example
+// more,results,majlis). Their pictures replace the older ones and are
+// listed in stills-again.json.
 const fs = require("node:fs");
 const path = require("node:path");
 const { BASE, launch, newPhone, tap, switchLanguage, settle, sleep, writeJson } = require("./lib/phone.cjs");
 
-const [OUT, LANG = "en"] = process.argv.slice(2);
+const [OUT, LANG = "en", STEPS = ""] = process.argv.slice(2);
+const ONLY = STEPS ? new Set(STEPS.split(",")) : null;
+const LIST = ONLY ? "stills-again.json" : "stills.json";
 if (!OUT) {
   console.error("usage: node stills.cjs <out dir> <en|ar>");
   process.exit(2);
@@ -69,6 +75,7 @@ const blocked = [];
     console.log("shot", LANG, id);
   };
   const step = async (name, fn) => {
+    if (ONLY && !ONLY.has(name)) return;
     try {
       await fn();
     } catch (error) {
@@ -161,8 +168,8 @@ const blocked = [];
   await step("results", async () => {
     await go("/results");
     await series("results-mixat", "Results, Mixat tab");
-    for (const tab of ["casablanca", "heritage"]) {
-      await page.locator(`#results-${tab}`).click();
+    for (const [index, tab] of [[1, "casablanca"], [2, "heritage"]]) {
+      await page.getByRole("tab").nth(index).click();
       await sleep(1500);
       await shot(`results-${tab}`, `Results, ${tab} tab, top`);
       await scrollTo(330);
@@ -318,11 +325,11 @@ const blocked = [];
     await context.close();
   });
 
-  writeJson(path.join(dir, "stills.json"), { browser: version, base: BASE, language: LANG, entries, problems, blocked });
+  writeJson(path.join(dir, LIST), { browser: version, base: BASE, language: LANG, entries, problems, blocked });
   console.log(JSON.stringify({ LANG, shots: entries.length, problems, blocked: blocked.length }, null, 1));
   await browser.close();
 })().catch((error) => {
   console.error("FAILED", error);
-  writeJson(path.join(dir, "stills.json"), { failed: String(error), entries, problems, blocked });
+  writeJson(path.join(dir, LIST), { failed: String(error), entries, problems, blocked });
   process.exit(1);
 });

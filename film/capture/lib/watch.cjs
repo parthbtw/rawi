@@ -79,6 +79,20 @@ function watcher() {
       attributeFilter: ["data-english", "data-activity", "data-state", "data-count", "aria-current", "data-step"],
     });
   };
+  // When a saved sound starts, stops and how far it has played, so the film
+  // can lay the same sound file under the pictures at the right time.
+  for (const what of ["play", "playing", "pause", "ended", "waiting", "timeupdate"]) {
+    document.addEventListener(
+      what,
+      (event) => {
+        const media = event.target;
+        if (!(media instanceof HTMLMediaElement)) return;
+        const file = String(media.currentSrc || "").split("/").pop().split("?")[0];
+        send("sound", { what: what === "timeupdate" ? "position" : what, at: Math.round(media.currentTime * 1000) / 1000, file });
+      },
+      true,
+    );
+  }
   if (document.documentElement) start();
   else document.addEventListener("DOMContentLoaded", start, { once: true });
 }
