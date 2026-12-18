@@ -99,6 +99,19 @@ def softclip(x: np.ndarray, drive: float = 1.0) -> np.ndarray:
     return np.tanh(x * drive) / drive
 
 
+def soft_knee(x: np.ndarray, ceiling: float, knee: float = 0.5) -> np.ndarray:
+    """Bend what rises above `knee` times the ceiling; leave the rest alone.
+
+    Below the knee the signal passes untouched. Above it the curve bends
+    smoothly and never passes the ceiling.
+    """
+    start = knee * ceiling
+    room = ceiling - start
+    size = np.abs(x)
+    bent = start + room * np.tanh(np.maximum(size - start, 0.0) / room)
+    return np.where(size > start, np.sign(x) * bent, x)
+
+
 def pan(mono: np.ndarray, position: float = 0.0) -> np.ndarray:
     """Constant power pan. Position runs from -1 (left) to 1 (right)."""
     angle = (float(np.clip(position, -1.0, 1.0)) + 1.0) * np.pi / 4.0
