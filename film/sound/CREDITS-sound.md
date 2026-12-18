@@ -41,10 +41,19 @@ traditional music of any place and is not presented as such.
 | Hand drum, a frame drum (low stroke, edge stroke, ghost stroke) | Sine partials at the ratios of a round skin's vibration, plus a short burst of filtered noise for the hand. | Original |
 | Strings and the dark pad | Several voices a little off pitch from each other, each reading one computed cycle of a wave with a chosen mix of harmonics. | Original |
 | Bass | A sine wave with a few harmonics, gently rounded. | Original |
+| The low tone that opens and ends the film | Three sine waves, on D and A. | Original |
 | Thump and low hits | A sine wave that falls in pitch with two quiet harmonics. The low hits add the partials of a large drum skin and a short burst of low noise. | Original |
 | Click, shaker, jingles, claps, air | The shaker, the claps and the air are filtered noise. The click is two very short sine rings with a little noise. The jingles are high sine partials with a little noise. | Original |
 | Rises | Noise whose band sweeps upwards, with a group of string voices sliding up to D. | Original |
 | Echo and room | A delay line, and a room made of decaying shaped noise. | Original |
+
+## The mix
+
+The music steps back under each voice, the tallest peaks are rounded and a
+limiter holds the ceiling. All of this is gain curves and filters computed by
+`rawi_sound/music.py`, `rawi_sound/render.py` and `rawi_sound/dsp.py`. No
+plug-in and no outside processor is used, so nothing here needs a licence
+either.
 
 ## The designed sounds
 

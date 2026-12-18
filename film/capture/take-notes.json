@@ -1,0 +1,66 @@
+{
+  "*": {
+    "times_and_pictures": "Event times are the moments the page changed or a touch was sent, on the clock of the frames. The picture that shows a change follows its event by about 0.06 to 0.08 s (3 to 5 frames), the time this browser needs to draw it. Measured in c-live-welcome-to-listen-en-2x: the navigation event is at 2.086 s and the first picture of Listen at 2.167 s; the page says Stopped at 39.195 s and the first picture of it is at 39.25 s. For sound, the first sample of the fed file belongs at microphone.file_starts_t: that is when the browser opened the microphone, read from the browser's own audio events and not from the picture."
+  },
+  "c-live-welcome-to-listen-en-2x": {
+    "best": true,
+    "best_why": "The take from Welcome at the size this machine draws smoothly: 55.9 new pictures a second while the picture moves, against 28.5 at 3x.",
+    "retried": false,
+    "what_a_viewer_could_doubt": [
+      "The last line, at 31.46 s, is wrong in the middle. The speaker says منحة كاملة (a full scholarship). The model wrote من حكام إن. The English under it follows the wrong words: They themselves got it from the rulers without paying a single dirham for the university. The other four Listen takes of this session show the same words.",
+      "The English of line 3, at 14.39 s, holds an em dash between was and this. It is the app's own English.",
+      "Line 3 has وكنت where the Mixat transcript has وكن, a start the speaker breaks off.",
+      "No new line appears from 17.94 s to 25.05 s while the second clip's first phrase, 6.2 s without a pause, is spoken.",
+      "The status says Waking the speech model from 2.11 s to 2.56 s as Listen opens, and again from 4.29 s to 4.42 s after the tap on Start: the page asks the speech model whether it is awake each time. The model was awake."
+    ]
+  },
+  "c-live-welcome-to-listen-en-3x": {
+    "best": false,
+    "best_why": "Sharper, but this machine draws only 28.5 new pictures a second at 3x. Welcome is held 1.0 s before the tap, not 2.0 s as in the 2x take.",
+    "retried": false,
+    "written_again_why": "The first file written from this recording played at half speed and ended early: the writing step let ffmpeg guess the recording's frame rate, and for this one recording it guessed 240 a second. The step now reads the recorded frames one for one, and this file was written again from the same lossless recording. The other takes were compared frame for frame and were not affected.",
+    "what_a_viewer_could_doubt": [
+      "The same wrong words in the last line and the same em dash in the English of line 3 as in the 2x take."
+    ]
+  },
+  "c-live-listen-en-2x": {
+    "best": true,
+    "best_why": "The take that begins on Listen, at the size this machine draws smoothly: 52.8 new pictures a second while the picture moves.",
+    "retried": false,
+    "what_a_viewer_could_doubt": [
+      "The same wrong words in the last line and the same em dash in the English of line 3 as in the take from Welcome."
+    ]
+  },
+  "c-live-listen-en-3x": {
+    "best": false,
+    "best_why": "The first take after the wake, at 3x: 29.5 new pictures a second while the picture moves.",
+    "retried": false,
+    "what_a_viewer_could_doubt": [
+      "The first Arabic line comes 2 s later than in the other takes and the first three English lines come together at 13.1 s to 14.0 s: these were the model's and the translation service's first calls after waking.",
+      "The same wrong words in the last line. The English of lines 2 and 3 differs from the other takes and holds no dash."
+    ]
+  },
+  "c-live-listen-stall-voice-en-2x": {
+    "best": true,
+    "best_why": "The only take of Listen hearing the example stall's computer voice.",
+    "retried": false,
+    "what_a_viewer_could_doubt": [],
+    "against_the_script": "The four Arabic lines are the example stall card's script word for word, without its two commas. The English is the app's own and differs from the hand-written English on the card."
+  },
+  "d-live-maker-stall-en-2x": {
+    "best": true,
+    "best_why": "The four lines the model wrote are the example stall card's script word for word, without its two commas.",
+    "retried": false,
+    "what_a_viewer_could_doubt": [
+      "The check step shows Arabic lines only. The maker writes no English there: the English of a card is written when it is published, and this card was never published."
+    ]
+  },
+  "d-live-maker-stall-en-3x": {
+    "best": false,
+    "best_why": "The model wrote a line that was not said.",
+    "retried": false,
+    "what_a_viewer_could_doubt": [
+      "The second line, شكرا. (Thank you.), was not said by the voice. The model wrote it for a short stretch of the recording that the 2x take left empty."
+    ]
+  }
+}

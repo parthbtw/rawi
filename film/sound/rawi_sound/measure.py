@@ -19,6 +19,9 @@ _K_SHELF_A = np.array([1.0, -1.69065929318241, 0.73248077421585])
 _K_HIGH_B = np.array([1.0, -2.0, 1.0])
 _K_HIGH_A = np.array([1.0, -1.99004745483398, 0.99007225036621])
 
+# The band that carries speech: the vowels and the consonants of a voice.
+SPEECH_BAND = (250.0, 5000.0)
+
 BANDS: list[tuple[str, float, float]] = [
     ("under 30 Hz", 0.0, 30.0),
     ("30 to 60 Hz", 30.0, 60.0),
@@ -86,6 +89,34 @@ def loudness_of(x: np.ndarray) -> float:
     y = k_weight(_stereo(x))
     power = float(np.mean(np.sum(y * y, axis=1)))
     return float(-0.691 + 10.0 * np.log10(max(power, 1e-20)))
+
+
+def loudest_stretch_lufs(
+    x: np.ndarray, start: int = 0, stop: int | None = None, seconds: float = 3.0
+) -> float:
+    """The loudest `seconds` of sound between two samples, in LUFS.
+
+    A stretch shorter than `seconds` is measured as a whole. The half second
+    before `start` settles the weighting filter and is not counted.
+    """
+    x = _stereo(x)
+    stop = len(x) if stop is None else stop
+    lead = min(start, SR // 2)
+    y = k_weight(x[start - lead : stop])[lead:]
+    sq = np.sum(y * y, axis=1)
+    block = min(len(sq), int(seconds * SR))
+    if block == 0:
+        return -200.0
+    csum = np.concatenate([[0.0], np.cumsum(sq)])
+    starts = np.arange(0, len(sq) - block + 1, SR // 10)
+    power = (csum[starts + block] - csum[starts]) / block
+    return float(-0.691 + 10.0 * np.log10(max(float(power.max()), 1e-20)))
+
+
+def speech_band(x: np.ndarray) -> np.ndarray:
+    """What lies between the two corners of SPEECH_BAND, with no shift in time."""
+    sos = signal.butter(2, SPEECH_BAND, btype="band", fs=SR, output="sos")
+    return signal.sosfiltfilt(sos, _stereo(x), axis=0)
 
 
 def true_peak_db(x: np.ndarray, start: int = 0, stop: int | None = None) -> float:
