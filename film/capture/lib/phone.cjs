@@ -67,11 +67,19 @@ async function newPhone(browser, { scale = 3, speech = "blocked", locale = "en-U
     locale,
     timezoneId: "Asia/Dubai",
   });
-  if (mic) await context.grantPermissions(["microphone"], { origin: BASE });
   await guard(context, speech, log);
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   if (safeArea) await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: safeArea });
+  if (mic) {
+    // A phone that has used Rawi before: the microphone is allowed and the
+    // screen may be kept on. Granting only the microphone would refuse
+    // everything else for the site.
+    const session = await browser.newBrowserCDPSession();
+    const { targetInfo } = await cdp.send("Target.getTargetInfo");
+    await session.send("Browser.grantPermissions", { origin: BASE, browserContextId: targetInfo.browserContextId, permissions: ["audioCapture", "wakeLockScreen"] });
+    await session.detach().catch(() => {});
+  }
   return { context, page, cdp };
 }
 

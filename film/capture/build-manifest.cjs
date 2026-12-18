@@ -14,11 +14,21 @@ for (const lang of fs.existsSync(stillsDir) ? fs.readdirSync(stillsDir).sort() :
     }
   }
 }
+// A picture taken again replaces the older one of the same name.
+const newest = new Map();
+for (const entry of entries) {
+  const before = newest.get(entry.id);
+  if (!before || String(entry.taken_utc) > String(before.taken_utc)) newest.set(entry.id, entry);
+}
+entries.length = 0;
+entries.push(...[...newest.values()].sort((a, b) => (a.language + a.taken_utc < b.language + b.taken_utc ? -1 : 1)));
 const motionDir = path.join(root, "motion");
 for (const name of fs.existsSync(motionDir) ? fs.readdirSync(motionDir).filter((f) => f.endsWith(".json")).sort() : []) {
   const data = JSON.parse(fs.readFileSync(path.join(motionDir, name), "utf8"));
+  if (!data.file || data.kind !== "motion") continue; // a session or wake log
   if (!fs.existsSync(path.join(motionDir, data.file))) continue;
-  const { network, console: consoleLog, blocked, new_frames_by_second, first_frame_wall_ms, ...entry } = data;
+  if (/^(rehearsal-|x-)/.test(data.id)) continue;
+  const { network, console: consoleLog, blocked, new_frames_by_second, new_pictures_by_second, first_frame_wall_ms, events_before_first_frame, ...entry } = data;
   entries.push({ ...entry, file: `motion/${data.file}`, full_log: `motion/${name}` });
 }
 const notesFile = path.join(root, "notes.json");
