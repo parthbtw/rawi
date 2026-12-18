@@ -1,0 +1,11 @@
+node_modules/
+out/
+build/
+# Captures, audio and renders live in the project files, never in git.
+public/captures/
+public/audio/
+public/voice/
+*.mp4
+*.mov
+*.wav
+*.mp3
