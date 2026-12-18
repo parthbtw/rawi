@@ -239,6 +239,11 @@ KNOWN_ISSUES: list[str] = [
     " gives every voice in the mix. No voice file was available here, so the"
     " margin was not measured against the real voices. A voice that is"
     " quieter in places than its overall level has less room there.",
+    "The calm scenes are darker than the three example films: they hold"
+    " less of their energy between 2 and 5 kHz (the table in section 7"
+    " against the -12 to -18 dB of the examples). That is the warm sound the"
+    " brief asks for, but on a phone speaker it may read as soft. One setting"
+    " brightens the strings and the plucked string.",
     "In the loud scenes the drums read about 8 to 10 LU under the strings"
     " (the table in section 5). That is by design, but whether the drums are"
     " present enough on small speakers can only be judged by ear. One number"

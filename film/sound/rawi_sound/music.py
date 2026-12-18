@@ -597,10 +597,20 @@ class Score:
                 )
                 self.count += 1
 
-    def bass_held(self, first: int, last: int, gain: float = 0.0) -> None:
+    def bass_held(
+        self, first: int, last: int, gain: float = 0.0, clear: float = 0.0
+    ) -> None:
+        """Held bass notes, one for each chord.
+
+        Each note lets go just before the next and fades under it. With
+        `clear`, the last note lets go that many seconds earlier, so that it
+        has gone when a new scene starts on another note.
+        """
         stem = self.stems["bass"]
         for bar, count, chord in runs(first, last):
             dur = count * BAR / SR - 0.05
+            if bar + count - 1 == last:
+                dur -= clear
             sound = ins.bass(
                 BASS[chord], dur, vel=0.6, attack=0.25, release=0.5, drive=1.2
             )
@@ -1063,7 +1073,7 @@ class Score:
             release=1.2,
             cut=0.0,
         )
-        self.bass_held(back, 38, gain=-1.0)
+        self.bass_held(back, 38, gain=-1.0, clear=0.45)
         self.mute_pulse(back, 38, gain=-2.0, mute=0.8, every=2)
         self.shakers(37, 38, False, gain=-5.0)
         if back + 4 == 38:
@@ -1423,9 +1433,14 @@ def stem_trims(stems: dict[str, np.ndarray]) -> tuple[dict[str, np.ndarray], dic
                     current[name] = float(np.clip(goal - measured, -30.0, 18.0))
             value = current[name]
             table[str(scene)][name] = round(value, 2)
-            bar, ramp_s = TRIM_FROM.get(
-                scene, (first, 0.5 if value < previous - 3.0 else 0.04)
-            )
+            # A stem moves to its new level in the last moments before the
+            # bar line. The stems that hold long notes always take half a
+            # second, so a note that rings across the line never jumps. The
+            # drums and the pulse take that long only for a large step down:
+            # a fill at the end of a scene keeps its own level.
+            held = name in ("bass", "strings", "pluck") and abs(value - previous) >= 1.0
+            slow = held or value < previous - 3.0
+            bar, ramp_s = TRIM_FROM.get(scene, (first, 0.5 if slow else 0.04))
             start = at(bar)
             curves[name][start:] = db_to_lin(value)
             ramp = int(ramp_s * SR)
