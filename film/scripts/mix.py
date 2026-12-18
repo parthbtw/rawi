@@ -72,12 +72,31 @@ def fades(n, fade_in, fade_out):
     return env
 
 
-def place(bus, clip, at, gain_db=0.0, pan=0.0, fade_in=0.0, fade_out=0.0, start=0.0, end=None):
+def soften_peaks(part, ceiling):
+    """Turns single loud peaks down, each over about 10 ms, and leaves the rest alone."""
+    peak = np.abs(part).max(axis=1)
+    need = np.minimum(1.0, ceiling / np.maximum(peak, 1e-9)).astype(np.float32)
+    if float(need.min()) >= 1.0:
+        return part
+    win = int(0.010 * RATE)
+    padded = np.pad(need, (win, win), mode="edge")
+    held = np.lib.stride_tricks.sliding_window_view(padded, 2 * win + 1).min(axis=1)
+    kernel = np.hanning(win | 1).astype(np.float32)
+    kernel /= kernel.sum()
+    half = len(kernel) // 2
+    smooth = np.convolve(np.pad(held, (half, half), mode="edge"), kernel, mode="valid")
+    return part * np.minimum(smooth, 1.0)[:, None]
+
+
+def place(bus, clip, at, gain_db=0.0, pan=0.0, fade_in=0.0, fade_out=0.0, start=0.0, end=None, limit_db=None):
     a = int(round(start * RATE))
     b = len(clip) if end is None else min(len(clip), int(round(end * RATE)))
     part = clip[a:b].copy()
     if len(part) == 0:
         return 0, 0
+    if limit_db is not None:
+        # The ceiling is for the sound as it will be heard, after its gain.
+        part = soften_peaks(part, db(limit_db - gain_db))
     part *= fades(len(part), max(fade_in, 0.004), max(fade_out, 0.004))[:, None]
     # Equal power pan.
     angle = (pan + 1) * math.pi / 4
@@ -172,6 +191,7 @@ def main():
             cue.get("fade_out", 0.0),
             cue.get("from", 0.0),
             cue.get("to"),
+            cue.get("limit_db"),
         )
         used.append({"file": cue["file"], "at": cue["at"], "until": round(j / RATE, 3), "voice": bool(cue.get("voice")), "note": cue.get("note", "")})
 

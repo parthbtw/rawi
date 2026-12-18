@@ -9,20 +9,24 @@ import { SCREEN_H, SCREEN_W } from "./Phone";
 type Props = {
   /** Folder under public/captures/takes. */
   dir: string;
-  /** Number of frames in the folder. */
-  frames: number;
-  /** Second (of the scene) at which the capture's first frame is shown. It plays at its true speed from there. */
+  /** Number of frames in the folder, when the whole capture is there. */
+  frames?: number;
+  /** Second (of the scene) at which frame `first` is shown. It plays at its true speed from there. */
   at: number;
   /** Capture frames a second. */
   fps?: number;
+  /** First and last frame of the stretch that is shown, by the capture's own frame numbers. */
+  first?: number;
+  last?: number;
 };
 
 export const takeFrame = (t: number, at: number, frames: number, fps = 60) =>
   Math.min(frames - 1, Math.max(0, Math.floor((t - at) * fps + 1e-6)));
 
-export const Take: React.FC<Props> = ({ dir, frames, at, fps = 60 }) => {
+export const Take: React.FC<Props> = ({ dir, frames, at, fps = 60, first = 0, last }) => {
   const t = useT();
-  const i = takeFrame(t, at, frames, fps);
+  const end = last ?? (frames ?? 1) - 1;
+  const i = Math.min(end, Math.max(first, first + Math.floor((t - at) * fps + 1e-6)));
   return (
     <Img
       src={staticFile(`captures/takes/${dir}/f${String(i).padStart(5, "0")}.jpg`)}

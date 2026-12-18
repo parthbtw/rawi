@@ -31,14 +31,16 @@ Python 3.11 or newer and uv. ffmpeg is used only as a second loudness meter.
 cd film/sound
 uv sync
 
-# The music: the full mix and five stems that add up to it (about 40 seconds)
-uv run python -m rawi_sound.render --out out/music --version v1
+# The music: the full mix and five stems that add up to it (about a minute).
+# With --cues the times of the voices are read from the film's cue sheet.
+uv run python -m rawi_sound.render --out out/music --version v2 \
+  --cues ../audio/cues.json
 
 # The designed sounds: 35 short files and a manifest
 uv run python -m rawi_sound.sfx --out out/sfx
 
 # Measure what was rendered, draw a picture of every scene and write the report
-uv run python -m rawi_sound.report --dir out/music --version v1 \
+uv run python -m rawi_sound.report --dir out/music --version v2 \
   --pictures out/pictures --sfx out/sfx/sfx-manifest.json --markdown REPORT-sound.md
 
 # Tests
@@ -55,12 +57,12 @@ from a fixed seed.
 | `rawi_sound/grid.py` | The tempo, the bar and beat positions and the eleven scenes. |
 | `rawi_sound/dsp.py` | Filters, fades, panning, the echo, the room and the limiter. |
 | `rawi_sound/instruments.py` | The instruments: a plucked string, a hand drum, strings, a pad, a bass, the pulse and the hits. |
-| `rawi_sound/music.py` | The score: the chords, the motif, the drum patterns and what plays in each scene. |
+| `rawi_sound/music.py` | The score: the chords, the motif, the drum patterns, what plays in each scene, and the dip under the voices. |
 | `rawi_sound/render.py` | Masters the five stems together and writes the files. |
 | `rawi_sound/sfx.py` | The designed sounds: thread plucks, weave ticks, stamps, paper, low hits, whooshes, rises and more. |
 | `rawi_sound/measure.py` | The meters: loudness (ITU-R BS.1770), true peak, spectrum, stereo, onsets against the grid. |
 | `rawi_sound/report.py` | Reads the rendered files back and writes the numbers, the pictures and `REPORT-sound.md`. |
-| `rawi_sound/notes.py` | The hand written parts of the report: what the music does and when, known issues, choices. |
+| `rawi_sound/notes.py` | The hand written parts of the report: what the music does and when, what changed, known issues, choices. |
 
 ## The music in one paragraph
 
@@ -68,14 +70,37 @@ D minor, four chords (D minor, B flat, F, C) and one short plucked motif in a
 three, three, two rhythm that a hand drum answers. The film starts in digital
 silence, a dry pulse arrives at bar 5, the first warm chord lands in bar 14,
 the music stays far under the speaking voice in scene 4, a groove grows from
-bar 39 to the peak in bars 81 to 88, and it falls away to digital silence
-again at the end. It is warm and modern with a light regional colour: a frame
+bar 39 to the peak in bars 81 to 86, one last hit lands at 2:51.0, and the
+music falls away to digital silence again at the end. It is warm and modern
+with a light regional colour: a frame
 drum pattern and a plucked string that touches E flat on its way down to D.
 It is new music written for this film and it does not claim to be the
 traditional music of any place.
 
+## The music and the voices
+
+The music ducks under every voice by itself, so the film's mix does not have
+to turn the whole music down. Each stem gives way by its own amount, and most
+between 250 Hz and 5 kHz, the band that speech needs: the strings and the
+plucked string step back, the drums and the bass keep the beat. How deep the
+dip goes is found by measuring. For each voice the score dips the stems on
+trial and keeps the smallest depth that leaves the music's loudest three
+seconds 13 LU under the voice, and 20 LU under the two voices that are people
+speaking Emirati Arabic over music (the one word of scene 2 and the live take
+of scene 4).
+
+The times of the voices come from the film's cue sheet, `film/audio/cues.json`:
+every cue there with `"voice": true`. `music.py` holds a copy of them for a
+render without the sheet.
+
 ## How to change something quickly
 
+- The picture moved: three bar numbers at the top of `music.py` (`FACTS_BAR`,
+  `ROOM_BAR`, `LANGUAGES_BAR`) place the return of the motif in scene 4, the
+  opening of the room and the three phones in scene 7. The score follows.
+- A voice moved: render again with `--cues`. Nothing else is needed.
+- More or less room under a voice: `MARGIN_LU` and `MARGIN_BY_SCENE` in
+  `music.py`, or `"under_lu"` on one voice cue of the sheet.
 - Louder or quieter in one scene: the `TARGET` table in `music.py` holds the
   loudness of each stem in each scene.
 - A different note or rhythm: the phrases (`THEME_A` and the others) and the
@@ -85,8 +110,8 @@ traditional music of any place.
 - A designed sound: one function for each kind in `sfx.py`.
 
 After a change, render, then run the report. It checks the length, the
-silences, the loudness, the true peak and that the stems still add up to the
-full mix.
+silences, the loudness, the true peak, the music under each voice, the work
+of the limiter and that the stems still add up to the full mix.
 
 ## How it is checked
 

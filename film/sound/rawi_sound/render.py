@@ -18,10 +18,11 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+from . import music
 from .dsp import db_to_lin, limiter_gain, soft_knee
 from .grid import SCENES, SR, TOTAL, at
 from .measure import integrated_lufs, sample_peak_db, true_peak_db
-from .music import STEMS, build
+from .music import STEMS
 
 FULL_SCALE = 8_388_608  # 2 to the 23, the size of one 24 bit step
 
@@ -29,6 +30,8 @@ FULL_SCALE = 8_388_608  # 2 to the 23, the size of one 24 bit step
 # How far above the limiter's ceiling the rounding of peaks lets a peak rise.
 # The limiter never has more than this left to do.
 ROUND_OVER_DB = 3.0
+# The limiter moves over this many seconds on each side of a peak.
+LIMITER_WINDOW = 0.03
 
 
 def rounding_gain(x: np.ndarray, ceiling_db: float) -> np.ndarray:
@@ -58,7 +61,7 @@ def master(
     gain = db_to_lin(target_lufs - before)
     for _ in range(6):
         rounding = rounding_gain(mix * gain, ceiling_db)
-        curve = limiter_gain((mix.T * (gain * rounding)).T, ceiling_db)
+        curve = limiter_gain((mix.T * (gain * rounding)).T, ceiling_db, LIMITER_WINDOW)
         now = integrated_lufs((mix.T * (gain * rounding * curve)).T)
         if abs(target_lufs - now) < 0.005:
             break
@@ -67,9 +70,12 @@ def master(
     out = {name: (stem.T * total).T for name, stem in stems.items()}
     cut_db = 20.0 * np.log10(curve)
     round_db = 20.0 * np.log10(rounding)
+    # The limiter starts to move a little before a peak. That lead is counted
+    # in the scene of the peak, not in the scene before it.
+    lead = int(LIMITER_WINDOW * SR)
     by_scene = {}
     for scene, (first, last) in SCENES.items():
-        span = slice(at(first), at(last + 1))
+        span = slice(max(0, at(first) - lead), at(last + 1) - lead)
         by_scene[str(scene)] = {
             "limiter_deepest_cut_db": round(float(cut_db[span].min()), 2),
             "limiter_seconds_cut_by_1_db_or_more": round(
@@ -113,16 +119,35 @@ def write_wav(path: Path, steps: np.ndarray) -> None:
     sf.write(path, steps << 8, SR, subtype="PCM_24")
 
 
-def render(out_dir: Path, version: str, target_lufs: float, ceiling_db: float) -> dict:
+def render(
+    out_dir: Path,
+    version: str,
+    target_lufs: float,
+    ceiling_db: float,
+    cues: Path | None = None,
+) -> dict:
+    """Build, master and write the music. `cues` is the film's cue sheet: if
+    given, the times of the voices are read from it."""
     started = time.time()
     out_dir.mkdir(parents=True, exist_ok=True)
-    stems, built = build()
+    if cues is not None:
+        music.use_cue_sheet(cues)
+    stems, built = music.build()
     stems, info = master(stems, target_lufs, ceiling_db)
     info["stem_trims_db"] = built["stem_trims_db"]
     info["events"] = built["events"]
     info["sounds_placed"] = built["sounds_placed"]
     info["soft_ceilings"] = built["soft_ceilings"]
     info["voice_dips"] = built["voice_dips"]
+    info["voices_left_to_the_score"] = built["voices_left_to_the_score"]
+    info["voice_times_from"] = (
+        "the film's cue sheet" if cues else "the score's own table"
+    )
+    info["picture_cues"] = {
+        "the_first_fact_bar": music.FACTS_BAR,
+        "the_room_opens_bar": music.ROOM_BAR,
+        "the_languages_bar": music.LANGUAGES_BAR,
+    }
     info["largest_first_or_last_sample_dbfs"] = built[
         "largest_first_or_last_sample_dbfs"
     ]
@@ -164,8 +189,13 @@ def main() -> None:
     parser.add_argument("--version", default="v1")
     parser.add_argument("--lufs", type=float, default=-16.2)
     parser.add_argument("--ceiling", type=float, default=-2.7)
+    parser.add_argument(
+        "--cues",
+        type=Path,
+        help="the film's cue sheet; the times of the voices are read from it",
+    )
     args = parser.parse_args()
-    info = render(args.out, args.version, args.lufs, args.ceiling)
+    info = render(args.out, args.version, args.lufs, args.ceiling, args.cues)
     print(json.dumps(info, indent=2))
 
 

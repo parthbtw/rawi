@@ -12,9 +12,10 @@ export const S10_THREAD_Y = 318;
 export const S10_SW = 10;
 
 const LINES: Array<{ at: number; words: string[]; last: string }> = [
-  { at: 0.5, words: ["The", "storyteller", "is"], last: "heard." },
-  { at: 6.0, words: ["The", "stall", "is"], last: "understood." },
-  { at: 12.0, words: ["The", "visitor"], last: "belongs." },
+  // Each stitch opens 0.3 s after its "at": on the beat at 3:24.5, 3:30.0 and 3:36.0.
+  { at: 0.2, words: ["The", "storyteller", "is"], last: "heard." },
+  { at: 5.7, words: ["The", "stall", "is"], last: "understood." },
+  { at: 11.7, words: ["The", "visitor"], last: "belongs." },
 ];
 
 export const Scene10: React.FC = () => {
@@ -24,13 +25,12 @@ export const Scene10: React.FC = () => {
   for (const line of LINES) {
     const open = prog(t, line.at + 0.3, 0.72, curves.markOpen);
     const fold = prog(t, line.at + 5.0, 0.32, curves.leave);
-    const breath = t > line.at + 1.1 && t < line.at + 5.0 ? 2.4 * (0.5 - 0.5 * Math.cos((2 * Math.PI * (t - line.at - 1.1)) / 3.9)) : 0;
-    angle = Math.max(angle, (45 - breath) * open * (1 - fold));
+    angle = Math.max(angle, 45 * open * (1 - fold));
   }
   return (
     <AbsoluteFill style={{ opacity: prog(t, -0.5, 0.6, curves.linear) }}>
       <AbsoluteFill>
-        <WelcomeGround k={0.8} drift={t / 18} />
+        <WelcomeGround k={0.8} glide={-20 * t} />
       </AbsoluteFill>
       {LINES.map((line) => (
         <div key={line.at} style={{ position: "absolute", left: 0, width: W, top: 452, display: "flex", justifyContent: "center" }}>

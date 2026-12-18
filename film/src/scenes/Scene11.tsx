@@ -15,7 +15,8 @@ const RAWI_AR = "\u0631\u0627\u0648\u064a";
 const MARK_X = 520;
 const MARK_Y = 300;
 const MARK_SW = 16;
-const QR_OUT = 16.6;
+// The code and the address leave at 3:57.6, so the fold is heard before the last silence.
+const QR_OUT = 15.6;
 
 /** The code that opens the live app. Dark squares on a white plate, with the quiet edge a scanner needs. */
 const Code: React.FC<{ cx: number; cy: number; module: number }> = ({ cx, cy, module }) => {
@@ -40,16 +41,15 @@ export const Scene11: React.FC = () => {
   // The ground falls away.
   const fall = prog(t, 0.0, 1.1, curves.glide);
   // The thread travels to where the end card needs it and turns white on black.
-  const move = prog(t, 0.2, 1.4, curves.glide);
+  const move = prog(t, 0.9, 2.3, curves.glide);
   const y = lerp(S10_THREAD_Y, MARK_Y, move);
   const cx = lerp(W / 2, MARK_X, move);
   const sw = lerp(S10_SW, MARK_SW, prog(t, 4.0, 0.72, curves.markOpen));
   const ink = mix(color.black, color.white, prog(t, 0.15, 0.5, curves.linear));
-  // It opens once more, breathes while the address is read, and folds flat at the end.
+  // It opens once more, holds still while the address is read, and folds flat at the end.
   const open = prog(t, 4.0, 0.72, curves.markOpen);
   const fold = prog(t, QR_OUT, 0.32, curves.leave);
-  const breath = t > 5.0 && t < QR_OUT ? 2.4 * (0.5 - 0.5 * Math.cos((2 * Math.PI * (t - 5.0)) / 3.87)) : 0;
-  const angle = (45 - breath) * open * (1 - fold);
+  const angle = 45 * open * (1 - fold);
   const armIn = prog(t, 4.0, 0.95, curves.standard);
   const armOut = prog(t, QR_OUT, 0.5, curves.standard);
   const arm = lerp(lerp(W * 1.2, 5 * sw, armIn), W * 1.6, armOut);
@@ -60,7 +60,7 @@ export const Scene11: React.FC = () => {
       <BlackGround />
       {fall < 1 && (
         <AbsoluteFill style={{ transform: `translateY(${fall * (H + 40)}px)` }}>
-          <WelcomeGround k={0.8} />
+          <WelcomeGround k={0.8} glide={-360 - 20 * t} />
         </AbsoluteFill>
       )}
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", inset: 0 }}>
@@ -74,7 +74,7 @@ export const Scene11: React.FC = () => {
         </span>
       </Enter>
       <Enter at={5.2} out={textOut} dist={30} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 624, textAlign: "center" }}>
-        <div style={{ fontFamily: font.latin, fontSize: 46, fontWeight: 500, color: color.cyan }}>The storyteller.</div>
+        <div style={{ fontFamily: font.latin, fontSize: 46, fontWeight: 500, color: color.cyan }}>{"Al Dhafra\u2019s voices, understood."}</div>
       </Enter>
       <Enter at={6.0} out={textOut} dist={30} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 730, textAlign: "center" }}>
         <div style={{ fontFamily: font.latin, fontSize: 52, fontWeight: 600, letterSpacing: "-0.01em", color: color.white }}>rawi-captions.vercel.app</div>
@@ -87,7 +87,7 @@ export const Scene11: React.FC = () => {
         </div>
       </Enter>
 
-      {/* The code: in by 3:48, still until 3:58.6 */}
+      {/* The code: in by 3:47.5, still until 3:57.6 */}
       <div style={{ position: "absolute", inset: 0, opacity: clamp01((t - 5.0) / 0.5) * (1 - prog(t, QR_OUT, 0.4, curves.leave)) }}>
         <Code cx={1400} cy={470} module={16} />
         <div style={{ position: "absolute", left: 1400 - 300, width: 600, top: 812, textAlign: "center", fontFamily: font.latin, fontSize: 34, fontWeight: 500, color: "rgba(255,255,255,0.88)" }}>
