@@ -1,0 +1,99 @@
+// Scene 11, 3:42 to 4:00. The end. The ground falls away to black, the
+// stitch opens once more, and the address stays still long enough to scan.
+// The last second is the flat thread alone, in silence.
+import React from "react";
+import { AbsoluteFill } from "remotion";
+import { H, W, clamp01, curves, lerp, mix, prog, useT } from "../kit/core";
+import { BlackGround, WelcomeGround } from "../kit/Ground";
+import { Stitch } from "../kit/Thread";
+import { Enter } from "../kit/Type";
+import { color, font } from "../kit/tokens";
+import { S10_SW, S10_THREAD_Y } from "./Scene10";
+import qr from "../data/qr-site.json";
+
+const RAWI_AR = "\u0631\u0627\u0648\u064a";
+const MARK_X = 520;
+const MARK_Y = 300;
+const MARK_SW = 16;
+const QR_OUT = 16.6;
+
+/** The code that opens the live app. Dark squares on a white plate, with the quiet edge a scanner needs. */
+const Code: React.FC<{ cx: number; cy: number; module: number }> = ({ cx, cy, module }) => {
+  const n = qr.size;
+  const side = n * module;
+  const pad = 4 * module;
+  let d = "";
+  qr.rows.forEach((row, r) => {
+    for (let c = 0; c < n; c++) if (row[c] === "1") d += `M${c * module} ${r * module}h${module}v${module}h-${module}z`;
+  });
+  return (
+    <div style={{ position: "absolute", left: cx - side / 2 - pad, top: cy - side / 2 - pad, width: side + 2 * pad, height: side + 2 * pad, background: color.white, borderRadius: 28 }}>
+      <svg width={side} height={side} viewBox={`0 0 ${side} ${side}`} style={{ position: "absolute", left: pad, top: pad }} shapeRendering="crispEdges">
+        <path d={d} fill={color.black} />
+      </svg>
+    </div>
+  );
+};
+
+export const Scene11: React.FC = () => {
+  const t = useT();
+  // The ground falls away.
+  const fall = prog(t, 0.0, 1.1, curves.glide);
+  // The thread travels to where the end card needs it and turns white on black.
+  const move = prog(t, 0.2, 1.4, curves.glide);
+  const y = lerp(S10_THREAD_Y, MARK_Y, move);
+  const cx = lerp(W / 2, MARK_X, move);
+  const sw = lerp(S10_SW, MARK_SW, prog(t, 4.0, 0.72, curves.markOpen));
+  const ink = mix(color.black, color.white, prog(t, 0.15, 0.5, curves.linear));
+  // It opens once more, breathes while the address is read, and folds flat at the end.
+  const open = prog(t, 4.0, 0.72, curves.markOpen);
+  const fold = prog(t, QR_OUT, 0.32, curves.leave);
+  const breath = t > 5.0 && t < QR_OUT ? 2.4 * (0.5 - 0.5 * Math.cos((2 * Math.PI * (t - 5.0)) / 3.87)) : 0;
+  const angle = (45 - breath) * open * (1 - fold);
+  const armIn = prog(t, 4.0, 0.95, curves.standard);
+  const armOut = prog(t, QR_OUT, 0.5, curves.standard);
+  const arm = lerp(lerp(W * 1.2, 5 * sw, armIn), W * 1.6, armOut);
+  const textOut = QR_OUT;
+
+  return (
+    <AbsoluteFill>
+      <BlackGround />
+      {fall < 1 && (
+        <AbsoluteFill style={{ transform: `translateY(${fall * (H + 40)}px)` }}>
+          <WelcomeGround k={0.8} />
+        </AbsoluteFill>
+      )}
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", inset: 0 }}>
+        <Stitch cx={cx} cy={y} sw={sw} angle={angle} armL={arm} armR={arm} color={ink} />
+      </svg>
+
+      <Enter at={4.6} out={textOut} dist={44} blur={12} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 436, textAlign: "center", whiteSpace: "nowrap" }}>
+        <span style={{ fontFamily: font.latin, fontSize: 132, fontWeight: 600, letterSpacing: "-0.03em", lineHeight: 1.1, color: color.white }}>Rawi</span>
+        <span dir="rtl" lang="ar" style={{ fontFamily: font.arabic, fontSize: 132, fontWeight: 500, lineHeight: 1.1, color: color.white, marginLeft: 56 }}>
+          {RAWI_AR}
+        </span>
+      </Enter>
+      <Enter at={5.2} out={textOut} dist={30} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 624, textAlign: "center" }}>
+        <div style={{ fontFamily: font.latin, fontSize: 46, fontWeight: 500, color: color.cyan }}>The storyteller.</div>
+      </Enter>
+      <Enter at={6.0} out={textOut} dist={30} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 730, textAlign: "center" }}>
+        <div style={{ fontFamily: font.latin, fontSize: 52, fontWeight: 600, letterSpacing: "-0.01em", color: color.white }}>rawi-captions.vercel.app</div>
+      </Enter>
+      <Enter at={6.6} out={textOut} dist={20} blur={5} style={{ position: "absolute", left: 96, bottom: 62 }}>
+        <div style={{ fontFamily: font.latin, fontSize: 27, fontWeight: 500, lineHeight: 1.42, color: "rgba(255,255,255,0.8)" }}>
+          <div>TATWEER Hackathon, Track 2: Community</div>
+          <div>Speech: Mixat dataset by Maryam Khalifa Al Ali and Hanan Aldarmaki, CC BY-NC-SA 4.0</div>
+          <div>Music and sounds: original, made for this film</div>
+        </div>
+      </Enter>
+
+      {/* The code: in by 3:48, still until 3:58.6 */}
+      <div style={{ position: "absolute", inset: 0, opacity: clamp01((t - 5.0) / 0.5) * (1 - prog(t, QR_OUT, 0.4, curves.leave)) }}>
+        <Code cx={1400} cy={470} module={16} />
+        <div style={{ position: "absolute", left: 1400 - 300, width: 600, top: 812, textAlign: "center", fontFamily: font.latin, fontSize: 34, fontWeight: 500, color: "rgba(255,255,255,0.88)" }}>
+          Scan to open the live app
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};

@@ -101,3 +101,44 @@ export const ThreadLine: React.FC<LineProps> = ({ d, sw, color = "#FFFFFF", draw
     />
   );
 };
+
+/**
+ * How hard the thread is ringing at time t, in px: a quiet hum, louder for a
+ * moment after each pluck. A pluck is [second, size in px].
+ */
+export const ring = (t: number, plucks: ReadonlyArray<readonly [number, number]>, base = 1.2, decay = 0.8) => {
+  let a = base;
+  for (const [at, amp] of plucks) {
+    if (t >= at) a += amp * Math.min(1, (t - at) / 0.05) * Math.exp(-(t - at) / decay);
+  }
+  return a;
+};
+
+/**
+ * A length of thread from x0 to x1 that hums around the height y: two small
+ * waves run along it in opposite directions, like a string that was touched.
+ * `amp(x)` is the size of the wave at x in px. Only the thread hums. The
+ * stitch never bends: keep `amp` at 0 where the thread meets it.
+ */
+export const humPath = (x0: number, x1: number, y: number, t: number, amp: (x: number) => number, step = 8) => {
+  const n = Math.max(1, Math.ceil(Math.abs(x1 - x0) / step));
+  let d = "";
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + ((x1 - x0) * i) / n;
+    const a = amp(x);
+    const dy =
+      a === 0
+        ? 0
+        : a * (0.62 * Math.sin(2 * Math.PI * (x / 236 - 1.1 * t)) + 0.38 * Math.sin(2 * Math.PI * (x / 392 + 0.83 * t) + 1.3));
+    d += `${i === 0 ? "M" : "L"}${r(x)} ${r(y + dy)}`;
+  }
+  return d;
+};
+
+/** 0 at the edge of the stitch, 1 from `reach` px away: where the thread may hum. */
+export const awayFrom = (x: number, left: number, right: number, reach = 160) => {
+  const dist = Math.max(left - x, x - right);
+  if (dist <= 0) return 0;
+  const u = Math.min(1, dist / reach);
+  return u * u * (3 - 2 * u);
+};

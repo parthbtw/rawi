@@ -1,5 +1,7 @@
-// Time, size and easing for the whole film. Every move is written in seconds
-// so a frame can be asked for between two frames (for real motion blur).
+// Time, size and easing for the whole film. Every move is written in seconds,
+// never in frames, so the same film can be rendered at many frames a second
+// and the extra frames mixed down into real motion blur.
+import React, { useContext } from "react";
 import { Easing, useCurrentFrame } from "remotion";
 
 export const FPS = 60;
@@ -14,13 +16,56 @@ export const BAR = 2;
 /** Start time in seconds of a bar, counted from 1. */
 export const bar = (n: number, beat = 1) => (n - 1) * BAR + (beat - 1) * BEAT;
 
-/** Seconds since the start of the film (or of the enclosing Sequence). */
-export const useT = () => useCurrentFrame() / FPS;
+type Clock = { toSeconds: (frame: number) => number; offset: number };
+const ClockContext = React.createContext<Clock>({ toSeconds: (frame) => frame / FPS, offset: 0 });
+
+/** Seconds since the start of the film, or of the enclosing Scene. */
+export const useT = () => {
+  const frame = useCurrentFrame();
+  const { toSeconds, offset } = useContext(ClockContext);
+  return toSeconds(frame) - offset;
+};
+
+/**
+ * Renders `sub` pictures for every frame of the film, spread over the part
+ * of the frame time in which a camera's shutter would be open (0.5 is a 180
+ * degree shutter). Mixed down, they give real motion blur.
+ */
+export const Clock: React.FC<{ sub: number; shutter?: number; children: React.ReactNode }> = ({ sub, shutter = 0.5, children }) =>
+  React.createElement(
+    ClockContext.Provider,
+    {
+      value: {
+        toSeconds: (frame: number) => (Math.floor(frame / sub) + (shutter * (frame % sub)) / sub) / FPS,
+        offset: 0,
+      },
+    },
+    children,
+  );
+
+/**
+ * A stretch of the film. Inside it time starts at 0. It is drawn from `lead`
+ * seconds before its start to `tail` seconds after its end, so neighbours
+ * can overlap while one hands over to the other.
+ */
+export const Scene: React.FC<{ start: number; end: number; lead?: number; tail?: number; children: React.ReactNode }> = ({
+  start,
+  end,
+  lead = 0,
+  tail = 0,
+  children,
+}) => {
+  const frame = useCurrentFrame();
+  const clock = useContext(ClockContext);
+  const t = clock.toSeconds(frame) - clock.offset;
+  if (t < start - lead || t >= end + tail) return null;
+  return React.createElement(ClockContext.Provider, { value: { toSeconds: clock.toSeconds, offset: clock.offset + start } }, children);
+};
 
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
-// The app's own curves (apps/web/design/tokens.ts) and two for the camera.
+// The app's own curves (apps/web/design/tokens.ts) and three for the camera.
 export const curves = {
   standard: Easing.bezier(0.2, 0, 0, 1),
   enter: Easing.bezier(0.19, 0.53, 0.41, 0.89),
@@ -32,8 +77,10 @@ export const curves = {
   fly: Easing.bezier(0.45, 0, 0.2, 1),
   /** Camera moves: slow out, slow in. */
   glide: Easing.bezier(0.65, 0, 0.35, 1),
-  /** Fast whip that lands softly. */
+  /** A fast whip that lands softly. */
   whip: Easing.bezier(0.7, 0, 0.1, 1),
+  /** A long soft landing for big type. */
+  settle: Easing.bezier(0.16, 1, 0.3, 1),
   linear: (x: number) => x,
 } as const;
 
@@ -43,7 +90,7 @@ export type Curve = (x: number) => number;
 export const prog = (t: number, start: number, dur: number, ease: Curve = curves.standard) =>
   ease(clamp01((t - start) / dur));
 
-/** 1 while t is inside [a, b), with soft edges of `fade` seconds on both sides. */
+/** 0 to 1 and back: in from `a`, out before `b`. */
 export const windowed = (t: number, a: number, b: number, fadeIn = 0.4, fadeOut = 0.3) =>
   Math.min(prog(t, a, fadeIn, curves.enter), 1 - prog(t, b - fadeOut, fadeOut, curves.leave));
 
@@ -51,4 +98,57 @@ export const windowed = (t: number, a: number, b: number, fadeIn = 0.4, fadeOut 
 export const rand = (seed: number) => {
   const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
+};
+
+/** Mixes two hex colours. */
+export const mix = (a: string, b: string, k: number) => {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  const c = pa.map((v, i) => Math.round(lerp(v, pb[i], clamp01(k))));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+};
+
+/**
+ * A slow push of the camera: everything inside grows from `from` to `to`
+ * between two times, about a point of the frame. It keeps a held picture alive.
+ */
+export const Push: React.FC<{
+  start: number;
+  end: number;
+  from?: number;
+  to?: number;
+  cx?: number;
+  cy?: number;
+  children: React.ReactNode;
+}> = ({ start, end, from = 1, to = 1.04, cx = W / 2, cy = H / 2, children }) => {
+  const t = useT();
+  const k = lerp(from, to, clamp01((t - start) / (end - start)));
+  return React.createElement(
+    "div",
+    { style: { position: "absolute", inset: 0, transform: `scale(${k})`, transformOrigin: `${cx}px ${cy}px` } },
+    children,
+  );
+};
+
+/** The scale of a Push at time t, for things that must line up with it. */
+export const pushAt = (t: number, start: number, end: number, from = 1, to = 1.04) =>
+  lerp(from, to, clamp01((t - start) / (end - start)));
+
+/**
+ * How a piece of text arrives. The renderer places text on whole pixels, so
+ * a slow last stretch of a move would tick pixel by pixel. The move is
+ * therefore over at 62 percent of the time, while the text is still soft,
+ * and the rest of the time only brings it into focus.
+ *   move: share of the travel still to go, 1 to 0
+ *   soft: share of the blur still on, 1 to 0
+ *   o: opacity
+ */
+export const arrive = (t: number, at: number, dur = 0.7) => {
+  const u = clamp01((t - at) / dur);
+  return {
+    move: 1 - curves.rise(clamp01(u / 0.62)),
+    soft: Math.pow(1 - u, 1.6),
+    o: clamp01((t - at) / (dur * 0.4)),
+    done: u >= 1,
+  };
 };

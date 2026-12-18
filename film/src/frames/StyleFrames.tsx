@@ -4,7 +4,7 @@ import React from "react";
 import { AbsoluteFill, Img, staticFile } from "remotion";
 import { H, W } from "../kit/core";
 import { BlackGround, SkyGround } from "../kit/Ground";
-import { PHONE_ASPECT, Phone, SCREEN_H, SCREEN_W } from "../kit/Phone";
+import { Phone, SCREEN_H, SCREEN_W, phoneLeft as leftOf } from "../kit/Phone";
 import { Stitch, ThreadLine } from "../kit/Thread";
 import { Headline, Label } from "../kit/Type";
 import { color, font } from "../kit/tokens";
@@ -47,7 +47,7 @@ export const FrameListen: React.FC = () => {
   const px = 1372;
   const py = 546;
   const s = phoneH / (SCREEN_H + 22);
-  const phoneLeft = px - (phoneH * PHONE_ASPECT) / 2;
+  const phoneLeft = leftOf(px, s);
   const screenTop = py - phoneH / 2 + 11 * s;
   // The app's own mark on this screen sits 110.6 points under the top of the screen.
   const markY = screenTop + 110.6 * s;
@@ -58,7 +58,7 @@ export const FrameListen: React.FC = () => {
       <Svg>
         <ThreadLine d={`M0 ${markY}H${phoneLeft + 2}`} sw={sw} color={color.black} />
       </Svg>
-      <Phone x={px} y={py} height={phoneH} on="light">
+      <Phone x={px} y={py} ppp={s} on="light">
         <Img
           src={staticFile("captures/stills/story-00565-en.png")}
           style={{ width: SCREEN_W, height: SCREEN_H, display: "block" }}

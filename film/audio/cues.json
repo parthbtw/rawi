@@ -1,0 +1,34 @@
+{
+  "seconds": 240,
+  "roots": ["../public/audio", "../public/voice"],
+  "music": { "file": "music-v1-full.wav", "gain_db": 0 },
+  "duck_db": -9,
+  "silence": [[0, 2.0], [238.5, 240]],
+  "cues": [
+    { "note": "Scene 1: the first voice, alone", "file": "mixat-test-00994.wav", "at": 2.0, "from": 0, "to": 4.55, "gain_db": 10.5, "fade_out": 0.25, "voice": true },
+
+    { "note": "Scene 2: the one word again", "file": "mixat-test-00994.wav", "at": 10.0, "from": 0.2, "to": 1.0, "gain_db": 10.5, "fade_in": 0.03, "fade_out": 0.06, "voice": true },
+    { "note": "the thread breaks under the wrong letter", "file": "sfx/split-01.wav", "at": 14.0, "gain_db": -7 },
+    { "note": "the thread becomes a thousand pieces", "file": "sfx/weave-tick-01.wav", "at": 19.62, "gain_db": -15, "pan": -0.5 },
+    { "file": "sfx/weave-tick-03.wav", "at": 19.74, "gain_db": -16, "pan": -0.3 },
+    { "file": "sfx/weave-tick-05.wav", "at": 19.85, "gain_db": -15, "pan": -0.1 },
+    { "file": "sfx/weave-tick-02.wav", "at": 19.95, "gain_db": -16, "pan": 0.1 },
+    { "file": "sfx/weave-tick-07.wav", "at": 20.04, "gain_db": -15, "pan": 0.25 },
+    { "file": "sfx/weave-tick-04.wav", "at": 20.13, "gain_db": -16, "pan": 0.4 },
+    { "file": "sfx/weave-tick-06.wav", "at": 20.21, "gain_db": -15, "pan": 0.5 },
+    { "file": "sfx/weave-tick-08.wav", "at": 20.29, "gain_db": -16, "pan": 0.55 },
+    { "file": "sfx/weave-tick-01.wav", "at": 20.37, "gain_db": -15, "pan": 0.6 },
+    { "file": "sfx/weave-tick-03.wav", "at": 20.45, "gain_db": -17, "pan": 0.6 },
+    { "file": "sfx/weave-tick-05.wav", "at": 20.54, "gain_db": -16, "pan": 0.55 },
+    { "file": "sfx/weave-tick-02.wav", "at": 20.64, "gain_db": -18, "pan": 0.5 },
+    { "file": "sfx/weave-tick-07.wav", "at": 20.76, "gain_db": -18, "pan": 0.45 },
+    { "file": "sfx/weave-tick-04.wav", "at": 20.9, "gain_db": -20, "pan": 0.4 },
+    { "note": "the number lands", "file": "sfx/low-hit-02.wav", "at": 22.0, "gain_db": -5 },
+    { "note": "the pieces are pulled into one thread", "file": "sfx/whoosh-04.wav", "at": 26.125, "gain_db": -9 },
+
+    { "note": "Scene 3: the thread is whole", "file": "sfx/thread-pluck-01.wav", "at": 26.75, "gain_db": -4 },
+    { "note": "the mark opens", "file": "sfx/open-01.wav", "at": 27.0, "gain_db": -7 },
+    { "note": "the mark folds", "file": "sfx/fold-01.wav", "at": 35.85, "gain_db": -10 },
+    { "note": "the camera tilts up into the pale sky", "file": "sfx/whoosh-05.wav", "at": 34.82, "gain_db": -16 }
+  ]
+}
