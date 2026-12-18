@@ -29,6 +29,7 @@ from .measure import (
     integrated_lufs,
     is_digital_zero,
     largest_step,
+    loudest_stretch_lufs,
     loudness_of,
     onsets,
     rms_db,
@@ -37,12 +38,28 @@ from .measure import (
     side_to_mid_db,
     spectrogram_png,
     spectrum,
+    speech_band,
     tempo_estimate,
     third_octaves,
     true_peak_db,
 )
-from .music import STEMS
-from .notes import CHOICES, CUES, KNOWN_ISSUES, NOT_CHECKED
+from .music import (
+    DUCK_DB,
+    DUCK_EARLY,
+    DUCK_HOLD,
+    DUCK_IN,
+    DUCK_JOIN,
+    DUCK_OUT,
+    DUCK_SPARE,
+    OPENINGS,
+    STEMS,
+    VOICE_LUFS,
+)
+from .notes import CHANGES, CHOICES, CUES, KNOWN_ISSUES, NOT_CHECKED, YARDSTICKS
+
+# This project's own yardsticks for what the brief asks in words.
+LIMITER_YARDSTICK_DB = 3.0
+FLOOR_YARDSTICK_LUFS = -50.0
 
 
 def read(path: Path) -> np.ndarray:
@@ -83,6 +100,50 @@ def ffmpeg_loudness(path: Path) -> dict:
         found = re.search(pattern, tail)
         out[key] = float(found.group(1)) if found else None
     return out
+
+
+def under_voices(full: np.ndarray, render: dict) -> list[dict]:
+    """How far the finished music sits under each voice of the film.
+
+    The times of the voices are the ones the music was rendered with. For
+    each, the loudest three seconds of the finished file are measured, whole
+    and inside the band that speech needs.
+    """
+    listed = [(row, True) for row in render.get("voice_dips", [])]
+    listed += [(row, False) for row in render.get("voices_left_to_the_score", [])]
+    rows = []
+    for row, dipped in sorted(listed, key=lambda item: item[0]["from_seconds"]):
+        a, b = int(row["from_seconds"] * SR), int(row["to_seconds"] * SR)
+        pad = min(a, SR)
+        band = speech_band(full[a - pad : b + SR])
+        loudest = loudest_stretch_lufs(full, a, b)
+        in_band = loudest_stretch_lufs(band, pad, pad + b - a)
+        rows.append(
+            {
+                "voice": row["voice"],
+                "from_seconds": row["from_seconds"],
+                "to_seconds": row["to_seconds"],
+                "dipped": dipped,
+                "margin_asked_lu": row.get("margin_asked_lu"),
+                "depths": [piece["depth"] for piece in row.get("pieces", [])],
+                "loudest_3_s_lufs": round(loudest, 1),
+                "under_the_voice_lu": round(VOICE_LUFS - loudest, 1),
+                "loudest_3_s_in_the_speech_band_lufs": round(in_band, 1),
+                "speech_band_under_the_voice_lu": round(VOICE_LUFS - in_band, 1),
+            }
+        )
+    return rows
+
+
+def quietest_half_second(full: np.ndarray, first: float, last: float) -> dict:
+    """The quietest half second between two film seconds, to find a hole."""
+    best, where = 0.0, first
+    for start in np.arange(first, last, 0.5):
+        a = int(start * SR)
+        level = loudness_of(full[a : a + SR // 2])
+        if level < best:
+            best, where = level, float(start)
+    return {"lufs": round(best, 1), "at_seconds": where}
 
 
 def measure(folder: Path, version: str, pictures: Path | None) -> dict:
@@ -131,7 +192,14 @@ def measure(folder: Path, version: str, pictures: Path | None) -> dict:
         "from_3_58_digital_zero": is_digital_zero(full[at(120) :]),
         "peak_in_last_second_before_3_56_dbfs": round(sample_peak_db(quiet), 1),
         "peak_3_54_to_3_56_dbfs": round(sample_peak_db(full[at(118) : at(119)]), 1),
+        # Between the two silences the music should never stop. The pulse
+        # arrives at 0:08, and the last held note fades from 3:50.
+        "quietest_half_second_0_08_to_3_50": quietest_half_second(full, 8.0, 230.0),
     }
+    render_path = folder / f"music-{version}-render.json"
+    render = json.loads(render_path.read_text()) if render_path.exists() else {}
+    result["voices"] = under_voices(full, render)
+    result["voice_lufs"] = VOICE_LUFS
 
     scenes = {}
     for scene, (first, last) in SCENES.items():
@@ -310,7 +378,7 @@ def edges(render: dict) -> list[str]:
             asked,
             "Nothing is looped, so there are no loop points. The check that"
             " every placed sound starts and ends at zero was added after this"
-            " version was rendered (see section 9)",
+            " version was rendered (see section 11)",
             "met for loops, edges not measured",
         ]
     worst = render["largest_first_or_last_sample_dbfs"]
@@ -320,6 +388,47 @@ def edges(render: dict) -> list[str]:
         f" {render['sounds_placed']:,} sounds placed in the score start and end"
         f" at zero (largest first or last sample: {worst:.0f} dBFS)",
         "met" if worst < -80.0 else "NOT MET",
+    ]
+
+
+def voices_row(result: dict) -> list[list[str]]:
+    """The row of the verdict about the voices, if the music dips for any."""
+    rows = [row for row in result.get("voices", []) if row["dipped"]]
+    if not rows:
+        return []
+    margins = sorted({row["margin_asked_lu"] for row in rows})
+    asked = " and ".join(f"{m:g}" for m in margins)
+    spare = min(row["under_the_voice_lu"] - row["margin_asked_lu"] for row in rows)
+    least = min(row["under_the_voice_lu"] for row in rows)
+    most = max(row["under_the_voice_lu"] for row in rows)
+    return [
+        [
+            "The music ducks under every voice (this project's yardstick: its"
+            f" loudest three seconds at least {asked} LU under a voice at"
+            f" {result['voice_lufs']:g} LUFS, the larger margin for the live take)",
+            f"Under the {len(rows)} voices that the music dips for, its loudest"
+            f" three seconds sit {least:.1f} to {most:.1f} LU under the voice. The"
+            f" smallest spare over what was asked is {spare:.1f} LU (section 6)",
+            "met" if spare >= 0.0 else "NOT MET",
+        ]
+    ]
+
+
+def limiter_row(render: dict) -> list[list[str]]:
+    """The row of the verdict about the limiter, for renders that report it."""
+    if "limiter_seconds_cut_by_2_db_or_more" not in render:
+        return []
+    deepest = render["limiter_deepest_cut_db"]
+    return [
+        [
+            "Little work for the limiter (this project's yardstick: no cut"
+            f" deeper than {LIMITER_YARDSTICK_DB:g} dB)",
+            f"Its deepest cut is {-deepest:.1f} dB, at"
+            f" {clock(round(render['limiter_deepest_cut_at_seconds'], 1))}. It cuts by"
+            f" 2 dB or more for {render['limiter_seconds_cut_by_2_db_or_more']:.2f} s"
+            " of the 240 (section 10)",
+            "met" if -deepest <= LIMITER_YARDSTICK_DB else "NOT MET",
+        ]
     ]
 
 
@@ -396,6 +505,19 @@ def verdict(result: dict, render: dict) -> list[list[str]]:
             mark(quiet["from_3_56_digital_zero"] and quiet["from_3_58_digital_zero"]),
         ],
         [
+            "The music never stops between the two silences (this project's"
+            f" yardstick: no half second under {FLOOR_YARDSTICK_LUFS:g} LUFS from"
+            " 0:08 to 3:50)",
+            "The quietest half second is at"
+            f" {clock(quiet['quietest_half_second_0_08_to_3_50']['at_seconds'])}:"
+            f" {quiet['quietest_half_second_0_08_to_3_50']['lufs']:.1f} LUFS",
+            mark(
+                quiet["quietest_half_second_0_08_to_3_50"]["lufs"]
+                >= FLOOR_YARDSTICK_LUFS
+            ),
+        ],
+        *voices_row(result),
+        [
             "120 beats a minute, every hit on the grid",
             f"Tempo read back from the audio: {timing['tempo_bpm_scene_2']:.2f}"
             f" (scene 2), {timing['tempo_bpm_scenes_5_to_8']:.2f} (scenes 5 to 8)."
@@ -433,8 +555,205 @@ def verdict(result: dict, render: dict) -> list[list[str]]:
             " unrelated, below 0 would cancel on one speaker)",
             mark(lowest > 0.3),
         ],
+        *limiter_row(render),
         edges(render),
     ]
+
+
+def voices_section(result: dict, render: dict) -> list[str]:
+    """Section 6: how far the music sits under each voice, and how."""
+    out: list[str] = ["## 6. The music under the voices", ""]
+    add = out.append
+    rows = result.get("voices", [])
+    if not rows:
+        add("This version does not dip under the voices. The film's mix does it.")
+        add("")
+        return out
+    voice = result["voice_lufs"]
+    add(
+        "The film asks that the music ducks under every Emirati voice, so that"
+        " each word is clear. From this version the music does that itself, and"
+        " the film's mix no longer turns the whole music down. The table is"
+        " measured on the finished file: the loudest three seconds of music"
+        f" while each voice speaks, against a voice at {voice:g} LUFS, which is"
+        " the level the film's mix brings every voice to before its own master"
+        " gain. The times of the voices"
+        f" come from {render.get('voice_times_from', 'the score')}."
+    )
+    add("")
+    body = []
+    for row in rows:
+        depths = ", ".join(f"{d:.2f}" for d in row["depths"]) if row["dipped"] else "-"
+        asked = f"{row['margin_asked_lu']:g}" if row["dipped"] else "-"
+        body.append(
+            [
+                row["voice"],
+                f"{clock(row['from_seconds'])} to {clock(row['to_seconds'])}",
+                f"{row['loudest_3_s_lufs']:.1f}",
+                f"{row['under_the_voice_lu']:.1f}",
+                asked,
+                f"{row['speech_band_under_the_voice_lu']:.1f}",
+                depths,
+            ]
+        )
+    out.extend(
+        table(
+            [
+                "Voice",
+                "Film time",
+                "Loudest 3 s of music, LUFS",
+                "Under the voice, LU",
+                "Asked, LU",
+                "Under the voice between 250 Hz and 5 kHz, LU",
+                "Depth of the dip",
+            ],
+            body,
+        )
+    )
+    add("")
+    add(
+        "How the dip works. Each stem gives way by its own amount, and most"
+        " between 250 Hz and 5 kHz, the band that speech needs. At a depth of 1"
+        " that is, in dB inside that band and outside it: "
+        + ", ".join(
+            f"{name} {band:g} and {rest:g}" for name, (band, rest) in DUCK_DB.items()
+        )
+        + ". So the strings and the plucked string step back most, and the"
+        " drums, the pulse and the bass keep the beat going under the words."
+    )
+    add("")
+    add(
+        "How deep it goes. The depth is not a setting. For each voice the score"
+        " dips the five stems on trial, adds them up and measures the loudest"
+        " three seconds, and it keeps the smallest depth that leaves the margin"
+        f" asked for, with {DUCK_SPARE:g} dB to spare. A voice that runs across a"
+        " change in the music is cut there and each part finds its own depth,"
+        " which is why some voices show two depths. Quiet music is turned down"
+        " little and loud music more."
+    )
+    add("")
+    add(
+        f"How it moves. The dip takes {DUCK_IN:g} s and is complete"
+        f" {DUCK_EARLY * 1000:.0f} ms before the voice starts. It holds for"
+        f" {DUCK_HOLD * 1000:.0f} ms after the voice ends and takes {DUCK_OUT:g} s"
+        f" to come back. Voices less than {DUCK_JOIN:g} s apart are treated as"
+        " one, so the music does not pump between them."
+    )
+    add("")
+    left = [row for row in rows if not row["dipped"]]
+    if left:
+        add(
+            "Voices marked with a dash are left to the score. The first voice"
+            " speaks into the silence of bars 1 and 2 and then over the low tone"
+            " as it starts to grow. For the one word at 0:10.0 the pulse itself"
+            " steps back for two beats and no hit lands."
+        )
+        add("")
+    for second, _, _ in OPENINGS:
+        add(
+            f"One hit is let through. At {clock(second)} the picture opens from"
+            " one phone to the whole room, and the film keeps the voice silent"
+            " for 0.3 s on each side of that moment. The drums lose their dip"
+            " for that breath, so the largest hit of the scene lands in the"
+            " clear. If a voice were speaking there, the hit would stay under it."
+        )
+        add("")
+    add("Two yardsticks from outside, for comparison only:")
+    add("")
+    for text in YARDSTICKS:
+        add(f"- {text}")
+    add("")
+    return out
+
+
+def mastering_section(render: dict) -> list[str]:
+    """Section 10: what the mastering did, from the numbers of the render."""
+    out: list[str] = ["## 10. Mastering", ""]
+    add = out.append
+    if "limiter_seconds_cut_by_2_db_or_more" not in render:
+        add(
+            "The five stems are mixed, then one gain is applied to all of them:"
+            f" {render['master_gain_db']:+.2f} dB to reach the loudness, and a"
+            " limiter that turns the whole mix down for a moment when a peak"
+            f" would pass the ceiling. Its deepest cut is"
+            f" {render['limiter_deepest_cut_db']:.1f} dB and it works for"
+            f" {render['limiter_seconds_active']:.1f} s of the 240."
+        )
+        add("")
+        return out
+    add(
+        "The five stems are mixed and one gain curve is applied to all of"
+        " them, so the stems still add up to the mix exactly. The curve has"
+        f" three parts. A fixed gain of {render['master_gain_db']:+.2f} dB reaches"
+        " the loudness. The tallest peaks of the mix are then rounded off, as a"
+        f" tape machine would: at most {-render['rounding_deepest_db']:.1f} dB, at"
+        f" {clock(round(render['rounding_deepest_at_seconds'], 1))}, and by 1 dB or"
+        f" more for {render['rounding_seconds_by_1_db_or_more']:.3f} s of the 240."
+        " Last, a limiter turns the whole mix down for a moment when a peak"
+        " would still pass the ceiling. Its deepest cut is"
+        f" {-render['limiter_deepest_cut_db']:.1f} dB, at"
+        f" {clock(round(render['limiter_deepest_cut_at_seconds'], 1))}. It cuts by"
+        f" 1 dB or more for {render['limiter_seconds_cut_by_1_db_or_more']:.2f} s and"
+        f" by 2 dB or more for {render['limiter_seconds_cut_by_2_db_or_more']:.2f} s."
+    )
+    add("")
+    rows = [
+        [
+            key,
+            f"{abs(row['limiter_deepest_cut_db']):.1f}",
+            f"{row['limiter_seconds_cut_by_1_db_or_more']:.2f}",
+            f"{abs(row['rounding_deepest_db']):.1f}",
+        ]
+        for key, row in render["by_scene"].items()
+    ]
+    out.extend(
+        table(
+            [
+                "Scene",
+                "Limiter's deepest cut, dB",
+                "Seconds cut by 1 dB or more",
+                "Rounding at its most, dB",
+            ],
+            rows,
+        )
+    )
+    add("")
+    add(
+        "Before the mix, three stems have a soft ceiling of their own. A peak"
+        " below half of the ceiling passes untouched, and a taller one is bent"
+        " towards it. This is what keeps the limiter's work small: a drum hit"
+        " keeps its shape, where a limiter would pull the whole mix down with it."
+    )
+    add("")
+    rows = [
+        [
+            name,
+            f"{row['ceiling_dbfs']:.1f}",
+            f"{row['tallest_peak_before_dbfs']:.1f}",
+            f"{row['tallest_peak_after_dbfs']:.1f}",
+            f"{row['seconds_above_the_knee']:.2f}",
+        ]
+        for name, row in render.get("soft_ceilings", {}).items()
+    ]
+    out.extend(
+        table(
+            [
+                "Stem",
+                "Ceiling, dBFS",
+                "Tallest peak before, dBFS",
+                "Tallest peak after, dBFS",
+                "Seconds above half the ceiling",
+            ],
+            rows,
+        )
+    )
+    add("")
+    add(
+        "These stem figures are taken before the fixed gain above, so in the"
+        " finished file they sit that much higher."
+    )
+    add("")
+    return out
 
 
 def markdown(
@@ -457,7 +776,7 @@ def markdown(
     add("")
     add(
         "**Nobody has listened to this music or to these sounds.** They were"
-        " built and checked by measurement only. Section 10 says what that"
+        " built and checked by measurement only. Section 12 says what that"
         " leaves open."
     )
     add("")
@@ -467,7 +786,15 @@ def markdown(
     out.extend(table(["Asked for", "Measured", "Result"], verdict(result, render)))
     add("")
 
-    add("## 2. The files")
+    add("## 2. What is new in this version")
+    add("")
+    for text in CHANGES:
+        add(f"- {text}")
+    if not CHANGES:
+        add("This is the first version.")
+    add("")
+
+    add("## 3. The files")
     add("")
     add(f"All in the project files under `film/sound/`. Music {version}:")
     add("")
@@ -505,7 +832,7 @@ def markdown(
     )
     add("")
 
-    add("## 3. What the music does, and when")
+    add("## 4. What the music does, and when")
     add("")
     rows = []
     for bar, beat, text in CUES:
@@ -519,7 +846,7 @@ def markdown(
     out.extend(table(["Film time", "Bar", "What happens"], rows))
     add("")
 
-    add("## 4. Loudness")
+    add("## 5. Loudness")
     add("")
     loud = result["loudness"]
     add(
@@ -561,12 +888,13 @@ def markdown(
     add(
         f"Scene {peak_scene} is the loudest. The calm scenes sit far below it:"
         f" scene 4 by {top - scenes['4']['loudness_lufs']:.1f} dB and scene 9 by"
-        f" {top - scenes['9']['loudness_lufs']:.1f} dB (scene 9 opens with the"
-        " last hit of the montage, and is quieter than this number after it)."
+        f" {top - scenes['9']['loudness_lufs']:.1f} dB."
     )
     add("")
 
-    add("## 5. Tone balance")
+    out.extend(voices_section(result, render))
+
+    add("## 7. Tone balance")
     add("")
     add(
         "Share of the energy of each scene in each band, in dB (0 would be all"
@@ -608,7 +936,7 @@ def markdown(
     )
     add("")
     add(
-        "Under the speaking voice in scene 4 the music holds"
+        "Over the whole of scene 4 the music holds"
         f" {scenes['4']['from_300_hz_to_3_khz_dbfs']:.1f} dBFS between 300 Hz and"
         f" 3 kHz, the band a voice needs. In the peak scene it holds"
         f" {scenes['8']['from_300_hz_to_3_khz_dbfs']:.1f} dBFS there. Below 30 Hz"
@@ -618,7 +946,7 @@ def markdown(
     )
     add("")
 
-    add("## 6. Stereo")
+    add("## 8. Stereo")
     add("")
     rows = [
         [
@@ -642,7 +970,7 @@ def markdown(
     )
     add("")
 
-    add("## 7. Timing, silence and clean edges")
+    add("## 9. Timing, silence and clean edges")
     add("")
     timing = result["timing"]
     rows = []
@@ -705,21 +1033,9 @@ def markdown(
     )
     add("")
 
-    add("## 8. Mastering")
-    add("")
-    add(
-        f"The five stems are mixed, then one gain is applied to all of them:"
-        f" {render['master_gain_db']:+.2f} dB to reach the loudness, and a"
-        " limiter that turns the whole mix down for a moment when a peak would"
-        f" pass the ceiling. Its deepest cut is {render['limiter_deepest_cut_db']:.1f}"
-        f" dB and it works for {render['limiter_seconds_active']:.1f} s of the 240."
-        " Because the same gain goes to every stem, the stems still add up to"
-        " the mix. Before the limiter, the tallest spikes of the drums and the"
-        " plucked string are rounded off a little, as a tape machine would."
-    )
-    add("")
+    out.extend(mastering_section(render))
 
-    add("## 9. Known issues in this version")
+    add("## 11. Known issues in this version")
     add("")
     for text in KNOWN_ISSUES:
         add(f"- {text}")
@@ -727,18 +1043,18 @@ def markdown(
         add("None known.")
     add("")
 
-    add("## 10. What could not be checked")
+    add("## 12. What could not be checked")
     add("")
     for text in NOT_CHECKED:
         add(f"- {text}")
     add("")
 
-    add("## 11. Choices made without asking")
+    add("## 13. Choices made without asking")
     add("")
     out.extend(table(["Choice", "Why"], [[a, b] for a, b in CHOICES]))
     add("")
 
-    add("## 12. The designed sounds")
+    add("## 14. The designed sounds")
     add("")
     add(
         "Each is 48 kHz, 24 bit, stereo, peaks at -6 dBFS and starts within"
@@ -772,7 +1088,7 @@ def markdown(
     )
     add("")
 
-    add("## 13. Pictures")
+    add("## 15. Pictures")
     add("")
     add(
         "One picture for each scene: the level on top and the spectrum below,"
