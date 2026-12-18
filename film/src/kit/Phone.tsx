@@ -2,6 +2,7 @@
 // rim that catches light, and a soft shadow. The screen inside is always a
 // real capture of the live app at 390 by 844 points; nothing is drawn over it.
 import React from "react";
+import { Img, staticFile } from "remotion";
 
 export const SCREEN_W = 390;
 export const SCREEN_H = 844;
@@ -54,50 +55,36 @@ export const Phone: React.FC<Props> = ({
     on === "light"
       ? "linear-gradient(100deg, #2A2C35 0%, #6A6E7C 18%, #1B1C22 48%, #585C69 82%, #25262D 100%)"
       : "linear-gradient(100deg, #23252D 0%, #7B8090 18%, #15161B 48%, #646978 82%, #1E2026 100%)";
-  const shade = on === "light" ? "rgba(0,26,92," : "rgba(0,0,0,";
   return (
-    <div style={{ position: "absolute", left: x, top: y, width: 0, height: 0, perspective: 2600, opacity }}>
+    // Everything that moves is in a transform. A box placed with left and top is put on whole
+    // pixels by the renderer, which shows as small steps in a slow move; a transform is not.
+    <div style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transform: `translate(${x}px, ${y}px)`, perspective: 2600, opacity }}>
       <div
         style={{
           position: "absolute",
-          left: -ox,
-          top: -oy,
+          left: 0,
+          top: 0,
           width: BODY_W,
           height: BODY_H,
-          transformOrigin: `${ox}px ${oy}px`,
-          transform: `scale(${ppp}) rotateY(${turnY}deg) rotateX(${turnX}deg) rotateZ(${lean}deg)`,
+          transformOrigin: "0 0",
+          transform: `scale(${ppp}) rotateY(${turnY}deg) rotateX(${turnX}deg) rotateZ(${lean}deg) translate(${-ox}px, ${-oy}px)`,
           transformStyle: "preserve-3d",
         }}
       >
-        {/* Shadow on the ground behind the phone: a wide soft one and a closer one. */}
-        <div
-          style={{
-            position: "absolute",
-            left: 10,
-            right: 10,
-            top: 70,
-            bottom: -70,
-            borderRadius: RADIUS,
-            background: `${shade}${0.42 * shadow})`,
-            filter: "blur(52px)",
-            transform: "translateZ(-90px)",
-          }}
+        {/* Shadow on the ground behind the phone: a wide soft one and a closer one. They are
+            pictures drawn once by scripts/shadows.py; blurring them again for every frame
+            made the render several times slower. */}
+        <Img
+          src={staticFile(`kit/phone-shadow-wide-${on}.png`)}
+          style={{ position: "absolute", left: -150, top: -90, width: 712, height: 1186, opacity: shadow, transform: "translateZ(-90px)" }}
         />
-        <div
-          style={{
-            position: "absolute",
-            left: 4,
-            right: 4,
-            top: 22,
-            bottom: -22,
-            borderRadius: RADIUS,
-            background: `${shade}${0.34 * shadow})`,
-            filter: "blur(16px)",
-            transform: "translateZ(-24px)",
-          }}
+        <Img
+          src={staticFile(`kit/phone-shadow-near-${on}.png`)}
+          style={{ position: "absolute", left: -48, top: -30, width: 508, height: 970, opacity: shadow, transform: "translateZ(-24px)" }}
         />
         {/* The side of the phone: stacked layers going back. */}
-        {Array.from({ length: LAYERS }, (_, i) => (
+        {/* Seen straight on they are hidden behind the face, so they are left out. */}
+        {(Math.abs(turnY) > 0.05 || Math.abs(turnX) > 0.05) && Array.from({ length: LAYERS }, (_, i) => (
           <div
             key={i}
             style={{

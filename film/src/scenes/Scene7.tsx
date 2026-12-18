@@ -17,6 +17,8 @@ import { S6_END_THREAD_Y } from "./Scene6";
 const LEN = scenes.s7.end - scenes.s7.start;
 export const S7_THREAD_Y = 640;
 const SW = 9;
+// The labels lie over the phones in this first cut, so they carry their own ground.
+const BACKING = { background: "rgba(0,0,12,0.66)", padding: "8px 14px", borderRadius: 10 } as const;
 const ROOM_AT = 8.0;
 const LANG_AT = 18.0;
 
@@ -105,8 +107,11 @@ export const Scene7: React.FC = () => {
           <div style={{ fontFamily: font.latin, fontSize: 96, fontWeight: 600, letterSpacing: "-0.02em", color: i === 0 ? color.white : color.white, lineHeight: 1 }}>{r.name}</div>
         </Enter>
       ))}
-      <Label at={2.0} out={LANG_AT - 0.6} style={{ position: "absolute", left: 120, bottom: 60 }}>
-        Live app: one room, one phone listening, three phones reading
+      <Label at={2.0} out={LEN - 0.9} style={{ position: "absolute", left: 106, bottom: 52, ...BACKING }}>
+        App screens: starting a Majlis room and joining it
+      </Label>
+      <Label at={ROOM_AT + 0.8} out={LEN - 0.9} style={{ position: "absolute", right: 106, bottom: 52, textAlign: "right", ...BACKING }}>
+        The room of lights is a drawing.
       </Label>
     </AbsoluteFill>
   );

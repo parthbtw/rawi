@@ -11,7 +11,7 @@ import { AbsoluteFill, Img, staticFile } from "remotion";
 import { H, Move, W, clamp01, curves, lerp, prog, track, useT, whipK } from "../kit/core";
 import { SkyGround } from "../kit/Ground";
 import { Phone, SCREEN_H, SCREEN_W } from "../kit/Phone";
-import { Shot, shotAt } from "../kit/Take";
+import { Shot, Take, shotAt } from "../kit/Take";
 import { ThreadLine, awayFrom, humLine, ring } from "../kit/Thread";
 import { Enter, Headline } from "../kit/Type";
 import { envelopeAngle } from "../kit/voice";
@@ -35,7 +35,15 @@ export const S6_END_THREAD_Y = Y_C;
 export const S6_VOICE_AT = 4.0;
 export const S6_VOICE_UNTIL = 4.5;
 const B_AT = 8.0;
-const CARD_AT = 10.0;
+const DETAILS_AT = 9.0;
+const CARD_AT = 10.5;
+// The live take of the card maker (captures/motion/d-live-maker-stall-en-2x):
+// the second of the take at which the stall voice starts, and the frames of
+// the three stretches that are shown, each at its true speed.
+const MAKER_VOICE = 8.635;
+const MAKER_RECORD = { first: 414, last: 790 };
+const MAKER_CHECK = { first: 1512, last: 1960 };
+const MAKER_DETAILS = { first: 2640, last: 3280 };
 const FLIP_AT = 12.5;
 const C_AT = 14.0;
 const PAPER_AT = 16.0;
@@ -57,6 +65,8 @@ const outlinePath = (y: number) => {
 };
 
 // The maker's first step as plain boxes, in points of the screen: [x, y, w, h, corner].
+// They lie where the take shows them when the drawing becomes the screen.
+const WIRE_DOWN = 84;
 const WIRE: ReadonlyArray<readonly [number, number, number, number, number]> = [
   [19, 28, 246, 44, 22],
   [19, 133, 134, 46, 23],
@@ -71,21 +81,12 @@ const WIRE: ReadonlyArray<readonly [number, number, number, number, number]> = [
   [52, 677, 286, 9, 4],
 ];
 
-// The woven band of the example stall card: the app's own numbers for this recording (lib/voicecard/examples.json).
-const PATTERN = [7, 6, 5, 4, 3, 3, 4, 5, 4, 3, 2, 1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 5, 6, 7, 8, 7, 6, 5, 4, 3, 4, 5, 6, 5, 4, 3, 2, 3, 4, 3, 2, 2, 3, 4, 5, 6, 7, 6, 5, 4, 5, 6, 7, 6, 5];
-const BAND_X0 = 120;
-const BAND_X1 = 900;
-/** The band as one closed shape: the columns rise one after another as the weaving reaches them. */
-const bandPath = (y: number, grow: number) => {
-  const dx = (BAND_X1 - BAND_X0) / (PATTERN.length - 1);
-  const pts = PATTERN.map((p, i) => {
-    const k = curves.settle(clamp01((grow * (PATTERN.length + 8) - i) / 8));
-    return [Math.round((BAND_X0 + i * dx) * 10) / 10, Math.round((p + 0.62) * 7.4 * k * 10) / 10] as const;
-  });
-  const top = pts.map(([x, h], i) => `${i === 0 ? "M" : "L"}${x} ${y - h}`).join("");
-  const bottom = [...pts].reverse().map(([x, h]) => `L${x} ${y + h}`).join("");
-  return `${top}${bottom}Z`;
-};
+// The woven band of the example stall card, cut out of the capture of the card
+// (captures/stills/en/card-stall-front.png): the app's own picture of this
+// recording. The thread weaves it left to right, larger than on the card.
+const RIBBON_X = 150;
+const RIBBON_W = 660;
+const RIBBON_H = (RIBBON_W * 226) / 706;
 
 // The printable poster of the example stall card, as the live app prints it on A4.
 const POSTER_H = 880;
@@ -119,10 +120,15 @@ export const Scene6: React.FC = () => {
   const phoneY1 = 540 - leave * 1500;
   const phone1 = t < C_AT + 1.0;
 
+  // The phone nods to each cut of the maker: the words, the details, the card, its code.
+  const cuts = [B_AT, DETAILS_AT, CARD_AT, FLIP_AT];
+  const since = cuts.reduce((d, c) => (t >= c ? t - c : d), 9);
+  const nod = 1 + 0.028 * (1 - prog(since, 0, 0.5, curves.settle));
+
   // B: the weaving, and the band sliding behind the phone into the card.
-  const weave = prog(t, B_AT, 1.5, curves.linear);
-  const bandGo = prog(t, CARD_AT - 0.35, 1.0, curves.leave);
-  const bandX = bandGo * 1150;
+  const weave = prog(t, B_AT, 1.6, curves.glide);
+  const bandGo = prog(t, CARD_AT - 0.5, 1.0, curves.leave);
+  const bandX = bandGo * 1180;
   const bandOn = t >= B_AT && bandGo < 1;
 
   // C: the QR code square by square, the paper out of the thread, the poster.
@@ -163,13 +169,24 @@ export const Scene6: React.FC = () => {
         <ThreadLine d={humLine(-8, t < 2.3 ? left1 : W * 2, () => y, tf, amp)} sw={SW} color={color.black} />
         {/* The thread goes once around the phone it is about to become. */}
         {t < 3.2 && <ThreadLine d={outlinePath(Y_A)} sw={SW} color={color.black} drawn={drawOutline} opacity={wireOut} />}
-        {/* The voice, woven: the band of the card, made by the thread. */}
-        {bandOn && (
-          <g transform={`translate(${bandX} 0)`}>
-            <path d={bandPath(y, weave)} fill={color.black} stroke={color.black} strokeWidth={SW} strokeLinejoin="round" />
-          </g>
-        )}
       </svg>
+
+      {/* The voice, woven: the band of the card, laid along the thread. */}
+      {bandOn && (
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            width: RIBBON_W,
+            height: RIBBON_H,
+            transform: `translate(${RIBBON_X + bandX}px, ${y - RIBBON_H / 2}px)`,
+            clipPath: `inset(0 ${(1 - weave) * 100}% 0 0 round 8px)`,
+          }}
+        >
+          <Img src={staticFile("captures/crops/stall-band.png")} style={{ width: RIBBON_W, height: RIBBON_H, display: "block" }} />
+        </div>
+      )}
 
       {/* The drawing of the maker's first step, in the place where the screen will be. */}
       {t < 3.2 && (
@@ -183,7 +200,7 @@ export const Scene6: React.FC = () => {
             <rect
               key={i}
               x={x}
-              y={yy}
+              y={yy + WIRE_DOWN}
               width={w}
               height={h}
               rx={r}
@@ -199,14 +216,21 @@ export const Scene6: React.FC = () => {
       )}
 
       {phone1 && real > 0 && (
-        <Phone x={PX} y={phoneY1} ppp={PPP} on="light" opacity={real} shadow={real}>
-          <Shot
-            src={shotAt(t, [
-              [-9, "en/maker-record-stall-end.png"],
-              [CARD_AT, "en/card-stall-front.png"],
-              [FLIP_AT, "en/card-stall-qr.png"],
-            ])}
-          />
+        <Phone x={PX} y={phoneY1} ppp={PPP * nod} on="light" opacity={real} shadow={real}>
+          {t < B_AT ? (
+            <Take dir="maker" {...MAKER_RECORD} at={MAKER_RECORD.first / 60 + S6_VOICE_AT - MAKER_VOICE} />
+          ) : t < DETAILS_AT ? (
+            <Take dir="maker" {...MAKER_CHECK} at={B_AT} />
+          ) : t < CARD_AT ? (
+            <Take dir="maker" {...MAKER_DETAILS} at={DETAILS_AT} />
+          ) : (
+            <Shot
+              src={shotAt(t, [
+                [-9, "en/card-stall-front.png"],
+                [FLIP_AT, "en/card-stall-qr.png"],
+              ])}
+            />
+          )}
         </Phone>
       )}
 
@@ -216,12 +240,13 @@ export const Scene6: React.FC = () => {
         <div
           style={{
             position: "absolute",
-            left: posterX - posterOut * 1500,
+            left: 0,
             top: Y_C,
             width: POSTER_W,
             height: POSTER_H,
             transformOrigin: `${qrCx}px ${qrCy}px`,
-            transform: `scale(${zoom})`,
+            // Moved by a transform, so it glides between pixels.
+            transform: `translateX(${posterX - posterOut * 1500}px) scale(${zoom})`,
           }}
         >
           <div style={{ position: "absolute", inset: 0 }}>
@@ -304,11 +329,8 @@ export const Scene6: React.FC = () => {
         <Headline at={READ_AT + 0.3} out={LEN - 0.6} size={92} color={color.black} accent={color.blue} lines={[["Now", "every", "visitor"], [{ w: "understands.", accent: true }]]} />
       </div>
 
-      {/* What is real here */}
-      <Enter at={2.6} out={C_AT - 0.2} dist={14} blur={4} style={{ position: "absolute", left: 120, bottom: 76 }}>
-        <div style={{ fontFamily: font.latin, fontSize: 30, fontWeight: 500, lineHeight: 1.36, color: "rgba(0,0,12,0.82)", whiteSpace: "nowrap" }}>{HONEST}</div>
-      </Enter>
-      <Enter at={PAPER_AT + 0.6} out={LEN - 0.5} dist={14} blur={4} style={{ position: "absolute", left: 120, bottom: 76 }}>
+      {/* What is real here: on screen for as long as the example stall is */}
+      <Enter at={2.6} out={LEN - 0.5} dist={14} blur={4} style={{ position: "absolute", left: 120, bottom: 76 }}>
         <div style={{ fontFamily: font.latin, fontSize: 30, fontWeight: 500, lineHeight: 1.36, color: "rgba(0,0,12,0.82)", whiteSpace: "nowrap" }}>
           <div>{HONEST}</div>
           <div style={{ opacity: prog(t, READ_AT, 0.5, curves.standard) }}>Its lines are the script. Its English was written by hand.</div>

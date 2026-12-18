@@ -3,6 +3,7 @@ import { Composition, Still } from "remotion";
 import { Film, FilmSub } from "./Film";
 import { FrameListen, FrameOpening, FrameProof } from "./frames/StyleFrames";
 import { FPS, H, TOTAL_FRAMES, W } from "./kit/core";
+import { Probe } from "./probe/Probe";
 
 const Sub4: React.FC = () => <FilmSub sub={4} />;
 const Sub6: React.FC = () => <FilmSub sub={6} />;
@@ -14,6 +15,7 @@ export const Root: React.FC = () => (
     <Composition id="FilmSub4" component={Sub4} width={W} height={H} fps={FPS * 4} durationInFrames={TOTAL_FRAMES * 4} />
     <Composition id="FilmSub6" component={Sub6} width={W} height={H} fps={FPS * 6} durationInFrames={TOTAL_FRAMES * 6} />
     <Composition id="FilmSub8" component={Sub8} width={W} height={H} fps={FPS * 8} durationInFrames={TOTAL_FRAMES * 8} />
+    <Composition id="Probe" component={Probe} width={W} height={H} fps={FPS} durationInFrames={120} />
     <Still id="FrameOpening" component={FrameOpening} width={W} height={H} />
     <Still id="FrameListen" component={FrameListen} width={W} height={H} />
     <Still id="FrameProof" component={FrameProof} width={W} height={H} />

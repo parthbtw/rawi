@@ -57,9 +57,8 @@ export const Scene3: React.FC = () => {
   // The thread: gathered, then the stitch opens and the ends draw in until it is the mark.
   const toMark = prog(t, 1.0, 0.72, curves.markOpen);
   const fold = prog(t, OUT - 0.3, 0.32, curves.leave);
-  // While it is held the diamond breathes a little, as the app's mark does.
-  const breath = t > 1.9 && t < 8.7 ? 2.4 * (0.5 - 0.5 * Math.cos((2 * Math.PI * (t - 1.9)) / 3.4)) : 0;
-  const angle = (45 - breath) * toMark * (1 - fold);
+  // Open, the mark holds still at 45 degrees, as on the app's Welcome screen.
+  const angle = 45 * toMark * (1 - fold);
   const armIn = prog(t, 1.0, 0.95, curves.standard);
   const armOut = prog(t, OUT, 0.4, curves.standard);
   const glide = prog(t, OUT, 0.4, curves.glide);
@@ -83,7 +82,7 @@ export const Scene3: React.FC = () => {
     <AbsoluteFill>
       <AbsoluteFill style={{ clipPath: open < 1 ? `inset(${yTop}px 0px ${yBottom}px 0px)` : undefined }}>
         <AbsoluteFill style={{ transform: `scale(${camBack})`, transformOrigin: `${W / 2}px ${H / 2}px` }}>
-          <WelcomeGround k={0.8} drift={tilt * 640} />
+          <WelcomeGround k={0.8} drift={tilt * 640} glide={-34 * t} />
         </AbsoluteFill>
       </AbsoluteFill>
       <AbsoluteFill>

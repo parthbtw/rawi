@@ -139,21 +139,51 @@ const FineGrid: React.FC<{ k: number; drift?: number }> = ({ k, drift = 0 }) => 
  * The Welcome ground: pale cyan top, the violet fold, navy to black below,
  * with its light streaks, its fine grid and its grain.
  */
-export const WelcomeGround: React.FC<{ k?: number; drift?: number }> = ({ k = 1.15, drift = 0 }) => (
-  <AbsoluteFill style={{ background: "#A9F1F3", overflow: "hidden" }}>
-    <AbsoluteFill style={{ backgroundImage: welcomeGradient(k), transform: `translateY(${drift}px) scale(1.04)`, transformOrigin: "50% 100%" }} />
-    <AbsoluteFill
-      style={{
-        backgroundImage: gradient.welcomeStreaks,
-        WebkitMaskImage: `linear-gradient(to top, rgba(0,0,0,0) 0px, rgba(0,0,0,0) ${350 * k}px, rgba(0,0,0,0.35) ${390 * k}px, rgba(0,0,0,0.75) ${450 * k}px, #000 ${500 * k}px, #000 ${580 * k}px, rgba(0,0,0,0.5) ${640 * k}px, rgba(0,0,0,0) ${720 * k}px)`,
-        maskImage: `linear-gradient(to top, rgba(0,0,0,0) 0px, rgba(0,0,0,0) ${350 * k}px, rgba(0,0,0,0.35) ${390 * k}px, rgba(0,0,0,0.75) ${450 * k}px, #000 ${500 * k}px, #000 ${580 * k}px, rgba(0,0,0,0.5) ${640 * k}px, rgba(0,0,0,0) ${720 * k}px)`,
-        transform: `translateY(${drift}px)`,
-      }}
-    />
-    <FineGrid k={k} drift={drift} />
-    <Grain kind="fold" />
-  </AbsoluteFill>
-);
+export const WelcomeGround: React.FC<{ k?: number; drift?: number; glide?: number }> = ({ k = 1.15, drift = 0, glide = 0 }) => {
+  const streakMask = `linear-gradient(to top, rgba(0,0,0,0) 0px, rgba(0,0,0,0) ${350 * k}px, rgba(0,0,0,0.35) ${390 * k}px, rgba(0,0,0,0.75) ${450 * k}px, #000 ${500 * k}px, #000 ${580 * k}px, rgba(0,0,0,0.5) ${640 * k}px, rgba(0,0,0,0) ${720 * k}px)`;
+  // Above the ground lies its own mirror picture, fading into the sky colour,
+  // so that a camera that tilts up never finds an edge.
+  const above = "linear-gradient(to bottom, #000 0px, rgba(0,0,0,0.6) 160px, rgba(0,0,0,0) 420px)";
+  return (
+    <AbsoluteFill style={{ background: "#BDF0F4", overflow: "hidden" }}>
+      <AbsoluteFill style={{ transform: `translateY(${drift}px) scale(1.04)`, transformOrigin: "50% 100%" }}>
+        <AbsoluteFill style={{ backgroundImage: welcomeGradient(k) }} />
+        {drift > 0 && (
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              // Three pixels of overlap, so no hairline of the base colour shows at the join.
+              top: -H + 3,
+              width: W,
+              height: H,
+              backgroundImage: welcomeGradient(k),
+              transform: "scaleY(-1)",
+              WebkitMaskImage: above,
+              maskImage: above,
+            }}
+          />
+        )}
+      </AbsoluteFill>
+      {/* The light streaks on the fold glide slowly sideways, like light over cloth. */}
+      <div
+        style={{
+          position: "absolute",
+          left: -480,
+          top: 0,
+          width: W + 960,
+          height: H,
+          backgroundImage: gradient.welcomeStreaks,
+          WebkitMaskImage: streakMask,
+          maskImage: streakMask,
+          transform: `translate(${glide}px, ${drift}px)`,
+        }}
+      />
+      <FineGrid k={k} drift={drift} />
+      <Grain kind="fold" />
+    </AbsoluteFill>
+  );
+};
 
 /**
  * The stage ground (docs/design/logo/rawi-ground.svg): blue to lilac, wide

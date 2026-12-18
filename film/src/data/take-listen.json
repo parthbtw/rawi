@@ -1,13 +1,32 @@
 {
-  "note": "STAND-IN until the live take is cut: group B take of Welcome opening Listen with the speech service blocked. Times are seconds from the take's first frame.",
-  "dir": "standin",
-  "frames": 518,
-  "at": 2.0,
-  "tap1": 3.382,
-  "open": 3.53,
-  "tap2": 5.3,
-  "mic": 5.5,
-  "clip2": 18.43,
-  "end": 30.23,
-  "englishY": 470
+  "id": "c-live-welcome-to-listen-en-2x",
+  "note": "Seconds from the first frame of the video. The capture's event times run 0.081 s ahead of the video, so they are shifted here; open is the frame of the app's own cut, mic is where the fed file starts, measured from the opening of the app's mark.",
+  "dir": "listen-main",
+  "frames": 2554,
+  "at": 1.8333333,
+  "tap1": 1.984,
+  "open": 2.1666667,
+  "ready": 2.645,
+  "tap2": 4.194,
+  "mic": 4.289,
+  "clip1": 5.089,
+  "clip1End": 16.818,
+  "clip2": 18.018,
+  "clip2End": 29.815,
+  "lines": [
+    8.323,
+    10.894,
+    13.654,
+    18.019,
+    25.132,
+    31.536
+  ],
+  "english": [
+    9.262,
+    11.779,
+    14.47,
+    18.113,
+    25.22,
+    31.607
+  ]
 }

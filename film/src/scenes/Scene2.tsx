@@ -5,7 +5,7 @@ import React from "react";
 import { AbsoluteFill } from "remotion";
 import { H, W, arrive, clamp01, curves, lerp, mix, prog, rand, useT } from "../kit/core";
 import { BlackGround } from "../kit/Ground";
-import { Stitch, ThreadLine, awayFrom, humPath, ring } from "../kit/Thread";
+import { Stitch, ThreadLine, awayFrom, humLine, humPath, ring, stepY } from "../kit/Thread";
 import { Headline, Label } from "../kit/Type";
 import { color, font } from "../kit/tokens";
 import { envelopeAngle } from "../kit/voice";
@@ -29,35 +29,68 @@ export const S2_WORD_REPLAY = 2.0;
 export const WORD_IN_CLIP = { from: 0.2, to: 1.0 };
 
 // ---------------------------------------------------------------------------
-// A thousand words as a thousand short pieces of thread. 177 of them are
-// wrong: 17.7 percent, the word error rate of OpenAI's model on the Mixat
-// test set (docs/benchmark.md). Which pieces are marked is a drawing, the
-// share is the number.
+// A thousand words as a thousand short pieces of thread, ten rows of a
+// hundred, hanging under the thread they came from. 177 of them are wrong:
+// 17.7 percent, the word error rate of OpenAI's model on the Mixat test set
+// (docs/benchmark.md). Which pieces are marked is a drawing, the share is
+// the number.
 // ---------------------------------------------------------------------------
 const N = 1000;
-const COLS = 25;
-const PITCH_X = 31;
-const PITCH_Y = 17;
-const DASH_W = 20;
-const DASH_H = 4;
-const GRID_X = 1058;
-const GRID_Y = 206;
+const COLS = 100;
+const ROWS = 10;
+const PITCH_X = 18;
+const PITCH_Y = 19;
+const DASH_W = 13;
+const DASH_H = 5;
+const GRID_X = Math.round((W - ((COLS - 1) * PITCH_X + DASH_W)) / 2);
+/** How far under the thread the first row hangs. */
+const HANG = 26;
+/** How far a wrong piece drops out of its row. */
+const DROP = 5;
 
-const order = Array.from({ length: N }, (_, i) => i)
-  .map((i) => ({ i, k: rand(i * 3 + 7) }))
-  .sort((a, b) => a.k - b.k)
-  .map((o) => o.i);
+// Eighteen wrong pieces in each of the first seven rows and seventeen in the
+// last three: 177.
+const wrongPiece: boolean[] = new Array(N).fill(false);
+const wrongInRow: number[] = [];
+for (let r = 0; r < ROWS; r++) {
+  const n = r < 7 ? 18 : 17;
+  wrongInRow.push(n);
+  Array.from({ length: COLS }, (_, c) => c)
+    .map((c) => ({ c, k: rand(r * 131 + c * 7 + 3) }))
+    .sort((x, y) => x.k - y.k)
+    .slice(0, n)
+    .forEach((o) => (wrongPiece[r * COLS + o.c] = true));
+}
 /** rank[i] is the place of piece i in the order in which pieces turn wrong. */
-const rank: number[] = [];
-order.forEach((i, r) => (rank[i] = r));
+const rank: number[] = new Array(N).fill(N);
+Array.from({ length: N }, (_, i) => i)
+  .filter((i) => wrongPiece[i])
+  .map((i) => ({ i, k: rand(i * 3 + 7) }))
+  .sort((x, y) => x.k - y.k)
+  .forEach((o, place) => (rank[o.i] = place));
+/** The column of each piece once the wrong ones have run to the end of their row. */
+const sortedCol: number[] = new Array(N).fill(0);
+for (let r = 0; r < ROWS; r++) {
+  let right = 0;
+  let wrong = 0;
+  for (let c = 0; c < COLS; c++) {
+    const i = r * COLS + c;
+    if (wrongPiece[i]) sortedCol[i] = COLS - wrongInRow[r] + wrong++;
+    else sortedCol[i] = right++;
+  }
+}
 
 type DashesProps = {
-  /** 0: along the old thread. 1: in the grid. */
-  toGrid: number;
-  /** 0: in the grid. 1: gathered into one thread. */
-  toThread: number;
+  /** 0: lying on the thread. 1: hanging in ten rows. */
+  unravel: number;
   /** How many pieces are marked wrong. */
   wrong: number;
+  /** 0 to 1: the wrong pieces drop out of their rows. */
+  drop: number;
+  /** 0 to 1: the wrong pieces run to the end of their rows. */
+  sort: number;
+  /** 0: in the rows. 1: pulled tight into one thread again. */
+  gather: number;
   fromY: number;
   fromSw: number;
   toY: number;
@@ -66,44 +99,49 @@ type DashesProps = {
   time?: number;
 };
 
-export const Dashes: React.FC<DashesProps> = ({ toGrid, toThread, wrong, fromY, fromSw, toY, toSw, time = 0 }) => {
-  const seg = W / N;
-  const pieces = [];
+export const Dashes: React.FC<DashesProps> = ({ unravel, wrong, drop, sort, gather, fromY, fromSw, toY, toSw, time = 0 }) => {
+  const seg = W / COLS;
+  const white: React.ReactNode[] = [];
+  const red: React.ReactNode[] = [];
   for (let i = 0; i < N; i++) {
     const c = i % COLS;
     const r = Math.floor(i / COLS);
-    const gx = GRID_X + c * PITCH_X;
-    const gy = GRID_Y + r * PITCH_Y;
     const isWrong = rank[i] < wrong;
-    // Each piece leaves a little after its neighbour, so the move runs like a wave.
-    const d1 = (i / N) * 0.55 + rand(i + 11) * 0.08;
-    const a = curves.fly(clamp01((toGrid - d1) / (1 - 0.63)));
-    // Gathering: the top rows leave first. Each piece first rises to the height
-    // of the new thread, then runs along it to its place, like a bead on a string.
-    const d2 = (i / N) * 0.52 + rand(i + 29) * 0.06;
-    const u = clamp01((toThread - d2) / (1 - 0.58));
+    // Leaving the thread: a wave from left to right; at each place the piece
+    // for the lowest row goes first.
+    const d1 = (c / COLS) * 0.5 + ((ROWS - 1 - r) / ROWS) * 0.22;
+    const a = curves.fly(clamp01((unravel - d1) / 0.28));
+    // Running along the row to the sorted place, the lower rows a little later.
+    const s = curves.fly(clamp01((sort - (r / ROWS) * 0.22 - (wrongPiece[i] ? 0 : 0.06)) / 0.72));
+    const col = lerp(c, sortedCol[i], s);
+    const gx = GRID_X + col * PITCH_X;
+    const gy = fromY + HANG + r * PITCH_Y + (isWrong ? DROP * drop : 0);
+    // Pulled tight: the rows next to the thread go first.
+    const u = clamp01((gather - (r / ROWS) * 0.42 - (col / COLS) * 0.1) / 0.48);
     const b = curves.fly(u);
-    const up = curves.standard(clamp01(u * 1.9));
-    // Along the old thread, in the grid, along the new thread.
-    const x0 = i * seg;
-    const x2 = i * seg;
-    let x = lerp(x0, gx, a);
-    let y = lerp(fromY - fromSw / 2, gy + (isWrong ? 5 : 0), a);
+    let x = lerp(c * seg, gx, a);
+    let y = lerp(fromY - fromSw / 2, gy, a);
     let w = lerp(seg + 0.6, DASH_W, a);
     let h = lerp(fromSw, DASH_H, a);
     if (u > 0) {
-      x = lerp(x, x2, b);
-      y = lerp(y, toY - toSw / 2, up);
+      x = lerp(x, col * seg, b);
+      y = lerp(y, toY - toSw / 2, b);
       w = lerp(w, seg + 0.6, b);
-      h = lerp(h, toSw, up);
+      h = lerp(h, toSw, b);
     }
     const fill = isWrong ? mix(color.dangerOnDark, color.white, b) : color.white;
     // Light runs slowly over the cloth of pieces, corner to corner.
-    const wave = 0.5 + 0.5 * Math.sin(2 * Math.PI * (time * 0.6 - c * 0.034 - r * 0.021));
-    const held = isWrong ? 1 : 0.62 + 0.38 * wave;
-    pieces.push(<rect key={i} x={x} y={y} width={w} height={h} fill={fill} opacity={lerp(lerp(1, held, a), 1, b)} />);
+    const wave = 0.5 + 0.5 * Math.sin(2 * Math.PI * (time * 0.6 - c * 0.011 - r * 0.045));
+    const held = isWrong ? 1 : 0.6 + 0.4 * wave;
+    const node = <rect key={i} x={x} y={y} width={w} height={h} fill={fill} opacity={lerp(lerp(1, held, a), 1, b)} />;
+    (isWrong ? red : white).push(node);
   }
-  return <>{pieces}</>;
+  return (
+    <>
+      {white}
+      {red}
+    </>
+  );
 };
 
 const TwoTone: React.FC<{ word: string; share: number; tone: string; k: number; size: number }> = ({ word, share, tone, k, size }) => {
@@ -157,6 +195,16 @@ const Rise: React.FC<{ at: number; out?: number; dist?: number; children: React.
   );
 };
 
+// Seconds in the scene. The count lands on 0:22.0, the wrong pieces gather on 0:24.0.
+const UNRAVEL_AT = 11.6;
+const COUNT_AT = 13.0;
+const SLAM_AT = 14.0;
+const SORT_AT = 16.0;
+const GATHER_AT = 18.0;
+const CORE_SW = 3;
+const DIGITS = 560;
+const DIGITS_TOP = 211;
+
 export const Scene2: React.FC = () => {
   const t = useT();
   const LEFT = 560;
@@ -173,8 +221,9 @@ export const Scene2: React.FC = () => {
   const voice2 = envelopeAngle(env994, t - S2_WORD_REPLAY + WORD_IN_CLIP.from, WORD_IN_CLIP.from, WORD_IN_CLIP.to);
   const angle = Math.max(voice1, voice2);
 
-  // "One letter.": the thread breaks under the wrong letter.
-  // It closes again when the example leaves, so that one whole thread becomes the pieces.
+  // "One letter.": the thread snags under the wrong letter. It stays one
+  // thread: the piece under the letter drops and two risers hold it. It pulls
+  // straight again when the example leaves.
   const split = prog(t, 6.0, 0.5, curves.standard) * (1 - prog(t, 11.0, 0.5, curves.standard));
   // The thread hums, and rings for a moment when something lands on it.
   const energy =
@@ -186,14 +235,32 @@ export const Scene2: React.FC = () => {
   const amp = (x: number) => energy * awayFrom(x, markL, markR);
   const breakX0 = RIGHT - 300;
   const breakX1 = RIGHT - 150;
-  const threadGone = t >= 11.6;
+  const RISER = 18;
+  const dip = split * 22;
+  const snagY = (x: number) => {
+    if (dip <= 0 || x <= breakX0 || x >= breakX1) return y;
+    if (x < breakX0 + RISER) return stepY(x, breakX0, breakX0 + RISER, y, y + dip);
+    if (x > breakX1 - RISER) return stepY(x, breakX1 - RISER, breakX1, y + dip, y);
+    return y + dip;
+  };
+  // The thread lies still around the snag, so the dropped piece reads clearly.
+  const ampSnag = (x: number) => amp(x) * lerp(1, awayFrom(x, breakX0, breakX1, 120), split);
+  const threadGone = t >= UNRAVEL_AT;
 
-  // The number.
-  const toGrid = prog(t, 11.6, 1.5, curves.linear);
-  // The count is done on the beat at 0:22.0.
-  const count = 17.7 * prog(t, 13.0, 1.0, (x) => 1 - Math.pow(1 - x, 3));
-  const toThread = prog(t, 18.0, 0.8, curves.linear);
+  // The number. The thread lets go of a thousand pieces and stays, thin, where it was.
+  const unravel = prog(t, UNRAVEL_AT, 1.2, curves.linear);
+  // The count runs at one speed and its last tick is on the beat at 0:22.0.
+  const count = 17.7 * prog(t, COUNT_AT, SLAM_AT - COUNT_AT, curves.linear);
+  const landed = t >= SLAM_AT ? 1 : 0;
+  const punch = lerp(0.93, 1, prog(t, SLAM_AT, 0.14, curves.settle));
+  const drop = prog(t, SLAM_AT, 0.12, curves.settle);
+  const sort = prog(t, SORT_AT, 0.9, curves.linear);
+  const gather = prog(t, GATHER_AT, 0.8, curves.linear);
   const statOut = 17.55;
+  const statGone = prog(t, statOut, 0.45, curves.leave);
+  // The thin thread rings when the number lands and when the wrong pieces gather.
+  const coreY = lerp(S2_THREAD_Y, S3_GATHER_Y, prog(t, GATHER_AT, 0.42, curves.fly));
+  const coreHum = ring(t, [[SLAM_AT, 7], [SORT_AT, 4]], 1.3) * (1 - prog(t, GATHER_AT - 0.2, 0.3, curves.standard));
 
   return (
     <AbsoluteFill>
@@ -229,10 +296,10 @@ export const Scene2: React.FC = () => {
       </Rise>
       <Rise at={8.6} out={wordsOut} style={{ position: "absolute", left: RIGHT - 400, width: 800, top: 782, textAlign: "center" }}>
         <div style={{ fontFamily: font.latin, fontSize: 48, fontWeight: 500, color: color.white }}>
-          <span style={{ color: color.dangerOnDark }}>Loss,</span> upset, distress.
+          <span style={{ color: color.dangerOnDark }}>Loss,</span> upset, distress, ...
         </div>
       </Rise>
-      <Label at={9.0} out={wordsOut} size={30} style={{ position: "absolute", left: 0, width: W, top: 880, textAlign: "center" }}>
+      <Label at={9.0} out={wordsOut} size={30} style={{ position: "absolute", left: 0, width: W, top: 850, textAlign: "center" }}>
         The English the app wrote from each caption
       </Label>
 
@@ -245,66 +312,96 @@ export const Scene2: React.FC = () => {
             <ThreadLine d={humPath(-4, markL + 1, y, tf, amp)} sw={sw} color={color.white} />
           </>
         )}
-        {!threadGone && split <= 0 && <ThreadLine d={humPath(markR - 1, W + 4, y, tf, amp)} sw={sw} color={color.white} />}
+        {!threadGone && <ThreadLine d={humLine(markR - 1, W + 4, snagY, tf, ampSnag, 2)} sw={sw} color={color.white} />}
         {!threadGone && split > 0 && (
+          <ThreadLine
+            d={humLine(breakX0 + RISER, breakX1 - RISER, snagY, tf, ampSnag, 2)}
+            sw={sw}
+            color={mix(color.white, color.dangerOnDark, split)}
+          />
+        )}
+        {threadGone && (
           <>
-            <ThreadLine d={humPath(markR - 1, breakX0, y, tf, amp)} sw={sw} color={color.white} />
-            <ThreadLine d={humPath(breakX1, W + 4, y, tf, amp)} sw={sw} color={color.white} />
-            <rect
-              x={breakX0}
-              y={y - sw / 2 + split * 22}
-              width={breakX1 - breakX0}
-              height={sw}
-              fill={mix(color.white, color.dangerOnDark, split)}
+            <ThreadLine d={humPath(-4, W + 4, coreY, tf, () => coreHum)} sw={CORE_SW} color={color.white} />
+            <Dashes
+              unravel={unravel}
+              wrong={Math.round(count * 10)}
+              drop={drop}
+              sort={sort}
+              gather={gather}
+              fromY={S2_THREAD_Y}
+              fromSw={S2_THREAD_SW}
+              toY={S3_GATHER_Y}
+              toSw={S3_GATHER_SW}
+              time={t}
             />
           </>
         )}
-        {threadGone && (
-          <Dashes
-            toGrid={toGrid}
-            toThread={toThread}
-            wrong={Math.round(count * 10)}
-            fromY={S2_THREAD_Y}
-            fromSw={S2_THREAD_SW}
-            toY={S3_GATHER_Y}
-            toSw={S3_GATHER_SW}
-            time={t}
-          />
-        )}
       </svg>
 
-      {/* The number */}
-      <div style={{ position: "absolute", left: 128, top: 250 }}>
-        <Headline at={12.0} out={statOut} size={64} weight={500} lines={[["Even", "OpenAI's", "model", "gets"]]} />
-        <Rise at={13.0} out={statOut} dist={60}>
-          <div
-            style={{
-              fontFamily: font.latin,
-              fontSize: 310,
-              fontWeight: 600,
-              lineHeight: 1.08,
-              letterSpacing: "-0.04em",
-              color: color.white,
-              fontVariantNumeric: "tabular-nums",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {count.toFixed(1)}
-            <span style={{ fontSize: 150, letterSpacing: 0, marginLeft: 10 }}>%</span>
-          </div>
-        </Rise>
-        <Headline at={14.5} out={statOut} size={64} weight={500} lines={[["of", "words", { w: "wrong", color: color.dangerOnDark }]]} />
-        <Label at={15.0} out={statOut} size={32} style={{ marginTop: 28 }}>
-          OpenAI gpt-transcribe, on the Mixat test set
-        </Label>
+      {/* The number, standing on the thread */}
+      <div style={{ position: "absolute", left: 124, top: 146 }}>
+        <Headline at={12.0} out={statOut} size={72} weight={500} lines={[["Even", "OpenAI's", "model", "gets"]]} />
       </div>
+      <div
+        style={{
+          position: "absolute",
+          left: 108,
+          top: DIGITS_TOP,
+          display: "flex",
+          alignItems: "baseline",
+          opacity: prog(t, COUNT_AT - 0.05, 0.15, curves.linear) * (1 - statGone),
+          transform: `scale(${punch})`,
+          transformOrigin: "0% 76%",
+          filter: statGone > 0 ? `blur(${statGone * 8}px)` : undefined,
+          whiteSpace: "nowrap",
+        }}
+      >
+        <span
+          style={{
+            fontFamily: font.latin,
+            fontSize: DIGITS,
+            fontWeight: 600,
+            lineHeight: 1,
+            letterSpacing: "-0.04em",
+            color: color.white,
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          {count.toFixed(1)}
+        </span>
+        <span style={{ fontFamily: font.latin, fontSize: DIGITS * 0.46, fontWeight: 600, lineHeight: 1, color: color.white, marginLeft: 14 }}>%</span>
+        <span
+          style={{
+            fontFamily: font.latin,
+            fontSize: 92,
+            fontWeight: 600,
+            lineHeight: 1.04,
+            letterSpacing: "-0.028em",
+            color: color.white,
+            marginLeft: 44,
+            opacity: landed,
+            display: "inline-block",
+            // Two lines: the lower one shares the number's baseline.
+            position: "relative",
+            top: -96,
+          }}
+        >
+          of words
+          <br />
+          <span style={{ color: color.dangerOnDark }}>wrong</span>
+        </span>
+      </div>
+      <Label at={SLAM_AT} out={statOut} size={32} style={{ position: "absolute", left: 124, top: 982 }}>
+        OpenAI gpt-transcribe, on the Mixat test set
+      </Label>
       </AbsoluteFill>
 
       {/* Honesty labels */}
-      <Label at={-9} out={wordsOut + 0.3} style={{ position: "absolute", left: 96, bottom: 118 }}>
+      <Label at={-9} out={5.6} style={{ position: "absolute", left: 96, bottom: 112 }}>
         Real Emirati speech, from the Mixat dataset
       </Label>
-      <Label at={4.0} out={wordsOut + 0.3} style={{ position: "absolute", left: 96, bottom: 72 }}>
+      <Label at={4.0} out={wordsOut + 0.3} style={{ position: "absolute", left: 96, bottom: 66 }}>
         A chosen example, not typical accuracy.
       </Label>
     </AbsoluteFill>
