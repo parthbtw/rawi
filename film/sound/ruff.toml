@@ -1,0 +1,4 @@
+# The sound scripts follow the repo's shared rules. This file only tells the
+# import sorter that rawi_sound is this project's own package.
+extend = "../../ruff.toml"
+src = ["."]

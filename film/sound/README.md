@@ -1,0 +1,95 @@
+# Rawi launch film: music and designed sounds
+
+Everything in the film's sound apart from the voices is made here, in code.
+There are no samples, no recordings and no bought sounds. Every note and every
+hit is computed from sine waves and noise by the scripts in this folder. That
+keeps the licence simple (the music and the sounds are original) and puts
+every beat exactly on the film's grid.
+
+The audio itself is never committed. Rendered files go to the project files
+folder `film/sound/`, which the film timeline reads from.
+
+## The grid
+
+The film runs at 120 beats a minute for exactly 4:00.
+
+| Unit | Length | Samples at 48 kHz |
+| --- | --- | --- |
+| Sixteenth note | 0.125 s | 6,000 |
+| Beat | 0.5 s | 24,000 |
+| Bar | 2 s | 96,000 |
+| The film, 120 bars | 240 s | 11,520,000 |
+
+Bars and beats count from 1, as a musician counts them. Bar 1 beat 1 is
+sample 0. `rawi_sound/grid.py` holds these numbers and the scene table.
+
+## Run it
+
+Python 3.11 or newer and uv. ffmpeg is used only as a second loudness meter.
+
+```bash
+cd film/sound
+uv sync
+
+# The music: the full mix and five stems that add up to it (about 40 seconds)
+uv run python -m rawi_sound.render --out out/music --version v1
+
+# The designed sounds: 35 short files and a manifest
+uv run python -m rawi_sound.sfx --out out/sfx
+
+# Measure what was rendered and draw a picture of every scene
+uv run python -m rawi_sound.report --dir out/music --version v1 --pictures out/pictures
+
+# Tests
+uv run pytest
+```
+
+Rendering twice gives the same files bit for bit: every random number comes
+from a fixed seed.
+
+## What is in here
+
+| File | What it does |
+| --- | --- |
+| `rawi_sound/grid.py` | The tempo, the bar and beat positions and the eleven scenes. |
+| `rawi_sound/dsp.py` | Filters, fades, panning, the echo, the room and the limiter. |
+| `rawi_sound/instruments.py` | The instruments: a plucked string, a hand drum, strings, a pad, a bass, the pulse and the hits. |
+| `rawi_sound/music.py` | The score: the chords, the motif, the drum patterns and what plays in each scene. |
+| `rawi_sound/render.py` | Masters the five stems together and writes the files. |
+| `rawi_sound/sfx.py` | The designed sounds: thread plucks, weave ticks, stamps, paper, low hits, whooshes, rises and more. |
+| `rawi_sound/measure.py` | The meters: loudness (ITU-R BS.1770), true peak, spectrum, stereo, onsets against the grid. |
+| `rawi_sound/report.py` | Reads the rendered files back and writes the numbers and the pictures. |
+
+## The music in one paragraph
+
+D minor, four chords (D minor, B flat, F, C) and one short plucked motif in a
+three, three, two rhythm that a hand drum answers. The film starts in digital
+silence, a dry pulse arrives at bar 5, the first warm chord lands in bar 14,
+the music stays far under the speaking voice in scene 4, a groove grows from
+bar 39 to the peak in bars 81 to 88, and it falls away to digital silence
+again at the end. It is warm and modern with a light regional colour: a frame
+drum pattern and a plucked string that touches E flat on its way down to D.
+It is new music written for this film and it does not claim to be the
+traditional music of any place.
+
+## How to change something quickly
+
+- Louder or quieter in one scene: the `TARGET` table in `music.py` holds the
+  loudness of each stem in each scene.
+- A different note or rhythm: the phrases (`THEME_A` and the others) and the
+  drum patterns are plain lists near the top of `music.py`.
+- What plays in a scene: one method for each scene, `scene_1_and_2` to
+  `scene_11`.
+- A designed sound: one function for each kind in `sfx.py`.
+
+After a change, render, then run the report. It checks the length, the
+silences, the loudness, the true peak and that the stems still add up to the
+full mix.
+
+## How it is checked
+
+The sound is built and checked by measurement: every claim about it in the
+report is a number or a picture, not an opinion. `REPORT-sound.md` lists the
+numbers and says plainly what a measurement cannot tell, which is whether it
+sounds good. That needs a listener. `CREDITS-sound.md` lists the source and
+the licence of every sound.
