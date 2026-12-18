@@ -10,7 +10,10 @@ const path = require("node:path");
 const { BASE, PHONE, SAFE_AREA, guard, sleep } = require("./phone.cjs");
 
 const DISPLAY = process.env.CAPTURE_DISPLAY || ":99";
-const SCREEN = { width: 1200, height: 2900 };
+// One phone window fits the default screen. A wall of windows (the Majlis)
+// asks for a larger one: CAPTURE_SCREEN=4200x3100 on its own display.
+const [SCREEN_W, SCREEN_H] = (process.env.CAPTURE_SCREEN || "1200x2900").split("x").map(Number);
+const SCREEN = { width: SCREEN_W, height: SCREEN_H };
 // Height of the browser's own bars above the page, in CSS pixels. Checked
 // against a screenshot of the page before every recording (see calibrate).
 const BARS_DIP = 87;
@@ -43,12 +46,15 @@ async function launchHeaded({ scale = 3, mic = null, args = [], position = "0,0"
   });
 }
 
-async function openPhone(browser, { scale = 3, speech = "blocked", locale = "en-US", log, mic = false, initScript = null } = {}) {
+// at: where the window sits on the display, in display pixels. viewport and
+// mobile: a phone unless told otherwise (the Majlis big screen is a laptop
+// window of 1920 by 1080).
+async function openPhone(browser, { scale = 3, speech = "blocked", locale = "en-US", log, mic = false, initScript = null, at = { x: 0, y: 0 }, viewport = PHONE, mobile = true } = {}) {
   const context = await browser.newContext({
-    viewport: PHONE,
+    viewport,
     deviceScaleFactor: scale,
-    isMobile: true,
-    hasTouch: true,
+    isMobile: mobile,
+    hasTouch: mobile,
     locale,
     timezoneId: "Asia/Dubai",
   });
@@ -56,14 +62,14 @@ async function openPhone(browser, { scale = 3, speech = "blocked", locale = "en-
   if (initScript) await context.addInitScript(initScript);
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
-  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: SAFE_AREA });
+  if (mobile) await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: SAFE_AREA });
   if (mic) await allowMicrophone(browser, cdp);
   // Playwright sizes the window a little short for this browser's bars, so
   // the last rows of the page would fall outside it. Give the window room.
   const browserSession = await browser.newBrowserCDPSession();
   const { targetInfo } = await cdp.send("Target.getTargetInfo");
   const { windowId } = await browserSession.send("Browser.getWindowForTarget", { targetId: targetInfo.targetId });
-  await browserSession.send("Browser.setWindowBounds", { windowId, bounds: { left: 0, top: 0, width: 500, height: BARS_DIP + PHONE.height + 12 } });
+  await browserSession.send("Browser.setWindowBounds", { windowId, bounds: { left: Math.round(at.x / scale), top: Math.round(at.y / scale), width: Math.max(500, viewport.width + 12), height: BARS_DIP + viewport.height + 12 } });
   await browserSession.detach().catch(() => {});
   return { context, page, cdp };
 }
@@ -87,8 +93,8 @@ function grabOnce(file, region) {
 // Where the page sits on the display, checked by comparing what the display
 // shows with a screenshot of the page itself. Returns the region to record
 // and how far the two pictures differ (0 is identical, 255 is opposite).
-async function calibrate(page, scale, workDir) {
-  const region = { x: 0, y: BARS_DIP * scale, w: PHONE.width * scale, h: PHONE.height * scale };
+async function calibrate(page, scale, workDir, { at = { x: 0, y: 0 }, viewport = PHONE } = {}) {
+  const region = { x: at.x, y: at.y + BARS_DIP * scale, w: viewport.width * scale, h: viewport.height * scale };
   const a = path.join(workDir, "calibrate-display.png");
   const b = path.join(workDir, "calibrate-page.png");
   grabOnce(a, region);
