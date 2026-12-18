@@ -1,0 +1,1148 @@
+"""The score of the Rawi launch film: 120 bars at 120 beats a minute.
+
+The music is in D minor. Four chords carry it (D minor, B flat, F, C) and one
+short plucked motif runs through it: three notes that open upwards, then a
+fall that touches E flat before it lands on D. A hand drum answers with a
+three, three, two pattern. Everything is placed on the film's beat grid at
+sample accuracy.
+
+`build()` returns the five stems. Each stem already carries its own echo and
+room, so the stems add up to the full mix exactly.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from . import instruments as ins
+from .dsp import convolve, db_to_lin, highpass, pan, ping_pong, reverb_ir, shelf
+from .grid import BAR, BEAT, EIGHTH, SCENES, SIXTEENTH, SR, TOTAL, at, step
+from .measure import loudness_of
+
+STEMS = ("pulse", "perc", "bass", "strings", "pluck")
+
+# Event levels in dB. They set the balance inside each stem. The balance
+# between the stems is set scene by scene from the targets below.
+LEVEL = {
+    "thump": -13.0,
+    "thump_soft": -14.0,
+    "mute": -15.0,
+    "click": -20.0,
+    "dum": -10.0,
+    "tek": -11.0,
+    "ka": -15.0,
+    "shaker": -17.0,
+    "jingle": -19.0,
+    "clap": -15.0,
+    "hit": -13.0,
+    "riser": -17.0,
+    "bass": -13.0,
+    "drone": -27.0,
+    "mid": -22.0,
+    "low": -23.0,
+    "high": -23.0,
+    "melody": -17.0,
+    "ostinato": -21.0,
+    "pad": -17.0,
+    "air": -27.0,
+    "pluck": -9.0,
+}
+
+# How loud each stem should be in each scene, in LUFS before mastering. The
+# stem is measured over the scene (or over the bars given) and one trim is
+# set to meet the number. A stem with no number keeps the trim it had in the
+# scene before. A number written with a j (6.0j) is a plain trim in dB, used
+# where a stem is only a few low hits and a loudness figure would mislead.
+# Scene 8 is the loudest point of the film; scenes 4 and 9 sit far below it,
+# under the voice and under the numbers.
+TARGET: dict[int, dict[str, float | complex | tuple[float, int, int]]] = {
+    2: {"pulse": -26.0, "perc": 6.0j},
+    3: {"bass": -27.0, "strings": -21.0, "pluck": -22.0},
+    4: {"pulse": -38.0, "bass": -40.0, "strings": -33.0, "pluck": -34.0},
+    5: {"pulse": -29.0, "perc": -25.5, "bass": -27.0, "strings": -30.0, "pluck": -24.5},
+    6: {"pulse": -27.0, "perc": -22.5, "bass": -25.0, "strings": -23.5, "pluck": -22.0},
+    7: {"pulse": -25.5, "perc": -20.5, "bass": -24.0, "strings": -19.0, "pluck": -20.5},
+    8: {"pulse": -22.5, "perc": -18.0, "bass": -21.0, "strings": -17.5, "pluck": -18.5},
+    9: {
+        "pulse": (-38.0, 91, 102),
+        "bass": (-40.0, 91, 102),
+        "strings": (-32.0, 92, 102),
+    },
+    10: {"bass": -33.0, "strings": -27.0, "pluck": -26.0},
+}
+# The level (1.0 is full scale) that the spikes of a stem are rounded towards.
+SOFT_CEILING = {"perc": 0.5, "pluck": 0.5, "pulse": 0.4}
+# Where a scene's trims take over (bar) and how long the move takes (seconds).
+# Scene 9 waits one bar, so the last hit of the montage keeps its full weight.
+TRIM_FROM: dict[int, tuple[int, float]] = {9: (90, 1.5)}
+
+# Chords as MIDI notes. D2 is 38, D3 is 50, D4 is 62.
+BASS = {"Dm": 38, "Bb": 34, "F": 41, "C": 36, "D5": 38, "Bb9": 34, "Bb/D": 38}
+LOW = {
+    "Dm": (38, 45, 50),
+    "Bb": (34, 46, 53),
+    "F": (41, 48, 53),
+    "C": (36, 48, 55),
+    "D5": (38, 45, 50),
+    "Bb9": (34, 46, 53),
+    "Bb/D": (38, 46, 53),
+}
+MID = {
+    "Dm": (57, 62, 65, 69),
+    "Bb": (58, 62, 65, 69),
+    "F": (57, 60, 65, 69),
+    "C": (55, 60, 64, 67),
+    "D5": (57, 62, 69),
+    "Bb9": (58, 62, 65, 69, 72),
+    "Bb/D": (58, 62, 65),
+}
+HIGH = {"Dm": (74, 81), "Bb": (74, 81), "F": (72, 81), "C": (76, 79), "Bb9": (77, 84)}
+# The dark pad of the quiet scenes. It sits between 110 and 350 Hz: low enough
+# to stay out of the way of speech, high enough to be heard on a laptop.
+PAD = {
+    "D5": (50, 57, 62),
+    "Dm": (50, 57, 62, 65),
+    "Bb/D": (50, 58, 65),
+    "Bb": (46, 53, 58, 62),
+    "F": (53, 57, 60),
+    "C": (48, 55, 60, 64),
+}
+LOOP = ("Dm", "Bb", "F", "C")
+
+# The motif. Each bar is a list of (eighth note, length in eighths, MIDI note)
+# with an optional grace note that is touched just before the main note.
+THEME_A = [
+    [(0, 3, 62), (3, 3, 69), (6, 2, 72)],
+    [(0, 3, 69), (3, 1, 67), (4, 2, 65), (6, 2, 62, 63)],
+    [(0, 3, 65), (3, 3, 69), (6, 2, 72)],
+    [(0, 3, 74), (3, 1, 72), (4, 4, 67)],
+]
+THEME_B = [
+    [(0, 3, 62), (3, 3, 69), (6, 2, 74)],
+    [(0, 3, 74), (3, 1, 72), (4, 2, 70), (6, 2, 69)],
+    [(0, 3, 69), (3, 3, 65), (6, 2, 67)],
+    [(0, 3, 64), (3, 5, 62)],
+]
+# The lift in scene 6, over F, C, D minor, B flat.
+THEME_LIFT = [
+    [(0, 3, 69), (3, 3, 72), (6, 2, 77)],
+    [(0, 3, 76), (3, 1, 74), (4, 2, 72), (6, 2, 67)],
+    [(0, 3, 65), (3, 3, 69), (6, 2, 74)],
+    [(0, 3, 74), (3, 1, 72), (4, 2, 70), (6, 2, 69)],
+]
+# Three bars that climb, used to lead into a new scene.
+CLIMB = [
+    [(0, 3, 62), (3, 3, 65), (6, 2, 69)],
+    [(0, 3, 72), (3, 3, 67), (6, 2, 72)],
+    [(0, 8, 74)],
+]
+BUILD = [
+    [(0, 3, 74), (3, 3, 77), (6, 2, 81)],
+    [(0, 3, 79), (3, 3, 76), (6, 2, 79)],
+    [(0, 2, 72), (2, 2, 74), (4, 2, 76), (6, 2, 79)],
+]
+THEME_PEAK_END = [
+    THEME_B[0],
+    THEME_B[1],
+    THEME_B[2],
+    [(0, 3, 64), (3, 3, 67), (6, 2, 72)],
+]
+CADENCE = [[(0, 3, 69), (3, 1, 67), (4, 2, 65), (6, 2, 63)]]
+
+# Hand drum patterns over one bar of sixteen steps: D is the low stroke in
+# the middle of the skin, T the bright edge stroke, k a ghost stroke.
+DRUM_LIGHT = [
+    (0, "D", 0.9),
+    (3, "k", 0.35),
+    (6, "D", 0.7),
+    (10, "k", 0.35),
+    (12, "T", 0.75),
+    (14, "k", 0.4),
+]
+DRUM_FULL = [
+    (0, "D", 1.0),
+    (2, "k", 0.3),
+    (3, "k", 0.45),
+    (6, "D", 0.8),
+    (7, "k", 0.3),
+    (8, "k", 0.4),
+    (10, "T", 0.6),
+    (12, "T", 0.85),
+    (14, "k", 0.45),
+    (15, "k", 0.3),
+]
+DRUM_DRIVE = [
+    (0, "D", 1.0),
+    (1, "k", 0.3),
+    (2, "k", 0.4),
+    (3, "T", 0.6),
+    (4, "k", 0.35),
+    (5, "k", 0.3),
+    (6, "D", 0.85),
+    (7, "k", 0.3),
+    (8, "k", 0.45),
+    (9, "k", 0.3),
+    (10, "T", 0.65),
+    (11, "k", 0.3),
+    (12, "T", 0.9),
+    (13, "k", 0.35),
+    (14, "T", 0.6),
+    (15, "k", 0.4),
+]
+
+
+def chord_map() -> dict[int, str]:
+    """The chord of every bar that has one."""
+    m: dict[int, str] = {}
+    for b in range(5, 14):
+        m[b] = "D5"
+    m[14] = "Bb9"
+    for b in range(15, 19):
+        m[b] = LOOP[(b - 15) % 4]
+    for b in range(19, 23):
+        m[b] = "D5"
+    for b in range(23, 27):
+        m[b] = "Bb/D"
+    for b in range(27, 31):
+        m[b] = "F"
+    for b in range(31, 35):
+        m[b] = "C"
+    m[35] = m[36] = "Dm"
+    m[37], m[38] = "Bb", "C"
+    for b in range(39, 47):
+        m[b] = LOOP[(b - 39) % 4]
+    m[47], m[48], m[49] = "Bb", "C", "C"
+    for b in range(50, 62):
+        m[b] = LOOP[(b - 50) % 4]
+    for b in range(62, 66):
+        m[b] = ("F", "C", "Dm", "Bb")[b - 62]
+    for b in range(66, 78):
+        m[b] = LOOP[(b - 66) % 4]
+    m[78], m[79], m[80] = "Bb", "C", "C"
+    for b in range(81, 89):
+        m[b] = LOOP[(b - 81) % 4]
+    for b in range(89, 93):
+        m[b] = "D5"
+    for b in range(93, 97):
+        m[b] = "Bb/D"
+    m[97] = m[98] = "F"
+    m[99] = m[100] = "C"
+    m[101] = m[102] = "D5"
+    for b in range(103, 111):
+        m[b] = LOOP[(b - 103) % 4]
+    m[111] = "Bb"
+    for b in range(112, 117):
+        m[b] = "D5"
+    return m
+
+
+CHORDS = chord_map()
+
+
+def runs(first: int, last: int) -> list[tuple[int, int, str]]:
+    """Bars first to last as (start bar, number of bars, chord) per held chord."""
+    out: list[tuple[int, int, str]] = []
+    for b in range(first, last + 1):
+        chord = CHORDS[b]
+        if out and out[-1][2] == chord and out[-1][0] + out[-1][1] == b:
+            out[-1] = (out[-1][0], out[-1][1] + 1, chord)
+        else:
+            out.append((b, 1, chord))
+    return out
+
+
+class Stem:
+    """One group of instruments: its dry sound and what it sends to the room."""
+
+    def __init__(self) -> None:
+        self.dry = np.zeros((TOTAL, 2))
+        self.room = np.zeros((TOTAL, 2))
+        self.echo = np.zeros((TOTAL, 2))
+        self.starts: list[int] = []
+        # The largest first or last sample of any sound placed here. A sound
+        # that starts or stops away from zero would click.
+        self.edge = 0.0
+
+    def add(
+        self,
+        sound: np.ndarray,
+        start: int,
+        gain_db: float = 0.0,
+        pos: float = 0.0,
+        room: float = 0.0,
+        echo: float = 0.0,
+    ) -> None:
+        if sound.ndim == 1:
+            sound = pan(sound, pos)
+        start = int(start)
+        if start >= TOTAL or start < 0:
+            return
+        self.starts.append(start)
+        end = min(TOTAL, start + len(sound))
+        part = sound[: end - start] * db_to_lin(gain_db)
+        whole = end - start == len(sound)
+        last = float(np.max(np.abs(part[-1]))) if whole else 0.0
+        self.edge = max(self.edge, float(np.max(np.abs(part[0]))), last)
+        self.dry[start:end] += part
+        if room:
+            self.room[start:end] += part * room
+        if echo:
+            self.echo[start:end] += part * echo
+
+
+class Score:
+    def __init__(self) -> None:
+        self.stems = {name: Stem() for name in STEMS}
+        self.count = 0
+
+    # Small helpers, one for each kind of line in the arrangement.
+
+    def _vel(self, vel: float) -> float:
+        """Hold velocities to steps of 0.05 so equal notes are rendered once."""
+        return float(np.clip(round(vel * 20.0) / 20.0, 0.05, 1.0))
+
+    def pluck_phrase(
+        self,
+        phrase: list[list[tuple]],
+        first_bar: int,
+        vel: float = 0.75,
+        gain: float = 0.0,
+        octave: int = 0,
+        room: float = 0.22,
+        echo: float = 0.3,
+        pos: float = 0.08,
+        tremolo: bool = False,
+    ) -> None:
+        """Play a phrase on the plucked string.
+
+        With `tremolo`, each held note is plucked again on every sixteenth
+        until the next note, the way a plectrum keeps a long note alive.
+        """
+        stem = self.stems["pluck"]
+        for i, notes in enumerate(phrase):
+            for j, note in enumerate(notes):
+                where, length, midi = note[0], note[1], note[2] + octave
+                start = at(first_bar + i) + where * EIGHTH
+                v = self._vel(vel * (1.0 if j == 0 else 0.88))
+                ring = min(3.2, length * EIGHTH / SR + 1.7)
+                if tremolo:
+                    for k in range(1, length * 2):
+                        again = ins.pluck(
+                            midi,
+                            vel=self._vel(v * (0.6 if k % 2 else 0.7)),
+                            dur=0.6,
+                            mute=0.12,
+                        )
+                        stem.add(
+                            again,
+                            start + k * SIXTEENTH,
+                            LEVEL["pluck"] + gain - 3.0,
+                            pos,
+                            room,
+                            echo * 0.5,
+                        )
+                if len(note) > 3:
+                    grace = ins.pluck(
+                        note[3] + octave, vel=self._vel(v * 0.75), dur=0.09, mute=0.2
+                    )
+                    stem.add(
+                        grace,
+                        start - int(0.075 * SR),
+                        LEVEL["pluck"] + gain - 2.0,
+                        pos,
+                        room,
+                    )
+                sound = ins.pluck(midi, vel=v, dur=ring)
+                stem.add(sound, start, LEVEL["pluck"] + gain, pos, room, echo)
+                self.count += 1
+
+    def pluck_note(
+        self,
+        bar: int,
+        eighth: float,
+        midi: float,
+        vel: float = 0.6,
+        gain: float = 0.0,
+        room: float = 0.3,
+        echo: float = 0.4,
+        grace: float | None = None,
+        pos: float = 0.08,
+        ring: float = 3.0,
+        late: float = 0.0,
+    ) -> None:
+        stem = self.stems["pluck"]
+        start = at(bar) + round(eighth * EIGHTH) + int(late * SR)
+        if grace is not None:
+            g = ins.pluck(grace, vel=self._vel(vel * 0.75), dur=0.09, mute=0.2)
+            stem.add(g, start - int(0.075 * SR), LEVEL["pluck"] + gain - 2.0, pos, room)
+        sound = ins.pluck(midi, vel=self._vel(vel), dur=ring)
+        stem.add(sound, start, LEVEL["pluck"] + gain, pos, room, echo)
+        self.count += 1
+
+    def string_phrase(
+        self,
+        phrase: list[list[tuple]],
+        first_bar: int,
+        octave: int,
+        vel: float,
+        gain: float,
+    ) -> None:
+        stem = self.stems["strings"]
+        for i, notes in enumerate(phrase):
+            for note in notes:
+                where, length, midi = note[0], note[1], note[2] + octave
+                dur = length * EIGHTH / SR * 0.92
+                sound = ins.strings(
+                    midi, dur, vel=vel, bright=0.6, attack=0.07, release=0.32, voices=6,
+                    width=0.45, centre=-0.3, seed=octave,
+                )  # fmt: skip
+                start = at(first_bar + i) + where * EIGHTH
+                stem.add(sound, start, LEVEL["melody"] + gain, room=0.3)
+                self.count += 1
+
+    def chords(
+        self,
+        first: int,
+        last: int,
+        voicing: dict[str, tuple[int, ...]],
+        level: str,
+        gain: float = 0.0,
+        vel: float = 0.7,
+        bright: float = 0.4,
+        attack: float = 0.34,
+        release: float = 0.44,
+        room: float = 0.3,
+        width: float = 0.8,
+        cut: float = 0.2,
+    ) -> None:
+        """Held string chords from bar `first` to `last`, one bow per chord.
+
+        Each chord starts on its bar line and lets go a little before the
+        next one, so the old chord fades as the new one grows and the level
+        stays even across the change.
+        """
+        stem = self.stems["strings"]
+        for bar, count, chord in runs(first, last):
+            if chord not in voicing:
+                continue
+            dur = count * BAR / SR - cut
+            for i, midi in enumerate(voicing[chord]):
+                sound = ins.strings(
+                    midi, dur, vel=vel, bright=bright, attack=attack, release=release,
+                    voices=5, width=width, seed=i,
+                )  # fmt: skip
+                stem.add(sound, at(bar), LEVEL[level] + gain, room=room)
+                self.count += 1
+
+    def pads(self, first: int, last: int, gain: float = 0.0) -> None:
+        """A dark held pad under a quiet scene, kept below the range of speech."""
+        stem = self.stems["strings"]
+        for bar, count, chord in runs(first, last):
+            dur = count * BAR / SR
+            for i, midi in enumerate(PAD[chord]):
+                sound = ins.pad(
+                    midi, dur, vel=0.6, corner=340.0, attack=1.2, release=2.2, seed=i
+                )
+                stem.add(
+                    sound,
+                    at(bar),
+                    LEVEL["pad"] + gain - (3.0 if midi >= 62 else 0.0),
+                    room=0.25,
+                )
+                self.count += 1
+
+    def bass_held(self, first: int, last: int, gain: float = 0.0) -> None:
+        stem = self.stems["bass"]
+        for bar, count, chord in runs(first, last):
+            dur = count * BAR / SR - 0.05
+            sound = ins.bass(
+                BASS[chord], dur, vel=0.6, attack=0.25, release=0.5, drive=1.2
+            )
+            stem.add(sound, at(bar), LEVEL["bass"] + gain)
+            self.count += 1
+
+    def bass_groove(
+        self, first: int, last: int, gain: float = 0.0, eighths: bool = False
+    ) -> None:
+        stem = self.stems["bass"]
+        for bar in range(first, last + 1):
+            root = BASS[CHORDS[bar]]
+            if eighths:
+                for e in range(8):
+                    vel = 0.9 if e in (0, 3, 6) else 0.6
+                    sound = ins.bass(root, 0.17, vel=vel)
+                    stem.add(sound, at(bar) + e * EIGHTH, LEVEL["bass"] + gain)
+            else:
+                for s, length, vel in ((0, 5.0, 0.9), (6, 5.0, 0.8), (12, 3.2, 0.75)):
+                    sound = ins.bass(root, length * SIXTEENTH / SR, vel=vel)
+                    stem.add(sound, step(bar, s), LEVEL["bass"] + gain)
+            self.count += 1
+
+    def thumps(
+        self,
+        first: int,
+        last: int,
+        beats: tuple[float, ...],
+        gain: float = 0.0,
+        soft: bool = False,
+    ) -> None:
+        stem = self.stems["pulse"]
+        level = LEVEL["thump_soft"] if soft else LEVEL["thump"]
+        for bar in range(first, last + 1):
+            for beat in beats:
+                vel = 0.8 if beat == 1 else 0.7
+                stem.add(ins.thump(vel, soft), at(bar, beat), level + gain)
+
+    def mute_pulse(
+        self,
+        first: int,
+        last: int,
+        gain: float = 0.0,
+        mute: float = 0.75,
+        octave: int = 12,
+        every: int = 1,
+    ) -> None:
+        """The muted string that ticks along on the root of each chord."""
+        stem = self.stems["pulse"]
+        accents = (0.9, 0.45, 0.6, 0.45, 0.75, 0.45, 0.6, 0.5)
+        for bar in range(first, last + 1):
+            root = BASS[CHORDS[bar]] + octave
+            for e in range(0, 8, every):
+                sound = ins.pluck(root, vel=accents[e], dur=0.45, mute=mute, course=0.0)
+                stem.add(sound, at(bar) + e * EIGHTH, LEVEL["mute"] + gain, room=0.04)
+
+    def drums(
+        self,
+        first: int,
+        last: int,
+        pattern: list[tuple],
+        gain: float = 0.0,
+        until: int = 16,
+    ) -> None:
+        stem = self.stems["perc"]
+        for bar in range(first, last + 1):
+            for s, kind, vel in pattern:
+                if s >= until and bar == last:
+                    continue
+                self._stroke(stem, step(bar, s), kind, vel, gain, bar * 16 + s)
+
+    def _stroke(
+        self, stem: Stem, start: int, kind: str, vel: float, gain: float, n: int
+    ) -> None:
+        vel = self._vel(vel)
+        if kind == "D":
+            stem.add(ins.dum(vel, n % 3), start, LEVEL["dum"] + gain, 0.0, 0.1)
+        elif kind == "T":
+            stem.add(ins.tek(vel, n % 4), start, LEVEL["tek"] + gain, 0.22, 0.14)
+        else:
+            stem.add(ins.tek(vel, n % 4, True), start, LEVEL["ka"] + gain, -0.25, 0.14)
+
+    def roll(
+        self,
+        bar: int,
+        first: int = 0,
+        last: int = 13,
+        peak: float = 0.95,
+        gain: float = 0.0,
+    ) -> None:
+        """A hand drum fill that grows through the bar."""
+        stem = self.stems["perc"]
+        steps = list(range(first, last + 1))
+        for i, s in enumerate(steps):
+            vel = 0.25 + (peak - 0.25) * ((i + 1) / len(steps)) ** 1.5
+            kind = "D" if s in (0, 6, 12) else ("T" if s % 2 == 0 else "k")
+            self._stroke(stem, step(bar, s), kind, vel, gain, bar * 16 + s)
+
+    def shakers(
+        self, first: int, last: int, sixteenths: bool, gain: float = 0.0
+    ) -> None:
+        stem = self.stems["perc"]
+        for bar in range(first, last + 1):
+            for s in range(0, 16, 1 if sixteenths else 2):
+                vel = (0.6, 0.3, 0.45, 0.3)[s % 4]
+                stem.add(
+                    ins.shaker(vel, s % 5),
+                    step(bar, s),
+                    LEVEL["shaker"] + gain,
+                    0.35,
+                    0.08,
+                )
+
+    def jingles(self, first: int, last: int, gain: float = 0.0) -> None:
+        stem = self.stems["perc"]
+        for bar in range(first, last + 1):
+            for s in (2, 6, 10, 14):
+                stem.add(
+                    ins.jingle(0.6, s % 3),
+                    step(bar, s),
+                    LEVEL["jingle"] + gain,
+                    -0.4,
+                    0.12,
+                )
+
+    def claps(self, first: int, last: int, gain: float = 0.0) -> None:
+        stem = self.stems["perc"]
+        for bar in range(first, last + 1):
+            for beat in (2, 4):
+                stem.add(
+                    ins.clap(0.6, (bar + beat) % 4),
+                    at(bar, beat),
+                    LEVEL["clap"] + gain,
+                    room=0.25,
+                )
+
+    def hit(
+        self, bar: int, beat: float, size: int, gain: float = 0.0, room: float = 0.12
+    ) -> None:
+        self.stems["perc"].add(
+            ins.low_hit(size), at(bar, beat), LEVEL["hit"] + gain, 0.0, room
+        )
+
+    def rise(self, end_bar: int, bars: int, gain: float = 0.0) -> None:
+        """A riser that ends exactly on beat 1 of `end_bar`."""
+        sound = ins.riser(bars * BAR / SR, seed=end_bar)
+        self.stems["perc"].add(
+            sound, at(end_bar) - len(sound), LEVEL["riser"] + gain, room=0.2
+        )
+
+    def ostinato(
+        self,
+        first: int,
+        last: int,
+        sixteenths: bool,
+        gain: float = 0.0,
+        until: int = 16,
+    ) -> None:
+        """Short bowed notes that drive the big scenes: root and fifth."""
+        stem = self.stems["strings"]
+        for bar in range(first, last + 1):
+            root = BASS[CHORDS[bar]] + 12
+            for s in range(0, 16, 1 if sixteenths else 2):
+                if bar == last and s >= until:
+                    break
+                midi = root + (7 if s % 4 == 2 else 0) + (12 if s % 8 == 4 else 0)
+                vel = (0.8, 0.45, 0.6, 0.45)[s % 4]
+                sound = ins.strings(
+                    midi,
+                    0.085,
+                    vel=vel,
+                    bright=0.75,
+                    attack=0.01,
+                    release=0.11,
+                    voices=4,
+                    width=0.5,
+                    centre=0.3,
+                    vibrato=0.0,
+                    seed=s % 4,
+                )
+                stem.add(sound, step(bar, s), LEVEL["ostinato"] + gain, room=0.18)
+
+    # The eleven scenes.
+
+    def scene_1_and_2(self) -> None:
+        bass, pulse, strings = (
+            self.stems["bass"],
+            self.stems["pulse"],
+            self.stems["strings"],
+        )
+        # Bars 1 and 2 hold nothing at all. From bar 3 a very low tone grows
+        # out of the silence and becomes the floor of scene 2.
+        n = at(14) - at(3)
+        t = np.arange(n) / SR
+        tone = np.sin(2.0 * np.pi * 73.416 * t) + 0.3 * np.sin(
+            2.0 * np.pi * 36.708 * t + 0.4
+        )
+        tone += 0.3 * np.sin(2.0 * np.pi * 146.83 * t + 1.0)
+        swell = np.minimum(1.0, t / 4.0) ** 2.2 * 0.5
+        hold = 0.5 + 0.5 * np.clip((t - 4.0) / 18.0, 0.0, 1.0) ** 1.5
+        env = np.where(t < 4.0, swell, hold)
+        env[-int(0.03 * SR) :] *= np.linspace(1.0, 0.0, int(0.03 * SR))
+        bass.add(tone * env, at(3), LEVEL["drone"])
+        # Scene 2: a dry, tight pulse on D. It tightens and brightens as the
+        # bars go by. No melody yet.
+        accents = (0.9, 0.45, 0.6, 0.45, 0.75, 0.45, 0.6, 0.5)
+        for bar in range(5, 14):
+            grow = (bar - 5) / 8.0
+            for e in range(8):
+                mute = round(0.9 - 0.4 * grow, 2)
+                note = ins.pluck(50, vel=accents[e], dur=0.45, mute=mute, course=0.0)
+                pulse.add(note, at(bar) + e * EIGHTH, LEVEL["mute"] + 5.0 + 2.0 * grow)
+            for beat in (1, 3):
+                low = ins.pluck(38, vel=0.8, dur=0.5, mute=0.8, course=0.0)
+                pulse.add(low, at(bar, beat), LEVEL["mute"] + 5.0)
+            for beat in range(1, 5):
+                pulse.add(
+                    ins.click(beat % 2, 0.8),
+                    at(bar, beat),
+                    LEVEL["click"] + 3.0 + 2.0 * grow,
+                    0.15,
+                )
+                if bar >= 9:
+                    off = ins.click((beat + 1) % 2, 0.5)
+                    pulse.add(off, at(bar, beat + 0.5), LEVEL["click"] - 1.0, -0.15)
+        self.thumps(5, 8, (1, 3), gain=-7.0)
+        self.thumps(9, 12, (1, 2, 3, 4), gain=-7.0)
+        self.thumps(13, 13, (1, 3), gain=-7.0)
+        self.hit(5, 1, 2)
+        for bar in (6, 7, 8, 10, 11, 12):
+            self.hit(bar, 1, 1, gain=-3.0)
+        self.hit(9, 1, 2, gain=-1.0)
+        for bar in (11, 12):
+            self.hit(bar, 3, 1, gain=-5.0)
+        # A cold, thin pair of notes a semitone apart leans in from bar 9.
+        for midi, level in ((74, -31.0), (75, -34.0)):
+            cold = ins.strings(
+                midi,
+                9.4,
+                vel=0.6,
+                bright=0.15,
+                attack=7.5,
+                release=0.25,
+                voices=4,
+                vibrato=0.3,
+            )
+            strings.add(cold, at(9), level, room=0.2)
+        # Bar 13: one bar of fill that pulls everything together.
+        self.roll(13, 0, 13, peak=0.95, gain=-1.0)
+        self.rise(14, 1, gain=1.0)
+
+    def scene_3(self) -> None:
+        strings, bass, pluck = (
+            self.stems["strings"],
+            self.stems["bass"],
+            self.stems["pluck"],
+        )
+        # Bar 14 follows the picture. At 0:26.0 the pieces are pulled into one
+        # thread: the rise has just ended and only one bowed D leans in. At
+        # 0:26.75 (the second accent of the three, three, two pattern) the
+        # ground opens and the first warm chord lands: a strummed B flat with
+        # its ninth, which blooms while the mark opens from 0:27.0.
+        for midi, level in ((62, -3.0), (74, -6.0)):
+            pull = ins.strings(
+                midi, 0.66, vel=0.7, bright=0.3, attack=0.62, release=0.3, voices=5
+            )
+            strings.add(pull, at(14), LEVEL["mid"] + level, room=0.3)
+        land = step(14, 6)
+        for i, midi in enumerate((46, 53, 58, 62, 65, 69)):
+            note = ins.pluck(midi, vel=0.8, dur=3.2)
+            pluck.add(
+                note,
+                land + i * int(0.017 * SR),
+                LEVEL["pluck"] - 8.0,
+                -0.2 + 0.08 * i,
+                0.35,
+                0.2,
+            )
+        for i, midi in enumerate(LOW["Bb9"] + MID["Bb9"] + HIGH["Bb9"]):
+            level = LEVEL["mid"] + (1.0 if midi < 58 else 2.0 if midi < 74 else -3.0)
+            chord = ins.strings(
+                midi,
+                1.15,
+                vel=0.75,
+                bright=0.5,
+                attack=0.3,
+                release=1.0,
+                voices=5,
+                seed=i,
+            )
+            strings.add(chord, land, level, room=0.4)
+        bass.add(
+            ins.bass(34, 1.15, vel=0.7, attack=0.02, release=0.4, drive=1.2),
+            land,
+            LEVEL["bass"],
+        )
+        self.hit(14, 2.5, 2, gain=-4.0, room=0.3)
+        strings.add(
+            ins.air(7.2, 0.5, attack=0.5, release=3.0),
+            land,
+            LEVEL["air"] + 3.0,
+            room=0.3,
+        )
+        # Bars 15 to 18: the motif, heard for the first time.
+        self.pluck_phrase(THEME_A, 15, vel=0.75, room=0.3, echo=0.35)
+        self.chords(
+            15, 18, MID, "mid", gain=1.0, bright=0.4, attack=0.4, release=1.2, cut=0.0
+        )
+        self.chords(
+            15, 18, LOW, "low", gain=-1.0, bright=0.25, attack=0.5, release=1.2, cut=0.0
+        )
+        self.bass_held(15, 18)
+        self.thumps(15, 18, (1,), gain=-4.0, soft=True)
+
+    def scene_4(self) -> None:
+        strings = self.stems["strings"]
+        # Calm and sparse, to sit far under a speaking voice: a dark pad below
+        # the range of speech, a soft slow pulse, and a few notes of the motif.
+        self.pads(19, 38)
+        strings.add(
+            ins.air(38.0, 0.5, attack=4.0, release=3.0, seed=4),
+            at(19),
+            LEVEL["air"],
+            room=0.3,
+        )
+        self.bass_held(19, 38, gain=-6.0)
+        self.thumps(19, 38, (1, 3), soft=True)
+        self.mute_pulse(19, 38, gain=-5.0, mute=0.8, every=4)
+        fragments = [
+            (20, 0, 62, None), (20, 3, 69, None),
+            (24, 0, 69, None), (24, 3, 67, None), (24, 4, 65, None),
+            (26, 6, 62, 63),
+            (28, 0, 65, None), (28, 3, 69, None),
+            (30, 6, 72, None),
+            (32, 0, 74, None), (32, 3, 72, None), (32, 4, 67, None),
+        ]  # fmt: skip
+        for bar, eighth, midi, grace in fragments:
+            self.pluck_note(bar, eighth, midi, vel=0.5, gain=-5.0, grace=grace)
+        # The motif comes together in the last four bars and leads on.
+        self.pluck_phrase(THEME_A[:2], 36, vel=0.55, gain=-4.0, room=0.3, echo=0.4)
+        self.pluck_note(38, 0, 64, vel=0.55, gain=-4.0)
+        self.pluck_note(38, 3, 67, vel=0.55, gain=-4.0)
+        self.pluck_note(38, 6, 72, vel=0.6, gain=-4.0)
+        self.shakers(37, 38, False, gain=-5.0)
+        self.rise(39, 1, gain=-7.0)
+
+    def scene_5(self) -> None:
+        # The groove starts: a light hand drum, the motif in full.
+        self.thumps(39, 49, (1, 3), gain=-1.0)
+        self.drums(39, 48, DRUM_LIGHT)
+        self.drums(49, 49, DRUM_LIGHT, until=8)
+        self.roll(49, 8, 15, peak=0.8, gain=-2.0)
+        self.shakers(39, 49, False)
+        self.bass_groove(39, 49)
+        self.mute_pulse(39, 49, gain=-2.0)
+        self.pluck_phrase(THEME_A, 39, vel=0.75)
+        self.pluck_phrase(THEME_B, 43, vel=0.75)
+        self.pluck_phrase(CLIMB, 47, vel=0.75)
+        self.chords(39, 49, MID, "mid", gain=-2.0, bright=0.3)
+
+    def scene_6(self) -> None:
+        # Warm percussion and strings, a little more every four bars, and a
+        # lift at bar 62 when the story pays off.
+        self.thumps(50, 65, (1, 3))
+        self.drums(50, 64, DRUM_FULL)
+        self.drums(65, 65, DRUM_FULL, until=8)
+        self.roll(65, 8, 15, peak=0.9, gain=-1.0)
+        self.shakers(50, 57, False)
+        self.shakers(58, 65, True)
+        self.bass_groove(50, 65)
+        self.mute_pulse(50, 65, gain=-1.0)
+        self.chords(50, 65, MID, "mid", gain=0.0, bright=0.4)
+        self.chords(54, 65, LOW, "low", gain=0.0, bright=0.3)
+        self.chords(58, 61, HIGH, "high", gain=-1.0, bright=0.45)
+        self.chords(62, 65, HIGH, "high", gain=2.0, bright=0.55)
+        self.pluck_phrase(THEME_A, 50, vel=0.8)
+        self.pluck_phrase(THEME_B, 54, vel=0.8)
+        self.pluck_phrase(THEME_A, 58, vel=0.8)
+        self.pluck_phrase(THEME_A, 58, vel=0.6, gain=-7.0, octave=-12, pos=-0.2)
+        self.pluck_phrase(THEME_LIFT, 62, vel=0.85, gain=1.0)
+        self.pluck_phrase(THEME_LIFT, 62, vel=0.6, gain=-6.0, octave=-12, pos=-0.2)
+        self.claps(62, 65)
+        self.hit(62, 1, 1, gain=-3.0)
+        self.rise(66, 1, gain=-1.0)
+
+    def scene_7(self) -> None:
+        # The widest sound of the film: full strings with the motif on top,
+        # and a long build to bar 80.
+        self.hit(66, 1, 2, gain=-2.0, room=0.3)
+        self.thumps(66, 80, (1, 3))
+        self.drums(66, 69, DRUM_LIGHT)
+        self.drums(70, 73, DRUM_FULL)
+        self.drums(74, 77, DRUM_DRIVE)
+        self.shakers(66, 73, False)
+        self.shakers(74, 80, True)
+        self.jingles(74, 80)
+        self.bass_held(66, 69, gain=2.0)
+        self.bass_groove(70, 73)
+        self.bass_groove(74, 80, eighths=True)
+        self.mute_pulse(66, 80)
+        self.chords(66, 79, LOW, "low", gain=2.0, bright=0.35, width=0.9)
+        self.chords(66, 79, MID, "mid", gain=2.0, bright=0.5, width=0.9)
+        self.chords(66, 79, HIGH, "high", gain=3.0, bright=0.6, width=0.95)
+        self.chords(80, 80, LOW, "low", gain=3.0, bright=0.4, cut=0.26, release=0.2)
+        self.chords(80, 80, MID, "mid", gain=3.0, bright=0.55, cut=0.26, release=0.2)
+        self.string_phrase(THEME_A, 66, 12, 0.7, 0.0)
+        self.string_phrase(THEME_B, 70, 12, 0.75, 1.0)
+        self.string_phrase(THEME_A, 74, 12, 0.8, 2.0)
+        self.string_phrase(THEME_A, 74, 0, 0.7, -2.0)
+        self.string_phrase(BUILD, 78, 0, 0.85, 3.0)
+        self.pluck_phrase(THEME_A, 66, vel=0.75)
+        self.pluck_phrase(THEME_B, 70, vel=0.8)
+        self.pluck_phrase(THEME_A, 74, vel=0.85, tremolo=True)
+        self.pluck_phrase(THEME_A, 74, vel=0.65, gain=-6.0, octave=-12, pos=-0.2)
+        self.pluck_phrase(BUILD, 78, vel=0.9, tremolo=True)
+        self.ostinato(70, 77, False)
+        self.ostinato(78, 80, True, gain=1.0, until=14)
+        # Bars 78 to 80: the drum fill grows over three bars.
+        for bar, peak in ((78, 0.55), (79, 0.75)):
+            self.drums(bar, bar, DRUM_DRIVE, gain=-1.0)
+            self.roll(bar, 8, 15, peak=peak, gain=-3.0)
+        self.roll(80, 0, 13, peak=1.0)
+        for beat, gain in ((1, -6.0), (2, -5.0), (3, -4.0), (4, -3.0)):
+            self.hit(80, beat, 1, gain=gain)
+        self.rise(81, 2, gain=3.0)
+
+    def scene_8(self) -> None:
+        # The peak: full energy, with a low hit on beats 1 and 3 of every bar.
+        for bar in range(81, 89):
+            self.hit(
+                bar,
+                1,
+                3 if bar in (81, 85) else 2,
+                gain=0.0 if bar in (81, 85) else -1.5,
+            )
+            self.hit(bar, 3, 2, gain=-2.5)
+        self.thumps(81, 88, (2, 4))
+        self.drums(81, 87, DRUM_DRIVE, gain=1.0)
+        self.drums(88, 88, DRUM_DRIVE, gain=1.0, until=8)
+        self.roll(88, 8, 13, peak=1.0, gain=1.0)
+        self.shakers(81, 88, True, gain=1.0)
+        self.jingles(81, 88, gain=1.0)
+        self.claps(81, 88, gain=1.0)
+        self.bass_groove(81, 88, gain=1.0, eighths=True)
+        self.mute_pulse(81, 88, gain=1.0, mute=0.6)
+        self.chords(81, 88, LOW, "low", gain=3.0, bright=0.45, width=0.9)
+        self.chords(81, 88, MID, "mid", gain=3.0, bright=0.6, width=0.9)
+        self.chords(81, 88, HIGH, "high", gain=4.0, bright=0.7, width=0.95)
+        self.ostinato(81, 88, True, gain=2.0, until=14)
+        self.string_phrase(THEME_A, 81, 12, 0.85, 3.0)
+        self.string_phrase(THEME_A, 81, 0, 0.75, -1.0)
+        self.string_phrase(THEME_PEAK_END, 85, 12, 0.9, 3.0)
+        self.string_phrase(THEME_PEAK_END, 85, 0, 0.75, -1.0)
+        self.pluck_phrase(THEME_A, 81, vel=0.9, gain=1.0, tremolo=True)
+        self.pluck_phrase(THEME_A, 81, vel=0.7, gain=-5.0, octave=-12, pos=-0.2)
+        self.pluck_phrase(THEME_PEAK_END, 85, vel=0.9, gain=1.0, tremolo=True)
+        self.pluck_phrase(THEME_PEAK_END, 85, vel=0.7, gain=-5.0, octave=-12, pos=-0.2)
+
+    def scene_9(self) -> None:
+        strings, pluck = self.stems["strings"], self.stems["pluck"]
+        # Bar 89 beat 1: one last hit, and its long tail hands over to a pad
+        # and a slow pulse. Nothing else, so the numbers can breathe.
+        self.hit(89, 1, 3, gain=-1.0, room=0.5)
+        self.stems["perc"].add(ins.dum(1.0, 0), at(89), LEVEL["dum"] - 2.0, 0.0, 0.4)
+        for i, midi in enumerate((38, 50, 57, 62, 69, 74)):
+            stab = ins.strings(
+                midi,
+                0.5,
+                vel=0.85,
+                bright=0.55,
+                attack=0.012,
+                release=1.6,
+                voices=5,
+                seed=i,
+            )
+            strings.add(stab, at(89), LEVEL["mid"] + 3.0, room=0.6)
+        for i, midi in enumerate((50, 57, 62, 69)):
+            note = ins.pluck(midi, vel=0.85, dur=3.2)
+            pluck.add(
+                note,
+                at(89) + i * int(0.012 * SR),
+                LEVEL["pluck"] - 3.0,
+                -0.15 + 0.1 * i,
+                0.5,
+                0.3,
+            )
+        self.pads(90, 102, gain=-1.0)
+        strings.add(
+            ins.air(24.0, 0.5, attack=5.0, release=3.0, seed=9),
+            at(90),
+            LEVEL["air"],
+            room=0.3,
+        )
+        self.bass_held(90, 102, gain=-6.0)
+        self.thumps(91, 102, (1, 3), soft=True)
+        self.mute_pulse(91, 102, gain=-6.0, mute=0.8, every=4)
+
+    def scene_10(self) -> None:
+        # The motif once more, warm and simple, over low strings.
+        self.chords(
+            103,
+            111,
+            LOW,
+            "low",
+            gain=2.0,
+            bright=0.25,
+            attack=0.6,
+            release=1.4,
+            cut=0.0,
+        )
+        self.chords(
+            103,
+            111,
+            MID,
+            "mid",
+            gain=-2.0,
+            bright=0.25,
+            attack=0.6,
+            release=1.4,
+            cut=0.0,
+        )
+        self.bass_held(103, 111, gain=-2.0)
+        self.thumps(103, 111, (1,), gain=-2.0, soft=True)
+        self.pluck_phrase(THEME_A, 103, vel=0.7, room=0.3, echo=0.35)
+        self.pluck_phrase(THEME_B, 107, vel=0.7, room=0.3, echo=0.35)
+        self.pluck_phrase(CADENCE, 111, vel=0.65, room=0.32, echo=0.3)
+
+    def scene_11(self) -> None:
+        strings = self.stems["strings"]
+        # The music falls away from bar 112. Three last notes fold downwards:
+        # D, then A, then a low D that dies before 3:56.
+        for i, midi in enumerate((38, 45, 50, 57)):
+            last = ins.strings(
+                midi,
+                2.0,
+                vel=0.6,
+                bright=0.2,
+                attack=0.5,
+                release=6.0,
+                voices=5,
+                seed=i,
+            )
+            strings.add(last, at(112), LEVEL["low"] + 1.0, room=0.35)
+        self.stems["bass"].add(
+            ins.bass(38, 2.0, vel=0.5, attack=0.3, release=4.0, drive=1.1),
+            at(112),
+            LEVEL["bass"] - 3.0,
+        )
+        self.pluck_note(112, 0, 62, vel=0.65, gain=0.0, room=0.35, echo=0.25)
+        self.pluck_note(112, 0, 50, vel=0.55, gain=-3.0, room=0.35, echo=0.0, pos=-0.1)
+        self.pluck_note(114, 0, 57, vel=0.45, gain=-2.0, room=0.35, echo=0.2)
+        self.pluck_note(116, 0, 50, vel=0.5, gain=-1.0, room=0.35, echo=0.0)
+
+    def starts(self) -> dict[str, list[int]]:
+        """The first sample of every event, by stem, for the grid check."""
+        return {name: sorted(stem.starts) for name, stem in self.stems.items()}
+
+    def write(self) -> None:
+        self.scene_1_and_2()
+        self.scene_3()
+        self.scene_4()
+        self.scene_5()
+        self.scene_6()
+        self.scene_7()
+        self.scene_8()
+        self.scene_9()
+        self.scene_10()
+        self.scene_11()
+
+
+def stem_trims(stems: dict[str, np.ndarray]) -> tuple[dict[str, np.ndarray], dict]:
+    """One gain curve for each stem that meets the loudness targets."""
+    curves = {name: np.ones(TOTAL) for name in STEMS}
+    table: dict[str, dict[str, float]] = {}
+    current = {name: 0.0 for name in STEMS}
+    for scene, (first, last) in SCENES.items():
+        wanted = TARGET.get(scene, {})
+        table[str(scene)] = {}
+        for name in STEMS:
+            previous = current[name]
+            if name in wanted and isinstance(wanted[name], complex):
+                current[name] = float(wanted[name].imag)
+            elif name in wanted:
+                spec = wanted[name]
+                goal, a, b = spec if isinstance(spec, tuple) else (spec, first, last)
+                measured = loudness_of(stems[name][at(a) : at(b + 1)])
+                if measured > -90.0:
+                    current[name] = float(np.clip(goal - measured, -30.0, 18.0))
+            value = current[name]
+            table[str(scene)][name] = round(value, 2)
+            bar, ramp_s = TRIM_FROM.get(
+                scene, (first, 0.5 if value < previous - 3.0 else 0.04)
+            )
+            start = at(bar)
+            curves[name][start:] = db_to_lin(value)
+            ramp = int(ramp_s * SR)
+            if value != previous and start >= ramp:
+                lo, hi = db_to_lin(previous), db_to_lin(value)
+                move = 0.5 - 0.5 * np.cos(np.pi * np.arange(ramp) / ramp)
+                curves[name][start - ramp : start] = lo + (hi - lo) * move
+    return curves, table
+
+
+def duck_curve() -> np.ndarray:
+    """A small dip in the strings and the bass each time the low drum lands.
+
+    It leaves room for the hit and gives the groove a gentle breath. The dip
+    is at most 2.5 dB, starts 8 ms before the hit and is over 0.22 s later.
+    """
+    gain = np.ones(TOTAL)
+    lead, tail = int(0.008 * SR), int(0.22 * SR)
+    down = 0.5 + 0.5 * np.cos(np.pi * np.arange(lead) / lead)
+    up = 0.5 - 0.5 * np.cos(np.pi * np.arange(tail) / tail)
+    depth_by_scene = {5: 1.0, 6: 1.5, 7: 2.0, 8: 2.5}
+    for scene, depth in depth_by_scene.items():
+        first, last = SCENES[scene]
+        for bar in range(first, last + 1):
+            for s16, share in ((0, 1.0), (6, 0.6), (8, 1.0)):
+                floor = db_to_lin(-depth * share)
+                start = step(bar, s16)
+                gain[start - lead : start] = np.minimum(
+                    gain[start - lead : start], floor + (1.0 - floor) * down
+                )
+                gain[start : start + tail] = np.minimum(
+                    gain[start : start + tail], floor + (1.0 - floor) * up
+                )
+    return gain
+
+
+def build(verbose: bool = True) -> tuple[dict[str, np.ndarray], dict]:
+    """Write the score and return the five finished stems, before mastering."""
+    score = Score()
+    score.write()
+    hall = reverb_ir(t60=2.4, seed=11)
+    small = reverb_ir(t60=0.95, seed=23, predelay=0.006, damping=0.5)
+    out: dict[str, np.ndarray] = {}
+    for name, stem in score.stems.items():
+        wet = stem.dry
+        send = stem.room
+        if name == "pluck":
+            echoes = ping_pong(stem.echo, BEAT * 3 // 4, 0.5, taps=4)
+            wet = wet + echoes
+            send = send + 0.5 * echoes
+        if np.any(send):
+            wet = wet + convolve(send, small if name in ("perc", "pulse") else hall)
+        corner = {
+            "pulse": 34.0,
+            "perc": 32.0,
+            "bass": 30.0,
+            "strings": 45.0,
+            "pluck": 85.0,
+        }[name]
+        wet = highpass(wet, corner, 4 if name == "bass" else 2)
+        if name in ("strings", "pluck"):
+            # A little air on top, so the mix is not dull on small speakers.
+            wet = shelf(wet, 6000.0, 3.0, high=True)
+        out[name] = wet
+    curves, table = stem_trims(out)
+    # The end: everything has died by 3:56.0, and the file is digital zero
+    # from there. The start: bars 1 and 2 are digital zero.
+    end = at(119)
+    fade = 0.5 + 0.5 * np.cos(np.pi * np.arange(SR) / SR)
+    duck = duck_curve()
+    for name in STEMS:
+        wet = (out[name].T * curves[name]).T
+        if name in ("strings", "bass"):
+            wet = (wet.T * duck).T
+        if name in SOFT_CEILING:
+            # Round the tallest spikes of the drums and plucks, as a tape
+            # machine would. Quiet passages go through untouched.
+            top = SOFT_CEILING[name]
+            wet = top * np.tanh(wet / top)
+        wet[end - SR : end] = (wet[end - SR : end].T * fade).T
+        wet[end:] = 0.0
+        wet[: at(3)] = 0.0
+        out[name] = wet
+    edge = max(stem.edge for stem in score.stems.values())
+    info = {
+        "stem_trims_db": table,
+        "events": score.count,
+        "starts": score.starts(),
+        "sounds_placed": sum(len(stem.starts) for stem in score.stems.values()),
+        "largest_first_or_last_sample_dbfs": round(
+            float(20.0 * np.log10(max(edge, 1e-12))), 1
+        ),
+    }
+    if verbose:
+        print("stem trims in dB, by scene:")
+        for scene, row in table.items():
+            print(f"  {scene:>2s}  " + "  ".join(f"{n} {row[n]:+6.1f}" for n in STEMS))
+    return out, info
