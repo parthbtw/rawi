@@ -29,7 +29,7 @@ from .dsp import (
     swept_noise,
 )
 from .grid import SR
-from .measure import first_sound, sample_peak_db, true_peak_db
+from .measure import first_sound, loudest_at, sample_peak_db, true_peak_db
 
 PEAK = db_to_lin(-6.0)
 LICENCE = "Original, synthesised in code for this film. No samples, no recordings."
@@ -101,6 +101,10 @@ def stamp(i: int) -> np.ndarray:
     return _finish(x)
 
 
+# The sheet of the paper sound lands this long before the end of the file.
+PAPER_LANDS_BEFORE_END = 0.13
+
+
 def paper_slide(i: int) -> np.ndarray:
     """A sheet sliding out of a printer, about 1.2 seconds. Two of them."""
     dur = 1.2 if i == 1 else 1.26
@@ -123,7 +127,7 @@ def paper_slide(i: int) -> np.ndarray:
     out = (out.T * (env * rollers)).T
     # The sheet lands: one soft flop just before the end.
     m = int(0.09 * SR)
-    start = n - int(0.13 * SR)
+    start = n - int(PAPER_LANDS_BEFORE_END * SR)
     flop = lowpass(r.standard_normal(m), 700.0, 2) * np.exp(
         -np.arange(m) / (0.014 * SR)
     )
@@ -272,8 +276,12 @@ def catalogue() -> list[tuple[str, np.ndarray, str]]:
     for i in (1, 2):
         items.append((f"stamp-{i:02d}", stamp(i), "A soft, low rubber stamp on paper."))
     for i in (1, 2):
-        note = "A sheet sliding out of a printer, with a soft landing at the end."
-        items.append((f"paper-slide-{i:02d}", paper_slide(i), note))
+        sheet = paper_slide(i)
+        note = (
+            "A sheet sliding out of a printer. Its soft landing starts at"
+            f" {len(sheet) / SR - PAPER_LANDS_BEFORE_END:.2f} s."
+        )
+        items.append((f"paper-slide-{i:02d}", sheet, note))
     sizes = {1: "small", 2: "medium", 3: "large"}
     for i in (1, 2, 3):
         note = f"A deep, short hit for a big number, {sizes[i]}."
@@ -309,7 +317,6 @@ def write_all(out_dir: Path) -> list[dict]:
     for name, x, note in catalogue():
         path = out_dir / f"{name}.wav"
         sf.write(path, x, SR, subtype="PCM_24")
-        level = np.abs(x).max(axis=1)
         rows.append(
             {
                 "file": path.name,
@@ -318,7 +325,7 @@ def write_all(out_dir: Path) -> list[dict]:
                 "samples": len(x),
                 "peak_dbfs": round(sample_peak_db(x), 2),
                 "true_peak_dbtp": round(true_peak_db(x), 2),
-                "loudest_at_seconds": round(int(np.argmax(level)) / SR, 4),
+                "loudest_at_seconds": round(loudest_at(x) / SR, 3),
                 "first_sound_ms": round(first_sound(x, -60.0) / SR * 1000.0, 3),
                 "licence": LICENCE,
             }

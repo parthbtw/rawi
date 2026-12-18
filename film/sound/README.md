@@ -37,8 +37,9 @@ uv run python -m rawi_sound.render --out out/music --version v1
 # The designed sounds: 35 short files and a manifest
 uv run python -m rawi_sound.sfx --out out/sfx
 
-# Measure what was rendered and draw a picture of every scene
-uv run python -m rawi_sound.report --dir out/music --version v1 --pictures out/pictures
+# Measure what was rendered, draw a picture of every scene and write the report
+uv run python -m rawi_sound.report --dir out/music --version v1 \
+  --pictures out/pictures --sfx out/sfx/sfx-manifest.json --markdown REPORT-sound.md
 
 # Tests
 uv run pytest
@@ -58,7 +59,8 @@ from a fixed seed.
 | `rawi_sound/render.py` | Masters the five stems together and writes the files. |
 | `rawi_sound/sfx.py` | The designed sounds: thread plucks, weave ticks, stamps, paper, low hits, whooshes, rises and more. |
 | `rawi_sound/measure.py` | The meters: loudness (ITU-R BS.1770), true peak, spectrum, stereo, onsets against the grid. |
-| `rawi_sound/report.py` | Reads the rendered files back and writes the numbers and the pictures. |
+| `rawi_sound/report.py` | Reads the rendered files back and writes the numbers, the pictures and `REPORT-sound.md`. |
+| `rawi_sound/notes.py` | The hand written parts of the report: what the music does and when, known issues, choices. |
 
 ## The music in one paragraph
 

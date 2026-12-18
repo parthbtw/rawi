@@ -33,6 +33,14 @@ def test_drums_and_pulse_start_on_the_sixteenth_grid():
         assert min(positions) >= at(3), name
 
 
+def test_every_placed_sound_starts_and_ends_at_zero():
+    # A sound that started or stopped away from zero would click.
+    score = Score()
+    score.write()
+    for name, stem in score.stems.items():
+        assert stem.edge < 1e-4, f"{name} holds a sound that starts or ends on a jump"
+
+
 def test_plucks_are_on_the_grid_apart_from_grace_notes_and_strums():
     score = Score()
     score.write()

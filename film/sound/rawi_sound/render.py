@@ -67,6 +67,10 @@ def render(out_dir: Path, version: str, target_lufs: float, ceiling_db: float) -
     stems, info = master(stems, target_lufs, ceiling_db)
     info["stem_trims_db"] = built["stem_trims_db"]
     info["events"] = built["events"]
+    info["sounds_placed"] = built["sounds_placed"]
+    info["largest_first_or_last_sample_dbfs"] = built[
+        "largest_first_or_last_sample_dbfs"
+    ]
     full = np.zeros((TOTAL, 2), dtype=np.int64)
     files = {}
     for name in STEMS:

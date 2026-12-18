@@ -527,14 +527,26 @@ def riser(dur: float, seed: int = 0, tone: float | None = 62.0) -> np.ndarray:
         r = rng(1700 + seed)
         f0 = mtof(tone)
         amps = _string_spectrum(f0, 0.5)
+        group = np.zeros((n, 2))
         for v in range(6):
             cents = -1200.0 * (1.0 - x) ** 2 * 0.25 + r.normal(0.0, 7.0)
             freq = f0 * 2.0 ** (cents / 1200.0)
             voice = _read(_table(amps, r), freq, n, r.uniform(0.0, 1.0))
-            out += pan(voice, 0.8 * (2.0 * (v + 0.5) / 6 - 1.0)) * 0.22
+            group += pan(voice, 0.8 * (2.0 * (v + 0.5) / 6 - 1.0)) * 0.22
+        # Six voices this close in pitch beat slowly against each other. Hold
+        # the group at an even level, so the rise is set by the envelope alone
+        # and is at its loudest when it lands.
+        box = np.ones(int(0.08 * SR))
+        power = np.convolve((group**2).sum(axis=1), box, "same")
+        power = power / np.convolve(np.ones(n), box, "same")
+        level = np.sqrt(np.maximum(power, 0.02 * float(power.max())))
+        out += (group.T * (float(level.mean()) / level)).T
     # A faint floor from the first sample, so there is no dead air at the head.
     env = 0.004 + 0.996 * x**2.4
     out = (out.T * env).T
-    # The first few milliseconds fade in; the end is left open on purpose.
+    # The first few milliseconds fade in. The end stays open: the sound is at
+    # its loudest there, and only the last millisecond and a half is rounded
+    # off so that it does not stop on a jump.
     out = fade_in(out, int(0.002 * SR))
+    out = fade_out(out, int(0.0015 * SR))
     return out / float(np.max(np.abs(out)))

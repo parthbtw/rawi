@@ -259,6 +259,9 @@ class Stem:
         self.room = np.zeros((TOTAL, 2))
         self.echo = np.zeros((TOTAL, 2))
         self.starts: list[int] = []
+        # The largest first or last sample of any sound placed here. A sound
+        # that starts or stops away from zero would click.
+        self.edge = 0.0
 
     def add(
         self,
@@ -277,6 +280,9 @@ class Stem:
         self.starts.append(start)
         end = min(TOTAL, start + len(sound))
         part = sound[: end - start] * db_to_lin(gain_db)
+        whole = end - start == len(sound)
+        last = float(np.max(np.abs(part[-1]))) if whole else 0.0
+        self.edge = max(self.edge, float(np.max(np.abs(part[0]))), last)
         self.dry[start:end] += part
         if room:
             self.room[start:end] += part * room
@@ -1125,7 +1131,16 @@ def build(verbose: bool = True) -> tuple[dict[str, np.ndarray], dict]:
         wet[end:] = 0.0
         wet[: at(3)] = 0.0
         out[name] = wet
-    info = {"stem_trims_db": table, "events": score.count, "starts": score.starts()}
+    edge = max(stem.edge for stem in score.stems.values())
+    info = {
+        "stem_trims_db": table,
+        "events": score.count,
+        "starts": score.starts(),
+        "sounds_placed": sum(len(stem.starts) for stem in score.stems.values()),
+        "largest_first_or_last_sample_dbfs": round(
+            float(20.0 * np.log10(max(edge, 1e-12))), 1
+        ),
+    }
     if verbose:
         print("stem trims in dB, by scene:")
         for scene, row in table.items():

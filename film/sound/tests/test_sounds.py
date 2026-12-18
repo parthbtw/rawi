@@ -37,7 +37,8 @@ def test_each_sound_is_stereo_peaks_at_minus_6_and_starts_at_once(sounds):
         assert abs(sample_peak_db(x) + 6.0) < 0.01, name
         # No dead air at the head: something sounds within 5 ms.
         assert 0 <= first_sound(x, -60.0) < 0.005 * SR, name
-        assert abs(float(x[0].max())) < 0.05, f"{name} starts with a jump"
+        assert float(np.abs(x[0]).max()) < 0.05, f"{name} starts with a jump"
+        assert float(np.abs(x[-1]).max()) < 0.01, f"{name} ends with a jump"
 
 
 def test_risers_end_on_their_last_sample_and_fill_whole_bars(sounds):
@@ -46,8 +47,10 @@ def test_risers_end_on_their_last_sample_and_fill_whole_bars(sounds):
     assert len(by_name["rise-4s"]) == 2 * BAR
     for name in ("rise-2s", "rise-4s"):
         x = by_name[name]
-        tail = np.abs(x[-int(0.2 * SR) :]).max()
-        assert tail > 0.5 * np.abs(x).max(), name
+        # Loudness over each tenth of a second: the last one is the loudest.
+        size = SR // 10
+        power = (x**2).sum(axis=1).reshape(-1, size).mean(axis=1)
+        assert int(np.argmax(power)) == len(power) - 1, name
 
 
 def test_whooshes_are_loudest_near_the_end(sounds):

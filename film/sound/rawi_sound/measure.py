@@ -88,16 +88,24 @@ def loudness_of(x: np.ndarray) -> float:
     return float(-0.691 + 10.0 * np.log10(max(power, 1e-20)))
 
 
-def true_peak_db(x: np.ndarray) -> float:
-    """Highest level between the samples too, found at four times the rate."""
+def true_peak_db(x: np.ndarray, start: int = 0, stop: int | None = None) -> float:
+    """Highest level between the samples too, found at four times the rate.
+
+    `start` and `stop` pick a stretch of a longer sound. The stretch is read
+    with what comes before and after it, so cutting it out adds no ringing of
+    its own at the two ends.
+    """
     x = _stereo(x)
+    stop = len(x) if stop is None else stop
     top = 0.0
-    chunk = SR * 20
-    for start in range(0, len(x), chunk):
-        lo = max(0, start - 256)
-        part = x[lo : start + chunk + 256]
-        up = signal.resample_poly(part, 4, 1, axis=0)
-        top = max(top, float(np.max(np.abs(up))))
+    chunk, pad = SR * 20, 1024
+    for a in range(start, stop, chunk):
+        b = min(stop, a + chunk)
+        lo, hi = max(0, a - pad), min(len(x), b + pad)
+        up = signal.resample_poly(x[lo:hi], 4, 1, axis=0)
+        inner = up[(a - lo) * 4 : len(up) - (hi - b) * 4]
+        if len(inner):
+            top = max(top, float(np.max(np.abs(inner))))
     return float(20.0 * np.log10(max(top, 1e-12)))
 
 
@@ -105,18 +113,40 @@ def sample_peak_db(x: np.ndarray) -> float:
     return float(20.0 * np.log10(max(float(np.max(np.abs(x))), 1e-12)))
 
 
+def spectrum(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Power at each frequency, added over the two channels.
+
+    Long windows (2.7 s) keep the bands apart at the low end: a tone at 37 Hz
+    must not be counted as rumble under 30 Hz.
+    """
+    x = _stereo(x)
+    size = int(min(len(x), 131_072))
+    freqs, power = signal.welch(x, fs=SR, nperseg=size, noverlap=size // 2, axis=0)
+    return freqs, power.sum(axis=1)
+
+
+def band_share_db(freqs: np.ndarray, power: np.ndarray, lo: float, hi: float) -> float:
+    """Share of the energy between `lo` and `hi`, in dB relative to the whole."""
+    total = float(np.sum(power))
+    if total <= 0.0:
+        return -120.0
+    part = float(np.sum(power[(freqs >= lo) & (freqs < hi)]))
+    return float(10.0 * np.log10(max(part / total, 1e-12)))
+
+
 def band_levels(x: np.ndarray) -> dict[str, float]:
     """Share of the energy in each band, in dB relative to the whole."""
-    mono = _stereo(x).mean(axis=1)
-    if len(mono) < 4096 or not np.any(mono):
-        return {name: -np.inf for name, _, _ in BANDS}
-    freqs, power = signal.welch(mono, fs=SR, nperseg=8192, noverlap=4096)
-    total = float(np.sum(power))
-    out = {}
-    for name, lo, hi in BANDS:
-        part = float(np.sum(power[(freqs >= lo) & (freqs < hi)]))
-        out[name] = float(10.0 * np.log10(max(part / total, 1e-12)))
-    return out
+    x = _stereo(x)
+    if len(x) < 4096 or not np.any(x):
+        return {name: -120.0 for name, _, _ in BANDS}
+    freqs, power = spectrum(x)
+    return {name: band_share_db(freqs, power, lo, hi) for name, lo, hi in BANDS}
+
+
+def rms_db(x: np.ndarray) -> float:
+    """Average level in dBFS. A full scale sine wave reads -3.0."""
+    x = _stereo(x)
+    return float(10.0 * np.log10(max(float(np.mean(x * x)), 1e-20)))
 
 
 def third_octaves(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -219,14 +249,34 @@ def first_sound(x: np.ndarray, threshold_db: float = -60.0) -> int:
     return int(over[0]) if len(over) else -1
 
 
+def loudest_at(x: np.ndarray, window_s: float = 0.01) -> int:
+    """The middle of the short stretch that carries the most energy.
+
+    The single largest sample of a noisy sound is a matter of chance. The
+    loudest hundredth of a second is the point the ear hears as the peak.
+    """
+    x = _stereo(x)
+    size = max(1, min(len(x), int(window_s * SR)))
+    power = np.concatenate([[0.0], np.cumsum((x * x).sum(axis=1))])
+    energy = power[size:] - power[:-size]
+    return int(np.argmax(energy)) + size // 2
+
+
 def is_digital_zero(x: np.ndarray) -> bool:
     return not bool(np.any(x))
 
 
-def clicks(x: np.ndarray, limit: float = 0.25) -> int:
-    """Count sample to sample jumps larger than `limit` of full scale."""
+def largest_step(x: np.ndarray) -> tuple[float, int]:
+    """The largest jump from one sample to the next, and where it is.
+
+    The jump is given as a share of full scale. A drum stroke makes large
+    jumps by its nature, so this number is read together with the place: a
+    large jump away from any drum stroke would be a click.
+    """
     x = _stereo(x)
-    return int(np.sum(np.abs(np.diff(x, axis=0)) > limit))
+    jumps = np.abs(np.diff(x, axis=0)).max(axis=1)
+    where = int(np.argmax(jumps))
+    return float(jumps[where]), where
 
 
 def beats_in(seconds: float) -> float:
