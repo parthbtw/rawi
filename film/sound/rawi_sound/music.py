@@ -65,7 +65,7 @@ LEVEL = {
 # Moments of the picture that the score is built around, as bar numbers. Bar
 # n starts (n - 1) * 2 seconds into the film. When the picture moves, these
 # three numbers move with it and the score follows.
-FACTS_BAR = 35  # scene 4: the first of the two facts lands, 1:08.0
+FACTS_BAR = 34  # scene 4: the bar line after the first fact appears (1:05.5)
 ROOM_BAR = 70  # scene 7: the picture opens from one phone to the room, 2:18.0
 LANGUAGES_BAR = 75  # scene 7: the three phones side by side, 2:28.0
 
@@ -130,29 +130,33 @@ SOFT_CEILING = {"perc": 0.62, "pluck": 0.56, "pulse": 0.55}
 # for a scene that must not start its own levels on its first bar line.
 TRIM_FROM: dict[int, tuple[int, float]] = {}
 
+# How far the music's loudest three seconds must sit under a voice, in LU.
+# Two voices are people speaking Emirati Arabic over music: the one word of
+# scene 2 and the live take of scene 4. The film is about hearing them, so
+# there the music gives the room that a recording of speech should have. A
+# voice in any other scene speaks over the groove and gets MARGIN_LU. A voice
+# cue of the film's cue sheet can carry a figure of its own as "under_lu".
+MARGIN_LU = 13.0
+MARGIN_BY_SCENE: dict[int, float] = {2: 20.0, 4: 20.0}
 # When a voice speaks, in film seconds, and by how many loudness units the
 # music must sit under it there. The film's cue sheet is the source: these
 # are its times as they stood when this was written, and `read_cue_sheet`
 # reads them again from the sheet itself.
 VOICES: list[tuple[float, float, float, str]] = [
-    (45.05, 56.78, 14.0, "scene 4, the live take, first clip"),
-    (57.98, 69.78, 14.0, "scene 4, the live take, second clip"),
-    (77.93, 80.4, 10.0, "scene 5, one sentence of the example story"),
-    (102.0, 106.5, 10.0, "scene 6, the example stall"),
-    (132.0, 137.7, 10.0, "scene 7, the voice of the room (times not final)"),
-    (138.3, 146.0, 10.0, "scene 7, the voice of the room goes on (times not final)"),
+    (10.0, 10.8, MARGIN_BY_SCENE[2], "Scene 2: the one word again"),
+    (44.822, 69.822, MARGIN_BY_SCENE[4], "Scene 4: the two voices of the live take"),
+    (77.93, 80.53, MARGIN_LU, "Scene 5: the first line of the example story"),
+    (102.0, 105.75, MARGIN_LU, "Scene 6: the first line of the example stall"),
 ]
-# Voices that are checked in the report but not dipped. The first speaks
-# into silence. For the one word at 0:10.0 the score itself steps back for
-# two beats, and the ring of the thread is meant to sound with it.
+# A voice that is checked in the report but not dipped: the first voice of
+# the film speaks into silence, and then over the low tone as it starts.
 VOICES_BY_SCORE: list[tuple[float, float, str]] = [
-    (2.0, 6.55, "scene 1, the first voice"),
-    (10.0, 10.8, "scene 2, one word of the first voice again"),
+    (2.0, 6.55, "Scene 1: the first voice, alone"),
 ]
-# A voice in scene 4 is the heart of the film and gets the larger margin.
-MARGIN_LU, MARGIN_LIVE_TAKE_LU = 10.0, 14.0
-# How loud the film's mix makes each voice, in LUFS, before its own master
-# gain. The music file is used at its own level at that point.
+# The level of a voice that the margins are counted against, in LUFS: a round
+# figure for the voices in the film's mix before its master gain. The music
+# file is used at its own level at that point. The real voices are measured
+# against the music by the film's own mix check.
 VOICE_LUFS = -17.0
 # How far each stem dips under a voice at a depth of 1, in dB: (between the
 # corners of SPEECH_BAND, the rest). The strings and the plucked string give
@@ -1084,7 +1088,7 @@ class Score:
 
     def scene_5(self) -> None:
         # The groove starts: a light hand drum, and the motif states its first
-        # bar. The example story speaks one sentence (1:17.9 to 1:20.4) and
+        # bar. The example story speaks one sentence (1:17.9 to 1:20.5) and
         # the plucked string keeps to two long notes under it. Then the motif
         # plays in full, and its answer follows with the low octave.
         self.thumps(39, 49, (1,), gain=-5.0)
@@ -1477,13 +1481,21 @@ def duck_curve() -> np.ndarray:
     return gain
 
 
+def scene_at(second: float) -> int:
+    """The number of the scene that is on screen at a film second."""
+    for number, (first, last) in SCENES.items():
+        if (first - 1) * BAR / SR <= second < last * BAR / SR:
+            return number
+    return max(SCENES)
+
+
 def read_cue_sheet(path: str | Path) -> tuple[list[tuple], list[tuple]]:
     """The voices of the film's cue sheet, in the form of VOICES and VOICES_BY_SCORE.
 
     A voice cue of the sheet has `"voice": true`, the film second `at` at
     which its file starts, and the part of the file that is played, `from`
-    and `to`. A voice before scene 3 is left to the score. A voice in scene 4
-    gets the larger margin.
+    and `to`. A voice in scene 1 is left to the score. Every other voice gets
+    the margin of its scene, or its own if the cue carries `"under_lu"`.
     """
     sheet = json.loads(Path(path).read_text(encoding="utf-8"))
     dipped, by_score = [], []
@@ -1494,13 +1506,14 @@ def read_cue_sheet(path: str | Path) -> tuple[list[tuple], list[tuple]]:
             raise ValueError(f"the voice cue at {cue.get('at')} s has no length")
         start = float(cue["at"])
         stop = start + float(cue["to"]) - float(cue.get("from", 0.0))
+        scene = scene_at(start)
         label = str(cue.get("note") or f"the voice at {start:.2f} s")
-        if start < (SCENES[3][0] - 1) * BAR / SR:
+        if not label.lower().startswith("scene"):
+            label = f"Scene {scene}: {label}"
+        if scene == 1:
             by_score.append((round(start, 3), round(stop, 3), label))
             continue
-        first, last = SCENES[4]
-        live = (first - 1) * BAR / SR <= start < last * BAR / SR
-        margin = MARGIN_LIVE_TAKE_LU if live else MARGIN_LU
+        margin = float(cue.get("under_lu", MARGIN_BY_SCENE.get(scene, MARGIN_LU)))
         dipped.append((round(start, 3), round(stop, 3), margin, label))
     return sorted(dipped), sorted(by_score)
 

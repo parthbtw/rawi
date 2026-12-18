@@ -143,11 +143,28 @@ def test_the_cue_sheet_gives_the_voices(tmp_path):
     path = tmp_path / "cues.json"
     path.write_text(json.dumps(sheet), encoding="utf-8")
     dipped, by_score = music.read_cue_sheet(path)
-    assert by_score == [(2.0, 6.55, "the voice at 2.00 s")]
+    assert by_score == [(2.0, 6.55, "Scene 1: the voice at 2.00 s")]
     assert dipped == [
-        (44.25, 69.78, music.MARGIN_LIVE_TAKE_LU, "the take"),
-        (102.0, 106.5, music.MARGIN_LU, "the voice at 102.00 s"),
+        (44.25, 69.78, music.MARGIN_BY_SCENE[4], "Scene 4: the take"),
+        (102.0, 106.5, music.MARGIN_LU, "Scene 6: the voice at 102.00 s"),
     ]
+    # A word in scene 2 is dipped for, and a cue can ask for its own margin.
+    sheet["cues"].append({"file": "a.wav", "at": 10.0, "from": 0.2, "to": 1.0, **voice})
+    sheet["cues"].append(
+        {"note": "Scene 7: the room", "file": "e.wav", "at": 132.0, "to": 5.0}
+        | voice
+        | {"under_lu": 16}
+    )
+    path.write_text(json.dumps(sheet), encoding="utf-8")
+    dipped, by_score = music.read_cue_sheet(path)
+    assert len(by_score) == 1
+    assert dipped[0] == (
+        10.0,
+        10.8,
+        music.MARGIN_BY_SCENE[2],
+        "Scene 2: the voice at 10.00 s",
+    )
+    assert dipped[-1] == (132.0, 137.0, 16.0, "Scene 7: the room")
     sheet["cues"].append({"file": "d.wav", "at": 130.0, "voice": True})
     path.write_text(json.dumps(sheet), encoding="utf-8")
     with pytest.raises(ValueError):
