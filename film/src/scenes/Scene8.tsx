@@ -4,7 +4,7 @@ import React from "react";
 import { AbsoluteFill, Img, staticFile } from "remotion";
 import { H, W, clamp01, curves, lerp, prog, useT } from "../kit/core";
 import { Grain } from "../kit/Ground";
-import { Phone, SCREEN_H, SCREEN_W } from "../kit/Phone";
+import { Phone, SCREEN_H, SCREEN_W, restTurn } from "../kit/Phone";
 import { ThreadLine } from "../kit/Thread";
 import { Headline } from "../kit/Type";
 import { color, font, gradient } from "../kit/tokens";
@@ -47,7 +47,10 @@ export const Scene8: React.FC = () => {
   const side = beat % 2 === 0 ? 1 : -1;
   const closer = prog(t, WALL_OUT, 1.0, curves.glide);
   const ppp = lerp(1.14, 1.5, closer) * (1 + 0.035 * nod * (t < WALL_OUT ? 1 : 0)) + 0.05 * clamp01((t - LINE_AT) / 5);
-  const turn = 180 * prog(t, TURN_AT, 1.2, curves.whip);
+  // At rest the phone keeps a few degrees of turn. The screen changes to Arabic at the moment
+  // the phone is seen exactly from its side.
+  const rest = restTurn(t, 1, 2);
+  const turn = 180 * prog(t, TURN_AT, 1.2, curves.whip) + rest.turnY;
   const arabic = turn >= 90;
   const turnY = (arabic ? turn - 180 : turn) + (t < WALL_OUT ? 13 * nod * side : 0);
   const ay = lerp(SCREEN_H / 2, 300, closer);
@@ -105,7 +108,7 @@ export const Scene8: React.FC = () => {
         })}
       </div>
 
-      <Phone x={1430} y={556} ay={ay} ppp={ppp} turnY={turnY} turnX={t < WALL_OUT ? 3 * nod : 0} on="dark">
+      <Phone x={1430} y={556} ay={ay} ppp={ppp} turnY={turnY} turnX={rest.turnX + (t < WALL_OUT ? 3 * nod : 0)} on="dark">
         <Screen still={still} />
       </Phone>
 

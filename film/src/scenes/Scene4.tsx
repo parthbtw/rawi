@@ -8,7 +8,7 @@ import React from "react";
 import { AbsoluteFill } from "remotion";
 import { H, Move, W, clamp01, curves, lerp, prog, track, useT, whipK } from "../kit/core";
 import { SkyGround } from "../kit/Ground";
-import { Phone, SCREEN_H, phoneLeft } from "../kit/Phone";
+import { Phone, SCREEN_H, phoneLeft, restTurn } from "../kit/Phone";
 import { Take } from "../kit/Take";
 import { ThreadLine, awayFrom, humPath } from "../kit/Thread";
 import { Enter, Headline } from "../kit/Type";
@@ -95,8 +95,10 @@ export const Scene4: React.FC = () => {
   const phoneOut = prog(t, S4_LEAVE_AT, 0.9, curves.leave);
   const [cx, ppp, pin, markPt] = track(t, START, MOVES);
   const py = lerp(H + 1100, pin, phoneIn) + phoneOut * (H + 900);
-  const turnY = lerp(-38, 0, prog(t, 0.2, 2.6, curves.settle)) + 30 * phoneOut;
-  const turnX = lerp(16, 0, prog(t, 0.2, 2.2, curves.settle)) - 12 * phoneOut;
+  // At rest the phone keeps a few degrees of turn, which drift slowly.
+  const rest = restTurn(t, 1);
+  const turnY = lerp(-38, rest.turnY, prog(t, 0.2, 2.6, curves.settle)) + 30 * phoneOut;
+  const turnX = lerp(16, rest.turnX, prog(t, 0.2, 2.2, curves.settle)) - 12 * phoneOut;
   // The camera whips away along the thread into scene 5.
   const slide = -W * whipK(t, LEN);
 

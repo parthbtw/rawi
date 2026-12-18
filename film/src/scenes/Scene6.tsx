@@ -10,7 +10,7 @@ import React from "react";
 import { AbsoluteFill, Img, staticFile } from "remotion";
 import { H, Move, W, clamp01, curves, lerp, prog, track, useT, whipK } from "../kit/core";
 import { SkyGround } from "../kit/Ground";
-import { Phone, SCREEN_H, SCREEN_W } from "../kit/Phone";
+import { Phone, SCREEN_H, SCREEN_W, restTurn } from "../kit/Phone";
 import { Shot, Take, shotAt } from "../kit/Take";
 import { ThreadLine, awayFrom, humLine, ring } from "../kit/Thread";
 import { Enter, Headline } from "../kit/Type";
@@ -114,6 +114,9 @@ export const Scene6: React.FC = () => {
   // A: the drawing of the phone, then the phone itself.
   const drawOutline = prog(t, 0.5, 1.3, curves.glide);
   const real = prog(t, 2.3, 0.7, curves.standard);
+  // The drawing is flat. Once the real screen has taken its place the phone turns a little.
+  const rest1 = restTurn(t, 1);
+  const restK = prog(t, 3.0, 1.8, curves.glide);
   const wireOut = 1 - prog(t, 2.5, 0.6, curves.standard);
   // The first phone leaves upwards when the poster is printed.
   const leave = prog(t, C_AT, 0.9, curves.leave);
@@ -216,7 +219,7 @@ export const Scene6: React.FC = () => {
       )}
 
       {phone1 && real > 0 && (
-        <Phone x={PX} y={phoneY1} ppp={PPP * nod} on="light" opacity={real} shadow={real}>
+        <Phone x={PX} y={phoneY1} ppp={PPP * nod} on="light" opacity={real} shadow={real} turnY={rest1.turnY * restK} turnX={rest1.turnX * restK}>
           {t < B_AT ? (
             <Take dir="maker" {...MAKER_RECORD} at={MAKER_RECORD.first / 60 + S6_VOICE_AT - MAKER_VOICE} />
           ) : t < DETAILS_AT ? (
@@ -304,7 +307,7 @@ export const Scene6: React.FC = () => {
       )}
 
       {t >= D_AT && (
-        <Phone x={vx + (1 - visitorIn) * 760} y={vy + (1 - visitorIn) * 380} ay={vay} ppp={vppp} lean={(1 - visitorIn) * 7} on="light">
+        <Phone x={vx + (1 - visitorIn) * 760} y={vy + (1 - visitorIn) * 380} ay={vay} ppp={vppp} lean={(1 - visitorIn) * 7} on="light" {...restTurn(t, 1, 3)}>
           {t >= D_AT + 1.5 && (
             <Shot
               src={shotAt(t, [
