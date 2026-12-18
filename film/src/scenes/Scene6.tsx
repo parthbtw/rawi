@@ -1,0 +1,319 @@
+// Scene 6, 1:38 to 2:10. The stall story. A pale ground.
+// A: the thread draws a phone and the card maker, and the drawing becomes the
+//    real screen (the one place in the film where a drawing turns into the app).
+// B: the voice becomes the woven band of a Voice card, the card turns to its QR code.
+// C: the QR code is drawn square by square and the real printable poster comes out of the thread.
+// D: a visitor's phone scans it and reads the card in English.
+// The stall is the app's own example: a made up stall with a computer voice,
+// and the film says so on screen whenever it is shown.
+import React from "react";
+import { AbsoluteFill, Img, staticFile } from "remotion";
+import { H, Move, W, clamp01, curves, lerp, prog, track, useT, whipK } from "../kit/core";
+import { SkyGround } from "../kit/Ground";
+import { Phone, SCREEN_H, SCREEN_W } from "../kit/Phone";
+import { Shot, shotAt } from "../kit/Take";
+import { ThreadLine, awayFrom, humLine, ring } from "../kit/Thread";
+import { Enter, Headline } from "../kit/Type";
+import { envelopeAngle } from "../kit/voice";
+import { color, font } from "../kit/tokens";
+import { scenes } from "../timeline";
+import { S5_THREAD_Y } from "./Scene5";
+import qr from "../data/qr-stall.json";
+import envStall from "../data/env-stall-dates.json";
+
+const LEN = scenes.s6.end - scenes.s6.start;
+const SW = 9;
+const PX = 1440;
+const PPP = 1.25;
+// The thread's three heights: where scene 5 left it, the height of the card's woven band, the top of the poster.
+const Y_A = S5_THREAD_Y;
+const Y_B = Math.round(540 + (323 - SCREEN_H / 2) * PPP);
+const Y_C = 130;
+export const S6_END_THREAD_Y = Y_C;
+
+/** The stall voice starts to record here, and is heard until `S6_VOICE_UNTIL` seconds of its file. */
+export const S6_VOICE_AT = 4.0;
+export const S6_VOICE_UNTIL = 4.5;
+const B_AT = 8.0;
+const CARD_AT = 10.0;
+const FLIP_AT = 12.5;
+const C_AT = 14.0;
+const PAPER_AT = 16.0;
+const D_AT = 24.0;
+const READ_AT = 26.5;
+
+// The phone body in the frame, for the drawing of it.
+const BODY = { left: PX - 206 * PPP, top: 540 - 433 * PPP, w: 412 * PPP, h: 866 * PPP, r: 58 * PPP };
+
+/** The thread comes in from the left and goes once around the phone. */
+const outlinePath = (y: number) => {
+  const { left: l, top: t, w, h, r } = BODY;
+  const rr = l + w;
+  const b = t + h;
+  return (
+    `M-8 ${y}L${l} ${y}V${t + r}A${r} ${r} 0 0 1 ${l + r} ${t}H${rr - r}A${r} ${r} 0 0 1 ${rr} ${t + r}` +
+    `V${b - r}A${r} ${r} 0 0 1 ${rr - r} ${b}H${l + r}A${r} ${r} 0 0 1 ${l} ${b - r}V${y}`
+  );
+};
+
+// The maker's first step as plain boxes, in points of the screen: [x, y, w, h, corner].
+const WIRE: ReadonlyArray<readonly [number, number, number, number, number]> = [
+  [19, 28, 246, 44, 22],
+  [19, 133, 134, 46, 23],
+  [164, 133, 137, 46, 23],
+  [19, 257, 352, 44, 8],
+  [19, 310, 352, 44, 8],
+  [19, 363, 352, 44, 8],
+  [150, 452, 90, 36, 6],
+  [40, 516, 310, 12, 6],
+  [62, 540, 266, 12, 6],
+  [19, 608, 352, 47, 24],
+  [52, 677, 286, 9, 4],
+];
+
+// The woven band of the example stall card: the app's own numbers for this recording (lib/voicecard/examples.json).
+const PATTERN = [7, 6, 5, 4, 3, 3, 4, 5, 4, 3, 2, 1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 5, 6, 7, 8, 7, 6, 5, 4, 3, 4, 5, 6, 5, 4, 3, 2, 3, 4, 3, 2, 2, 3, 4, 5, 6, 7, 6, 5, 4, 5, 6, 7, 6, 5];
+const BAND_X0 = 120;
+const BAND_X1 = 900;
+/** The band as one closed shape: the columns rise one after another as the weaving reaches them. */
+const bandPath = (y: number, grow: number) => {
+  const dx = (BAND_X1 - BAND_X0) / (PATTERN.length - 1);
+  const pts = PATTERN.map((p, i) => {
+    const k = curves.settle(clamp01((grow * (PATTERN.length + 8) - i) / 8));
+    return [Math.round((BAND_X0 + i * dx) * 10) / 10, Math.round((p + 0.62) * 7.4 * k * 10) / 10] as const;
+  });
+  const top = pts.map(([x, h], i) => `${i === 0 ? "M" : "L"}${x} ${y - h}`).join("");
+  const bottom = [...pts].reverse().map(([x, h]) => `L${x} ${y + h}`).join("");
+  return `${top}${bottom}Z`;
+};
+
+// The printable poster of the example stall card, as the live app prints it on A4.
+const POSTER_H = 880;
+const POSTER_W = (POSTER_H * 2382) / 3369;
+const POSTER_K = POSTER_H / 3369;
+const QR_BOX = { x: qr.box[0] * POSTER_K, y: qr.box[1] * POSTER_K, w: (qr.box[2] - qr.box[0]) * POSTER_K };
+const MODULE = QR_BOX.w / qr.n;
+const POSTER_X_C = PX - (QR_BOX.x + QR_BOX.w / 2);
+const POSTER_X_D = 800;
+
+const HONEST = "Example. Not a real business. Computer voice.";
+
+export const Scene6: React.FC = () => {
+  const t = useT();
+  const tf = t + scenes.s6.start;
+  // The pale ground opens out of the thread of scene 5.
+  const open = prog(t, -0.4, 0.9, curves.standard);
+  const slide = -W * whipK(t, LEN);
+
+  // The thread: level at each of its three heights, travelling between them.
+  const y = lerp(lerp(Y_A, Y_B, prog(t, B_AT - 0.3, 0.9, curves.glide)), Y_C, prog(t, C_AT, 0.9, curves.glide));
+  const voice = envelopeAngle(envStall, t - S6_VOICE_AT, 0, S6_VOICE_UNTIL) / 45;
+  const energy = ring(t, [[B_AT, 5], [CARD_AT, 4], [PAPER_AT, 6], [D_AT + 0.6, 4]], 1.1, 0.7) + 9 * voice;
+
+  // A: the drawing of the phone, then the phone itself.
+  const drawOutline = prog(t, 0.5, 1.3, curves.glide);
+  const real = prog(t, 2.3, 0.7, curves.standard);
+  const wireOut = 1 - prog(t, 2.5, 0.6, curves.standard);
+  // The first phone leaves upwards when the poster is printed.
+  const leave = prog(t, C_AT, 0.9, curves.leave);
+  const phoneY1 = 540 - leave * 1500;
+  const phone1 = t < C_AT + 1.0;
+
+  // B: the weaving, and the band sliding behind the phone into the card.
+  const weave = prog(t, B_AT, 1.5, curves.linear);
+  const bandGo = prog(t, CARD_AT - 0.35, 1.0, curves.leave);
+  const bandX = bandGo * 1150;
+  const bandOn = t >= B_AT && bandGo < 1;
+
+  // C: the QR code square by square, the paper out of the thread, the poster.
+  const qrDraw = prog(t, C_AT + 0.5, 1.5, curves.linear);
+  const paper = prog(t, PAPER_AT, 1.1, curves.settle);
+  const zoom = lerp(1.9, 1, prog(t, PAPER_AT - 0.1, 1.2, curves.glide));
+  const toD = prog(t, D_AT, 1.1, curves.glide);
+  const posterX = lerp(POSTER_X_C, POSTER_X_D, toD);
+  const posterOut = prog(t, READ_AT - 0.9, 0.9, curves.leave);
+  const posterOn = t >= C_AT + 0.4 && posterOut < 1;
+  const qrCx = QR_BOX.x + QR_BOX.w / 2;
+  const qrCy = QR_BOX.y + QR_BOX.w / 2;
+  const scan = prog(t, D_AT + 0.9, 0.5, curves.standard) * (1 - prog(t, READ_AT - 0.9, 0.3, curves.standard));
+
+  // D: the visitor's phone.
+  const visitorIn = prog(t, D_AT, 1.1, curves.settle);
+  const [vx, vy, vppp, vay] = track(t, [1640, 560, 1.25, 422], [
+    { at: READ_AT - 0.2, dur: 1.2, to: [PX, 540, 1.7, 360] },
+    { at: READ_AT + 1.0, dur: 5.0, to: [PX, 540, 1.78, 362], ease: curves.linear },
+  ] as Move[]);
+
+  const left1 = BODY.left;
+  const amp = (x: number) => {
+    if (t < C_AT) return energy * awayFrom(x, left1 - 30, left1 + BODY.w + 30, 220);
+    const pl = posterX - 20;
+    return energy * awayFrom(x, pl, pl + POSTER_W + 40, 200) * (t >= D_AT ? awayFrom(x, vx - 206 * vppp - 30, vx + 206 * vppp + 30, 200) : 1);
+  };
+
+  return (
+    <AbsoluteFill
+      style={{
+        clipPath: open < 1 ? `inset(${Math.max(0, Y_A - 6) * (1 - open)}px 0 ${(H - Y_A - 6) * (1 - open)}px 0)` : undefined,
+        transform: slide ? `translateX(${slide}px)` : undefined,
+      }}
+    >
+      <SkyGround poolX={PX} poolY={520} level={voice * 0.6} />
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+        <ThreadLine d={humLine(-8, t < 2.3 ? left1 : W * 2, () => y, tf, amp)} sw={SW} color={color.black} />
+        {/* The thread goes once around the phone it is about to become. */}
+        {t < 3.2 && <ThreadLine d={outlinePath(Y_A)} sw={SW} color={color.black} drawn={drawOutline} opacity={wireOut} />}
+        {/* The voice, woven: the band of the card, made by the thread. */}
+        {bandOn && (
+          <g transform={`translate(${bandX} 0)`}>
+            <path d={bandPath(y, weave)} fill={color.black} stroke={color.black} strokeWidth={SW} strokeLinejoin="round" />
+          </g>
+        )}
+      </svg>
+
+      {/* The drawing of the maker's first step, in the place where the screen will be. */}
+      {t < 3.2 && (
+        <svg
+          viewBox={`0 0 ${SCREEN_W} ${SCREEN_H}`}
+          width={SCREEN_W * PPP}
+          height={SCREEN_H * PPP}
+          style={{ position: "absolute", left: PX - (SCREEN_W / 2) * PPP, top: 540 - (SCREEN_H / 2) * PPP, opacity: wireOut }}
+        >
+          {WIRE.map(([x, yy, w, h, r], i) => (
+            <rect
+              key={i}
+              x={x}
+              y={yy}
+              width={w}
+              height={h}
+              rx={r}
+              fill={`rgba(0,0,12,${0.06 * prog(t, 1.5 + i * 0.07, 0.5, curves.standard)})`}
+              stroke="rgba(0,0,12,0.78)"
+              strokeWidth={2}
+              pathLength={1}
+              strokeDasharray="1 1"
+              strokeDashoffset={1 - prog(t, 1.1 + i * 0.07, 0.7, curves.glide)}
+            />
+          ))}
+        </svg>
+      )}
+
+      {phone1 && real > 0 && (
+        <Phone x={PX} y={phoneY1} ppp={PPP} on="light" opacity={real} shadow={real}>
+          <Shot
+            src={shotAt(t, [
+              [-9, "en/maker-record-stall-end.png"],
+              [CARD_AT, "en/card-stall-front.png"],
+              [FLIP_AT, "en/card-stall-qr.png"],
+            ])}
+          />
+        </Phone>
+      )}
+
+      {/* The poster: its QR code first, square by square, then the sheet out of the thread. */}
+      {posterOn && (
+        <AbsoluteFill style={{ clipPath: `inset(${Y_C}px 0 0 0)` }}>
+        <div
+          style={{
+            position: "absolute",
+            left: posterX - posterOut * 1500,
+            top: Y_C,
+            width: POSTER_W,
+            height: POSTER_H,
+            transformOrigin: `${qrCx}px ${qrCy}px`,
+            transform: `scale(${zoom})`,
+          }}
+        >
+          <div style={{ position: "absolute", inset: 0 }}>
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                transform: `translateY(${-(1 - paper) * (POSTER_H + 20)}px)`,
+                boxShadow: "0 30px 60px rgba(0,26,92,0.22), 0 4px 10px rgba(0,26,92,0.12)",
+                background: "#fff",
+              }}
+            >
+              <Img src={staticFile("captures/print/stall-poster.png")} style={{ width: POSTER_W, height: POSTER_H, display: "block" }} />
+            </div>
+          </div>
+          {paper < 1 && (
+            <div
+              style={{
+                position: "absolute",
+                left: QR_BOX.x - MODULE * 2,
+                top: QR_BOX.y - MODULE * 2,
+                width: QR_BOX.w + MODULE * 4,
+                height: QR_BOX.w + MODULE * 4,
+                background: "#fff",
+                opacity: prog(t, C_AT + 0.3, 0.4, curves.standard) * (1 - prog(t, PAPER_AT + 0.75, 0.3, curves.linear)),
+              }}
+            />
+          )}
+          {paper < 1 && (
+            <svg
+              viewBox={`0 0 ${qr.n} ${qr.n}`}
+              width={QR_BOX.w}
+              height={QR_BOX.w}
+              style={{ position: "absolute", left: QR_BOX.x, top: QR_BOX.y, opacity: 1 - prog(t, PAPER_AT + 0.75, 0.3, curves.linear) }}
+              shapeRendering="crispEdges"
+            >
+              {qr.modules.map((row, r) =>
+                row.map((m, c) => (m && (r * qr.n + c) / (qr.n * qr.n) < qrDraw ? <rect key={`${r}-${c}`} x={c} y={r} width={1.02} height={1.02} fill="#000145" /> : null)),
+              )}
+            </svg>
+          )}
+          {/* The scan: four corners around the code, nothing more. */}
+          {scan > 0 && (
+            <svg
+              viewBox="0 0 100 100"
+              width={QR_BOX.w + 44}
+              height={QR_BOX.w + 44}
+              style={{ position: "absolute", left: QR_BOX.x - 22, top: QR_BOX.y - 22, opacity: scan, transform: `scale(${lerp(1.12, 1, scan)})` }}
+            >
+              <path d="M2 22V2H22M78 2H98V22M98 78V98H78M22 98H2V78" fill="none" stroke={color.blue} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
+        </div>
+        </AbsoluteFill>
+      )}
+
+      {t >= D_AT && (
+        <Phone x={vx + (1 - visitorIn) * 760} y={vy + (1 - visitorIn) * 380} ay={vay} ppp={vppp} lean={(1 - visitorIn) * 7} on="light">
+          {t >= D_AT + 1.5 && (
+            <Shot
+              src={shotAt(t, [
+                [-9, "en/card-stall-page.png"],
+                [READ_AT, "en/card-stall-page-scroll-2.png"],
+              ])}
+            />
+          )}
+        </Phone>
+      )}
+
+      <div style={{ position: "absolute", left: 120, top: 330 }}>
+        <Headline at={0.5} out={B_AT - 0.5} size={88} color={color.black} accent={color.blue} lines={[["A", "family", "business", "has"], [{ w: "one", accent: true }, { w: "minute", accent: true }, "to", "talk."]]} />
+      </div>
+      <div style={{ position: "absolute", left: 120, top: 560 }}>
+        <Headline at={B_AT + 0.5} out={C_AT - 0.3} size={92} color={color.black} accent={color.blue} lines={[["Rawi", "turns", "it"], ["into", "a", { w: "card.", accent: true }]]} />
+      </div>
+      <div style={{ position: "absolute", left: 120, top: 400 }}>
+        <Headline at={PAPER_AT + 0.5} out={D_AT - 0.4} size={96} color={color.black} accent={color.blue} lines={[[{ w: "Print", accent: true }, { w: "it.", accent: true }], ["Put", "it", "on", "the", "stall."]]} />
+      </div>
+      <div style={{ position: "absolute", left: 120, top: 400 }}>
+        <Headline at={READ_AT + 0.3} out={LEN - 0.6} size={92} color={color.black} accent={color.blue} lines={[["Now", "every", "visitor"], [{ w: "understands.", accent: true }]]} />
+      </div>
+
+      {/* What is real here */}
+      <Enter at={2.6} out={C_AT - 0.2} dist={14} blur={4} style={{ position: "absolute", left: 120, bottom: 76 }}>
+        <div style={{ fontFamily: font.latin, fontSize: 30, fontWeight: 500, lineHeight: 1.36, color: "rgba(0,0,12,0.82)", whiteSpace: "nowrap" }}>{HONEST}</div>
+      </Enter>
+      <Enter at={PAPER_AT + 0.6} out={LEN - 0.5} dist={14} blur={4} style={{ position: "absolute", left: 120, bottom: 76 }}>
+        <div style={{ fontFamily: font.latin, fontSize: 30, fontWeight: 500, lineHeight: 1.36, color: "rgba(0,0,12,0.82)", whiteSpace: "nowrap" }}>
+          <div>{HONEST}</div>
+          <div style={{ opacity: prog(t, READ_AT, 0.5, curves.standard) }}>Its lines are the script. Its English was written by hand.</div>
+        </div>
+      </Enter>
+    </AbsoluteFill>
+  );
+};

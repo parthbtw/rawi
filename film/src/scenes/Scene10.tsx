@@ -28,9 +28,9 @@ export const Scene10: React.FC = () => {
     angle = Math.max(angle, (45 - breath) * open * (1 - fold));
   }
   return (
-    <AbsoluteFill>
-      <AbsoluteFill style={{ transform: `scale(${1 + 0.03 * (t / 18)})`, transformOrigin: `${W / 2}px ${H / 2}px` }}>
-        <WelcomeGround k={0.8} />
+    <AbsoluteFill style={{ opacity: prog(t, -0.5, 0.6, curves.linear) }}>
+      <AbsoluteFill>
+        <WelcomeGround k={0.8} drift={t / 18} />
       </AbsoluteFill>
       {LINES.map((line) => (
         <div key={line.at} style={{ position: "absolute", left: 0, width: W, top: 452, display: "flex", justifyContent: "center" }}>

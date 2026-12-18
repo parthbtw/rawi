@@ -142,3 +142,25 @@ export const awayFrom = (x: number, left: number, right: number, reach = 160) =>
   const u = Math.min(1, dist / reach);
   return u * u * (3 - 2 * u);
 };
+
+/** A soft step of the thread from one height to another, between two places along it. */
+export const stepY = (x: number, xa: number, xb: number, ya: number, yb: number) => {
+  const u = Math.min(1, Math.max(0, (x - xa) / (xb - xa)));
+  return ya + (yb - ya) * u * u * (3 - 2 * u);
+};
+
+/** The humming thread along a line whose height changes along the way. */
+export const humLine = (x0: number, x1: number, yOf: (x: number) => number, t: number, amp: (x: number) => number, step = 8) => {
+  const n = Math.max(1, Math.ceil(Math.abs(x1 - x0) / step));
+  let d = "";
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + ((x1 - x0) * i) / n;
+    const a = amp(x);
+    const dy =
+      a === 0
+        ? 0
+        : a * (0.62 * Math.sin(2 * Math.PI * (x / 236 - 1.1 * t)) + 0.38 * Math.sin(2 * Math.PI * (x / 392 + 0.83 * t) + 1.3));
+    d += `${i === 0 ? "M" : "L"}${r(x)} ${r(yOf(x) + dy)}`;
+  }
+  return d;
+};

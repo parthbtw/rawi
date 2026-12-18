@@ -152,3 +152,20 @@ export const arrive = (t: number, at: number, dur = 0.7) => {
     done: u >= 1,
   };
 };
+
+/** One move of the camera or of anything with several numbers: starts at `at`, lasts `dur`, ends on `to`. */
+export type Move = { at: number; dur: number; to: number[]; ease?: Curve };
+
+/** The value at time t of something that starts at `start` and makes the moves one after the other. */
+export const track = (t: number, start: number[], moves: Move[]) => {
+  let v = start;
+  for (const m of moves) {
+    if (t <= m.at) break;
+    const k = prog(t, m.at, m.dur, m.ease ?? curves.glide);
+    v = v.map((a, i) => lerp(a, m.to[i], k));
+  }
+  return v;
+};
+
+/** Share of the way of a whip that crosses a scene change at `at`: 0 before, 1 after. */
+export const whipK = (t: number, at: number, dur = 0.6) => prog(t, at - dur / 2, dur, curves.whip);

@@ -8,6 +8,7 @@ import { SkyGround } from "../kit/Ground";
 import { ThreadLine } from "../kit/Thread";
 import { Enter, Headline, Label } from "../kit/Type";
 import { color, font } from "../kit/tokens";
+import { S8_THREAD_Y } from "./Scene8";
 
 type Row = { name: string; mixat: number; casablanca: number; ours?: boolean };
 const ROWS: Row[] = [
@@ -19,7 +20,7 @@ const ROWS: Row[] = [
 const X0 = 128;
 /** Film px for one percentage point: the same for both test sets. */
 const PX = 31;
-const ROW_Y = [486, 668, 850];
+const ROW_Y = [520, 700, 880];
 const GREY = "rgba(0,0,12,0.56)";
 const BAR_GREY = "rgba(0,0,12,0.3)";
 
@@ -48,7 +49,7 @@ const Bar: React.FC<{ row: Row; i: number }> = ({ row, i }) => {
         style={{
           position: "absolute",
           left: X0,
-          top: y - (row.ours ? 86 : 70),
+          top: y - (row.ours ? 92 : 100),
           fontFamily: font.latin,
           fontSize: row.ours ? 50 : 36,
           fontWeight: row.ours ? 600 : 500,
@@ -99,21 +100,23 @@ const phonePath = (cx: number, bottom: number, w: number, h: number, r: number) 
   const l = cx - w / 2;
   const rt = cx + w / 2;
   const top = bottom - h;
+  // Along the bottom first, up the far side, over the top and down again, so the outline closes.
   return (
-    `L${l + r} ${bottom}Q${l} ${bottom} ${l} ${bottom - r}V${top + r}Q${l} ${top} ${l + r} ${top}` +
-    `H${rt - r}Q${rt} ${top} ${rt} ${top + r}V${bottom - r}Q${rt} ${bottom} ${rt - r} ${bottom}`
+    `H${rt - r}Q${rt} ${bottom} ${rt} ${bottom - r}V${top + r}Q${rt} ${top} ${rt - r} ${top}` +
+    `H${l + r}Q${l} ${top} ${l} ${top + r}V${bottom - r}Q${l} ${bottom} ${l + r} ${bottom}`
   );
 };
 
 export const Scene9: React.FC = () => {
   const t = useT();
   const PHONES = [1236, 1478, 1720];
-  const BASE = 800;
-  const d = `M0 ${BASE}` + PHONES.map((cx) => phonePath(cx, BASE, 176, 356, 34) + `H${cx + 121}`).join("") + `H${W}`;
+  const BASE = 884;
+  const d = `M0 ${BASE}` + PHONES.map((cx) => phonePath(cx, BASE, 176, 356, 34)).join("") + `H${W}`;
   const drawn = prog(t, CHART_OUT + 0.4, 2.4, curves.glide);
 
+  const open = prog(t, -0.4, 0.9, curves.standard);
   return (
-    <AbsoluteFill>
+    <AbsoluteFill style={{ clipPath: open < 1 ? `inset(${(S8_THREAD_Y - 6) * (1 - open)}px 0 ${(H - S8_THREAD_Y - 6) * (1 - open)}px 0)` : undefined }}>
       <SkyGround poolX={1300} poolY={520} />
 
       {/* What is measured */}
@@ -130,18 +133,18 @@ export const Scene9: React.FC = () => {
       </div>
 
       {/* Which test */}
-      <Enter at={3.0} out={SWITCH - 0.1} dist={20} style={{ position: "absolute", right: 128, top: 92, textAlign: "right" }}>
-        <div style={{ fontFamily: font.latin, fontSize: 44, fontWeight: 600, color: color.black, whiteSpace: "nowrap" }}>Mixat test set</div>
+      <Enter at={3.0} out={SWITCH - 0.1} dist={20} style={{ position: "absolute", left: X0, top: 286 }}>
+        <div style={{ fontFamily: font.latin, fontSize: 46, fontWeight: 600, color: color.black, whiteSpace: "nowrap" }}>Mixat test set</div>
       </Enter>
-      <Enter at={SWITCH + 0.2} out={CHART_OUT} dist={20} style={{ position: "absolute", right: 128, top: 92, textAlign: "right" }}>
-        <div style={{ fontFamily: font.latin, fontSize: 44, fontWeight: 600, color: color.black, whiteSpace: "nowrap" }}>Casablanca Emirati test set</div>
+      <Enter at={SWITCH + 0.2} out={CHART_OUT} dist={20} style={{ position: "absolute", left: X0, top: 286 }}>
+        <div style={{ fontFamily: font.latin, fontSize: 46, fontWeight: 600, color: color.black, whiteSpace: "nowrap" }}>Casablanca Emirati test set</div>
       </Enter>
 
       {ROWS.map((row, i) => (
         <Bar key={row.name} row={row} i={i} />
       ))}
 
-      <Label at={5.0} out={CHART_OUT} size={30} color="rgba(0,0,12,0.75)" style={{ position: "absolute", right: 128, top: 158, textAlign: "right" }}>
+      <Label at={5.0} out={CHART_OUT} size={30} color="rgba(0,0,12,0.75)" style={{ position: "absolute", right: 128, top: 300, textAlign: "right" }}>
         Never trained on these tests.
       </Label>
 
@@ -161,7 +164,7 @@ export const Scene9: React.FC = () => {
           );
         })}
       </svg>
-      <div style={{ position: "absolute", left: X0, top: 392 }}>
+      <div style={{ position: "absolute", left: X0, top: 300 }}>
         <Headline
           at={PEOPLE_IN}
           size={66}
@@ -171,7 +174,7 @@ export const Scene9: React.FC = () => {
           lines={[["Three", "people", "who", "speak"], ["Emirati", "Arabic", "tried", "it"], ["on", "their", "own", "phones."]]}
         />
       </div>
-      <div style={{ position: "absolute", left: X0, top: 700 }}>
+      <div style={{ position: "absolute", left: X0, top: 600 }}>
         <Headline
           at={ALL_THREE}
           size={50}
