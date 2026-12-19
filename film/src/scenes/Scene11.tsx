@@ -29,6 +29,9 @@ const CREDITS_AT = OPEN_AT + 2.5;
 const QR_OUT = 15.6;
 const CODE_X = 1400;
 const CODE_Y = 470;
+/** The point the slow push moves in on: the middle of the mark, the name and the address. */
+const PUSH_X = MARK_X;
+const PUSH_Y = 540;
 
 /** The code that opens the live app. Dark squares on a white plate, with the quiet edge a scanner needs. */
 const Code: React.FC<{ cx: number; cy: number; module: number }> = ({ cx, cy, module }) => {
@@ -66,8 +69,9 @@ export const Scene11: React.FC = () => {
   const armOut = prog(t, QR_OUT, 0.5, curves.standard);
   const arm = lerp(lerp(W * 1.2, 5 * sw, armIn), W * 1.6, armOut);
   const textOut = QR_OUT;
-  // While the card is read, the camera keeps moving in on the code, 3 percent in 11.6 s, so the
-  // picture is never dead still; the code itself only grows, by a fraction of a module.
+  // While the card is read, the camera keeps moving in on the name, 3 percent in 11.6 s, so the
+  // picture is never dead still. The code and its line stay still and pixel sharp, so that it scans
+  // as well at the end as when it arrived.
   const push = 1 + 0.03 * prog(t, OPEN_AT + 2.0, QR_OUT - OPEN_AT - 2.0, curves.linear);
 
   return (
@@ -78,7 +82,7 @@ export const Scene11: React.FC = () => {
           <WelcomeGround k={0.8} glide={S10_END_GLIDE - 20 * t} />
         </AbsoluteFill>
       )}
-      <AbsoluteFill style={push > 1 ? { transform: `scale(${push})`, transformOrigin: `${CODE_X}px ${CODE_Y}px` } : undefined}>
+      <AbsoluteFill style={push > 1 ? { transform: `scale(${push})`, transformOrigin: `${PUSH_X}px ${PUSH_Y}px` } : undefined}>
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", inset: 0 }}>
           <Stitch cx={cx} cy={y} sw={sw} angle={angle} armL={arm} armR={arm} color={ink} />
         </svg>
@@ -102,15 +106,15 @@ export const Scene11: React.FC = () => {
             <div>Music and sounds: original, made for this film</div>
           </div>
         </Enter>
-
-        {/* The code: in by 3:46, until 3:57.6 */}
-        <div style={{ position: "absolute", inset: 0, opacity: clamp01((t - CODE_AT) / 0.5) * (1 - prog(t, QR_OUT, 0.4, curves.leave)) }}>
-          <Code cx={CODE_X} cy={CODE_Y} module={16} />
-          <div style={{ position: "absolute", left: CODE_X - 300, width: 600, top: 812, textAlign: "center", fontFamily: font.latin, fontSize: 34, fontWeight: 500, color: "rgba(255,255,255,0.88)" }}>
-            Scan to open the live app
-          </div>
-        </div>
       </AbsoluteFill>
+
+      {/* The code: in by 3:46, until 3:57.6 */}
+      <div style={{ position: "absolute", inset: 0, opacity: clamp01((t - CODE_AT) / 0.5) * (1 - prog(t, QR_OUT, 0.4, curves.leave)) }}>
+        <Code cx={CODE_X} cy={CODE_Y} module={16} />
+        <div style={{ position: "absolute", left: CODE_X - 300, width: 600, top: 812, textAlign: "center", fontFamily: font.latin, fontSize: 34, fontWeight: 500, color: "rgba(255,255,255,0.88)" }}>
+          Scan to open the live app
+        </div>
+      </div>
     </AbsoluteFill>
   );
 };

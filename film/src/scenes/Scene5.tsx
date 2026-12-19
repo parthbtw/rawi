@@ -68,6 +68,8 @@ const PHRASE_ROW = 630; // the phrase of the day and its Add to my passport line
 const START = [PX, S5_THREAD_Y, 1.33, UNDERLINE];
 /** The word has flown into the passport count. */
 const FLOWN = tk(6.75);
+/** The word lands in the count (capture 6.823 s): the thread gives a small pluck with the landing sound. */
+const LANDED = tk(6.823);
 const MOVES: Move[] = [
   { at: 0.3, dur: FLOWN - 0.3, to: [PX, S5_THREAD_Y, 1.36, UNDERLINE], ease: curves.linear },
   // The word is in the passport: in on the first caption, its line still on the thread.
@@ -118,7 +120,7 @@ export const Scene5: React.FC = () => {
   // The thread comes in at the height it had in scene 4 and swings level.
   const entry = lerp(S4_END_THREAD_Y, S5_THREAD_Y, prog(t, 0.05, 0.9, curves.settle));
   const yOf = (x: number) => stepY(x, 0, 560, entry, S5_THREAD_Y);
-  const energy = ring(t, [[0.3, 6], [LIT_AT, 7], [SHEET_UP, 3], [PASSPORT_AT, 3], [STAMP_AT, 4], [MORE_AT, 4], [PHRASE_AT, 3], [PHRASE_TAP + 0.1, 4]], 1.2, 0.7);
+  const energy = ring(t, [[0.3, 6], [LIT_AT, 7], [LANDED, 3], [SHEET_UP, 3], [PASSPORT_AT, 3], [STAMP_AT, 4], [MORE_AT, 4], [PHRASE_AT, 3], [PHRASE_TAP + 0.1, 4]], 1.2, 0.7);
   const amp = (x: number) => energy * awayFrom(x, left - 30, right + 30, 240);
   const lit = prog(t, LIT_AT, 0.3, curves.standard) * (1 - prog(t, LIT_END, 0.7, curves.standard));
 

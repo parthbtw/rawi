@@ -103,6 +103,7 @@ sfx(S5 + 0.5, "thread-pluck-low-01", -10, "Scene 5: Some words carry a whole pla
 sfx(S5 + 2.524, "tap-01", -12, "the story is opened")
 sfx(S5 + 5.211, "tap-02", -12, "Play")
 sfx(S5 + 6.68, "whoosh-01", -17, "in on the first caption, once the word is in the passport count")
+sfx(S5 + 6.753, "weave-tick-02", -15, "the word lands in the passport count (1:22.75)", pan=0.35)
 voice(S5 + 5.335, "heritage-2.wav", 0, 2.6, 2.7, "the story's first line, a computer voice", fade_out=0.12)
 sfx(S5 + 6.0, "thread-pluck-06", -9, "the heritage word lights up")
 sfx(S5 + 8.049, "tap-01", -14, "pause")

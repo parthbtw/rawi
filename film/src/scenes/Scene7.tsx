@@ -108,6 +108,25 @@ const LIGHTS = Array.from({ length: 9 * 34 }, (_, i) => {
   };
 });
 
+// Threads run out from the speaker's phone: one to each reader as it lands (on its pluck), then a few
+// on into the room of lights. A line that arrives runs along the readers' threads; the music's bar hits
+// run out along the others. Like the lights, they are a drawing.
+const READER_LANDS = [9.0, 9.3, 9.6];
+const FAN = [
+  [0, 12],
+  [1, 17],
+  [0, 21],
+  [2, 23],
+  [1, 27],
+  [0, 30],
+  [2, 31],
+].map(([row, col]) => LIGHTS[row * 34 + col]);
+const FAN_AT = 9.6;
+const THREADS_OUT = LANG_AT - 0.45;
+/** A thread from one point to another, sagging upwards like a line thrown across the room. */
+const arc = (sx: number, sy: number, ex: number, ey: number, lift: number) =>
+  `M${sx.toFixed(1)} ${sy.toFixed(1)}Q${((sx + ex) / 2).toFixed(1)} ${Math.max(215, Math.min(sy, ey) - lift).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+
 export const Scene7: React.FC = () => {
   const t = useT();
   const tf = t + scenes.s7.start;
@@ -197,6 +216,47 @@ export const Scene7: React.FC = () => {
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         <ThreadLine d={humLine(-W, W + 8, yOf, tf, amp)} sw={SW} color={color.white} />
       </svg>
+
+      {/* The threads from the speaker's phone, a drawing */}
+      {t >= READER_LANDS[0] - 0.2 && t < THREADS_OUT + 0.45 && (
+        <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", inset: 0, opacity: 1 - prog(t, THREADS_OUT, 0.45, curves.standard) }}>
+          {READERS.map((r, i) => {
+            const come = prog(t, ROOM_AT + r.delay, 1.1, curves.settle);
+            const drawn = prog(t, READER_LANDS[i] - 0.15, 0.4, curves.standard);
+            if (drawn <= 0) return null;
+            const hTop = hy - 433 * hppp * (1 + (0.01 * t) / 8);
+            const rx = r.x1 + (1 - come) * 1500;
+            const d = arc(hx, hTop, rx, ROOM_Y - 433 * ROOM_PPP, 70 + 0.1 * Math.abs(rx - hx));
+            return (
+              <g key={i}>
+                <path d={d} pathLength={1} fill="none" stroke={color.white} strokeOpacity={0.7} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${drawn} 1`} />
+                {LINES_AT.map((at, k) => {
+                  const u = prog(t, at - 0.34, 0.34, curves.linear);
+                  return u > 0 && u < 1 ? (
+                    <path key={k} d={d} pathLength={1} fill="none" stroke={color.white} strokeWidth={5} strokeLinecap="round" strokeDasharray="0.12 1.2" strokeDashoffset={0.12 - u * 1.12} />
+                  ) : null;
+                })}
+              </g>
+            );
+          })}
+          {FAN.map((l, i) => {
+            const drawn = prog(t, FAN_AT + i * 0.05, 0.45, curves.standard);
+            if (drawn <= 0) return null;
+            const d = arc(hx, hy - 433 * hppp * (1 + (0.01 * t) / 8), l.x, l.y, 40 + 0.05 * Math.abs(l.x - hx));
+            return (
+              <g key={i}>
+                <path d={d} pathLength={1} fill="none" stroke={color.white} strokeOpacity={0.36} strokeWidth={2} strokeLinecap="round" strokeDasharray={`${drawn} 1`} />
+                {BAR_HITS.map((b, k) => {
+                  const u = prog(t, b, 0.6, curves.linear);
+                  return u > 0 && u < 1 ? (
+                    <path key={k} d={d} pathLength={1} fill="none" stroke={color.white} strokeOpacity={0.75} strokeWidth={3} strokeLinecap="round" strokeDasharray="0.1 1.2" strokeDashoffset={0.1 - u * 1.1} />
+                  ) : null;
+                })}
+              </g>
+            );
+          })}
+        </svg>
+      )}
 
       {/* The host */}
       <Phone x={hx} y={hy + (1 - hostIn) * 1300} ppp={hppp * (1 + 0.01 * t / 8)} turnY={hostRest.turnY} turnX={hostRest.turnX} on="dark">
