@@ -68,7 +68,7 @@ voice(S2 + 2.0, "mixat-test-00994.wav", 0.2, 1.0, 10.5, "Scene 2: the one word a
 sfx(S2 + 6.0, "split-01", -7, "the thread snags under the wrong letter")
 ticks(19.62, 20.9, 14, -15, -0.5, 0.45, "the thread becomes a thousand pieces", ease=0.8)
 sfx(20.0, "rise-2s", -17, "the count runs up to the number")
-sfx(22.0, "low-hit-02", -4 + ON_MUSIC_HIT, "the number lands")
+sfx(22.0, "low-hit-02", -5 + ON_MUSIC_HIT, "the number lands")
 sfx(24.0, "low-hit-01", -9, "the wrong pieces run to one side")
 sfx(24.0, "whoosh-02", -13, pan=0.4)
 sfx(25.56, "whoosh-04", -10, "the pieces are pulled into one thread")
@@ -82,35 +82,38 @@ sfx(32.0, "thread-pluck-05", -13, "Al Dhafra's voices, understood.")
 sfx(34.85, "fold-01", -10, "the mark folds")
 sfx(34.82, "whoosh-05", -16, "the camera tilts up into the pale sky")
 
-# Scene 4: Listen, one live take. The take starts at 39.8333; its microphone
-# file starts at 44.122, with 0.8 s before the first voice.
-TAKE = S4 + 3.8333333
-MIC = TAKE + 4.289
+# Scene 4: Listen, one live take (the retake). The take starts at 39.7667; its
+# microphone file starts at 44.091, with 0.8 s before the first voice.
+TAKE = S4 + 3.7666667
+MIC = TAKE + 4.324
 sfx(S4 + 4.0, "thread-pluck-low-02", -13, "Scene 4: Someone speaks Emirati.")
-sfx(TAKE + 1.984, "tap-01", -11, "the tap on Start listening")
+sfx(TAKE + 2.058, "tap-01", -11, "the tap on Start listening")
 sfx(S4 + 6.1, "whoosh-03", -20, "closer as Listen opens")
-sfx(TAKE + 4.194, "tap-02", -11, "the tap on the microphone")
-voice(MIC + 0.7, "listen-mic.wav", 0.7, 25.7, 7.5, "the two Mixat voices, as the app heard them", fade_in=0.05, fade_out=0.15)
-for n, line_at in enumerate([8.323, 10.894, 13.654, 18.019, 25.132]):
-    sfx(TAKE + line_at, f"weave-tick-0{[1, 5, 3, 7, 2][n]}", -19, "a caption line is written" if n == 0 else None, pan=0.35)
-sfx(S4 + 29.5, "thread-pluck-low-01", -12, "the first fact")
-sfx(S4 + 34.3, "whoosh-01", -13, "the phone leaves")
-sfx(S4 + 35.5, "low-hit-01", -10, "On any phone. Nothing to install.")
-sfx(S4 + 35.5, "thread-pluck-03", -11)
+sfx(TAKE + 4.143, "tap-02", -11, "the tap on the microphone")
+voice(MIC + 0.7, "listen-mic-2.wav", 0.7, 13.3, 7.5, "the two Mixat voices, as the app heard them", fade_in=0.05, fade_out=0.15)
+for n, line_at in enumerate([8.189, 10.691, 18.033]):
+    sfx(TAKE + line_at, f"weave-tick-0{[1, 5, 3][n]}", -19, "a caption line is written" if n == 0 else None, pan=0.35)
+sfx(S4 + 28.0, "thread-pluck-low-01", -12, "the first fact")
+sfx(S4 + 34.0, "low-hit-01", -10, "On any phone. Nothing to install.")
+sfx(S4 + 34.0, "thread-pluck-03", -11)
 sfx(S5 - 0.465, "whoosh-03", -9, "the whip to the heritage words")
 
-# Scene 5: heritage words.
+# Scene 5: heritage words. One take of the live app; its first frame is at S5 - 0.07.
 sfx(S5 + 0.5, "thread-pluck-low-01", -10, "Scene 5: Some words carry a whole place.")
-sfx(S5 + 1.85, "whoosh-01", -17, "in on the first caption")
-voice(S5 + 1.93, "heritage-2.wav", 0, 2.6, 2.7, "the story's first line, a computer voice", fade_out=0.12)
-sfx(S5 + 2.5, "thread-pluck-06", -9, "the heritage word lights up")
-sfx(S5 + 5.0, "tap-01", -9, "the word is tapped")
-sfx(S5 + 5.0, "whoosh-02", -19)
-sfx(S5 + 6.5, "tap-02", -10, "its page")
-sfx(S5 + 6.5, "thread-pluck-low-02", -9)
-sfx(S5 + 12.88, "whoosh-02", -17, "the passport")
-sfx(S5 + 13.0, "stamp-01", -7, "the stamp")
-sfx(S5 + 13.5, "thread-pluck-04", -11)
+sfx(S5 + 2.524, "tap-01", -12, "the story is opened")
+sfx(S5 + 5.211, "tap-02", -12, "Play")
+sfx(S5 + 5.31, "whoosh-01", -17, "in on the first caption")
+voice(S5 + 5.335, "heritage-2.wav", 0, 2.6, 2.7, "the story's first line, a computer voice", fade_out=0.12)
+sfx(S5 + 6.0, "thread-pluck-06", -9, "the heritage word lights up")
+sfx(S5 + 8.049, "tap-01", -14, "pause")
+sfx(S5 + 9.035, "tap-01", -9, "the word is tapped")
+sfx(S5 + 9.33, "whoosh-02", -19, "its sheet")
+sfx(S5 + 9.5, "thread-pluck-low-02", -9, "138 heritage words, explained.")
+sfx(S5 + 14.244, "whoosh-02", -21, "the sheet goes down")
+sfx(S5 + 15.795, "tap-02", -10, "the passport count is tapped")
+sfx(S5 + 15.93, "whoosh-02", -17, "the passport")
+sfx(S5 + 16.4, "stamp-01", -7, "the stamp")
+sfx(S5 + 17.0, "thread-pluck-04", -11, "Collect the ones you hear.")
 sfx(S6 - 2.0, "rise-2s", -17, "into the stall story")
 
 # Scene 6: the stall story. The maker take's voice starts at 102.0.
@@ -126,16 +129,19 @@ sfx(S6 + 10.25, "whoosh-02", -14, "the band goes into the phone")
 sfx(S6 + 10.5, "low-hit-01", -8, "the card")
 sfx(S6 + 10.5, "thread-pluck-05", -9)
 sfx(S6 + 12.4, "whoosh-01", -17, "the card flips")
-sfx(S6 + 12.5, "tap-01", -11)
+sfx(S6 + 12.254, "tap-01", -11, "the tap that turns the card")
 sfx(S6 + 12.5, "thread-pluck-06", -10)
 sfx(S6 + 14.0, "whoosh-03", -13, "the code is drawn square by square")
 ticks(S6 + 14.5, S6 + 16.0, 13, -14, 0.5, 0.2)
 sfx(S6 + 16.0, "paper-slide-01", -8, "the poster comes out of the printer")
-sfx(S6 + 24.0, "whoosh-01", -13, "a visitor's phone")
-sfx(S6 + 25.0, "tap-02", -9, "the scan")
-sfx(S6 + 25.5, "thread-pluck-06", -8)
-sfx(S6 + 26.2, "whoosh-02", -16)
-sfx(S6 + 26.8, "thread-pluck-low-01", -9, "Now every visitor understands.")
+sfx(S6 + 20.5, "whoosh-01", -13, "a visitor's phone")
+sfx(S6 + 20.85, "tap-02", -9, "the scan")
+sfx(S6 + 21.775, "tap-01", -11, "the visitor taps play")
+sfx(S6 + 22.125, "whoosh-02", -16)
+voice(S6 + 22.41, "stall-dates.wav", 0, 9.4, 1.0, "the card's own sound on the visitor's phone, a computer voice", fade_out=0.5)
+sfx(S6 + 22.5, "thread-pluck-low-01", -9, "Now every visitor understands.")
+sfx(S6 + 27.5, "weave-tick-03", -17, "the second line is marked", pan=0.35)
+sfx(S6 + 30.683, "weave-tick-05", -17, "the third line is marked", pan=0.35)
 sfx(S7 - 0.465, "whoosh-03", -10, "the whip to the Majlis")
 
 # Scene 7: Majlis.
@@ -154,7 +160,7 @@ sfx(S7 + 20.5, "thread-pluck-06", -8, "Urdu.", pan=0.35)
 for n, name in enumerate(["01", "02", "03", "04", "05", "06", "06"]):
     sfx(S8 + n, f"thread-pluck-{name}", -9 if n < 6 else -7, "Scene 8: the pills, one a beat" if n == 0 else None, pan=-0.45)
 sfx(S8 + 6.0, "thread-pluck-low-01", -10)
-sfx(S8 + 6.9, "whoosh-01", -12, "the wall leaves")
+sfx(S8 + 7.4, "whoosh-01", -12, "the wall leaves")
 sfx(S8 + 9.25, "whoosh-02", -12, "the phone turns to Arabic")
 sfx(S8 + 11.0, "low-hit-01", -7 + ON_MUSIC_HIT, "And it all works in Arabic too.")
 sfx(S8 + 11.0, "thread-pluck-low-01", -9)
@@ -166,7 +172,7 @@ sfx(S9 + 1.7, "weave-tick-06", -13, pan=-0.5)
 sfx(S9 + 4.0, "thread-pluck-low-02", -9, "a bar lands: OpenAI")
 sfx(S9 + 5.0, "thread-pluck-low-01", -9, "a bar lands: the model before our training")
 sfx(S9 + 6.0, "thread-pluck-05", -6, "a bar lands: Rawi")
-sfx(S9 + 6.0, "low-hit-02", -7)
+sfx(S9 + 6.0, "low-hit-02", -8)
 sfx(S9 + 10.0, "whoosh-01", -13, "the second test set")
 sfx(S9 + 11.0, "thread-pluck-low-01", -9)
 sfx(S9 + 11.0, "thread-pluck-05", -9)
@@ -188,7 +194,7 @@ sfx(S10 + 17.0, "low-hit-01", -11)
 
 # Scene 11: the end card.
 sfx(S11 - 0.4, "whoosh-04", -13, "Scene 11: the ground falls to black")
-sfx(S11 + 0.0, "low-hit-03", -6)
+sfx(S11 + 0.0, "low-hit-03", -7.5)
 sfx(S11 + 4.0, "open-01", -8, "the mark opens once more")
 sfx(S11 + 4.6, "thread-pluck-low-01", -8, "the name")
 sfx(S11 + 15.6, "fold-01", -10, "the mark folds flat")
@@ -208,7 +214,17 @@ def main():
         "music": {"file": opt("--music", "music-v2-full.wav"), "gain_db": float(opt("--music-gain", "0"))},
         "duck_db": float(opt("--duck", "0")),
         "silence": [[0, 2.0], [238.5, 240]],
-        "dips": [],
+        # Until the music is cut again for the new voice times, the mixer moves it by hand:
+        # a minus value dips the music, a plus value lifts it where its own step no longer has a voice.
+        "dips": [
+            # Listen: the two voices now end at 57.4, the music's own step lasts to 70.0. Lifted back until then.
+            {"from": 57.6, "to": 70.6, "db": 12, "edge": 0.6},
+            # Heritage: the voice moved from 77.9 to 81.3. The old step is lifted, the new place is dipped.
+            {"from": 77.4, "to": 80.9, "db": 9, "edge": 0.4},
+            {"from": 80.9, "to": 84.3, "db": -13, "edge": 0.4},
+            # Stall: the visitor hears the story a second time.
+            {"from": 120.1, "to": 129.9, "db": -12, "edge": 0.5},
+        ],
         "cues": cues,
     }
     out = os.path.join(FILM, "audio", "cues.json")
