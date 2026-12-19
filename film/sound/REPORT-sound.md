@@ -21,8 +21,8 @@ Everything below was measured from the files as they were delivered, by the scri
 | No harsh build-up from 2 to 5 kHz | That band holds between -31.1 and -16.1 dB of the energy of each scene. The three example films hold -12 to -18 dB there, so this music is no sharper than they are | met |
 | Stereo that also works on one speaker | Correlation of left and right: 0.83 for the whole film, 0.74 in the widest scene (1 is mono, 0 is unrelated, below 0 would cancel on one speaker) | met |
 | Carries on small speakers (this project's yardstick: through a stand-in for a phone speaker the whole film loses no more loudness than the example films do, at most 5.5 dB) | The whole film loses 3.6 dB on the phone stand-in and 1.8 dB on the laptop stand-in. The scene that loses most on a phone is scene 2: 6.9 dB (section 7) | met |
-| Little work for the limiter (this project's yardstick: no cut deeper than 3 dB) | Its deepest cut is 2.8 dB, at 2:40.8. It cuts by 2 dB or more for 0.47 s of the 240 (section 10) | met |
-| No clicks | Nothing is looped, so there are no loop points. All 3,330 sounds placed in the score start and end at zero (largest first or last sample: -240 dBFS) | met |
+| Little work for the limiter (this project's yardstick: no cut deeper than 3 dB) | Its deepest cut is 2.8 dB, at 2:40.8. It cuts by 2 dB or more for 0.50 s of the 240 (section 10) | met |
+| No clicks | Nothing is looped, so there are no loop points. All 3,236 sounds placed in the score start and end at zero (largest first or last sample: -240 dBFS) | met |
 
 ## 2. What is new in this version
 
@@ -32,7 +32,7 @@ Everything below was measured from the files as they were delivered, by the scri
 - Scene 2 follows the picture: the word at 0:10.0 with the ring of the thread, the count from 0:21.0 and the number at 0:22.0. Nothing hits at 0:25.0 any more.
 - Rendered again on 19 December at 04:39 Dubai for the times of the retake: the two voices of the live take now end at 0:57.4, the example story's sentence is at 1:21.3, and a new voice, the card's own sound on a visitor's phone, speaks from 2:00.4 to 2:09.8. The music dips for each of them.
 - Scene 4: the motif returns in full at 1:04.0, with the first fact, and now plays in the clear after the voices.
-- Scenes 5 and 6 are written around the real lengths of the voices: one sentence in scene 5, the stall once in scene 6. The motif plays more, and the lift at 2:02.0 is played in full.
+- Scenes 5 and 6 are written around the voices of the retake (rendered on 19 December at 05:30 Dubai). In scene 5 the motif's first two bars come before the example story's sentence and the motif plays in full from 1:26.0, after it. In scene 6 the lift moves to 1:54.0, with the poster, and the music steps back under the visitor's voice, which now speaks where the lift was. The hit that opens scene 7 at 2:10.0 is no longer held down by the dip of that voice.
 - Scene 10 has three phrases of three bars, one for each line on screen.
 - The end: a dark held D sounds under the address and the code and has died by 3:56.0. Version 1 was silent from 3:51.8.
 - A cleaner low end: the drums, the pulse and the bass have a steeper low cut. In scene 2, what lies under 30 Hz was 27.4 dB below the level of the scene in version 1, which missed this project's yardstick of 30. Section 1 has the new figure.
@@ -86,19 +86,22 @@ Each is exactly 240.000 s (11,520,000 samples), 48 kHz, 24 bit, stereo. The stem
 | 1:08.0 | 35 | The second half of the motif. |
 | 1:12.0 | 37 | The motif's answer begins. A shaker joins. |
 | 1:14.0 | 38 | Three notes climb. A soft rise leads into the next scene. |
-| 1:16.0 | 39 | The groove starts: a light hand drum, bass and the first bar of the motif. |
-| 1:18.0 | 40 | The plucked string keeps to two long notes. |
-| 1:22.0 | 42 | The motif in full. Its first bar is under the example story's one sentence (1:21.3 to 1:23.9). |
-| 1:30.0 | 46 | The motif's answer, doubled an octave lower. Low strings join. |
+| 1:16.0 | 39 | The groove starts: a light hand drum, bass and the first two bars of the motif. |
+| 1:20.0 | 41 | The plucked string rings one long note into the example story's one sentence (1:21.3 to 1:23.9), then leaves the line to the thread pluck that lights up the heritage word. |
+| 1:25.0 | 43, beat 3 | As the word page opens, a rising answer from the strings. |
+| 1:26.0 | 44 | The motif in full. |
+| 1:30.0 | 46 | Low strings join. |
+| 1:33.5 | 47, beat 4 | A short drum fill. |
+| 1:34.0 | 48 | The motif's answer, doubled an octave lower. |
 | 1:37.0 | 49, beat 3 | A rising answer from the strings and a half bar drum fill. |
 | 1:38.0 | 50 | A fuller drum pattern, and the first half of the motif. |
-| 1:42.0 | 52 | The stall's voice speaks. The plucked string keeps to single long notes. |
+| 1:42.0 | 52 | The stall's voice speaks (1:42.0 to 1:45.8). The plucked string keeps to single long notes. |
 | 1:46.0 | 54 | Low strings join. |
 | 1:50.0 | 56 | The second half of the motif, and a rising answer from the strings. |
-| 1:54.0 | 58 | High strings join, the shaker doubles its speed and the motif's answer is doubled an octave lower. |
-| 2:02.0 | 62 | The lift: the chords turn to F, C, D minor, B flat, the line moves higher, a low hit lands and claps join on beats 2 and 4. It plays under the card's own sound on the visitor's phone (2:00.4 to 2:09.8). |
+| 1:54.0 | 58 | The lift, as the poster comes out of the printer: the chords turn to F, C, D minor, B flat, the line moves higher with its low octave, a low hit lands, high strings join, the shaker doubles its speed and claps join on beats 2 and 4. |
+| 2:00.0 | 61 | The card's own sound plays on the visitor's phone (2:00.4 to 2:09.8) and the music steps back: the same four chords, single long notes of the motif, no claps. The lift's last note rings on into the voice. |
 | 2:09.0 | 65, beat 3 | A half bar drum fill and a rise into bar 66. |
-| 2:10.0 | 66 | One hit, then the music holds back for one voice: held strings, a soft pulse, single notes. |
+| 2:10.0 | 66 | One hit, in the clear just after the visitor's voice, then the music holds back for one voice: held strings, a soft pulse, single notes. |
 | 2:17.0 | 69, beat 3 | A half bar drum fill and a rise. |
 | 2:18.0 | 70 | The room opens: the largest hit of the scene, in a breath of the voice, and full strings from the bottom to the top, far out to the sides. The drums stay light while the voice goes on. |
 | 2:28.0 | 75 | The three phones: a fuller drum, jingles, and the strings take the motif. A clap marks each language as it is named, on beats 2 and 4 and on beat 2 of the next bar. |
@@ -122,7 +125,7 @@ Each is exactly 240.000 s (11,520,000 samples), 48 kHz, 24 bit, stereo. The stem
 
 ## 5. Loudness
 
-Integrated loudness -16.2 LUFS (ITU-R BS.1770-4, both gates). Loudness range 16.2 LU. Loudest three seconds: -10.4 LUFS. True peak -2.41 dBTP, sample peak -2.70 dBFS.
+Integrated loudness -16.2 LUFS (ITU-R BS.1770-4, both gates). Loudness range 15.9 LU. Loudest three seconds: -10.4 LUFS. True peak -2.41 dBTP, sample peak -2.70 dBFS.
 
 Loudness of each scene and of each stem inside it, in LUFS (the whole scene measured without a gate, so quiet scenes can be compared). A dash means the stem is silent there.
 
@@ -132,9 +135,9 @@ Loudness of each scene and of each stem inside it, in LUFS (the whole scene meas
 | 2 The problem | 0:08.0 to 0:26.0 | -19.9 | -2.7 | -22.8 | -24.6 | -30.2 | -39.7 | -41.0 |
 | 3 The reveal | 0:26.0 to 0:36.0 | -16.9 | -3.3 | -34.0 | -33.5 | -26.3 | -20.3 | -21.3 |
 | 4 Listen | 0:36.0 to 1:16.0 | -23.0 | -4.6 | -35.0 | -40.5 | -35.0 | -26.4 | -27.0 |
-| 5 Heritage words | 1:16.0 to 1:38.0 | -17.1 | -2.6 | -29.7 | -26.0 | -22.7 | -25.5 | -21.8 |
-| 6 The stall | 1:38.0 to 2:10.0 | -16.5 | -2.6 | -30.7 | -25.5 | -22.8 | -21.7 | -22.8 |
-| 7 The Majlis | 2:10.0 to 2:40.0 | -14.0 | -2.4 | -28.1 | -22.7 | -20.2 | -17.8 | -22.7 |
+| 5 Heritage words | 1:16.0 to 1:38.0 | -17.3 | -2.6 | -29.8 | -26.0 | -22.7 | -25.5 | -22.0 |
+| 6 The stall | 1:38.0 to 2:10.0 | -16.4 | -2.6 | -30.6 | -25.2 | -22.7 | -21.5 | -22.4 |
+| 7 The Majlis | 2:10.0 to 2:40.0 | -14.0 | -2.4 | -28.1 | -22.6 | -20.2 | -17.8 | -22.7 |
 | 8 Everything else | 2:40.0 to 2:56.0 | -11.7 | -2.6 | -29.6 | -22.6 | -18.6 | -14.5 | -19.5 |
 | 9 The proof | 2:56.0 to 3:24.0 | -25.4 | -9.7 | -33.4 | - | -34.8 | -26.7 | - |
 | 10 Who gains | 3:24.0 to 3:42.0 | -19.1 | -4.3 | -37.3 | -37.7 | -29.3 | -23.3 | -22.3 |
@@ -151,9 +154,9 @@ The film asks that the music ducks under every Emirati voice, so that each word 
 | Scene 1: the first voice, alone | 0:02.0 to 0:06.55 | -50.1 | 33.1 | - | 53.6 | -51.9 | - |
 | Scene 2: the one word again | 0:10.0 to 0:10.8 | -37.6 | 20.6 | 20 | 25.6 | -39.3 | 1.01 |
 | Scene 4: the two Mixat voices, as the app heard them | 0:44.79 to 0:57.39 | -37.6 | 20.6 | 20 | 27.7 | -39.2 | 1.25 |
-| Scene 5: the story's first line, a computer voice | 1:21.33 to 1:23.94 | -30.6 | 13.6 | 13 | 19.3 | -32.2 | 1.28 |
+| Scene 5: the story's first line, a computer voice | 1:21.33 to 1:23.94 | -30.6 | 13.6 | 13 | 21.2 | -31.9 | 1.23 |
 | Scene 6: the stall owner's first line, a computer voice | 1:42.0 to 1:45.75 | -30.6 | 13.6 | 13 | 20.6 | -32.4 | 1.54 |
-| Scene 6: the card's own sound on the visitor's phone, a computer voice | 2:00.41 to 2:09.81 | -30.6 | 13.6 | 13 | 18.8 | -32.7 | 1.72 |
+| Scene 6: the card's own sound on the visitor's phone, a computer voice | 2:00.41 to 2:09.81 | -30.6 | 13.6 | 13 | 20.1 | -32.5 | 1.60 |
 
 How the dip works. Each stem gives way by its own amount, and most between 250 Hz and 5 kHz, the band that speech needs. At a depth of 1 that is, in dB inside that band and outside it: strings -16 and -10, pluck -16 and -10, perc -9 and -7, pulse -7 and -6, bass -12 and -12. So the strings and the plucked string step back most, and the drums, the pulse and the bass keep the beat going under the words.
 
@@ -162,6 +165,8 @@ How deep it goes. The depth is not a setting. For each voice the score dips the 
 How it moves. The dip takes 0.5 s and is complete 50 ms before the voice starts. It holds for 100 ms after the voice ends and takes 1 s to come back. Voices less than 2 s apart are treated as one, so the music does not pump between them.
 
 A voice marked with a dash is left to the score. The first voice speaks into the silence of bars 1 and 2 and then over the low tone as it starts to grow.
+
+One hit is let through. At 2:10.0 the picture opens from one phone to the whole room, and the film keeps the voice silent for 0.3 s on each side of that moment. The drums lose their dip for that breath, so the largest hit of the scene lands in the clear. If a voice were speaking there, the hit would stay under it.
 
 One hit is let through. At 2:18.0 the picture opens from one phone to the whole room, and the film keeps the voice silent for 0.3 s on each side of that moment. The drums lose their dip for that breath, so the largest hit of the scene lands in the clear. If a voice were speaking there, the hit would stay under it.
 
@@ -180,14 +185,14 @@ Share of the energy of each scene in each band, in dB (0 would be all of it). Re
 | 2 | -34.3 | -6.9 | -3.1 | -7.3 | -9.7 | -21.0 | -21.9 | -32.6 | -39.0 |
 | 3 | -57.4 | -8.9 | -8.8 | -8.2 | -2.9 | -12.1 | -19.5 | -24.8 | -35.6 |
 | 4 | -52.7 | -13.3 | -6.6 | -7.3 | -3.2 | -12.6 | -21.6 | -23.5 | -31.8 |
-| 5 | -43.1 | -8.9 | -4.0 | -9.1 | -5.1 | -14.5 | -23.7 | -23.2 | -30.2 |
-| 6 | -44.0 | -9.1 | -4.5 | -9.2 | -4.6 | -13.8 | -21.2 | -23.3 | -30.6 |
+| 5 | -43.1 | -10.0 | -3.6 | -9.0 | -5.2 | -14.8 | -23.5 | -23.0 | -30.0 |
+| 6 | -44.1 | -10.8 | -4.3 | -10.0 | -4.3 | -12.6 | -20.0 | -23.3 | -30.7 |
 | 7 | -44.5 | -9.4 | -4.2 | -9.7 | -4.8 | -14.0 | -18.0 | -20.9 | -28.8 |
 | 8 | -45.4 | -10.5 | -5.1 | -9.5 | -4.1 | -11.9 | -16.1 | -23.8 | -31.6 |
 | 9 | -50.5 | -11.3 | -4.0 | -5.4 | -6.5 | -24.7 | -31.1 | -18.7 | -28.8 |
 | 10 | -59.8 | -11.2 | -7.1 | -9.2 | -2.8 | -10.8 | -21.0 | -34.4 | -50.7 |
 | 11 | -62.9 | -36.9 | -3.7 | -4.6 | -6.9 | -19.3 | -27.2 | -39.4 | -56.3 |
-| whole film | -43.5 | -9.8 | -4.7 | -8.7 | -4.5 | -13.2 | -18.5 | -22.2 | -30.7 |
+| whole film | -43.5 | -10.2 | -4.6 | -8.8 | -4.5 | -13.0 | -18.4 | -22.2 | -30.6 |
 
 The loudest scene (8) in thirds of an octave from 1 to 10 kHz, in dBFS: 1,000 Hz -32.1, 1,260 Hz -29.0, 1,587 Hz -32.3, 2,000 Hz -35.9, 2,520 Hz -34.2, 3,175 Hz -36.9, 4,000 Hz -41.0, 5,040 Hz -41.4, 6,350 Hz -42.4, 8,000 Hz -43.5, 10,079 Hz -45.4. No band stands more than 3.2 dB above the two beside it. A harsh resonance would show as one band standing well clear of its neighbours.
 
@@ -203,8 +208,8 @@ A laptop plays little below about 180 Hz and a phone little below about 400 Hz. 
 | 2 The problem | -3.5 | -6.9 |
 | 3 The reveal | -1.0 | -3.0 |
 | 4 Listen | -1.1 | -3.3 |
-| 5 Heritage words | -2.3 | -4.6 |
-| 6 The stall | -2.1 | -4.2 |
+| 5 Heritage words | -2.4 | -4.7 |
+| 6 The stall | -1.9 | -3.8 |
 | 7 The Majlis | -1.9 | -3.5 |
 | 8 Everything else | -1.5 | -3.0 |
 | 9 The proof | -2.3 | -5.8 |
@@ -232,7 +237,7 @@ The big landings of the music are the sounds that depend most on a low hit. Over
 | 3 The reveal | 0.75 | -8.5 |
 | 4 Listen | 0.75 | -8.4 |
 | 5 Heritage words | 0.90 | -13.0 |
-| 6 The stall | 0.87 | -11.6 |
+| 6 The stall | 0.87 | -11.4 |
 | 7 The Majlis | 0.84 | -10.5 |
 | 8 Everything else | 0.79 | -9.2 |
 | 9 The proof | 0.78 | -9.0 |
@@ -246,7 +251,7 @@ Correlation 1 is mono and 0 is two unrelated channels. The lowest scene reads 0.
 | Stretch | Drum and pulse onsets found | Furthest from a sixteenth note line, ms | Mean distance, ms |
 | --- | --- | --- | --- |
 | scene 2 | 71 | 1.0 | -0.026 |
-| scenes 5 to 8 | 419 | 1.0 | -0.042 |
+| scenes 5 to 8 | 419 | 1.0 | -0.043 |
 | last 8 bars of scene 8 | 46 | 1.0 | -0.109 |
 
 The onsets are found in the rendered audio by a detector that works in steps of 1 ms, so 1.0 ms is the smallest distance it can report. In the score itself every drum and pulse event starts on a sixteenth note line to the sample (a test checks this). One sixteenth note is 6,000 samples and one bar is 96,000.
@@ -257,7 +262,7 @@ Clean edges: nothing in the music is looped. The largest jump from one sample to
 
 ## 10. Mastering
 
-The five stems are mixed and one gain curve is applied to all of them, so the stems still add up to the mix exactly. The curve has three parts. A fixed gain of +0.92 dB reaches the loudness. The tallest peaks of the mix are then rounded off, as a tape machine would: at most 3.2 dB, at 2:40.8, and by 1 dB or more for 0.008 s of the 240. Last, a limiter turns the whole mix down for a moment when a peak would still pass the ceiling. Its deepest cut is 2.8 dB, at 2:40.8. It cuts by 1 dB or more for 3.71 s and by 2 dB or more for 0.47 s.
+The five stems are mixed and one gain curve is applied to all of them, so the stems still add up to the mix exactly. The curve has three parts. A fixed gain of +0.92 dB reaches the loudness. The tallest peaks of the mix are then rounded off, as a tape machine would: at most 3.2 dB, at 2:40.8, and by 1 dB or more for 0.008 s of the 240. Last, a limiter turns the whole mix down for a moment when a peak would still pass the ceiling. Its deepest cut is 2.8 dB, at 2:40.8. It cuts by 1 dB or more for 3.77 s and by 2 dB or more for 0.50 s.
 
 | Scene | Limiter's deepest cut, dB | Seconds cut by 1 dB or more | Rounding at its most, dB |
 | --- | --- | --- | --- |
@@ -265,9 +270,9 @@ The five stems are mixed and one gain curve is applied to all of them, so the st
 | 2 | 1.7 | 0.05 | 0.9 |
 | 3 | 0.0 | 0.00 | 0.1 |
 | 4 | 0.0 | 0.00 | 0.0 |
-| 5 | 1.9 | 0.12 | 1.1 |
-| 6 | 2.4 | 0.74 | 1.8 |
-| 7 | 2.5 | 0.78 | 2.1 |
+| 5 | 1.7 | 0.14 | 0.9 |
+| 6 | 2.4 | 0.78 | 1.8 |
+| 7 | 2.5 | 0.79 | 2.1 |
 | 8 | 2.8 | 2.02 | 3.2 |
 | 9 | 0.0 | 0.00 | 0.0 |
 | 10 | 0.0 | 0.00 | 0.0 |
@@ -278,15 +283,14 @@ Before the mix, three stems have a soft ceiling of their own. A peak below half 
 | Stem | Ceiling, dBFS | Tallest peak before, dBFS | Tallest peak after, dBFS | Seconds above half the ceiling |
 | --- | --- | --- | --- | --- |
 | pulse | -5.2 | -0.2 | -5.2 | 0.22 |
-| perc | -4.2 | -1.2 | -4.4 | 0.31 |
-| pluck | -5.0 | -3.7 | -5.6 | 0.66 |
+| perc | -4.2 | -1.2 | -4.4 | 0.32 |
+| pluck | -5.0 | -3.7 | -5.6 | 0.70 |
 
 These stem figures are taken before the fixed gain above, so in the finished file they sit that much higher.
 
 ## 11. Known issues in this version
 
 - The film has no voice in scene 7 yet, because the take of the live room had not been cut in when this was rendered. The music does not dip there. When the film's cue sheet holds that voice, one command renders the music again from the sheet and it dips for it.
-- Scenes 5 and 6 were written for the earlier voice times. The example story's sentence now falls on the first bar of the motif (1:22.0), and the card's own sound on the visitor's phone falls on the lift of scene 6 (2:02.0 to 2:10.0), so both are heard only faintly under the voices. The next render moves them around the voices.
 - The margins are counted against a voice at -17 LUFS, a round figure for the voices in the film's mix. No voice file was available here, so the margin was not measured against the real voices: the film's own mix check does that and has the last word. A voice that is quieter than that figure, or quieter in places, has less room there.
 - The calm scenes are darker than the three example films: they hold less of their energy between 2 and 5 kHz (the table in section 7 against the -12 to -18 dB of the examples). That is the warm sound the brief asks for, but on a phone speaker it may read as soft. One setting brightens the strings and the plucked string.
 - On a phone speaker the low end is still the weakest part of the music. Scene 2 loses the most there (the first table under "On small speakers" in section 7): its weight is in the low hits and the thumps, and what a phone plays of it is mainly the tick of the muted string and the clicks. The first instant of a big landing loses more than any whole scene (the second table). The hits were rebuilt and lose less than they did, but a deep hit cannot be made to sound deep on a phone.
