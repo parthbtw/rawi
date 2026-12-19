@@ -22,7 +22,7 @@ BLUR = [
     (26.0, 28.0, 6),  # the pieces gather, the ground opens, the mark opens
     (35.1, 37.6, 6),  # the tilt into the pale sky
     (75.5, 76.5, 6),  # the whip to the heritage words
-    (81.2, 82.0, 4),  # in on the first caption
+    (82.6, 83.6, 4),  # in on the first caption, once the word is in the passport count
     (85.1, 86.3, 4),  # back for the word's sheet
     (90.2, 91.5, 4),  # up to the passport count
     (107.0, 107.6, 4),  # in on the details and the WhatsApp field

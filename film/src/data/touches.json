@@ -1,0 +1,666 @@
+{
+ "listen-b": [
+  {
+   "k": "tap",
+   "t": 1.988,
+   "x": 195,
+   "y": 723,
+   "d": 0.09,
+   "what": "Start listening (Welcome)"
+  },
+  {
+   "k": "tap",
+   "t": 4.073,
+   "x": 195,
+   "y": 786,
+   "d": 0.09,
+   "what": "Start listening (Listen)"
+  }
+ ],
+ "heritage-joined": [
+  {
+   "k": "tap",
+   "t": 2.594,
+   "x": 195,
+   "y": 565.8,
+   "d": 0.09,
+   "what": "the example story's row on Home"
+  },
+  {
+   "k": "tap",
+   "t": 5.281,
+   "x": 195,
+   "y": 782,
+   "d": 0.09,
+   "what": "Play"
+  },
+  {
+   "k": "tap",
+   "t": 8.119,
+   "x": 195,
+   "y": 782,
+   "d": 0.09,
+   "what": "Pause"
+  },
+  {
+   "k": "tap",
+   "t": 9.105,
+   "x": 168.3,
+   "y": 480.4,
+   "d": 0.09,
+   "what": "the heritage word bisht in the first caption"
+  },
+  {
+   "k": "drag",
+   "t": 14.314,
+   "x": 118,
+   "y": 95,
+   "x2": 121,
+   "y2": 575,
+   "d": 0.43,
+   "eased": false,
+   "what": "the word sheet pulled down by its top edge"
+  },
+  {
+   "k": "tap",
+   "t": 15.865,
+   "x": 360,
+   "y": 64.3,
+   "d": 0.09,
+   "what": "the passport count on the story"
+  }
+ ],
+ "s5-more": [
+  {
+   "k": "tap",
+   "t": 2.686,
+   "x": 358.9,
+   "y": 64.3,
+   "d": 0.09,
+   "what": "the passport count on Home"
+  },
+  {
+   "k": "drag",
+   "t": 8.325,
+   "x": 205,
+   "y": 690,
+   "x2": 208,
+   "y2": 290,
+   "d": 1.58,
+   "eased": true,
+   "what": "a finger scrolls the passport"
+  },
+  {
+   "k": "drag",
+   "t": 11.445,
+   "x": 205,
+   "y": 690,
+   "x2": 208,
+   "y2": 290,
+   "d": 1.58,
+   "eased": true,
+   "what": "a finger scrolls the passport"
+  },
+  {
+   "k": "drag",
+   "t": 14.577,
+   "x": 205,
+   "y": 690,
+   "x2": 208,
+   "y2": 290,
+   "d": 1.58,
+   "eased": true,
+   "what": "a finger scrolls the passport"
+  }
+ ],
+ "s5-phrase": [
+  {
+   "k": "drag",
+   "t": 2.685,
+   "x": 205,
+   "y": 690,
+   "x2": 208,
+   "y2": 250,
+   "d": 1.668,
+   "eased": true,
+   "what": "a finger scrolls Home towards the phrase of the day"
+  },
+  {
+   "k": "drag",
+   "t": 4.904,
+   "x": 205,
+   "y": 690,
+   "x2": 208,
+   "y2": 506.7109375,
+   "d": 1.103,
+   "eased": true,
+   "what": "a finger scrolls Home towards the phrase of the day"
+  },
+  {
+   "k": "tap",
+   "t": 8.078,
+   "x": 103.8,
+   "y": 693.8,
+   "d": 0.09,
+   "what": "Add to my passport"
+  },
+  {
+   "k": "drag",
+   "t": 11.186,
+   "x": 205,
+   "y": 250,
+   "x2": 208,
+   "y2": 700,
+   "d": 1.3,
+   "eased": true,
+   "what": "a finger scrolls Home back to the top"
+  }
+ ],
+ "maker": [
+  {
+   "k": "tap",
+   "t": 3.69,
+   "x": 140,
+   "y": 265.8,
+   "d": 0.09,
+   "what": "A card for my business or stall"
+  },
+  {
+   "k": "drag",
+   "t": 5.308,
+   "x": 300,
+   "y": 640,
+   "x2": 300,
+   "y2": 494.5,
+   "d": 1.0185,
+   "eased": true,
+   "what": "scroll down to Start recording"
+  },
+  {
+   "k": "tap",
+   "t": 7.672,
+   "x": 195,
+   "y": 715,
+   "d": 0.09,
+   "what": "Start recording"
+  },
+  {
+   "k": "tap",
+   "t": 24.894,
+   "x": 253.5,
+   "y": 788,
+   "d": 0.09,
+   "what": "Stop recording"
+  },
+  {
+   "k": "drag",
+   "t": 28.125,
+   "x": 300,
+   "y": 640,
+   "x2": 300,
+   "y2": 548.25,
+   "d": 0.9,
+   "eased": true,
+   "what": "scroll through the lines"
+  },
+  {
+   "k": "tap",
+   "t": 32.669,
+   "x": 195,
+   "y": 715.3,
+   "d": 0.09,
+   "what": "Next"
+  },
+  {
+   "k": "tap",
+   "t": 34.584,
+   "x": 195,
+   "y": 209.8,
+   "d": 0.09,
+   "what": "Business or stall name field"
+  },
+  {
+   "k": "tap",
+   "t": 37.384,
+   "x": 195,
+   "y": 307.8,
+   "d": 0.09,
+   "what": "What you sell or make field"
+  },
+  {
+   "k": "tap",
+   "t": 40.912,
+   "x": 195,
+   "y": 427.8,
+   "d": 0.09,
+   "what": "Place field"
+  },
+  {
+   "k": "tap",
+   "t": 42.174,
+   "x": 195,
+   "y": 547.8,
+   "d": 0.09,
+   "what": "WhatsApp number field (left empty)"
+  },
+  {
+   "k": "drag",
+   "t": 44.079,
+   "x": 300,
+   "y": 640,
+   "x2": 300,
+   "y2": 422.25,
+   "d": 1.52425,
+   "eased": true,
+   "what": "scroll to the WhatsApp field"
+  },
+  {
+   "k": "drag",
+   "t": 48.625,
+   "x": 300,
+   "y": 640,
+   "x2": 300,
+   "y2": 331.25,
+   "d": 2.16125,
+   "eased": true,
+   "what": "scroll to the consent and the publish button"
+  }
+ ],
+ "stall-open-turn": [
+  {
+   "k": "press",
+   "t": 5.347,
+   "x": 112,
+   "y": 255,
+   "d": 0.42,
+   "what": "a finger rests on the card's upper left"
+  },
+  {
+   "k": "press",
+   "t": 6.874,
+   "x": 282,
+   "y": 430,
+   "d": 0.42,
+   "what": "a finger rests on the card's lower right"
+  },
+  {
+   "k": "drag",
+   "t": 8.4,
+   "x": 118,
+   "y": 335,
+   "x2": 282,
+   "y2": 322,
+   "d": 1.9,
+   "eased": true,
+   "what": "a slow finger drag across the card"
+  },
+  {
+   "k": "tap",
+   "t": 11.854,
+   "x": 95,
+   "y": 501,
+   "d": 0.09,
+   "what": "the card's turn button: to the QR code"
+  },
+  {
+   "k": "tap",
+   "t": 16.169,
+   "x": 95,
+   "y": 501,
+   "d": 0.09,
+   "what": "the card's turn button: back to the front"
+  }
+ ],
+ "stall-visitor-lines": [
+  {
+   "k": "tap",
+   "t": 5.392,
+   "x": 149.1,
+   "y": 644,
+   "d": 0.09,
+   "what": "play"
+  },
+  {
+   "k": "drag",
+   "t": 7.721,
+   "x": 205,
+   "y": 730,
+   "x2": 208,
+   "y2": 219,
+   "d": 1.0,
+   "eased": true,
+   "what": "a finger scrolls down to the captions"
+  },
+  {
+   "k": "drag",
+   "t": 9.014,
+   "x": 205,
+   "y": 730,
+   "x2": 208,
+   "y2": 219,
+   "d": 1.0,
+   "eased": true,
+   "what": "a finger scrolls down to the captions"
+  },
+  {
+   "k": "drag",
+   "t": 15.719,
+   "x": 205,
+   "y": 700,
+   "x2": 208,
+   "y2": 394,
+   "d": 0.9,
+   "eased": true,
+   "what": "a finger scrolls on to the fourth line"
+  }
+ ],
+ "majlis-host-en": [
+  {
+   "k": "tap",
+   "t": 2.652,
+   "x": 195,
+   "y": 255.5,
+   "d": 0.09,
+   "what": "Name of the gathering field"
+  },
+  {
+   "k": "tap",
+   "t": 5.425,
+   "x": 195,
+   "y": 498.5,
+   "d": 0.09,
+   "what": "Start the Majlis"
+  },
+  {
+   "k": "tap",
+   "t": 33.157,
+   "x": 123.9,
+   "y": 559,
+   "d": 0.09,
+   "what": "Start listening"
+  },
+  {
+   "k": "tap",
+   "t": 57.036,
+   "x": 123.5,
+   "y": 177,
+   "d": 0.09,
+   "what": "Stop listening"
+  },
+  {
+   "k": "tap",
+   "t": 69.644,
+   "x": 124.7,
+   "y": 620.1,
+   "d": 0.09,
+   "what": "End the Majlis"
+  },
+  {
+   "k": "tap",
+   "t": 75.573,
+   "x": 195,
+   "y": 736.1,
+   "d": 0.09,
+   "what": "Delete now"
+  },
+  {
+   "k": "tap",
+   "t": 77.206,
+   "x": 157.5,
+   "y": 798.1,
+   "d": 0.09,
+   "what": "Delete for everyone"
+  }
+ ],
+ "s8-card": [
+  {
+   "k": "press",
+   "t": 5.347,
+   "x": 112,
+   "y": 255,
+   "d": 0.42,
+   "what": "a finger rests on the card's upper left"
+  },
+  {
+   "k": "press",
+   "t": 6.874,
+   "x": 282,
+   "y": 430,
+   "d": 0.42,
+   "what": "a finger rests on the card's lower right"
+  },
+  {
+   "k": "drag",
+   "t": 8.4,
+   "x": 118,
+   "y": 335,
+   "x2": 282,
+   "y2": 322,
+   "d": 1.9,
+   "eased": true,
+   "what": "a slow finger drag across the card"
+  },
+  {
+   "k": "tap",
+   "t": 11.854,
+   "x": 95,
+   "y": 501,
+   "d": 0.09,
+   "what": "the card's turn button: to the QR code"
+  },
+  {
+   "k": "tap",
+   "t": 16.169,
+   "x": 95,
+   "y": 501,
+   "d": 0.09,
+   "what": "the card's turn button: back to the front"
+  }
+ ],
+ "s8-story": [
+  {
+   "k": "tap",
+   "t": 2.488,
+   "x": 195,
+   "y": 565.8,
+   "d": 0.09,
+   "what": "the example story's row on Home"
+  },
+  {
+   "k": "tap",
+   "t": 4.964,
+   "x": 195,
+   "y": 782,
+   "d": 0.09,
+   "what": "Play"
+  },
+  {
+   "k": "tap",
+   "t": 17.13,
+   "x": 359.1,
+   "y": 64.3,
+   "d": 0.09,
+   "what": "the passport count on the story"
+  },
+  {
+   "k": "drag",
+   "t": 21.777,
+   "x": 205,
+   "y": 690,
+   "x2": 208,
+   "y2": 390,
+   "d": 1.36,
+   "eased": true,
+   "what": "a finger scrolls the passport"
+  }
+ ],
+ "s8-poster": [
+  {
+   "k": "tap",
+   "t": 4.917,
+   "x": 350,
+   "y": 81,
+   "d": 0.09,
+   "what": "the card's menu"
+  },
+  {
+   "k": "tap",
+   "t": 6.749,
+   "x": 195,
+   "y": 777.5,
+   "d": 0.09,
+   "what": "Print the poster"
+  },
+  {
+   "k": "drag",
+   "t": 10.671,
+   "x": 205,
+   "y": 690,
+   "x2": 208,
+   "y2": 360,
+   "d": 1.426,
+   "eased": true,
+   "what": "a finger scrolls the poster page"
+  },
+  {
+   "k": "drag",
+   "t": 13.547,
+   "x": 205,
+   "y": 690,
+   "x2": 208,
+   "y2": 360,
+   "d": 1.426,
+   "eased": true,
+   "what": "a finger scrolls the poster page"
+  }
+ ],
+ "s8-phrase": [
+  {
+   "k": "drag",
+   "t": 2.789,
+   "x": 205,
+   "y": 690,
+   "x2": 208,
+   "y2": 250,
+   "d": 1.668,
+   "eased": true,
+   "what": "a finger scrolls Home towards the phrase of the day"
+  },
+  {
+   "k": "drag",
+   "t": 5.016,
+   "x": 205,
+   "y": 690,
+   "x2": 208,
+   "y2": 506.7109375,
+   "d": 1.103,
+   "eased": true,
+   "what": "a finger scrolls Home towards the phrase of the day"
+  },
+  {
+   "k": "tap",
+   "t": 9.288,
+   "x": 195,
+   "y": 637.3,
+   "d": 0.09,
+   "what": "the phrase of the day's row"
+  }
+ ],
+ "s8-clip": [
+  {
+   "k": "drag",
+   "t": 2.697,
+   "x": 205,
+   "y": 690,
+   "x2": 208,
+   "y2": 260,
+   "d": 1.646,
+   "eased": true,
+   "what": "a finger scrolls Clip to the saved stories"
+  },
+  {
+   "k": "drag",
+   "t": 4.768,
+   "x": 205,
+   "y": 690,
+   "x2": 208,
+   "y2": 601.59375,
+   "d": 0.894,
+   "eased": true,
+   "what": "a finger scrolls Clip to the saved stories"
+  },
+  {
+   "k": "tap",
+   "t": 6.988,
+   "x": 195,
+   "y": 592.4,
+   "d": 0.09,
+   "what": "the saved sample's row (mixat-test-00767)"
+  },
+  {
+   "k": "tap",
+   "t": 9.315,
+   "x": 195,
+   "y": 782,
+   "d": 0.09,
+   "what": "Play"
+  }
+ ],
+ "s8-search": [
+  {
+   "k": "tap",
+   "t": 2.594,
+   "x": 167.4,
+   "y": 64.3,
+   "d": 0.09,
+   "what": "the search field"
+  }
+ ],
+ "s8-places": [
+  {
+   "k": "tap",
+   "t": 2.686,
+   "x": 263,
+   "y": 126.8,
+   "d": 0.09,
+   "what": "the Places tab"
+  },
+  {
+   "k": "drag",
+   "t": 5.004,
+   "x": 205,
+   "y": 690,
+   "x2": 208,
+   "y2": 390,
+   "d": 1.36,
+   "eased": true,
+   "what": "a finger scrolls the places up"
+  }
+ ],
+ "s8-switch": [
+  {
+   "k": "tap",
+   "t": 2.916,
+   "x": 248,
+   "y": 788,
+   "d": 0.09,
+   "what": "More, in the floating pill"
+  },
+  {
+   "k": "tap",
+   "t": 4.364,
+   "x": 112.5,
+   "y": 184.3,
+   "d": 0.09,
+   "what": "the Arabic side of the app language switch"
+  },
+  {
+   "k": "tap",
+   "t": 6.33,
+   "x": 250.5,
+   "y": 788,
+   "d": 0.09,
+   "what": "Home, in the floating pill"
+  }
+ ]
+}

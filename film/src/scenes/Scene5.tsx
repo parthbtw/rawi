@@ -29,7 +29,6 @@ const TAKE_AT = -0.07;
 /** A second of the take, in seconds of the scene. */
 const tk = (s: number) => s + TAKE_AT;
 
-const PLAY_TAP = tk(5.281);
 /** The story's sound starts here. */
 export const S5_VOICE_AT = tk(5.405);
 /** The app lights the word and sends it to the passport count. */
@@ -63,12 +62,17 @@ const MORE_STAMPS = 470; // the middle of the new stamps in the fuller passport
 const PHRASE_ROW = 630; // the phrase of the day and its Add to my passport line on Home
 
 // The phone: [x, y, film px per point, the point of the screen held at (x, y)].
-const START = [PX, 610, 1.4, UNDERLINE];
+// It starts wide, with the line under the heritage word already on the thread
+// and the passport count in the top bar in the frame, so the count turning to
+// 1 (take 5.72 s) and the word flying into it (6.07 to 6.7 s) are both seen.
+const START = [PX, S5_THREAD_Y, 1.33, UNDERLINE];
+/** The word has flown into the passport count. */
+const FLOWN = tk(6.75);
 const MOVES: Move[] = [
-  { at: 0.3, dur: 5.0, to: [PX, 610, 1.46, UNDERLINE], ease: curves.linear },
-  // Play is tapped: in on the first caption, so the line under the word lands on the thread.
-  { at: PLAY_TAP + 0.1, dur: 0.66, to: [PX - 30, S5_THREAD_Y, 2.36, UNDERLINE], ease: curves.fly },
-  { at: PLAY_TAP + 0.76, dur: WORD_TAP + 0.15 - (PLAY_TAP + 0.76), to: [PX - 30, S5_THREAD_Y, 2.42, UNDERLINE], ease: curves.linear },
+  { at: 0.3, dur: FLOWN - 0.3, to: [PX, S5_THREAD_Y, 1.36, UNDERLINE], ease: curves.linear },
+  // The word is in the passport: in on the first caption, its line still on the thread.
+  { at: FLOWN, dur: 0.85, to: [PX - 30, S5_THREAD_Y, 2.36, UNDERLINE], ease: curves.fly },
+  { at: FLOWN + 0.85, dur: WORD_TAP + 0.15 - (FLOWN + 0.85), to: [PX - 30, S5_THREAD_Y, 2.42, UNDERLINE], ease: curves.linear },
   // The word is tapped: back for its sheet, then down the sheet as one reads it.
   { at: WORD_TAP + 0.15, dur: 1.0, to: [PX, 540, 2.0, 345] },
   { at: WORD_TAP + 1.15, dur: SHEET_DOWN - 0.15 - (WORD_TAP + 1.15), to: [PX, 540, 2.0, 520], ease: curves.breathe },

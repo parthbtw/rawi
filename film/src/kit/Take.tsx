@@ -1,10 +1,13 @@
 // A real time capture of the live app, shown frame for frame. The capture is
 // kept as one picture per frame, so every picture of the film shows exactly
-// one frame of the capture: nothing is blended, retimed or sped up.
+// one frame of the capture: nothing is blended, retimed or sped up. The only
+// thing drawn over it is a finger touch where the capture machine touched the
+// screen (kit/Touch.tsx), as the brief asks.
 import React from "react";
 import { Img, staticFile } from "remotion";
 import { useT } from "./core";
 import { SCREEN_H, SCREEN_W } from "./Phone";
+import { Touches } from "./Touch";
 
 type Props = {
   /** Folder under public/captures/takes. */
@@ -28,10 +31,11 @@ export const Take: React.FC<Props> = ({ dir, frames, at, fps = 60, first = 0, la
   const end = last ?? (frames ?? 1) - 1;
   const i = Math.min(end, Math.max(first, first + Math.floor((t - at) * fps + 1e-6)));
   return (
-    <Img
-      src={staticFile(`captures/takes/${dir}/f${String(i).padStart(5, "0")}.jpg`)}
-      style={{ width: SCREEN_W, height: SCREEN_H, display: "block" }}
-    />
+    <div style={{ position: "relative", width: SCREEN_W, height: SCREEN_H }}>
+      <Img src={staticFile(`captures/takes/${dir}/f${String(i).padStart(5, "0")}.jpg`)} style={{ width: SCREEN_W, height: SCREEN_H, display: "block" }} />
+      {/* Each finger touch of the capture, where and when it happened. */}
+      <Touches dir={dir} tc={first / fps + (t - at)} from={first / fps} to={end / fps} />
+    </div>
   );
 };
 
