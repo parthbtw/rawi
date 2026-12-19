@@ -39,6 +39,8 @@ fs.mkdirSync(dir, { recursive: true });
 
 const started = Date.now();
 const serveUrl = arg("bundle") ?? (await bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") }));
+// A bundle made here holds a copy of public/ (more than a gigabyte). Remove it when the script ends.
+if (!arg("bundle")) process.on("exit", () => fs.rmSync(serveUrl, { recursive: true, force: true }));
 const composition = await selectComposition({ serveUrl, id });
 let done = 0;
 await renderFrames({

@@ -10,7 +10,7 @@ Nothing was paid for, and nothing needed a new account or a key.
 | A speaker of Emirati Arabic (clip `mixat-test-00994`) | 0:02 to 0:11 | Mixat dataset by Maryam Khalifa Al Ali and Hanan Aldarmaki | CC BY-NC-SA 4.0 |
 | Two speakers of Emirati Arabic (clips `mixat-test-00565` and `mixat-test-00564`) | Scene 4, the live Listen take, and the Majlis room | Mixat dataset by Maryam Khalifa Al Ali and Hanan Aldarmaki | CC BY-NC-SA 4.0 |
 | The example story's first line | Scene 5 | A computer voice from the app's own example story (Azure text to speech, `ar-AE-FatimaNeural` and `ar-AE-HamdanNeural`, as the app says on the card's page) | Part of the app; the film labels it "Computer voice" |
-| The example stall owner's first line | Scene 6 | A computer voice from the app's own example stall card (the same Azure voices) | Part of the app; the film labels it "Computer voice" |
+| The example stall owner's first line | Scene 6, at 1:42 and on the visitor's phone from 2:00 | A computer voice from the app's own example stall card (Chatterbox multilingual, an open text to speech model under the MIT licence, with its built-in voice, as the app says on the card's page) | Part of the app; the film labels it "Computer voice" |
 
 Mixat: https://huggingface.co/datasets/sqrk/mixat-tri (project page
 https://h-aldarmaki.github.io/mixat). Licence text:

@@ -57,6 +57,8 @@ const todo = segments.filter((s) => stale(s) || !fs.existsSync(path.join(segDir,
 const started = Date.now();
 if (todo.length > 0) {
   const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") });
+  // The bundle holds a copy of public/ (more than a gigabyte). Remove it when the script ends, or the disk fills up.
+  process.on("exit", () => fs.rmSync(serveUrl, { recursive: true, force: true }));
   const browser = await openBrowser("chrome");
   const compositions = {};
   for (const s of todo) {
