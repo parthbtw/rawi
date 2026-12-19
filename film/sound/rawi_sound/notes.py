@@ -8,7 +8,30 @@ could not be checked.
 
 from __future__ import annotations
 
-from .music import FACTS_BAR, LANGUAGES_BAR, ROOM_BAR
+from .music import FACTS_BAR, LANGUAGES_BAR, ROOM_BAR, bars_left_in_scene_4
+
+
+def _end_of_scene_4() -> list[tuple[int, float, str]]:
+    """What the music does from the return of the motif to the end of scene 4.
+
+    The motif returns on FACTS_BAR, which moves with the picture, so what
+    falls on which bar is worked out here and not written down by hand.
+    """
+    said: dict[int, list[str]] = {
+        FACTS_BAR: [
+            "The motif returns in full with the first fact, softly, over warm strings."
+        ],
+        FACTS_BAR + 2: ["The second half of the motif."],
+    }
+    left = bars_left_in_scene_4()
+    if left > 1:
+        said.setdefault(FACTS_BAR + 4, []).append("The motif's answer begins.")
+    said.setdefault(37, []).append("A shaker joins.")
+    if left >= 1:
+        said.setdefault(38, []).append("Three notes climb.")
+    said.setdefault(38, []).append("A soft rise leads into the next scene.")
+    return [(bar, 1, " ".join(texts)) for bar, texts in sorted(said.items())]
+
 
 # What the music does, as (bar, beat, text). The report prints the film time
 # of each line from the bar and the beat, so the two can never disagree. The
@@ -40,11 +63,7 @@ CUES: list[tuple[int, float, str]] = [
     (19, 1, "Calm and sparse, to sit far under a speaking voice: a dark pad below"
             " the range of speech, a soft pulse on beats 1 and 3, single notes of"
             " the motif."),
-    (FACTS_BAR, 1, "The first fact has just appeared: the motif returns in full,"
-                   " softly, over warm strings."),
-    (FACTS_BAR + 2, 1, "The second half of the motif, for the second fact. A"
-                       " shaker joins at 1:12.0."),
-    (38, 1, "A soft rise leads into the next scene."),
+    *_end_of_scene_4(),
     (39, 1, "The groove starts: a light hand drum, bass and the first bar of the"
             " motif."),
     (40, 1, "The example story speaks one sentence. The plucked string keeps to"
