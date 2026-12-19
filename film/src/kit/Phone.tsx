@@ -12,6 +12,18 @@ const BODY_H = SCREEN_H + BEZEL * 2;
 const RADIUS = 58;
 const DEPTH = 10;
 const LAYERS = 8;
+// Under this many degrees of turn the side of the phone is thinner than two pixels.
+const SIDE_FROM = 9;
+
+/**
+ * A phone at rest is never square on to the camera: it keeps a few degrees of
+ * turn, and the turn drifts slowly. `side` is 1 for a phone in the right half
+ * of the picture, which faces a little to the left, and -1 for the left half.
+ */
+export const restTurn = (t: number, side: 1 | -1 = 1, seed = 0): { turnY: number; turnX: number } => ({
+  turnY: -side * (4.6 + 1.7 * Math.sin(((t + seed * 3.1) * 2 * Math.PI) / 10.5)),
+  turnX: 1.3 + 0.8 * Math.sin(((t + seed * 1.7) * 2 * Math.PI) / 13.5 + 1.0),
+});
 
 type Props = {
   /** Where the anchor point of the screen sits in the frame, in px. */
@@ -83,8 +95,8 @@ export const Phone: React.FC<Props> = ({
           style={{ position: "absolute", left: -48, top: -30, width: 508, height: 970, opacity: shadow, transform: "translateZ(-24px)" }}
         />
         {/* The side of the phone: stacked layers going back. */}
-        {/* Seen straight on they are hidden behind the face, so they are left out. */}
-        {(Math.abs(turnY) > 0.05 || Math.abs(turnX) > 0.05) && Array.from({ length: LAYERS }, (_, i) => (
+        {/* Seen nearly straight on they are thinner than a pixel, so they are left out. */}
+        {(Math.abs(turnY) > SIDE_FROM || Math.abs(turnX) > SIDE_FROM) && Array.from({ length: LAYERS }, (_, i) => (
           <div
             key={i}
             style={{

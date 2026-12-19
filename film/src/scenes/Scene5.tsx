@@ -6,7 +6,7 @@ import React from "react";
 import { AbsoluteFill } from "remotion";
 import { H, Move, W, clamp01, curves, lerp, prog, track, useT, whipK } from "../kit/core";
 import { Grain } from "../kit/Ground";
-import { Phone, phoneLeft } from "../kit/Phone";
+import { Phone, phoneLeft, restTurn } from "../kit/Phone";
 import { Shot, shotAt } from "../kit/Take";
 import { ThreadLine, awayFrom, humLine, ring, stepY } from "../kit/Thread";
 import { Headline, Label } from "../kit/Type";
@@ -92,7 +92,7 @@ export const Scene5: React.FC = () => {
           />
         )}
       </svg>
-      <Phone x={cx} y={cy} ay={ay} ppp={ppp} on="dark">
+      <Phone x={cx} y={cy} ay={ay} ppp={ppp} on="dark" {...restTurn(t, 1, 1)}>
         <Shot src={shotAt(t, SHOTS)} />
       </Phone>
 

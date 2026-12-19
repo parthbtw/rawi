@@ -35,6 +35,17 @@ export const Take: React.FC<Props> = ({ dir, frames, at, fps = 60, first = 0, la
   );
 };
 
+/** A stretch of a capture: frames `first` to `last` of the folder `dir`, with `first` shown at second `at`. */
+export type Stretch = { dir: string; first: number; last: number; at: number; fps?: number };
+
+/** Several stretches one after the other, each cut in at its `at`. Inside a stretch nothing is retimed. */
+export const Cuts: React.FC<{ list: ReadonlyArray<Stretch> }> = ({ list }) => {
+  const t = useT();
+  let now = list[0];
+  for (const s of list) if (t >= s.at) now = s;
+  return <Take dir={now.dir} first={now.first} last={now.last} at={now.at} fps={now.fps} />;
+};
+
 /** One still of the live app, as it was captured. */
 export const Shot: React.FC<{ src: string; opacity?: number }> = ({ src, opacity = 1 }) => (
   <Img

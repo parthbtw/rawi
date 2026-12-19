@@ -36,6 +36,9 @@ BLUR = [
     (169.0, 170.3, 4),  # the phone turns to Arabic
     (175.5, 176.9, 4),  # the pale ground opens
     (192.0, 193.1, 4),  # the chart leaves
+    (209.0, 210.0, 6),  # along the thread to the poster
+    (215.0, 216.0, 6),  # along the thread to the visitor's phone
+    (219.5, 221.0, 4),  # the camera steps back
     (222.0, 223.2, 4),  # the ground falls to black
 ]
 SCENES = [0, 8, 26, 36, 76, 98, 130, 160, 176, 204, 222, 240]

@@ -20,6 +20,10 @@ S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11 = 0, 8, 26, 36, 76, 98, 130, 160, 1
 
 cues = []
 
+# Music v2 has its own big hit at 0:22.0, 2:18.0 and 2:51.0. A designed low
+# hit on the same beat is taken down, so that the two do not pile up.
+ON_MUSIC_HIT = -9.0
+
 
 def cue(at, file, gain_db=0.0, note=None, **more):
     item = {"file": file, "at": round(at, 3), "gain_db": gain_db}
@@ -30,7 +34,8 @@ def cue(at, file, gain_db=0.0, note=None, **more):
 
 
 # The music is loud in scenes 6 to 8: the designed sounds come up with it.
-TRIM = [(98, 176, 3.0)]
+# Scenes 2, 5 and 10 take a little more too (measured against music v2).
+TRIM = [(8, 26, 1.5), (76, 98, 1.5), (98, 176, 3.0), (204, 222, 1.5)]
 
 
 def sfx(at, name, gain_db=0.0, note=None, **more):
@@ -63,7 +68,7 @@ voice(S2 + 2.0, "mixat-test-00994.wav", 0.2, 1.0, 10.5, "Scene 2: the one word a
 sfx(S2 + 6.0, "split-01", -7, "the thread snags under the wrong letter")
 ticks(19.62, 20.9, 14, -15, -0.5, 0.45, "the thread becomes a thousand pieces", ease=0.8)
 sfx(20.0, "rise-2s", -17, "the count runs up to the number")
-sfx(22.0, "low-hit-02", -4, "the number lands")
+sfx(22.0, "low-hit-02", -4 + ON_MUSIC_HIT, "the number lands")
 sfx(24.0, "low-hit-01", -9, "the wrong pieces run to one side")
 sfx(24.0, "whoosh-02", -13, pan=0.4)
 sfx(25.56, "whoosh-04", -10, "the pieces are pulled into one thread")
@@ -98,7 +103,7 @@ sfx(S5 - 0.465, "whoosh-03", -9, "the whip to the heritage words")
 sfx(S5 + 0.5, "thread-pluck-low-01", -10, "Scene 5: Some words carry a whole place.")
 sfx(S5 + 1.85, "whoosh-01", -17, "in on the first caption")
 voice(S5 + 1.93, "heritage-2.wav", 0, 2.6, 2.7, "the story's first line, a computer voice", fade_out=0.12)
-sfx(S5 + 2.5, "thread-pluck-06", -6, "the heritage word lights up")
+sfx(S5 + 2.5, "thread-pluck-06", -9, "the heritage word lights up")
 sfx(S5 + 5.0, "tap-01", -9, "the word is tapped")
 sfx(S5 + 5.0, "whoosh-02", -19)
 sfx(S5 + 6.5, "tap-02", -10, "its page")
@@ -136,7 +141,7 @@ sfx(S7 - 0.465, "whoosh-03", -10, "the whip to the Majlis")
 # Scene 7: Majlis.
 sfx(S7 + 0.5, "thread-pluck-low-01", -8, "Scene 7: One voice.")
 sfx(S7 + 7.75, "whoosh-02", -14, "the room")
-sfx(S7 + 8.0, "low-hit-03", -6)
+sfx(S7 + 8.0, "low-hit-03", -6, off=True)  # the music plays this same hit here
 sfx(S7 + 9.0, "thread-pluck-02", -11, "three phones read along", pan=-0.3)
 sfx(S7 + 9.3, "thread-pluck-03", -11, pan=0.1)
 sfx(S7 + 9.6, "thread-pluck-04", -11, pan=0.45)
@@ -151,7 +156,7 @@ for n, name in enumerate(["01", "02", "03", "04", "05", "06", "06"]):
 sfx(S8 + 6.0, "thread-pluck-low-01", -10)
 sfx(S8 + 6.9, "whoosh-01", -12, "the wall leaves")
 sfx(S8 + 9.25, "whoosh-02", -12, "the phone turns to Arabic")
-sfx(S8 + 11.0, "low-hit-01", -7, "And it all works in Arabic too.")
+sfx(S8 + 11.0, "low-hit-01", -7 + ON_MUSIC_HIT, "And it all works in Arabic too.")
 sfx(S8 + 11.0, "thread-pluck-low-01", -9)
 sfx(S9 - 0.4, "open-01", -10, "the pale ground opens from the thread")
 
@@ -172,11 +177,14 @@ sfx(S9 + 19.2, "thread-pluck-04", -10, pan=0.3)
 sfx(S9 + 20.0, "low-hit-01", -9, "All three got captions and English.")
 ticks(S9 + 20.05, S9 + 20.9, 6, -16, -0.3, 0.3)
 
-# Scene 10: three lines, three stitches.
+# Scene 10: three portraits on the thread.
 for n, at in enumerate([0.5, 6.0, 12.0]):
-    sfx(S10 + at, "open-01", -10, "Scene 10: a stitch opens" if n == 0 else None)
-    sfx(S10 + at, f"thread-pluck-0{4 + n}", -9)
-    sfx(S10 + at + 4.7, "fold-01", -13)
+    sfx(S10 + at, f"thread-pluck-0{4 + n}", -8, "Scene 10: a line lands, the thread rings" if n == 0 else None)
+sfx(S10 + 4.84, "whoosh-04", -13, "along the thread to the poster")
+sfx(S10 + 10.84, "whoosh-04", -13, "along the thread to the visitor's phone")
+sfx(S10 + 15.78, "whoosh-03", -14, "the camera steps back")
+sfx(S10 + 17.0, "thread-pluck-low-01", -8, "all three hang on the thread")
+sfx(S10 + 17.0, "low-hit-01", -11)
 
 # Scene 11: the end card.
 sfx(S11 - 0.4, "whoosh-04", -13, "Scene 11: the ground falls to black")
@@ -196,11 +204,11 @@ def main():
     sheet = {
         "seconds": 240,
         "roots": ["../public/audio", "../public/voice"],
-        "music": {"file": opt("--music", "music-v1-full.wav"), "gain_db": float(opt("--music-gain", "0"))},
-        "duck_db": float(opt("--duck", "-9")),
+        # Music v2 dips under the voices by itself, so the mixer adds no dip of its own.
+        "music": {"file": opt("--music", "music-v2-full.wav"), "gain_db": float(opt("--music-gain", "0"))},
+        "duck_db": float(opt("--duck", "0")),
         "silence": [[0, 2.0], [238.5, 240]],
-        # A little more room under the two voices that speak over full music.
-        "dips": [{"from": 77.6, "to": 80.9, "db": -3, "edge": 0.4}, {"from": 101.6, "to": 106.1, "db": -4, "edge": 0.4}],
+        "dips": [],
         "cues": cues,
     }
     out = os.path.join(FILM, "audio", "cues.json")
