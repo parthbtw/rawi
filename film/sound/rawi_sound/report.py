@@ -33,6 +33,7 @@ from .measure import (
     loudest_stretch_lufs,
     loudness_of,
     onsets,
+    quietest_second_db,
     rms_db,
     sample_peak_db,
     short_term_lufs,
@@ -53,6 +54,8 @@ from .music import (
     DUCK_JOIN,
     DUCK_OUT,
     DUCK_SPARE,
+    FLOOR_DB_RMS,
+    LOW_CORNER,
     OPENINGS,
     ROOM_BAR,
     STEMS,
@@ -129,7 +132,8 @@ def under_voices(full: np.ndarray, render: dict) -> list[dict]:
     each, the loudest three seconds of the finished file are measured, whole
     and inside the band that speech needs. The plain level of the file over
     the whole voice is given too, in dB RMS: it is the figure that the film's
-    own mix check prints for the music under a voice.
+    own mix check prints for the music under a voice. So is its quietest
+    second, the measure of the film's review, for a voice of a second or more.
     """
     listed = [(row, True) for row in render.get("voice_dips", [])]
     listed += [(row, False) for row in render.get("voices_left_to_the_score", [])]
@@ -141,6 +145,8 @@ def under_voices(full: np.ndarray, render: dict) -> list[dict]:
         loudest = loudest_stretch_lufs(full, a, b)
         in_band = loudest_stretch_lufs(band, pad, pad + b - a)
         plain = float(np.sqrt(np.mean(full[a:b] ** 2)))
+        quiet, _ = quietest_second_db(full, a, b)
+        pieces = row.get("pieces", [])
         rows.append(
             {
                 "voice": row["voice"],
@@ -148,7 +154,10 @@ def under_voices(full: np.ndarray, render: dict) -> list[dict]:
                 "to_seconds": row["to_seconds"],
                 "dipped": dipped,
                 "margin_asked_lu": row.get("margin_asked_lu"),
-                "depths": [piece["depth"] for piece in row.get("pieces", [])],
+                "depths": [piece["depth"] for piece in pieces],
+                "shares_of_the_low_end": [
+                    piece.get("share_of_the_low_end", 1.0) for piece in pieces
+                ],
                 "loudest_3_s_lufs": round(loudest, 1),
                 "under_the_voice_lu": round(VOICE_LUFS - loudest, 1),
                 "loudest_3_s_in_the_speech_band_lufs": round(in_band, 1),
@@ -156,6 +165,7 @@ def under_voices(full: np.ndarray, render: dict) -> list[dict]:
                 "music_over_the_whole_voice_db_rms": round(
                     20.0 * float(np.log10(max(plain, 1e-9))), 1
                 ),
+                "quietest_second_db_rms": None if quiet is None else round(quiet, 1),
             }
         )
     return rows
@@ -440,21 +450,40 @@ def voices_row(result: dict) -> list[list[str]]:
         return []
     margins = sorted({row["margin_asked_lu"] for row in rows})
     asked = " and ".join(f"{m:g}" for m in margins)
-    spare = min(row["under_the_voice_lu"] - row["margin_asked_lu"] for row in rows)
-    least = min(row["under_the_voice_lu"] for row in rows)
-    most = max(row["under_the_voice_lu"] for row in rows)
-    return [
+    key = "speech_band_under_the_voice_lu"
+    spare = min(row[key] - row["margin_asked_lu"] for row in rows)
+    least = min(row[key] for row in rows)
+    most = max(row[key] for row in rows)
+    whole = [row["under_the_voice_lu"] for row in rows]
+    held = [row for row in rows if row["quietest_second_db_rms"] is not None]
+    out = [
         [
-            "The music ducks under every voice (this project's yardstick: its"
-            f" loudest three seconds at least {asked} LU under a voice at"
+            "The music ducks under every voice (this project's yardstick: inside"
+            " the band that speech needs, 250 Hz to 5 kHz, its loudest three"
+            f" seconds at least {asked} LU under a voice at"
             f" {result['voice_lufs']:g} LUFS, the larger margin where a person"
             " speaks Emirati Arabic)",
             f"Under the {len(rows)} voices that the music dips for, its loudest"
-            f" three seconds sit {least:.1f} to {most:.1f} LU under the voice. The"
-            f" smallest spare over what was asked is {spare:.1f} LU (section 6)",
+            f" three seconds in that band sit {least:.1f} to {most:.1f} LU under"
+            f" the voice. The smallest spare over what was asked is {spare:.1f} LU."
+            f" Over the whole range, low end included, {min(whole):.1f} to"
+            f" {max(whole):.1f} LU (section 6)",
             "met" if spare >= 0.0 else "NOT MET",
         ]
     ]
+    if held:
+        lowest = min(row["quietest_second_db_rms"] for row in held)
+        out.append(
+            [
+                "No hole under a voice (the film's review: no second of the music"
+                f" quieter than about -30 dB RMS; this file aims at {FLOOR_DB_RMS:g}"
+                " before mastering, and the film's mix lifts it about 2 dB more)",
+                f"Under the {len(held)} voices of a second or more, the quietest"
+                f" second of music is {lowest:.1f} dB RMS",
+                "met" if lowest >= FLOOR_DB_RMS else "NOT MET",
+            ]
+        )
+    return out
 
 
 def small_speakers_row(result: dict) -> list[list[str]]:
@@ -703,25 +732,33 @@ def voices_section(result: dict, render: dict) -> list[str]:
         " round figure for the voices in the film's mix before its master"
         " gain, not a measurement: the voice files are in the film's mix, and"
         " its own mix check (`film/scripts/mixcheck.py`) measures the real"
-        " voices against this music. The last column but one is in that"
-        " check's own measure, so the two can be compared. The times of the"
-        f" voices come from {render.get('voice_times_from', 'the score')}."
+        " voices against this music. The two columns in dB RMS are in that"
+        " check's own measure, and in the measure of the film's review, so the"
+        " figures can be compared. The times of the voices come from"
+        f" {render.get('voice_times_from', 'the score')}."
     )
     add("")
     body = []
     for row in rows:
         depths = ", ".join(f"{d:.2f}" for d in row["depths"]) if row["dipped"] else "-"
+        shares = (
+            ", ".join(f"{s:.2f}" for s in row["shares_of_the_low_end"])
+            if row["dipped"]
+            else "-"
+        )
         asked = f"{row['margin_asked_lu']:g}" if row["dipped"] else "-"
+        quiet = row["quietest_second_db_rms"]
         body.append(
             [
                 row["voice"],
                 f"{clock(row['from_seconds'])} to {clock(row['to_seconds'])}",
-                f"{row['loudest_3_s_lufs']:.1f}",
-                f"{row['under_the_voice_lu']:.1f}",
                 asked,
                 f"{row['speech_band_under_the_voice_lu']:.1f}",
+                f"{row['under_the_voice_lu']:.1f}",
                 f"{row['music_over_the_whole_voice_db_rms']:.1f}",
+                "-" if quiet is None else f"{quiet:.1f}",
                 depths,
+                shares,
             ]
         )
     out.extend(
@@ -729,36 +766,54 @@ def voices_section(result: dict, render: dict) -> list[str]:
             [
                 "Voice",
                 "Film time",
-                "Loudest 3 s of music, LUFS",
-                "Under the voice, LU",
                 "Asked, LU",
                 "Under the voice between 250 Hz and 5 kHz, LU",
+                "Under the voice, whole range, LU",
                 "Music over the whole voice, dB RMS",
+                "Quietest second of music, dB RMS",
                 "Depth of the dip",
+                f"Share of the depth below {LOW_CORNER:g} Hz",
             ],
             body,
         )
     )
     add("")
     add(
-        "How the dip works. Each stem gives way by its own amount, and most"
-        " between 250 Hz and 5 kHz, the band that speech needs. At a depth of 1"
-        " that is, in dB inside that band and outside it: "
+        "How the dip works. Each stem is taken apart into three: what lies"
+        f" below {LOW_CORNER:g} Hz, the band that speech needs (250 Hz to 5 kHz)"
+        " and the rest. Each stem gives way by its own amount, and most in the"
+        " band. At a depth of 1 that is, in dB inside the band and outside it: "
         + ", ".join(
             f"{name} {band:g} and {rest:g}" for name, (band, rest) in DUCK_DB.items()
         )
         + ". So the strings and the plucked string step back most, and the"
         " drums, the pulse and the bass keep the beat going under the words."
+        f" What lies below {LOW_CORNER:g} Hz follows the second figure only by a"
+        " share of the depth (the last column). It carries little of what"
+        " makes words clear, and it keeps the music from falling into a hole."
     )
     add("")
     add(
         "How deep it goes. The depth is not a setting. For each voice the score"
         " dips the five stems on trial, adds them up and measures the loudest"
-        " three seconds, and it keeps the smallest depth that leaves the margin"
-        f" asked for, with {DUCK_SPARE:g} dB to spare. A voice that runs across a"
-        " change in the music is cut there and each part finds its own depth,"
-        " which is why some voices show two depths. Quiet music is turned down"
-        " little and loud music more."
+        " three seconds in the band, and it keeps the smallest depth that"
+        f" leaves the margin asked for, with {DUCK_SPARE:g} dB to spare for the"
+        " master gain. A voice that runs across a change in the music is cut"
+        " there and each part finds its own depth, which is why some voices"
+        " show two depths. Quiet music is turned down little and loud music"
+        " more. Then each part finds the largest share of its depth that the"
+        " low end can follow while no second of the music falls under"
+        f" {FLOOR_DB_RMS:g} dB RMS before mastering. The band is measured again"
+        " with that low end, and the two searches take turns until both hold."
+    )
+    add("")
+    add(
+        f"What that costs. The floor lives mostly below {LOW_CORNER:g} Hz, and a"
+        " phone or laptop speaker plays little of that, so on such a speaker the"
+        " music under a voice is quieter than these figures say. Over the whole"
+        " range, low end included, the music sits less far under a voice than"
+        ' in the band, as the column "Under the voice, whole range" shows.'
+        " The smallest of those figures belongs to the busiest music."
     )
     add("")
     add(
@@ -777,14 +832,24 @@ def voices_section(result: dict, render: dict) -> list[str]:
             " as it starts to grow."
         )
         add("")
-    for second, _, _ in OPENINGS:
-        add(
-            f"One hit is let through. At {clock(second)} the picture opens from"
-            " one phone to the whole room, and the film keeps the voice silent"
-            " for 0.3 s on each side of that moment. The drums lose their dip"
-            " for that breath, so the largest hit of the scene lands in the"
-            " clear. If a voice were speaking there, the hit would stay under it."
+    dipped = [row for row in rows if row["dipped"]]
+    for second, length, _ in OPENINGS:
+        speaking = any(
+            row["from_seconds"] - 0.05 < second < row["to_seconds"] + 0.05
+            for row in dipped
         )
+        if speaking:
+            add(
+                f"One hit opens below {LOW_CORNER:g} Hz only. At {clock(second)} a"
+                " voice is speaking, so the drums keep their dip there, except"
+                " for their deep body: the hit lands and the words stay clear."
+            )
+        else:
+            add(
+                f"One hit is let through. At {clock(second)} no voice speaks, so"
+                f" the drums lose their dip for {length:g} s and the hit lands in"
+                " the clear."
+            )
         add("")
     add("Two yardsticks from outside, for comparison only:")
     add("")

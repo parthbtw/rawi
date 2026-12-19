@@ -119,18 +119,43 @@ def test_the_depth_found_leaves_the_margin_and_no_more(monkeypatch):
     stems = {name: np.zeros((20 * SR, 2)) for name in music.STEMS}
     stems["strings"] = tone(1000.0, 20.0, -23.0)
     monkeypatch.setattr(music, "VOICES", [(9.0, 15.0, 10.0, "a voice")])
-    depths, rows = music.voice_depths(stems)
+    depths, shares, rows = music.voice_depths(stems)
     wanted = music.VOICE_LUFS - 10.0 - music.DUCK_SPARE
     assert len(depths) == 1 and 0.0 < depths[0] < 3.0
-    assert rows[0]["loudest_3_s_before_the_dip_lufs"] > wanted
-    assert wanted - 0.3 <= rows[0]["loudest_3_s_with_the_dip_lufs"] <= wanted + 0.05
+    assert len(shares) == 1
+    before = rows[0]["loudest_3_s_in_the_speech_band_before_the_dip_lufs"]
+    after = rows[0]["loudest_3_s_in_the_speech_band_with_the_dip_lufs"]
+    assert before > wanted
+    assert wanted - 0.3 <= after <= wanted + 0.05
+
+
+def test_the_low_end_keeps_the_floor_under_a_voice(monkeypatch):
+    # A tone in the band that speech needs and a quieter one in the bass: the
+    # band dips for the margin, and the bass holds the floor.
+    stems = {name: np.zeros((20 * SR, 2)) for name in music.STEMS}
+    stems["strings"] = tone(1000.0, 20.0, -23.0)
+    stems["bass"] = tone(70.0, 20.0, -36.0)
+    monkeypatch.setattr(music, "VOICES", [(9.0, 15.0, 10.0, "a voice")])
+    depths, shares, rows = music.voice_depths(stems)
+    wanted = music.VOICE_LUFS - 10.0 - music.DUCK_SPARE
+    assert rows[0]["loudest_3_s_in_the_speech_band_with_the_dip_lufs"] <= wanted + 0.05
+    assert rows[0]["quietest_second_with_the_dip_db_rms"] >= music.FLOOR_DB_RMS
+    assert depths[0] > 0.0 and 0.0 <= shares[0] < 1.0
+    # With the low end dipping as far as the rest, the floor would not hold.
+    curve = music.voice_curve(music.voice_pieces(), depths)
+    mix = sum(
+        music.under_voice(stems[name], curve[: 20 * SR], *music.DUCK_DB[name])
+        for name in music.STEMS
+    )
+    level, _ = music.quietest_second_db(mix, 9 * SR, 15 * SR)
+    assert level < music.FLOOR_DB_RMS
 
 
 def test_quiet_music_under_a_voice_is_not_dipped(monkeypatch):
     stems = {name: np.zeros((20 * SR, 2)) for name in music.STEMS}
     stems["strings"] = tone(1000.0, 20.0, -50.0)
     monkeypatch.setattr(music, "VOICES", [(9.0, 15.0, 10.0, "a voice")])
-    depths, _ = music.voice_depths(stems)
+    depths, _, _ = music.voice_depths(stems)
     assert depths == [0.0]
 
 
@@ -229,7 +254,14 @@ def test_the_report_measures_the_music_under_each_voice():
                 "to_seconds": 12.0,
                 "voice": "a voice",
                 "margin_asked_lu": 10.0,
-                "pieces": [{"from_seconds": 6.0, "to_seconds": 12.0, "depth": 0.5}],
+                "pieces": [
+                    {
+                        "from_seconds": 6.0,
+                        "to_seconds": 12.0,
+                        "depth": 0.5,
+                        "share_of_the_low_end": 0.25,
+                    }
+                ],
             }
         ],
         "voices_left_to_the_score": [
@@ -243,6 +275,9 @@ def test_the_report_measures_the_music_under_each_voice():
     assert abs(rows[1]["loudest_3_s_lufs"] - loud) < 0.15
     assert abs(rows[1]["under_the_voice_lu"] - (music.VOICE_LUFS - loud)) < 0.15
     assert rows[1]["depths"] == [0.5]
+    assert rows[1]["shares_of_the_low_end"] == [0.25]
+    assert abs(rows[1]["quietest_second_db_rms"] - (-30.0 - 3.01)) < 0.1
+    assert rows[0]["quietest_second_db_rms"] is not None
 
 
 def test_the_quietest_half_second_is_found():

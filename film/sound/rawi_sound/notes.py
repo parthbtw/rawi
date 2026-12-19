@@ -147,12 +147,25 @@ CHANGES: list[str] = [
     "Scene 4: the motif returns in full at 1:04.0, with the first fact, and"
     " now plays in the clear after the voices.",
     "Scenes 5 and 6 are written around the voices of the retake (rendered on"
-    " 19 December at 05:30 Dubai). In scene 5 the motif's first two bars come"
+    " 19 December at 05:25 Dubai). In scene 5 the motif's first two bars come"
     " before the example story's sentence and the motif plays in full from"
     " 1:26.0, after it. In scene 6 the lift moves to 1:54.0, with the poster,"
     " and the music steps back under the visitor's voice, which now speaks"
     " where the lift was. The hit that opens scene 7 at 2:10.0 is no longer"
     " held down by the dip of that voice.",
+    "A floor under the voices, in the same render. The film's review measures"
+    " the plain level of each second and asks that the music never falls"
+    " into a hole while someone speaks. The dip now spares the music below"
+    " 200 Hz as far as that needs, so under every voice of a second or more"
+    " no second of music is quieter than -31.5 dB RMS before mastering. The"
+    " margins under a voice are now counted inside the band that speech"
+    " needs, and are larger there than before (20 and 26 LU, where they were"
+    " 13 and 20 over the whole range). The held bass under the live take of"
+    " scene 4 is fuller, to carry the floor there.",
+    "Scene 7: the music now steps back under the speaker of the live room"
+    " (2:13.2 to 2:25.8), so the film's mix no longer needs a dip of its own"
+    " there. The hit at 2:18.0, where the room opens, keeps its deep body"
+    " under the voice.",
     "Scene 10 has three phrases of three bars, one for each line on screen.",
     "The end: a dark held D sounds under the address and the code and has"
     " died by 3:56.0. Version 1 was silent from 3:51.8.",
@@ -208,17 +221,26 @@ CHOICES: list[tuple[str, str]] = [
         " to D.",
     ),
     (
-        "The music sits at least 13 LU under a voice, and 20 LU under the"
-        " two voices that are people speaking Emirati Arabic over music: the"
-        " one word of scene 2 and the live take of scene 4.",
-        "The film asks that each word of an Emirati voice is clear, and the"
-        " film is about hearing those voices, so they get the room that a"
-        " recording of speech should have (the 20 dB of the accessibility"
-        " yardstick in section 6). The 13 LU is for the two computer voices"
-        " that speak over the groove. Both figures are close to the room that"
-        " the film's first cut gave the same voices with version 1 of the"
-        " music and the mix's own duck. A voice cue of the film's cue sheet"
-        " can ask for its own figure.",
+        "Inside the band that speech needs (250 Hz to 5 kHz), the music sits"
+        " at least 20 LU under every voice, and 26 LU under the two voices"
+        " that are people speaking Emirati Arabic over music: the one word of"
+        " scene 2 and the live take of scene 4.",
+        "The film asks that each word of an Emirati voice is clear, and what"
+        " makes a word clear lies in that band. 20 LU there is the 20 dB of"
+        " the accessibility yardstick in section 6, for every voice; the two"
+        " Emirati voices get more, because the film is about hearing them."
+        " A voice cue of the film's cue sheet can ask for its own figure.",
+    ),
+    (
+        "Under a voice the music keeps part of its low end, below 200 Hz, so"
+        " that no second of it falls under -31.5 dB RMS before mastering.",
+        "The film's review asked that the music never drops into a hole while"
+        " someone speaks, in a measure of the plain level of each second."
+        " Holding that level in the band would take the room the words need."
+        " Below 200 Hz a voice carries little of what makes its words clear,"
+        " so the floor is held there, and only as far as it needs. Over the"
+        " whole range the margin under a voice is therefore smaller than in"
+        " the band (section 6).",
     ),
     (
         "The dip is by band and by stem, not one fader on the whole music.",
@@ -295,10 +317,12 @@ CHOICES: list[tuple[str, str]] = [
 
 # What is known to be imperfect in this version, and what happens about it.
 KNOWN_ISSUES: list[str] = [
-    "The film has no voice in scene 7 yet, because the take of the live room"
-    " had not been cut in when this was rendered. The music does not dip"
-    " there. When the film's cue sheet holds that voice, one command renders"
-    " the music again from the sheet and it dips for it.",
+    "Over the whole range, low end included, the music sits less far under"
+    " a voice than in the band that speech needs (the two columns of section"
+    " 6), and less than the 20 dB of the accessibility yardstick. That is the"
+    " price of the floor. The floor itself lies mostly below 200 Hz, which a"
+    " phone or laptop speaker plays little of, so on such a speaker the music"
+    " under a voice is quieter than the floor figures say.",
     "The margins are counted against a voice at -17 LUFS, a round figure for"
     " the voices in the film's mix. No voice file was available here, so the"
     " margin was not measured against the real voices: the film's own mix"

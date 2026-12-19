@@ -119,6 +119,28 @@ def speech_band(x: np.ndarray) -> np.ndarray:
     return signal.sosfiltfilt(sos, _stereo(x), axis=0)
 
 
+def quietest_second_db(
+    x: np.ndarray, start: int = 0, stop: int | None = None
+) -> tuple[float | None, int]:
+    """The plain level of the quietest second between two samples, in dB RMS.
+
+    Windows of one second, a tenth of a second apart, both channels together:
+    the measure of the film's own review. Returns the level and the first
+    sample of that second. A stretch shorter than a second holds no whole
+    second and gives None.
+    """
+    x = _stereo(x)
+    stop = len(x) if stop is None else stop
+    sq = np.mean(x[start:stop] ** 2, axis=1)
+    if len(sq) < SR:
+        return None, start
+    csum = np.concatenate([[0.0], np.cumsum(sq)])
+    starts = np.arange(0, len(sq) - SR + 1, SR // 10)
+    power = (csum[starts + SR] - csum[starts]) / SR
+    k = int(np.argmin(power))
+    return float(10.0 * np.log10(max(float(power[k]), 1e-20))), start + int(starts[k])
+
+
 # Stand-ins for small speakers: a plain second order high pass. A laptop
 # plays little below about 180 Hz and a phone little below about 400 Hz. Real
 # speakers differ from these and from each other, so what the stand-ins give

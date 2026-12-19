@@ -31,7 +31,13 @@ from .dsp import (
     soft_knee,
 )
 from .grid import BAR, BEAT, EIGHTH, SCENES, SIXTEENTH, SR, TOTAL, at, step
-from .measure import SPEECH_BAND, loudest_stretch_lufs, loudness_of
+from .measure import (
+    SPEECH_BAND,
+    loudest_stretch_lufs,
+    loudness_of,
+    quietest_second_db,
+    speech_band,
+)
 
 STEMS = ("pulse", "perc", "bass", "strings", "pluck")
 
@@ -87,7 +93,7 @@ TARGET: dict[int, dict[str, float | complex | tuple[float, int, int]]] = {
     3: {"bass": -27.2, "strings": -21.2, "pluck": -22.2},
     4: {
         "pulse": (-34.7, 19, FACTS_BAR - 1),
-        "bass": (-36.7, 19, FACTS_BAR - 1),
+        "bass": (-30.7, 19, FACTS_BAR - 1),
         "strings": (-29.7, 19, FACTS_BAR - 1),
         "pluck": (-31.7, 19, FACTS_BAR - 1),
     },
@@ -133,14 +139,16 @@ SOFT_CEILING = {"perc": 0.62, "pluck": 0.56, "pulse": 0.55}
 # for a scene that must not start its own levels on its first bar line.
 TRIM_FROM: dict[int, tuple[int, float]] = {}
 
-# How far the music's loudest three seconds must sit under a voice, in LU.
-# Two voices are people speaking Emirati Arabic over music: the one word of
-# scene 2 and the live take of scene 4. The film is about hearing them, so
-# there the music gives the room that a recording of speech should have. A
-# voice in any other scene speaks over the groove and gets MARGIN_LU. A voice
-# cue of the film's cue sheet can carry a figure of its own as "under_lu".
-MARGIN_LU = 13.0
-MARGIN_BY_SCENE: dict[int, float] = {2: 20.0, 4: 20.0}
+# How far the music's loudest three seconds must sit under a voice inside the
+# band that speech needs (SPEECH_BAND), in LU. Two voices are people speaking
+# Emirati Arabic over quiet music: the one word of scene 2 and the live take
+# of scene 4. The film is about hearing them, so there the music gives the
+# most room. Every other voice gets MARGIN_LU: the computer voices over the
+# groove, and the speaker of the room in scene 7, where the picture asks the
+# music to open wide around the voice. A voice cue of the film's cue sheet
+# can carry a figure of its own as "under_lu".
+MARGIN_LU = 20.0
+MARGIN_BY_SCENE: dict[int, float] = {2: 26.0, 4: 26.0}
 # When a voice speaks, in film seconds, and by how many loudness units the
 # music must sit under it there. The film's cue sheet is the source: these
 # are its times as they stood when this was written, and `read_cue_sheet`
@@ -151,7 +159,19 @@ VOICES: list[tuple[float, float, float, str]] = [
     (81.335, 83.935, MARGIN_LU, "Scene 5: the first line of the example story"),
     (102.0, 105.75, MARGIN_LU, "Scene 6: the first line of the example stall"),
     (120.41, 129.81, MARGIN_LU, "Scene 6: the card's own sound on a visitor's phone"),
+    (133.154, 145.754, MARGIN_LU, "Scene 7: the speaker of the live room"),
 ]
+# The floor under a voice. The film's review asks that the music never drops
+# into a hole while someone speaks: in its own measure, the plain level of
+# each second of the film, no lower than about -30 dB. So under a voice of a
+# second or more, no second of the music is quieter than FLOOR_DB_RMS, as a
+# plain level (RMS) over that second, here before mastering. The film's mix
+# lifts this file by about 2 dB, which puts the floor near -29.5 there. The
+# music holds it with its low end: below LOW_CORNER a voice carries little of
+# what makes its words clear, so the dip spares that part of the music as far
+# as the floor needs, and no further.
+FLOOR_DB_RMS = -31.5
+LOW_CORNER = 200.0
 # A voice that is checked in the report but not dipped: the first voice of
 # the film speaks into silence, and then over the low tone as it starts.
 VOICES_BY_SCORE: list[tuple[float, float, str]] = [
@@ -166,7 +186,9 @@ VOICE_LUFS = -17.0
 # corners of SPEECH_BAND, the rest). The strings and the plucked string give
 # way most, and most in the band that speech needs. The drums and the bass
 # keep the pulse. The depth of each dip is not written down: it is found by
-# measuring, as the smallest that leaves the margin asked for above.
+# measuring, as the smallest that leaves the margin asked for above. What
+# lies below LOW_CORNER dips by the second figure times a share of the depth,
+# which is also found by measuring: the largest share that keeps the floor.
 DUCK_DB: dict[str, tuple[float, float]] = {
     "strings": (-16.0, -10.0),
     "pluck": (-16.0, -10.0),
@@ -179,8 +201,10 @@ DUCK_DB: dict[str, tuple[float, float]] = {
 # the dip that the drums lose for it). Scene 7 opens with a hit at 2:10.0, a
 # moment after the visitor's voice of scene 6 has ended, while the rest of
 # the music is still coming back up; its opening lasts until the dip is over.
-# At 2:18.0 the picture opens from one phone to the whole room. An opening is
-# used only if no voice is speaking at that moment.
+# At 2:18.0 the picture opens from one phone to the whole room, 0.15 s before
+# the room's speaker ends a sentence. Where no voice speaks, the drums lose
+# their whole dip for an opening. Where one does, they keep it, except below
+# LOW_CORNER: the deep body of the hit lands and the words stay clear.
 OPENINGS: list[tuple[float, float, float]] = [
     ((66 - 1) * 2.0, 1.0, 1.0),
     ((ROOM_BAR - 1) * 2.0, 0.4, 1.0),
@@ -191,7 +215,7 @@ OPENINGS: list[tuple[float, float, float]] = [
 # treated as one, so the music does not pump between them. DUCK_SPARE is a
 # little extra depth in dB, so the margin still holds after mastering.
 DUCK_IN, DUCK_EARLY, DUCK_HOLD, DUCK_OUT, DUCK_JOIN = 0.5, 0.05, 0.1, 1.0, 2.0
-DUCK_SPARE = 1.5
+DUCK_SPARE = 2.0
 # The held D and the low tone under the last picture, in dB against the pad
 # of the quiet scenes and against the tone that opens the film.
 END_PAD_DB, END_TONE_DB = -5.0, 0.0
@@ -1094,6 +1118,8 @@ class Score:
         back = FACTS_BAR
         # Calm and sparse, to sit far under a speaking voice: a dark pad below
         # the range of speech, a soft slow pulse, and a few notes of the motif.
+        # The held bass carries the floor under the voices: it lies below what
+        # the words need, and the dip spares it as far as the floor asks.
         self.pads(19, back - 1)
         strings.add(
             ins.air((back - 19) * BAR / SR, 0.5, attack=4.0, release=3.0, seed=4),
@@ -1132,7 +1158,7 @@ class Score:
             release=1.2,
             cut=0.0,
         )
-        self.bass_held(back, 38, gain=-1.0, clear=0.45)
+        self.bass_held(back, 38, gain=-4.0, clear=0.45)
         self.mute_pulse(back, 38, gain=-2.0, mute=0.8, every=2)
         self.shakers(37, 38, False, gain=-5.0)
         left = bars_left_in_scene_4()
@@ -1597,17 +1623,21 @@ def use_cue_sheet(path: str | Path) -> None:
     VOICES, VOICES_BY_SCORE = read_cue_sheet(path)
 
 
-def openings() -> np.ndarray:
+def openings(low: bool = False) -> np.ndarray:
     """The share of the dip that the drums keep at each sample: 1 nearly always.
 
     Around each moment in OPENINGS it falls for a moment, so one hit that the
     picture needs is heard in a breath between two voices. If a voice is
     speaking at that moment, the opening is left out and the hit stays under
-    the voice.
+    the voice. With `low`, for the part of the drums below LOW_CORNER, every
+    opening is kept, whether a voice speaks or not.
     """
     keep = np.ones(TOTAL)
     for second, length, share in OPENINGS:
-        if any(start - 0.05 < second < stop + 0.05 for start, stop, _, _ in VOICES):
+        speaking = any(
+            start - 0.05 < second < stop + 0.05 for start, stop, _, _ in VOICES
+        )
+        if speaking and not low:
             continue
         start = int(second * SR)
         before, hold = int(0.06 * SR), int(min(0.25, 0.6 * length) * SR)
@@ -1669,40 +1699,66 @@ def voice_curve(
 
 def _dipped(
     stems: dict[str, np.ndarray],
+    lows: dict[str, np.ndarray],
     a: int,
     b: int,
     curve: np.ndarray | float,
+    low_curve: np.ndarray | float,
     keep: np.ndarray,
+    keep_low: np.ndarray,
 ) -> np.ndarray:
-    """Samples a to b of the mix with the dip of `curve` applied on trial."""
+    """Samples a to b of the mix with the dip of the two curves applied on trial."""
     mix = np.zeros((b - a, 2))
     for name in STEMS:
-        depth = curve * keep if name == "perc" else curve
-        mix += under_voice(stems[name][a:b], depth, *DUCK_DB[name])
+        depth, low_depth = curve, low_curve
+        if name == "perc":
+            depth, low_depth = curve * keep, low_curve * keep_low
+        band_db, rest_db = DUCK_DB[name]
+        mix += under_voice(
+            stems[name][a:b], depth, band_db, rest_db, low_depth, lows[name][a:b]
+        )
     return mix
 
 
-def voice_depths(stems: dict[str, np.ndarray]) -> tuple[list[float], list[dict]]:
+def voice_depths(
+    stems: dict[str, np.ndarray],
+) -> tuple[list[float], list[float], list[dict]]:
     """How deep the dip under each piece of each voice must be, by measuring.
 
-    For each piece the five stems are dipped on trial, added up and measured:
-    the loudest three seconds of music while the voice speaks. The depth is
-    the smallest that leaves the margin asked for in VOICES. Then every voice
-    is measured once more as a whole, with the dip as it will really move,
-    and made a little deeper if a stretch across two pieces is still too
-    loud. Returns the depth of every piece and one row per voice for the
+    For each piece the five stems are dipped on trial, added up and measured
+    in the band that speech needs: the loudest three seconds of music while
+    the voice speaks. The depth is the smallest that leaves the margin asked
+    for in VOICES, with the low end dipping as far as the rest. Then every
+    voice is measured once more as a whole, with the dip as it will really
+    move, and made a little deeper if a stretch across two pieces is still
+    too loud. Each piece then finds the share of its depth that the low end
+    follows: the largest that keeps every second of music under the voice at
+    FLOOR_DB_RMS or above. The two steps take turns until both hold. Returns
+    the depth and the share of every piece and one row per voice for the
     report.
     """
-    lead = SR // 2
-    keep = openings()
+    lead, tail = SR // 2, SR // 2
+    keep, keep_low = openings(), openings(low=True)
+    lows = {name: low_part(stems[name]) for name in STEMS}
     pieces = voice_pieces()
+
+    def span(start: float, stop: float) -> tuple[int, int, int]:
+        """The samples of a trial: half a second either side of the voice."""
+        a, b = int(start * SR), int(stop * SR)
+        return a - lead, min(b + tail, TOTAL), b - a
+
+    def in_band(start: float, stop: float, curve, low_curve) -> float:
+        a, b, n = span(start, stop)
+        parts = [c if isinstance(c, float) else c[a:b] for c in (curve, low_curve)]
+        mix = _dipped(stems, lows, a, b, *parts, keep[a:b], keep_low[a:b])
+        return loudest_stretch_lufs(speech_band(mix), lead, lead + n)
+
     depths: list[float] = []
     for start, stop, i in pieces:
-        a, b = int(start * SR) - lead, int(stop * SR)
         wanted = VOICE_LUFS - VOICES[i][2] - DUCK_SPARE
 
-        def loudest(depth: float, a: int = a, b: int = b) -> float:
-            return loudest_stretch_lufs(_dipped(stems, a, b, depth, keep[a:b]), lead)
+        def loudest(depth: float, start: float = start, stop: float = stop) -> float:
+            return in_band(start, stop, depth, depth)
 
         low, high = 0.0, 3.0
         if loudest(0.0) <= wanted:
@@ -1716,26 +1772,97 @@ def voice_depths(stems: dict[str, np.ndarray]) -> tuple[list[float], list[dict]]
                     high = middle
         depths.append(round(high, 3))
 
-    def whole(i: int, curve: np.ndarray | float) -> float:
-        a, b = int(VOICES[i][0] * SR) - lead, int(VOICES[i][1] * SR)
-        part = curve if isinstance(curve, float) else curve[a:b]
-        return loudest_stretch_lufs(_dipped(stems, a, b, part, keep[a:b]), lead)
+    def low_curve(depths: list[float], shares: list[float]) -> np.ndarray:
+        return voice_curve(pieces, [d * s for d, s in zip(depths, shares, strict=True)])
 
-    for _ in range(6):
+    def over_by(depths: list[float], shares: list[float]) -> list[float]:
+        """How far the music of each voice is still too loud in the band, in LU."""
+        curve, lowered = voice_curve(pieces, depths), low_curve(depths, shares)
+        return [
+            in_band(start, stop, curve, lowered) - (VOICE_LUFS - margin - DUCK_SPARE)
+            for start, stop, margin, _ in VOICES
+        ]
+
+    def settle(depths: list[float], shares: list[float]) -> list[float]:
+        """Each voice measured as a whole, with the dip as it will really move."""
+        for _ in range(6):
+            over = over_by(depths, shares)
+            if max(over, default=0.0) <= 0.05:
+                break
+            for k, piece in enumerate(pieces):
+                if over[piece[2]] > 0.05:
+                    depths[k] = round(depths[k] + over[piece[2]] / 9.0, 3)
+        return depths
+
+    def quietest(
+        start: float, stop: float, curve: np.ndarray, low: np.ndarray
+    ) -> float | None:
+        a, b, n = span(start, stop)
+        mix = _dipped(stems, lows, a, b, curve[a:b], low[a:b], keep[a:b], keep_low[a:b])
+        return quietest_second_db(mix, lead, lead + n)[0]
+
+    def holds(level: float | None) -> bool:
+        return level is None or level >= FLOOR_DB_RMS
+
+    def find_shares(depths: list[float]) -> list[float]:
+        """The largest share of each depth that the low end can follow."""
         curve = voice_curve(pieces, depths)
-        settled = True
-        for i, (_, _, margin, _) in enumerate(VOICES):
-            over = whole(i, curve) - (VOICE_LUFS - margin - DUCK_SPARE)
-            if over > 0.05:
+        shares = [1.0] * len(pieces)
+        for k, (start, stop, _) in enumerate(pieces):
+
+            def level(
+                share: float, k: int = k, start: float = start, stop: float = stop
+            ):
+                trial = [*shares[:k], share, *shares[k + 1 :]]
+                return quietest(start, stop, curve, low_curve(depths, trial))
+
+            if holds(level(1.0)):
+                continue
+            if not holds(level(0.0)):
+                shares[k] = 0.0
+                continue
+            low, high = 0.0, 1.0
+            for _ in range(12):
+                middle = 0.5 * (low + high)
+                if holds(level(middle)):
+                    low = middle
+                else:
+                    high = middle
+            shares[k] = round(low, 3)
+        # Where two pieces meet, a second can still fall under the floor.
+        for _ in range(6):
+            settled = True
+            lowered = low_curve(depths, shares)
+            for i, (start, stop, _, _) in enumerate(VOICES):
+                if holds(quietest(start, stop, curve, lowered)):
+                    continue
+                mine = [k for k, piece in enumerate(pieces) if piece[2] == i]
+                if all(shares[k] == 0.0 for k in mine):
+                    continue
                 settled = False
-                for k, piece in enumerate(pieces):
-                    if piece[2] == i:
-                        depths[k] = round(depths[k] + over / 9.0, 3)
-        if settled:
+                for k in mine:
+                    shares[k] = round(shares[k] * 0.9, 3)
+            if settled:
+                break
+        return shares
+
+    # The low end that is spared changes what the band measures a little,
+    # both ways: some of it reaches into the band, and near LOW_CORNER part
+    # of it cancels. So the depths are settled again with the shares found,
+    # and the shares found again for the depths, until both hold.
+    shares = [1.0] * len(pieces)
+    for _ in range(3):
+        depths = settle(depths, shares)
+        shares = find_shares(depths)
+        if max(over_by(depths, shares), default=0.0) <= 0.05:
             break
-    curve = voice_curve(pieces, depths)
+    else:
+        # The margin comes first: the report says if a second missed the floor.
+        depths = settle(depths, shares)
+    curve, lowered = voice_curve(pieces, depths), low_curve(depths, shares)
     rows = []
     for i, (start, stop, margin, label) in enumerate(VOICES):
+        floor = quietest(start, stop, curve, lowered)
         rows.append(
             {
                 "from_seconds": start,
@@ -1743,30 +1870,65 @@ def voice_depths(stems: dict[str, np.ndarray]) -> tuple[list[float], list[dict]]
                 "voice": label,
                 "margin_asked_lu": margin,
                 "pieces": [
-                    {"from_seconds": a, "to_seconds": b, "depth": depth}
-                    for (a, b, k), depth in zip(pieces, depths, strict=True)
+                    {
+                        "from_seconds": a,
+                        "to_seconds": b,
+                        "depth": depth,
+                        "share_of_the_low_end": share,
+                    }
+                    for (a, b, k), depth, share in zip(
+                        pieces, depths, shares, strict=True
+                    )
                     if k == i
                 ],
-                "loudest_3_s_before_the_dip_lufs": round(whole(i, 0.0), 1),
-                "loudest_3_s_with_the_dip_lufs": round(whole(i, curve), 1),
+                "loudest_3_s_in_the_speech_band_before_the_dip_lufs": round(
+                    in_band(start, stop, 0.0, 0.0), 1
+                ),
+                "loudest_3_s_in_the_speech_band_with_the_dip_lufs": round(
+                    in_band(start, stop, curve, lowered), 1
+                ),
+                "quietest_second_with_the_dip_db_rms": (
+                    None if floor is None else round(floor, 1)
+                ),
             }
         )
-    return depths, rows
+    return depths, shares, rows
+
+
+def low_part(x: np.ndarray) -> np.ndarray:
+    """What lies below LOW_CORNER, taken out with a causal fourth order filter."""
+    return lowpass(x, LOW_CORNER, 4)
 
 
 def under_voice(
-    x: np.ndarray, curve: np.ndarray, band_db: float, rest_db: float
+    x: np.ndarray,
+    curve: np.ndarray | float,
+    band_db: float,
+    rest_db: float,
+    low_curve: np.ndarray | float | None = None,
+    low: np.ndarray | None = None,
 ) -> np.ndarray:
     """Dip a stem while a voice speaks, most between the corners of SPEECH_BAND.
 
-    The speech band is taken out with two first order filters. They are
-    causal, so nothing rings before a note, and where the curve is zero the
-    stem comes back exactly as it went in.
+    The stem is taken apart into three: what lies below LOW_CORNER, the
+    speech band of what is left, and the rest. The speech band dips by
+    `band_db` times `curve`, the rest by `rest_db` times `curve` and the low
+    part by `rest_db` times `low_curve`, which is `curve` itself if it is not
+    given. `low` is the low part, if it was taken out before. The filters are
+    causal, so nothing rings before a note, and where both curves are zero
+    the stem comes back exactly as it went in.
     """
-    band = lowpass(highpass(x, SPEECH_BAND[0], 1), SPEECH_BAND[1], 1)
-    rest_gain = 10.0 ** (rest_db * curve / 20.0)
-    band_gain = 10.0 ** (band_db * curve / 20.0)
-    return (x.T * rest_gain).T + (band.T * (band_gain - rest_gain)).T
+    low = low_part(x) if low is None else low
+    low_curve = curve if low_curve is None else low_curve
+    band = lowpass(highpass(x - low, SPEECH_BAND[0], 1), SPEECH_BAND[1], 1)
+    rest_gain = 10.0 ** (rest_db * np.asarray(curve) / 20.0)
+    band_gain = 10.0 ** (band_db * np.asarray(curve) / 20.0)
+    low_gain = 10.0 ** (rest_db * np.asarray(low_curve) / 20.0)
+    return (
+        (x.T * rest_gain).T
+        + (band.T * (band_gain - rest_gain)).T
+        + (low.T * (low_gain - rest_gain)).T
+    )
 
 
 def build(verbose: bool = True) -> tuple[dict[str, np.ndarray], dict]:
@@ -1809,13 +1971,19 @@ def build(verbose: bool = True) -> tuple[dict[str, np.ndarray], dict]:
         out[name] = (out[name].T * curves[name]).T
         if name in ("strings", "bass"):
             out[name] = (out[name].T * duck).T
-    depths, dips = voice_depths(out)
-    voice = voice_curve(voice_pieces(), depths)
+    depths, shares, dips = voice_depths(out)
+    pieces = voice_pieces()
+    voice = voice_curve(pieces, depths)
+    low_voice = voice_curve(
+        pieces, [d * s for d, s in zip(depths, shares, strict=True)]
+    )
     bent: dict[str, dict[str, float]] = {}
-    keep = openings()
+    keep, keep_low = openings(), openings(low=True)
     for name in STEMS:
-        curve = voice * keep if name == "perc" else voice
-        wet = under_voice(out[name], curve, *DUCK_DB[name])
+        curve, low_curve = voice, low_voice
+        if name == "perc":
+            curve, low_curve = voice * keep, low_voice * keep_low
+        wet = under_voice(out[name], curve, *DUCK_DB[name], low_curve)
         if name in SOFT_CEILING:
             # Bend the tallest peaks of the drums and plucks, as a tape
             # machine would. Everything below half the ceiling is untouched.
@@ -1857,12 +2025,20 @@ def build(verbose: bool = True) -> tuple[dict[str, np.ndarray], dict]:
         print("stem trims in dB, by scene:")
         for scene, row in table.items():
             print(f"  {scene:>2s}  " + "  ".join(f"{n} {row[n]:+6.1f}" for n in STEMS))
-        print("dip under each voice (depths, loudest 3 s before and with it):")
+        print(
+            "dip under each voice (loudest 3 s in the speech band before and with"
+            " it, quietest second with it, depth and low share of each piece):"
+        )
         for dip in dips:
-            deep = " ".join(f"{piece['depth']:.2f}" for piece in dip["pieces"])
+            deep = " ".join(
+                f"{piece['depth']:.2f}/{piece['share_of_the_low_end']:.2f}"
+                for piece in dip["pieces"]
+            )
+            floor = dip["quietest_second_with_the_dip_db_rms"]
             print(
                 f"  {dip['from_seconds']:7.2f} to {dip['to_seconds']:7.2f}"
-                f"  {dip['loudest_3_s_before_the_dip_lufs']:6.1f}"
-                f"  {dip['loudest_3_s_with_the_dip_lufs']:6.1f}  depth {deep}"
+                f"  {dip['loudest_3_s_in_the_speech_band_before_the_dip_lufs']:6.1f}"
+                f"  {dip['loudest_3_s_in_the_speech_band_with_the_dip_lufs']:6.1f}"
+                f"  {'-' if floor is None else f'{floor:6.1f}'}  {deep}"
             )
     return out, info
