@@ -128,6 +128,30 @@ const TAKES = {
       await ctx.sleep(1800);
     },
   },
+  // The same take carried on into the passport: only bisht has been heard on
+  // this phone, so the count is 1 and one stamp presses in.
+  "story-sheet-to-passport": {
+    shows:
+      "Home, a finger opens the example story (computer voice, saved captions), taps Play, the first caption arrives and the heritage word bisht lights up and flies to the passport count (0 to 1), the finger pauses the story after the first line and taps the word, its sheet opens and is pulled down by its top edge, then the finger taps the passport count: the Word passport opens, its number rolls to 1 and the one stamp presses in. One unbroken take.",
+    setup: home,
+    action: async (ctx) => {
+      const { page } = ctx;
+      await openStory(ctx);
+      await ctx.tap(playPill(page), "Play");
+      await untilAudio(page, 2.6);
+      await ctx.tap(playPill(page), "Pause");
+      await ctx.sleep(800);
+      await ctx.tap(page.locator('li[data-line="0"] [data-term-id="bisht"]'), "the heritage word bisht in the first caption");
+      await page.getByTestId("term-card").waitFor({ timeout: 10_000 });
+      await ctx.sleep(5000);
+      await swipeSheetDown(ctx, "the word sheet pulled down by its top edge");
+      await page.getByTestId("term-card").waitFor({ state: "detached", timeout: 10_000 }).catch(() => ctx.mark("sheet_still_open"));
+      await ctx.sleep(1000);
+      await ctx.tap(badge(page), "the passport count on the story");
+      await page.waitForURL(/\/passport$/, { timeout: 20_000 });
+      await ctx.sleep(5200);
+    },
+  },
   "story-word-sheet-playing": {
     shows:
       "The same as story-word-sheet without the pause: the word is tapped while the story plays on, so the second and third lines are spoken with the sheet open and their heritage words are collected behind it. The sheet is pulled down during the third line and the take ends after the story does.",
