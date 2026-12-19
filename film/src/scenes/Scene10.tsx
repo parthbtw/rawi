@@ -79,7 +79,7 @@ export const Scene10: React.FC = () => {
   const posterTurn = lerp(13, 5, prog(t, 5.2, 5.6, curves.glide));
 
   return (
-    <AbsoluteFill style={{ opacity: prog(t, -0.5, 0.6, curves.linear) }}>
+    <AbsoluteFill style={{ opacity: prog(t, -0.5, 0.5, curves.linear) }}>
       <AbsoluteFill>
         <WelcomeGround k={0.8} glide={glideAt(t, cam)} />
       </AbsoluteFill>

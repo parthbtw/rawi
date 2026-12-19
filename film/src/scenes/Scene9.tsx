@@ -36,6 +36,8 @@ const ROWS_IN = [5.0, 4.0, 3.0]; // the others first, Rawi last and strongest
  */
 const LABEL_SWAP = 9.0;
 const SWITCH = LABEL_SWAP;
+/** The old name and the old numbers start to leave here, and are gone before the new name arrives. */
+const OLD_OUT = LABEL_SWAP - 0.5;
 const CHART_OUT = 16.0;
 const PEOPLE_IN = 17.0;
 const ALL_THREE = 20.0;
@@ -132,18 +134,19 @@ const RowText: React.FC<{ row: Row; i: number }> = ({ row, i }) => {
           whiteSpace: "nowrap",
         }}
       >
-        {/* Only the two printed values are ever shown, never a number in between:
-            the first fades in as its bar lands, and at the switch the old value
-            fades out as the bar starts to move and the new one fades in as it lands. */}
-        <Printed value={row.mixat} opacity={numberIn(t, i) * (1 - prog(t, LABEL_SWAP - 0.3, 0.4, curves.leave))} size={size} />
+        {/* The first number counts up with its bar, as the brief asks, and lands on the printed
+            value as the bar lands: every number that stands still is the benchmark's. At the
+            switch the old value leaves with the old name before the bars move, and the new one
+            fades in as they land, so no number of one test set stands under the other's name. */}
+        <Printed value={row.mixat * countUp(t, i)} opacity={1 - prog(t, OLD_OUT, 0.45, curves.leave)} size={size} />
         <Printed value={row.casablanca} opacity={prog(t, SWITCH + 0.6, 0.4, curves.standard)} size={size} over />
       </div>
     </>
   );
 };
 
-/** How far the first number has come in: it fades in over the second half of its bar's landing. */
-const numberIn = (t: number, i: number) => prog(t, ROWS_IN[i] + 0.45, 0.5, curves.standard);
+/** How far the first number has counted: with its bar, from zero to its printed value. */
+const countUp = (t: number, i: number) => prog(t, ROWS_IN[i], 1.0, curves.standard);
 
 const Printed: React.FC<{ value: number; opacity: number; size: number; over?: boolean }> = ({ value, opacity, size, over }) =>
   opacity <= 0 ? null : (
@@ -264,7 +267,7 @@ export const Scene9: React.FC = () => {
         </div>
 
         {/* Which test. The second name is in place and sharp before the numbers start to move. */}
-        <Enter at={3.0} out={LABEL_SWAP - 0.3} dist={20} style={{ position: "absolute", right: 128, top: 152, textAlign: "right" }}>
+        <Enter at={3.0} out={OLD_OUT} dist={20} style={{ position: "absolute", right: 128, top: 152, textAlign: "right" }}>
           <div style={{ fontFamily: font.latin, fontSize: 50, fontWeight: 600, color: color.black, whiteSpace: "nowrap" }}>Mixat test set</div>
         </Enter>
         <Enter at={LABEL_SWAP} out={CHART_OUT} dist={20} style={{ position: "absolute", right: 128, top: 152, textAlign: "right" }}>

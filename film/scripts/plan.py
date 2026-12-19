@@ -33,7 +33,9 @@ BLUR = [
     (120.1, 121.4, 4),  # the phone steps to the middle
     (129.5, 130.6, 6),  # the whip to the Majlis
     (137.9, 139.9, 4),  # the room
-    (147.9, 148.9, 4),  # the languages
+    (144.9, 145.9, 4),  # the languages
+    (151.0, 152.6, 4),  # the camera pulls back to the big screen on the wall
+    (155.5, 156.9, 4),  # across to the poster, which rises out of the thread
     (160.0, 168.1, 4),  # the pills, the wall leaves
     (175.5, 176.9, 4),  # the pale ground opens
     (192.0, 193.1, 4),  # the chart leaves

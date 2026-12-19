@@ -176,11 +176,9 @@ export const Scene5: React.FC = () => {
       <Label at={2.9} out={WORD_TAP + 0.4} style={{ position: "absolute", left: 120, bottom: 84 }}>
         Computer voice. An example story in the app.
       </Label>
-      <Label at={MORE_AT + 0.1} out={PHRASE_AT - 0.35} style={{ position: "absolute", left: 120, bottom: 84 }}>
-        Live app. Later, with more words collected.
-      </Label>
-      <Label at={PHRASE_AT + 0.1} out={22.2} style={{ position: "absolute", left: 120, bottom: 84 }}>
-        Live app. The phrase of the day, on Home.
+      {/* One label for both short takes, so it can be read: they last 4.5 s together. */}
+      <Label at={MORE_AT + 0.1} out={22.2} style={{ position: "absolute", left: 120, bottom: 84 }}>
+        Live app. Later: more words, then the phrase of the day on Home.
       </Label>
     </AbsoluteFill>
   );

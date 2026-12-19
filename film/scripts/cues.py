@@ -154,7 +154,7 @@ sfx(S7 - 0.465, "whoosh-03", -10, "the whip to the Majlis")
 sfx(S7 + 0.5, "thread-pluck-low-01", -8, "Scene 7: One voice.")
 # The live room: scene second t shows capture second t + 31.0 (see Scene7.tsx).
 sfx(S7 + 2.157, "tap-01", -12, "the host taps Start listening")
-voice(S7 + 3.154, "listen-mic-2.wav", 0.7, 13.3, 4.5, "the room's speaker: the two Mixat clips fed to the host's microphone", fade_in=0.05, fade_out=0.3)
+voice(S7 + 3.154, "listen-mic-2.wav", 0.7, 5.75, 4.5, "the room's speaker: the first Mixat clip fed to the host's microphone, the one that holds lines 1 and 2", fade_in=0.05, fade_out=0.05)
 sfx(S7 + 10.85, "weave-tick-02", -18, "line 1 arrives on every phone", pan=0.2)
 sfx(S7 + 12.67, "weave-tick-04", -18, "line 2 arrives on every phone", pan=0.2)
 sfx(S7 + 7.75, "whoosh-02", -14, "the room")
@@ -162,10 +162,14 @@ sfx(S7 + 8.0, "low-hit-03", -6, off=True)  # the music plays this same hit here
 sfx(S7 + 9.0, "thread-pluck-02", -11, "three phones read along", pan=-0.3)
 sfx(S7 + 9.3, "thread-pluck-03", -11, pan=0.1)
 sfx(S7 + 9.6, "thread-pluck-04", -11, pan=0.45)
-sfx(S7 + 17.75, "whoosh-02", -14, "closer to the three languages")
-sfx(S7 + 18.5, "thread-pluck-04", -8, "English.", pan=-0.35)
-sfx(S7 + 19.5, "thread-pluck-05", -8, "Hindi.", pan=0.0)
-sfx(S7 + 20.5, "thread-pluck-06", -8, "Urdu.", pan=0.35)
+sfx(S7 + 14.75, "whoosh-02", -14, "closer to the three languages")
+sfx(S7 + 15.5, "thread-pluck-04", -8, "English.", pan=-0.35)
+sfx(S7 + 16.5, "thread-pluck-05", -8, "Hindi.", pan=0.0)
+sfx(S7 + 17.5, "thread-pluck-06", -8, "Urdu.", pan=0.35)
+sfx(S7 + 20.9, "whoosh-04", -13, "the camera pulls back to the room's big screen")
+sfx(S7 + 22.4, "thread-pluck-low-02", -11, "the big screen on the wall")
+sfx(S7 + 25.4, "whoosh-05", -17, "across to the poster")
+sfx(S7 + 25.75, "paper-slide-02", -9, "the room's poster comes out of the thread")
 
 # Scene 8: everything else, and Arabic.
 for n, name in enumerate(["01", "02", "03", "04", "05", "06", "06"]):
