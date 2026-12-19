@@ -169,7 +169,7 @@ sfx(S7 + 17.5, "thread-pluck-06", -8, "Urdu.", pan=0.35)
 sfx(S7 + 20.9, "whoosh-04", -13, "the camera pulls back to the room's big screen")
 sfx(S7 + 22.4, "thread-pluck-low-02", -11, "the big screen on the wall")
 sfx(S7 + 25.4, "whoosh-05", -17, "across to the poster")
-sfx(S7 + 25.75, "paper-slide-02", -9, "the room's poster comes out of the thread")
+sfx(S7 + 26.1, "paper-slide-02", -9, "the room's poster comes out of the thread")
 
 # Scene 8: everything else, and Arabic.
 for n, name in enumerate(["01", "02", "03", "04", "05", "06", "06"]):

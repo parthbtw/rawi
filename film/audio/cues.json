@@ -144,7 +144,7 @@
     {"note": "the camera pulls back to the room's big screen", "file": "sfx/whoosh-04.wav", "at": 150.9, "gain_db": -10.0},
     {"note": "the big screen on the wall", "file": "sfx/thread-pluck-low-02.wav", "at": 152.4, "gain_db": -8.0},
     {"note": "across to the poster", "file": "sfx/whoosh-05.wav", "at": 155.4, "gain_db": -14.0},
-    {"note": "the room's poster comes out of the thread", "file": "sfx/paper-slide-02.wav", "at": 155.75, "gain_db": -6.0},
+    {"note": "the room's poster comes out of the thread", "file": "sfx/paper-slide-02.wav", "at": 156.1, "gain_db": -6.0},
     {"note": "Scene 8: the pills, one a beat", "file": "sfx/thread-pluck-01.wav", "at": 160, "gain_db": -6.0, "pan": -0.45},
     {"file": "sfx/thread-pluck-02.wav", "at": 161, "gain_db": -6.0, "pan": -0.45},
     {"file": "sfx/thread-pluck-03.wav", "at": 162, "gain_db": -6.0, "pan": -0.45},

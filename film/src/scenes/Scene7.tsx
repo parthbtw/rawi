@@ -31,8 +31,10 @@ const ROOM_AT = 8.0;
 const LANG_AT = 15.0;
 /** The camera pulls back to the big screen on the wall. */
 const BACK_AT = 21.0;
-/** The room's printed poster comes out of the thread. */
+/** The camera moves across to the poster's place. */
 const POSTER_AT = 25.5;
+/** The room's printed poster comes out of the thread once the big screen has moved out of its way. */
+const POSTER_RISE = POSTER_AT + 0.6;
 
 // The live room: frames of the capture (60 a second), frame 1800 (capture second 30.0)
 // shown at scene second -1.0, so scene second t shows capture second t + 31.0.
@@ -178,7 +180,7 @@ export const Scene7: React.FC = () => {
                 top: S7_THREAD_Y - POSTER_H - 22,
                 width: POSTER_W,
                 height: POSTER_H,
-                transform: `translateY(${(1 - prog(t, POSTER_AT + 0.25, 1.1, curves.settle)) * (POSTER_H + 30)}px)`,
+                transform: `translateY(${(1 - prog(t, POSTER_RISE, 1.1, curves.settle)) * (POSTER_H + 30)}px)`,
                 boxShadow: "0 16px 40px rgba(0, 0, 20, 0.3)",
               }}
             />
@@ -236,7 +238,7 @@ export const Scene7: React.FC = () => {
       <Label at={BACK_AT + 0.9} out={POSTER_AT - 0.1} style={{ position: "absolute", left: 106, bottom: 52, ...BACKING }}>
         Live app: the same room on its big screen
       </Label>
-      <Label at={POSTER_AT + 0.6} out={LEN - 0.9} style={{ position: "absolute", left: 106, bottom: 52, ...BACKING }}>
+      <Label at={POSTER_RISE + 0.3} out={LEN - 0.9} style={{ position: "absolute", left: 106, bottom: 52, ...BACKING }}>
         Live app: the room&apos;s printable poster
       </Label>
       <Label at={S7_VOICE_AT} out={VOICE_END} style={{ position: "absolute", left: 106, bottom: 104, ...BACKING }}>
