@@ -220,18 +220,18 @@ def main():
     write_wav(pre, mix, 32)
     lufs0, peak0, _ = loudness(pre)
     push = target - lufs0
-    # Sample peak. The AAC encode of the film adds up to about 0.8 dB of overshoot, so the
-    # mix keeps its true peak under -2.3 dB and the finished film stays under -1 dB.
-    ceiling = -3.0
+    # Sample peak. The AAC encode of the film has added up to 1.4 dB of overshoot on a sharp
+    # pluck, so the mix keeps its true peak under -2.7 dB and the finished film stays under -1 dB.
+    ceiling = -3.4
     lim = os.path.join(tmp, "lim.wav")
     for attempt in range(4):
         chain = f"volume={push:.3f}dB,alimiter=level_in=1:level_out=1:limit={db(ceiling):.4f}:attack=4:release=60:level=0:asc=1"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", pre, "-af", chain, "-c:a", "pcm_f32le", lim], check=True)
         lufs1, peak1, lra = loudness(lim)
-        if abs(lufs1 - target) <= 0.15 and peak1 < -2.3:
+        if abs(lufs1 - target) <= 0.15 and peak1 < -2.7:
             break
         push += target - lufs1
-        if peak1 >= -2.3:
+        if peak1 >= -2.7:
             ceiling -= 0.4
     done = decode(lim)[: len(mix)]
     # The limiter must not move the sound in time: line it up again if it did.

@@ -53,7 +53,7 @@
     {"note": "the story's first line, a computer voice", "file": "heritage-2.wav", "at": 81.335, "gain_db": 2.7, "voice": true, "limit_db": -4.0, "from": 0, "to": 2.6, "fade_out": 0.12},
     {"note": "the heritage word lights up", "file": "sfx/thread-pluck-06.wav", "at": 82.0, "gain_db": -7.5},
     {"note": "in on the first caption, once the word is in the passport count", "file": "sfx/whoosh-01.wav", "at": 82.68, "gain_db": -15.5},
-    {"note": "the word lands in the passport count (1:22.75)", "file": "sfx/weave-tick-02.wav", "at": 82.753, "gain_db": -13.5, "pan": 0.35},
+    {"note": "the word lands in the passport count (1:22.75)", "file": "sfx/weave-tick-02.wav", "at": 82.753, "gain_db": -9.5, "pan": 0.35},
     {"note": "pause", "file": "sfx/tap-01.wav", "at": 84.049, "gain_db": -12.5},
     {"note": "the word is tapped", "file": "sfx/tap-01.wav", "at": 85.035, "gain_db": -7.5},
     {"note": "its sheet", "file": "sfx/whoosh-02.wav", "at": 85.33, "gain_db": -17.5},
