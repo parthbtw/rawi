@@ -54,10 +54,14 @@ three testers used the live app on their own iPhones (see
 </a>
 
 A silent 16 second preview. Click it for the whole 4 minute film with sound.
-Every app screen in the film is a capture of the live app. The Listen take is
-one take, not sped up. The example stall is not a real business. The room of
-lights in the Majlis scene is a drawing. The Majlis room in the film was a
-real live room, ended and deleted after filming.
+Every app screen in the film is a capture of the live app, and the Listen
+scene is one take, not sped up. The voices are real Emirati speech from the
+Mixat test set, chosen examples rather than typical accuracy, or the
+computer voices of the app's example story and example stall card. The
+example stall is not a real business. The finger touches, the chart, the end
+card and the room of lights in the Majlis scene are drawn by the film. The
+Majlis room in the film was a real live room, ended and deleted after
+filming.
 
 ### Live captions on a phone
 
@@ -66,12 +70,15 @@ real live room, ended and deleted after filming.
 <td width="34%"><img src="docs/readme/live-listen.webp" width="100%" alt="The Listen screen of the live app: Start listening is tapped, and Arabic captions with English under each line appear phrase by phrase."></td>
 <td>
 
-**Listen, one real take, 10 seconds.** A finger taps **Start listening**,
-real Emirati speech from the Mixat test set plays into the microphone, and
-the speech model writes each phrase in Arabic, with English under each
-line. The model was already awake, so the first caption came about 4
-seconds after the tap. From asleep it takes about 20 seconds. The captions
-and the English are the app's own output, not edited.
+**Listen, one real take, 10 seconds.** **Start listening** is tapped, real
+Emirati speech from the Mixat test set plays into the microphone, and the
+speech model writes each phrase in Arabic, with English under each line.
+The model was already awake, so the first caption came about 4 seconds
+after the tap. From asleep it takes about 20 seconds. The English came at
+once because the app's server remembered these sentences from an earlier
+take of the same clip; a sentence it has not seen waits a few seconds for
+its English. The captions and the English are the app's own output, not
+edited.
 
 </td>
 </tr>
