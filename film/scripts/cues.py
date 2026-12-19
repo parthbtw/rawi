@@ -175,11 +175,11 @@ sfx(S7 + 25.75, "paper-slide-02", -9, "the room's poster comes out of the thread
 for n, name in enumerate(["01", "02", "03", "04", "05", "06", "06"]):
     sfx(S8 + n, f"thread-pluck-{name}", -9 if n < 6 else -7, "Scene 8: the pills, one a beat" if n == 0 else None, pan=-0.45)
 sfx(S8 + 6.0, "thread-pluck-low-01", -10)
-sfx(S8 + 7.4, "whoosh-01", -12, "the wall leaves")
-# The real language switch take: its taps, at the take's own times (take second + 5.133).
-sfx(S8 + 8.049, "tap-01", -14, "More is tapped in the pill")
-sfx(S8 + 9.497, "tap-02", -12, "the Arabic side of the app language switch")
-sfx(S8 + 11.463, "tap-01", -14, "Home is tapped in the pill")
+sfx(S8 + 7.9, "whoosh-01", -12, "the wall leaves")
+# The real language switch take: its taps, at the take's own times (take second + 5.633).
+sfx(S8 + 8.549, "tap-01", -14, "More is tapped in the pill")
+sfx(S8 + 9.997, "tap-02", -12, "the Arabic side of the app language switch")
+sfx(S8 + 11.963, "tap-01", -14, "Home is tapped in the pill")
 sfx(S8 + 11.0, "low-hit-01", -7 + ON_MUSIC_HIT, "And it all works in Arabic too.")
 sfx(S8 + 11.0, "thread-pluck-low-01", -9)
 sfx(S9 - 0.4, "open-01", -10, "the pale ground opens from the thread")

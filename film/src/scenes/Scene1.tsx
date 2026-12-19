@@ -25,8 +25,9 @@ export const S1_END_SW = 36;
 
 export const Scene1: React.FC = () => {
   const t = useT();
-  // The thread is already crossing the black in the first frame, seen from very close.
-  const drawn = prog(t, -0.22, 2.1, curves.glide);
+  // After a moment of black the thread is drawn across in one stroke, seen from very close,
+  // then lies flat in the silence until the voice.
+  const drawn = prog(t, 0.35, 0.9, curves.glide);
   // A voice: the camera eases back until the whole stitch is in view.
   const back = prog(t, 2.0, 2.6, curves.glide);
   const sw = lerp(54, S1_END_SW, back);

@@ -37,7 +37,7 @@ const ITEMS: Array<{ name: string; shown: Shown }> = [
   { name: "Search", shown: { take: "s8-search", first: 214, last: 273 } },
   { name: "Places", shown: { take: "s8-places", first: 150, last: 209 } },
   { name: "Posters", shown: { take: "s8-poster", first: 628, last: 687 } },
-  { name: "Phrase of the day", shown: { take: "s8-phrase", first: 552, last: 641 } },
+  { name: "Phrase of the day", shown: { take: "s8-phrase", first: 552, last: 671 } },
 ];
 // After the wall: the app's own language switch, in one real take, from Home in
 // English to Home in Arabic. A finger taps More in the pill (take 2.916 s), then the
@@ -45,8 +45,8 @@ const ITEMS: Array<{ name: string; shown: Shown }> = [
 //   s8-switch  g-language-switch-home-more-home-2x  130-610
 const SWITCH_FIRST = 142;
 
-// The last name stays up for three beats, so that it can be read.
-const WALL_OUT = 7.5;
+// The last name stays up for four beats, so that it can be read twice; the wall leaves on the music's turn at 2:48.
+const WALL_OUT = 8.0;
 const LINE_AT = 11.0;
 /** The switch take starts on its frame SWITCH_FIRST as the wall leaves, and plays unbroken to its end. */
 const SWITCH: Shown = { take: "s8-switch", first: SWITCH_FIRST, last: 610, at: WALL_OUT };
