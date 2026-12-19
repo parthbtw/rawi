@@ -35,7 +35,7 @@ const ITEMS: Array<{ name: string; shown: Shown }> = [
   { name: "Clip", shown: { take: "s8-clip", first: 176, last: 235 } },
   { name: "Stories", shown: { take: "s8-story", first: 534, last: 593 } },
   { name: "Search", shown: { take: "s8-search", first: 214, last: 273 } },
-  { name: "Places", shown: { take: "s8-places", first: 165, last: 224 } },
+  { name: "Places", shown: { take: "s8-places", first: 150, last: 209 } },
   { name: "Posters", shown: { take: "s8-poster", first: 628, last: 687 } },
   { name: "Phrase of the day", shown: { take: "s8-phrase", first: 552, last: 641 } },
 ];

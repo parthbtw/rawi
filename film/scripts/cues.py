@@ -102,7 +102,7 @@ sfx(S5 - 0.465, "whoosh-03", -9, "the whip to the heritage words")
 sfx(S5 + 0.5, "thread-pluck-low-01", -10, "Scene 5: Some words carry a whole place.")
 sfx(S5 + 2.524, "tap-01", -12, "the story is opened")
 sfx(S5 + 5.211, "tap-02", -12, "Play")
-sfx(S5 + 5.31, "whoosh-01", -17, "in on the first caption")
+sfx(S5 + 6.68, "whoosh-01", -17, "in on the first caption, once the word is in the passport count")
 voice(S5 + 5.335, "heritage-2.wav", 0, 2.6, 2.7, "the story's first line, a computer voice", fade_out=0.12)
 sfx(S5 + 6.0, "thread-pluck-06", -9, "the heritage word lights up")
 sfx(S5 + 8.049, "tap-01", -14, "pause")
@@ -233,9 +233,9 @@ def main():
         "music": {"file": opt("--music", "music-v2-full.wav"), "gain_db": float(opt("--music-gain", "0"))},
         "duck_db": float(opt("--duck", "0")),
         "silence": [[0, 2.0], [238.5, 240]],
-        # Music v2 now dips under every voice by itself at the new voice times (re-cut 19 Dec 04:39 Dubai).
-        # Until the music is cut for the room's speaker in scene 7, the mixer dips it there by hand.
-        "dips": [{"from": 133.0, "to": 145.9, "db": -8, "edge": 0.5}],
+        # Music v2 dips under every voice by itself at the new voice times, the room's speaker in scene 7
+        # included (re-cut 19 Dec 05:29 Dubai), so the mixer dips nothing by hand.
+        "dips": [],
         "cues": cues,
     }
     out = os.path.join(FILM, "audio", "cues.json")
