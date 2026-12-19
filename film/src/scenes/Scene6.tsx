@@ -371,7 +371,6 @@ export const Scene6: React.FC = () => {
       {/* What is real here: on screen for as long as the example stall is */}
       <Enter at={2.6} out={LEN - 0.5} dist={14} blur={4} style={{ position: "absolute", left: 120, bottom: 76 }}>
         <div style={{ fontFamily: font.latin, fontSize: 30, fontWeight: 500, lineHeight: 1.36, color: "rgba(0,0,12,0.82)", whiteSpace: "nowrap" }}>
-          <div>{HONEST}</div>
           <div style={{ opacity: prog(t, READ_AT, 0.5, curves.standard) }}>Its lines are the script. Its English was written by hand.</div>
         </div>
       </Enter>

@@ -560,9 +560,6 @@ export const Scene2: React.FC = () => {
       <Label at={-9} out={5.6} style={{ position: "absolute", left: 96, bottom: 112 }}>
         Real Emirati speech, from the Mixat dataset
       </Label>
-      <Label at={4.0} out={wordsOut + 0.3} style={{ position: "absolute", left: 96, bottom: 66 }}>
-        A chosen example, not typical accuracy.
-      </Label>
     </AbsoluteFill>
   );
 };

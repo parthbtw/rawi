@@ -140,7 +140,7 @@ export const Scene4: React.FC = () => {
         <div style={{ fontFamily: font.latin, fontSize: 30, fontWeight: 500, lineHeight: 1.36, color: "rgba(0,0,12,0.8)", whiteSpace: "nowrap" }}>
           <div style={{ fontWeight: 600, color: color.black }}>Live app, one take, not sped up</div>
           <div>Real Emirati speech, from the Mixat dataset</div>
-          <div>Chosen clips, not typical accuracy.</div>
+          <div style={{ visibility: "hidden" }}>.</div>
         </div>
       </Enter>
     </AbsoluteFill>

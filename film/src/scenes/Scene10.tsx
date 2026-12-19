@@ -185,9 +185,6 @@ export const Scene10: React.FC = () => {
         </React.Fragment>
       ))}
 
-      <Label at={1.0} out={LIFT} style={{ position: "absolute", left: 128, bottom: 70 }}>
-        Example cards from the app. Computer voices.
-      </Label>
     </AbsoluteFill>
   );
 };

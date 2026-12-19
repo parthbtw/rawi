@@ -175,9 +175,6 @@ export const Scene5: React.FC = () => {
           lines={[["Collect", "the", "ones"], ["you", { w: "hear.", accent: true }]]}
         />
       </div>
-      <Label at={2.9} out={WORD_TAP + 0.4} style={{ position: "absolute", left: 120, bottom: 84 }}>
-        Computer voice. An example story in the app.
-      </Label>
       {/* One label for both short takes, so it can be read: they last 4.5 s together. */}
       <Label at={MORE_AT + 0.1} out={22.2} style={{ position: "absolute", left: 120, bottom: 84 }}>
         Live app, later: more words collected.

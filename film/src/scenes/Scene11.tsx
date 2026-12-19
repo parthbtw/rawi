@@ -99,6 +99,9 @@ export const Scene11: React.FC = () => {
         <Enter at={ADDRESS_AT} out={textOut} dist={30} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 730, textAlign: "center" }}>
           <div style={{ fontFamily: font.latin, fontSize: 52, fontWeight: 600, letterSpacing: "-0.01em", color: color.white }}>rawi-captions.vercel.app</div>
         </Enter>
+        <Enter at={CREDITS_AT} out={textOut} dist={20} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 812, textAlign: "center" }}>
+          <div style={{ fontFamily: font.latin, fontSize: 34, fontWeight: 500, color: "rgba(255,255,255,0.88)" }}>By Parth Kotak</div>
+        </Enter>
         <Enter at={CREDITS_AT} out={textOut} dist={20} blur={5} style={{ position: "absolute", left: 96, bottom: 62 }}>
           <div style={{ fontFamily: font.latin, fontSize: 27, fontWeight: 500, lineHeight: 1.42, color: "rgba(255,255,255,0.8)" }}>
             <div>TATWEER Hackathon, Track 2: Community</div>
