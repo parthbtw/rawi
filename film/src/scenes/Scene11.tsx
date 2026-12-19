@@ -1,5 +1,6 @@
 // Scene 11, 3:42 to 4:00. The end. The ground falls away to black, the
-// stitch opens once more, and the address stays still long enough to scan.
+// stitch opens once more on the next bar line, a part of the end card lands
+// on every beat after it, and the address stays still long enough to scan.
 // The last second is the flat thread alone, in silence.
 import React from "react";
 import { AbsoluteFill } from "remotion";
@@ -15,6 +16,14 @@ const RAWI_AR = "\u0631\u0627\u0648\u064a";
 const MARK_X = 520;
 const MARK_Y = 300;
 const MARK_SW = 16;
+// The mark opens at 3:44, as soon as the ground is gone and the thread has reached its place.
+const OPEN_AT = 2.0;
+// One part of the end card starts on each beat after it, and has landed on the next.
+const NAME_AT = OPEN_AT + 0.5;
+const TAGLINE_AT = OPEN_AT + 1.0;
+const CODE_AT = OPEN_AT + 1.5;
+const ADDRESS_AT = OPEN_AT + 2.0;
+const CREDITS_AT = OPEN_AT + 2.5;
 // The code and the address leave at 3:57.6, so the fold is heard before the last silence.
 const QR_OUT = 15.6;
 
@@ -41,16 +50,16 @@ export const Scene11: React.FC = () => {
   // The ground falls away.
   const fall = prog(t, 0.0, 1.1, curves.glide);
   // The thread travels to where the end card needs it and turns white on black.
-  const move = prog(t, 0.9, 2.3, curves.glide);
+  const move = prog(t, 0.5, 1.5, curves.glide);
   const y = lerp(S10_THREAD_Y, MARK_Y, move);
   const cx = lerp(W / 2, MARK_X, move);
-  const sw = lerp(S10_SW, MARK_SW, prog(t, 4.0, 0.72, curves.markOpen));
+  const sw = lerp(S10_SW, MARK_SW, prog(t, OPEN_AT, 0.72, curves.markOpen));
   const ink = mix(color.black, color.white, prog(t, 0.15, 0.5, curves.linear));
   // It opens once more, holds still while the address is read, and folds flat at the end.
-  const open = prog(t, 4.0, 0.72, curves.markOpen);
+  const open = prog(t, OPEN_AT, 0.72, curves.markOpen);
   const fold = prog(t, QR_OUT, 0.32, curves.leave);
   const angle = 45 * open * (1 - fold);
-  const armIn = prog(t, 4.0, 0.95, curves.standard);
+  const armIn = prog(t, OPEN_AT, 0.95, curves.standard);
   const armOut = prog(t, QR_OUT, 0.5, curves.standard);
   const arm = lerp(lerp(W * 1.2, 5 * sw, armIn), W * 1.6, armOut);
   const textOut = QR_OUT;
@@ -67,19 +76,19 @@ export const Scene11: React.FC = () => {
         <Stitch cx={cx} cy={y} sw={sw} angle={angle} armL={arm} armR={arm} color={ink} />
       </svg>
 
-      <Enter at={4.6} out={textOut} dist={44} blur={12} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 436, textAlign: "center", whiteSpace: "nowrap" }}>
+      <Enter at={NAME_AT} out={textOut} dist={44} blur={12} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 436, textAlign: "center", whiteSpace: "nowrap" }}>
         <span style={{ fontFamily: font.latin, fontSize: 132, fontWeight: 600, letterSpacing: "-0.03em", lineHeight: 1.1, color: color.white }}>Rawi</span>
         <span dir="rtl" lang="ar" style={{ fontFamily: font.arabic, fontSize: 132, fontWeight: 500, lineHeight: 1.1, color: color.white, marginLeft: 56 }}>
           {RAWI_AR}
         </span>
       </Enter>
-      <Enter at={5.2} out={textOut} dist={30} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 624, textAlign: "center" }}>
+      <Enter at={TAGLINE_AT} out={textOut} dist={30} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 624, textAlign: "center" }}>
         <div style={{ fontFamily: font.latin, fontSize: 46, fontWeight: 500, color: color.cyan }}>{"Al Dhafra\u2019s voices, understood."}</div>
       </Enter>
-      <Enter at={6.0} out={textOut} dist={30} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 730, textAlign: "center" }}>
+      <Enter at={ADDRESS_AT} out={textOut} dist={30} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 730, textAlign: "center" }}>
         <div style={{ fontFamily: font.latin, fontSize: 52, fontWeight: 600, letterSpacing: "-0.01em", color: color.white }}>rawi-captions.vercel.app</div>
       </Enter>
-      <Enter at={6.6} out={textOut} dist={20} blur={5} style={{ position: "absolute", left: 96, bottom: 62 }}>
+      <Enter at={CREDITS_AT} out={textOut} dist={20} blur={5} style={{ position: "absolute", left: 96, bottom: 62 }}>
         <div style={{ fontFamily: font.latin, fontSize: 27, fontWeight: 500, lineHeight: 1.42, color: "rgba(255,255,255,0.8)" }}>
           <div>TATWEER Hackathon, Track 2: Community</div>
           <div>Speech: Mixat dataset by Maryam Khalifa Al Ali and Hanan Aldarmaki, CC BY-NC-SA 4.0</div>
@@ -87,8 +96,8 @@ export const Scene11: React.FC = () => {
         </div>
       </Enter>
 
-      {/* The code: in by 3:47.5, still until 3:57.6 */}
-      <div style={{ position: "absolute", inset: 0, opacity: clamp01((t - 5.0) / 0.5) * (1 - prog(t, QR_OUT, 0.4, curves.leave)) }}>
+      {/* The code: in by 3:46, still until 3:57.6 */}
+      <div style={{ position: "absolute", inset: 0, opacity: clamp01((t - CODE_AT) / 0.5) * (1 - prog(t, QR_OUT, 0.4, curves.leave)) }}>
         <Code cx={1400} cy={470} module={16} />
         <div style={{ position: "absolute", left: 1400 - 300, width: 600, top: 812, textAlign: "center", fontFamily: font.latin, fontSize: 34, fontWeight: 500, color: "rgba(255,255,255,0.88)" }}>
           Scan to open the live app

@@ -34,6 +34,8 @@ The full list is in `film/sound/CREDITS-sound.md`.
 | --- | --- | --- | --- |
 | Albert Sans | English and numbers | The app's own font files (`apps/web`), from Google Fonts | SIL Open Font License 1.1 |
 | Readex Pro | Arabic: the name, the captions, the heritage words | The app's own font files (`apps/web`), from Google Fonts | SIL Open Font License 1.1 |
+| Noto Sans Devanagari, Noto Nastaliq Urdu | Hindi and Urdu on the Majlis phones (2:18 to 2:40), as the capture browser drew them | google/fonts (`ofl/notosansdevanagari`, `ofl/notonastaliqurdu`). The app names these fonts but does not ship them | SIL Open Font License 1.1 |
+| DejaVu Sans Mono | the lines that name the models on a story page | the capture machine's fixed width font (fonts-dejavu-core) | Bitstream Vera licence, DejaVu changes in the public domain |
 
 Hindi and Urdu appear only inside captures of the live app.
 

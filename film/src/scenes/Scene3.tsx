@@ -3,7 +3,7 @@
 // arrives. The headline is the one on the app's Welcome screen.
 import React from "react";
 import { AbsoluteFill } from "remotion";
-import { H, W, arrive, clamp01, curves, lerp, mix, prog, useT } from "../kit/core";
+import { H, W, arrive, clamp01, curves, lerp, mix, prog, pushAt, useT } from "../kit/core";
 import { WelcomeGround } from "../kit/Ground";
 import { Stitch } from "../kit/Thread";
 import { Headline } from "../kit/Type";
@@ -73,13 +73,17 @@ export const Scene3: React.FC = () => {
 
   if (t < 0.66) return null;
 
-  // The ground drifts slowly towards us while the name is read. The mark and
-  // the name stay where they are, sharp. Back at 1 for the hand-over.
-  const push = lerp(0, 1, clamp01((t - 1.0) / 7.85)) * (1 - prog(t, OUT - 0.3, 0.7, curves.standard));
+  // The ground drifts slowly towards us while the name is read. Back at 1 for the hand-over.
+  const back = 1 - prog(t, OUT - 0.3, 0.7, curves.standard);
+  const push = lerp(0, 1, clamp01((t - 1.0) / 7.85)) * back;
   const camBack = 1 + 0.03 * push;
+  // The whole reveal moves too, slower than the ground, so the held picture
+  // is never still: 1.00 to 1.04 from the open to the fold. The mark only
+  // grows with the picture; it never turns, bends or changes shape.
+  const hold = 1 + (pushAt(t, 1.0, OUT - 0.3, 1, 1.04) - 1) * back;
 
   return (
-    <AbsoluteFill>
+    <AbsoluteFill style={{ transform: hold > 1 ? `scale(${hold.toFixed(5)})` : undefined, transformOrigin: `${W / 2}px ${H / 2}px` }}>
       <AbsoluteFill style={{ clipPath: open < 1 ? `inset(${yTop}px 0px ${yBottom}px 0px)` : undefined }}>
         <AbsoluteFill style={{ transform: `scale(${camBack})`, transformOrigin: `${W / 2}px ${H / 2}px` }}>
           <WelcomeGround k={0.8} drift={tilt * 640} glide={-34 * t} />
