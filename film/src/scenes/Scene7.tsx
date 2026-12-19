@@ -55,15 +55,18 @@ const LINES_AT = [10.78, 12.6];
 
 // The host's phone: [x, y, film px per point].
 const HOST_START = [1440, 540, 1.25];
+// In the room the four phones stand small among the lights, so the room is seen; then the camera pushes into the three readers.
+const ROOM_Y = 700;
+const ROOM_PPP = 0.62;
 const HOST_MOVES: Move[] = [
-  { at: ROOM_AT - 0.1, dur: 1.0, to: [330, 640, 0.9] },
+  { at: ROOM_AT - 0.1, dur: 1.0, to: [300, ROOM_Y, ROOM_PPP] },
   { at: LANG_AT - 0.1, dur: 1.0, to: [-420, 640, 1.1] },
 ];
 // The three readers, left to right: English, Hindi, Urdu.
 const READERS = [
-  { name: "English.", dir: "majlis-reader-en", x1: 830, x2: 420, x3: 700, delay: 0.0 },
-  { name: "Hindi.", dir: "majlis-reader-hi", x1: 1250, x2: 960, x3: 960, delay: 0.3 },
-  { name: "Urdu.", dir: "majlis-reader-ur", x1: 1670, x2: 1500, x3: 1220, delay: 0.6 },
+  { name: "English.", dir: "majlis-reader-en", x1: 740, x2: 420, x3: 700, delay: 0.0 },
+  { name: "Hindi.", dir: "majlis-reader-hi", x1: 1180, x2: 960, x3: 960, delay: 0.3 },
+  { name: "Urdu.", dir: "majlis-reader-ur", x1: 1620, x2: 1500, x3: 1220, delay: 0.6 },
 ];
 
 // The big screen: the stage page of the same room (captures/motion/f-majlis-stage-en-1080p), cut with
@@ -136,7 +139,7 @@ export const Scene7: React.FC = () => {
       {lightsOn > 0 && (
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", inset: 0, opacity: lightsOn }}>
           {LIGHTS.map((l, i) => {
-            const d = Math.hypot(l.x - 330, l.y - 640) / 1700;
+            const d = Math.hypot(l.x - 300, l.y - ROOM_Y) / 1700;
             let hit = 0;
             for (const at of [ROOM_AT + 0.2, ...LINES_AT]) {
               const reach = (t - at) * 0.95 - l.phase * 0.06;
@@ -209,8 +212,8 @@ export const Scene7: React.FC = () => {
               <Phone
                 key={i}
                 x={x + (1 - come) * 1300}
-                y={lerp(lerp(640, 770, lang), READER_BACK.y, back)}
-                ppp={lerp(lerp(0.9, 1.3, lang) + near, READER_BACK.ppp, back)}
+                y={lerp(lerp(ROOM_Y, 770, lang), READER_BACK.y, back)}
+                ppp={lerp(lerp(ROOM_PPP, 1.3, lang) + near, READER_BACK.ppp, back)}
                 turnY={rest.turnY}
                 turnX={rest.turnX}
                 on="dark"
