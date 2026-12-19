@@ -58,9 +58,9 @@ function fakeMajlis({ code = "135790", translateMs = 1200 } = {}) {
   const id = "00000000-0000-4000-8000-0000000000f7";
   const state = { room: null, lines: [], readers: new Map(), stageLangs: [], deleted: false, calls: [] };
   const words = {
-    en: (n) => `Rehearsal line ${n}, in English.`,
-    hi: (n) => `\u092A\u0942\u0930\u094D\u0935\u093E\u092D\u094D\u092F\u093E\u0938 \u0915\u0940 \u092A\u0902\u0915\u094D\u0924\u093F ${n}, \u0939\u093F\u0928\u094D\u0926\u0940 \u092E\u0947\u0902\u0964`,
-    ur: (n) => `\u0645\u0634\u0642 \u06A9\u06CC \u0633\u0637\u0631 ${n}\u060C \u0627\u0631\u062F\u0648 \u0645\u06CC\u06BA\u06D4`,
+    en: (n) => `Rehearsal line ${n}: a stand-in sentence about as long as a real caption line in English.`,
+    hi: (n) => `पूर्वाभ्यास की पंक्ति ${n}: यह वाक्य लगभग उतना ही लंबा है जितनी एक असली पंक्ति होती है।`,
+    ur: (n) => `مشق کی سطر ${n}: یہ جملہ تقریباً اتنا ہی لمبا ہے جتنی ایک اصل سطر ہوتی ہے۔`,
   };
   const langs = () => [...new Set([...state.stageLangs, ...[...state.readers.values()].map((reader) => reader.lang)])].filter((lang) => words[lang]);
   const room = () => ({ ...state.room, line_count: state.lines.length, phones: state.readers.size, langs: langs() });

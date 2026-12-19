@@ -10,9 +10,9 @@ const path = require("node:path");
 const { BASE, PHONE, SAFE_AREA, guard, sleep } = require("./phone.cjs");
 
 const DISPLAY = process.env.CAPTURE_DISPLAY || ":99";
-// One phone window fits the default screen. A wall of windows (the Majlis)
-// asks for a larger one: CAPTURE_SCREEN=4200x3100 on its own display.
-const [SCREEN_W, SCREEN_H] = (process.env.CAPTURE_SCREEN || "1200x2900").split("x").map(Number);
+// Room for a wall of windows (the Majlis: four phones at 2x side by side and
+// the big screen under them). One phone at 3x uses its top left corner.
+const [SCREEN_W, SCREEN_H] = (process.env.CAPTURE_SCREEN || "4200x3100").split("x").map(Number);
 const SCREEN = { width: SCREEN_W, height: SCREEN_H };
 // Height of the browser's own bars above the page, in CSS pixels. Checked
 // against a screenshot of the page before every recording (see calibrate).
@@ -231,16 +231,27 @@ function once(emitter, name) {
 // The delivered file: H.264, yuv420p, constant 60 fps, a keyframe every 30
 // frames, no audio. Every new picture is shown from its slot until the next
 // new picture's slot; nothing is sped up, slowed down or cut.
-async function finalize(rawFile, mp4File, { fps = 60, crf = 12, size } = {}) {
+//
+// fromWall and toWall (wall clock, ms) keep only the slots between two
+// moments, so several windows recorded at once can start and end on the
+// same frame of one shared clock. grabFps: how often the display was read.
+async function finalize(rawFile, mp4File, { fps = 60, crf = 12, size, fromWall = null, toWall = null, slotCount = null, grabFps = 120 } = {}) {
   const times = frameTimes(rawFile);
   const sums = frameSums(rawFile);
   if (times.length !== sums.length) throw new Error(`the recording has ${times.length} frame times and ${sums.length} frames`);
   const count = times.length;
   const placed = placeFrames(times, sums, fps);
+  const unit = 1000 / fps;
+  const skip = fromWall === null ? 0 : Math.max(0, Math.round((fromWall - times[0]) / unit));
+  const end = toWall === null ? placed.slots : Math.max(skip, Math.min(placed.slots, Math.round((toWall - times[0]) / unit)));
+  // slotCount: exactly this many frames from the start, so several windows
+  // cut to one clock have the same number of frames.
+  const last = slotCount === null ? end : Math.min(placed.slots, skip + slotCount);
   const repeat = new Map();
   placed.pictures.forEach((picture, i) => {
     const next = i + 1 < placed.pictures.length ? placed.pictures[i + 1].slot : placed.slots;
-    repeat.set(picture.index, next - picture.slot);
+    const shown = Math.min(next, last) - Math.max(picture.slot, skip);
+    if (shown > 0) repeat.set(picture.index, shown);
   });
   const frameBytes = size.w * size.h * 3;
   // passthrough: the frames as recorded, one for one. Without it ffmpeg may
@@ -288,11 +299,14 @@ async function finalize(rawFile, mp4File, { fps = 60, crf = 12, size } = {}) {
   const code = await encoded;
   if (code !== 0) throw new Error(`the encoder failed (${code}): ${problems.slice(0, 400)}`);
   if (index !== count) throw new Error(`the second pass read ${index} frames, the first ${count}`);
-  return { ...describe(times, placed), slots: placed.slots };
+  // The frames of the delivered file that show a new picture, counted from
+  // its first frame.
+  const newPictureSlots = placed.pictures.map((picture) => picture.slot - skip).filter((slot) => slot >= 0 && slot < last - skip);
+  return { ...describe(times, placed, grabFps), slots: last - skip, firstFrameWall: times[0] + skip * unit, recordingFirstFrameWall: times[0], slotsCutAtStart: skip, slotsCutAtEnd: placed.slots - last, newPictureSlots };
 }
 
 // What the placing of a recording says about it.
-function describe(times, placed) {
+function describe(times, placed, grabFps = 120) {
   const count = times.length;
   return {
     firstFrameWall: times[0],
@@ -302,7 +316,10 @@ function describe(times, placed) {
     pictures_by_second: placed.pictures_by_second,
     moving: placed.moving,
     placing: {
-      how: "The display was read 120 times a second, so every picture the browser drew was seen. Pictures drawn one refresh after another take 60 fps slots one after another; a slot repeats the picture before only where the browser drew nothing for a whole refresh. After each such pause the place is taken from the clock again.",
+      how:
+        grabFps >= 120
+          ? "The display was read 120 times a second, so every picture the browser drew was seen. Pictures drawn one refresh after another take 60 fps slots one after another; a slot repeats the picture before only where the browser drew nothing for a whole refresh. After each such pause the place is taken from the clock again."
+          : `The display was read ${grabFps} times a second (several windows were recorded at once), so a picture the browser drew can now and then be missed and the one before it shown for two frames. Pictures seen one refresh after another take 60 fps slots one after another; after each pause the place is taken from the clock again.`,
       farthest_from_true_time_ms: placed.farthest_from_true_time_ms,
     },
   };
