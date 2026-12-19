@@ -3,12 +3,13 @@
 // app's own example story (a computer voice, as the app says itself), the
 // heritage word that lights up, its sheet and the Word passport. The thread
 // is the line under the heritage word: it turns green only while the app
-// lights the word.
+// lights the word. Then two short real takes, each labelled: the passport
+// later, with more words in it, and the phrase of the day added on Home.
 import React from "react";
 import { AbsoluteFill } from "remotion";
 import { H, Move, W, clamp01, curves, lerp, prog, track, useT, whipK } from "../kit/core";
 import { Grain } from "../kit/Ground";
-import { Phone, phoneLeft, restTurn } from "../kit/Phone";
+import { Phone, SCREEN_H, SCREEN_W, phoneLeft, restTurn } from "../kit/Phone";
 import { Take } from "../kit/Take";
 import { ThreadLine, awayFrom, humLine, ring, stepY } from "../kit/Thread";
 import { Headline, Label } from "../kit/Type";
@@ -42,9 +43,24 @@ const PASSPORT_AT = tk(16.004);
 /** The stamp has pressed in. */
 const STAMP_AT = tk(16.47);
 
+// Two more real takes, cut in on the beat, each shown at its true speed.
+//   python3 scripts/take.py e-passport-more-words-en-2x.mp4 s5-more 150-340
+//   python3 scripts/take.py e-home-phrase-add-en-2x.mp4 s5-phrase 420-640
+/** The passport later, with more words: frame 173 is the first frame of the passport page; its stamps press in to frame 213. */
+const MORE_AT = 17.5;
+const MORE_FIRST = 173;
+/** The phrase of the day on Home: Add to my passport is tapped at frame 486 (8.078 s), and it is added at frame 492. */
+const PHRASE_AT = 20.0;
+const PHRASE_FIRST = 450;
+const PHRASE_TAP = PHRASE_AT + (486 - PHRASE_FIRST) / 60;
+/** A cut inside the phone is a short dissolve, so no picture of the app is changed. */
+const XFADE = 0.16;
+
 // Heights on the screen, in its own points.
 const UNDERLINE = 498.8; // the line under the heritage word in the first caption
 const STAMP = 449; // the middle of the stamp in the passport
+const MORE_STAMPS = 470; // the middle of the new stamps in the fuller passport
+const PHRASE_ROW = 630; // the phrase of the day and its Add to my passport line on Home
 
 // The phone: [x, y, film px per point, the point of the screen held at (x, y)].
 const START = [PX, 610, 1.4, UNDERLINE];
@@ -60,10 +76,31 @@ const MOVES: Move[] = [
   { at: SHEET_DOWN + 0.05, dur: 1.2, to: [PX, 540, 1.76, 336.8] },
   // The passport opens: the stamp comes to rest on the thread.
   { at: PASSPORT_AT, dur: 0.9, to: [PX, S5_THREAD_Y, 1.76, STAMP] },
-  { at: PASSPORT_AT + 0.9, dur: 1.75, to: [PX, S5_THREAD_Y, 1.79, STAMP], ease: curves.linear },
-  // Down the list of what is still to find.
-  { at: PASSPORT_AT + 2.65, dur: 2.7, to: [PX, S5_THREAD_Y, 1.82, 552], ease: curves.breathe },
+  { at: PASSPORT_AT + 0.9, dur: MORE_AT - PASSPORT_AT - 0.9, to: [PX, S5_THREAD_Y, 1.79, STAMP], ease: curves.linear },
+  // Later, with more words: the new stamps come to rest on the thread.
+  { at: MORE_AT, dur: 0.7, to: [PX, S5_THREAD_Y, 1.72, MORE_STAMPS] },
+  { at: MORE_AT + 0.7, dur: PHRASE_AT - MORE_AT - 0.7, to: [PX, S5_THREAD_Y, 1.77, MORE_STAMPS], ease: curves.linear },
+  // The phrase of the day on Home.
+  { at: PHRASE_AT, dur: 0.7, to: [PX, S5_THREAD_Y, 1.84, PHRASE_ROW] },
+  { at: PHRASE_AT + 0.7, dur: 2.0, to: [PX, S5_THREAD_Y, 1.9, PHRASE_ROW], ease: curves.linear },
 ];
+
+/** The screen: the first take, then the two later ones, each cut in with a short dissolve. */
+const Screens: React.FC = () => {
+  const t = useT();
+  const toMore = prog(t, MORE_AT, XFADE, curves.linear);
+  const toPhrase = prog(t, PHRASE_AT, XFADE, curves.linear);
+  const layer = (opacity: number, child: React.ReactNode) => (
+    <div style={{ position: "absolute", left: 0, top: 0, width: SCREEN_W, height: SCREEN_H, opacity }}>{child}</div>
+  );
+  return (
+    <div style={{ position: "relative", width: SCREEN_W, height: SCREEN_H }}>
+      {toMore < 1 && layer(1, <Take dir="heritage-joined" frames={TAKE_FRAMES} at={TAKE_AT} />)}
+      {toMore > 0 && toPhrase < 1 && layer(toMore, <Take dir="s5-more" first={MORE_FIRST} last={340} at={MORE_AT} />)}
+      {toPhrase > 0 && layer(toPhrase, <Take dir="s5-phrase" first={PHRASE_FIRST} last={640} at={PHRASE_AT} />)}
+    </div>
+  );
+};
 
 export const Scene5: React.FC = () => {
   const t = useT();
@@ -77,7 +114,7 @@ export const Scene5: React.FC = () => {
   // The thread comes in at the height it had in scene 4 and swings level.
   const entry = lerp(S4_END_THREAD_Y, S5_THREAD_Y, prog(t, 0.05, 0.9, curves.settle));
   const yOf = (x: number) => stepY(x, 0, 560, entry, S5_THREAD_Y);
-  const energy = ring(t, [[0.3, 6], [LIT_AT, 7], [SHEET_UP, 3], [PASSPORT_AT, 3], [STAMP_AT, 4]], 1.2, 0.7);
+  const energy = ring(t, [[0.3, 6], [LIT_AT, 7], [SHEET_UP, 3], [PASSPORT_AT, 3], [STAMP_AT, 4], [MORE_AT, 4], [PHRASE_AT, 3], [PHRASE_TAP + 0.1, 4]], 1.2, 0.7);
   const amp = (x: number) => energy * awayFrom(x, left - 30, right + 30, 240);
   const lit = prog(t, LIT_AT, 0.3, curves.standard) * (1 - prog(t, LIT_END, 0.7, curves.standard));
 
@@ -99,7 +136,7 @@ export const Scene5: React.FC = () => {
         )}
       </svg>
       <Phone x={cx} y={cy} ay={ay} ppp={ppp} on="dark" {...restTurn(t, 1, 1)}>
-        <Take dir="heritage-joined" frames={TAKE_FRAMES} at={TAKE_AT} />
+        <Screens />
       </Phone>
 
       <div style={{ position: "absolute", left: 120, top: 372 }}>
@@ -134,6 +171,12 @@ export const Scene5: React.FC = () => {
       </div>
       <Label at={2.9} out={WORD_TAP + 0.4} style={{ position: "absolute", left: 120, bottom: 84 }}>
         Computer voice. An example story in the app.
+      </Label>
+      <Label at={MORE_AT + 0.1} out={PHRASE_AT - 0.35} style={{ position: "absolute", left: 120, bottom: 84 }}>
+        Live app. Later, with more words collected.
+      </Label>
+      <Label at={PHRASE_AT + 0.1} out={22.2} style={{ position: "absolute", left: 120, bottom: 84 }}>
+        Live app. The phrase of the day, on Home.
       </Label>
     </AbsoluteFill>
   );

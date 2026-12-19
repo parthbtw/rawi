@@ -26,28 +26,32 @@ type Shown = { still: string } | { take: string; first: number; last: number; at
 //   s8-story   e-story-to-passport-en-2x        505-615   the story's second line, its heritage word is collected
 //   s8-poster  e-card-stall-poster-en-2x        620-700   the poster page, a finger scrolls it to its end
 //   s8-phrase  e-home-phrase-word-page-en-2x    530-700   the phrase of the day is tapped, its word page opens
+//   s8-clip    g-clip-saved-sample-en-2x        150-260   Clip: a finger scrolls down to the saved stories
+//   s8-search  g-search-typed-bisht-en-2x       170-320   Search: "bisht" is typed one key at a time (the t lands on 252)
+//   s8-places  g-home-places-scroll-en-2x       140-230   Home: a finger taps the Places tab
 // To move a name from a still to a clip, change its one line here.
 const ITEMS: Array<{ name: string; shown: Shown }> = [
   { name: "Voice card", shown: { take: "s8-card", first: 708, last: 767 } },
-  { name: "Clip", shown: { still: "en/clip.png" } },
+  { name: "Clip", shown: { take: "s8-clip", first: 176, last: 235 } },
   { name: "Stories", shown: { take: "s8-story", first: 534, last: 593 } },
-  { name: "Search", shown: { still: "en/search-bisht.png" } },
-  { name: "Places", shown: { still: "en/home-tab-places.png" } },
+  { name: "Search", shown: { take: "s8-search", first: 214, last: 273 } },
+  { name: "Places", shown: { take: "s8-places", first: 165, last: 224 } },
   { name: "Posters", shown: { take: "s8-poster", first: 628, last: 687 } },
   { name: "Phrase of the day", shown: { take: "s8-phrase", first: 552, last: 641 } },
 ];
-// After the wall: Home in English, and Home in Arabic once the phone has turned.
-// For a real take of the language switch, give both the same take and the same `at`,
-// so that it plays unbroken through the turn.
-const HOME_EN: Shown = { still: "en/home-top.png" };
-const HOME_AR: Shown = { still: "ar/home-top.png" };
+// After the wall: the app's own language switch, in one real take, from Home in
+// English to Home in Arabic. A finger taps More in the pill (take 2.916 s), then the
+// Arabic side of the app language switch (4.364 s), then Home (6.330 s).
+//   s8-switch  g-language-switch-home-more-home-2x  130-610
+const SWITCH_FIRST = 142;
 
 // The last name stays up for three beats, so that it can be read.
 const WALL_OUT = 7.5;
-const TURN_AT = 9.0;
 const LINE_AT = 11.0;
-/** The turn to Arabic takes 1.2 s; the phone is seen from its side about this long after it starts. */
-const TURN_HALF = 0.517;
+/** The switch take starts on its frame SWITCH_FIRST as the wall leaves, and plays unbroken to its end. */
+const SWITCH: Shown = { take: "s8-switch", first: SWITCH_FIRST, last: 610, at: WALL_OUT };
+/** Scene second of a moment of the switch take, given in seconds of the take. */
+export const s8SwitchAt = (takeSecond: number) => WALL_OUT + takeSecond - SWITCH_FIRST / 60;
 export const S8_THREAD_Y = 760;
 
 const SPINE_X = 96;
@@ -69,22 +73,19 @@ export const Scene8: React.FC = () => {
   const beat = Math.min(ITEMS.length - 1, Math.max(0, Math.floor(t)));
   const wallOut = prog(t, WALL_OUT, 0.5, curves.whip);
 
-  // The phone nods to each new screen, then comes closer and turns to Arabic.
+  // The phone nods to each new screen, then comes closer while the app is switched to Arabic.
   const sinceBeat = t < WALL_OUT ? t - beat : t - WALL_OUT;
   const nod = 1 - prog(sinceBeat, 0, 0.55, curves.settle);
   const side = beat % 2 === 0 ? 1 : -1;
   const closer = prog(t, WALL_OUT, 1.0, curves.glide);
   const ppp = lerp(1.14, 1.5, closer) * (1 + 0.035 * nod * (t < WALL_OUT ? 1 : 0)) + 0.05 * clamp01((t - LINE_AT) / 5);
-  // At rest the phone keeps a few degrees of turn. The screen changes to Arabic at the moment
-  // the phone is seen exactly from its side.
+  // At rest the phone keeps a few degrees of turn.
   const rest = restTurn(t, 1, 2);
-  const turn = 180 * prog(t, TURN_AT, 1.2, curves.whip) + rest.turnY;
-  const arabic = turn >= 90;
-  const turnY = (arabic ? turn - 180 : turn) + (t < WALL_OUT ? 13 * nod * side : 0);
+  const turnY = rest.turnY + (t < WALL_OUT ? 13 * nod * side : 0);
   const ay = lerp(SCREEN_H / 2, 300, closer);
-  const shown = t < WALL_OUT ? ITEMS[beat].shown : arabic ? HOME_AR : HOME_EN;
-  // The second at which the screen that is on now appeared: its name landed, the wall left, or the phone was seen from its side.
-  const since = t < WALL_OUT ? beat : arabic ? TURN_AT + TURN_HALF : WALL_OUT;
+  const shown = t < WALL_OUT ? ITEMS[beat].shown : SWITCH;
+  // The second at which the screen that is on now appeared: its name landed, or the wall left.
+  const since = t < WALL_OUT ? beat : WALL_OUT;
 
   // The thread: a spine down the left that every name hangs from. As the wall leaves, the thread
   // comes back in from the same edge and lies down where the last words will stand.

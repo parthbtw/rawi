@@ -39,7 +39,8 @@ const ROOM_LAST = 2933;
 const ROOM_SHOWN_AT = -1.0;
 /** The voice fed to the host's microphone (the same two Mixat clips as in scene 4). */
 export const S7_VOICE_AT = 3.154;
-const VOICE_END = 15.6;
+/** The fed voice ends at 15.754 (its fade starts at 15.454); the label stays until it has gone. */
+const VOICE_END = 15.8;
 
 // The host's phone: [x, y, film px per point].
 const HOST_START = [1440, 540, 1.25];

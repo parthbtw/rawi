@@ -2,6 +2,7 @@ import React from "react";
 import { Composition, Still } from "remotion";
 import { Film, FilmSub } from "./Film";
 import { FrameListen, FrameOpening, FrameProof } from "./frames/StyleFrames";
+import { Thumb } from "./frames/Thumb";
 import { FPS, H, TOTAL_FRAMES, W } from "./kit/core";
 import { Probe } from "./probe/Probe";
 
@@ -19,5 +20,6 @@ export const Root: React.FC = () => (
     <Still id="FrameOpening" component={FrameOpening} width={W} height={H} />
     <Still id="FrameListen" component={FrameListen} width={W} height={H} />
     <Still id="FrameProof" component={FrameProof} width={W} height={H} />
+    <Still id="Thumb" component={Thumb} width={W} height={H} />
   </>
 );
