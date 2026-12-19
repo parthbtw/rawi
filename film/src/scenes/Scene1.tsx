@@ -33,9 +33,11 @@ export const Scene1: React.FC = () => {
   const sw = lerp(54, S1_END_SW, back);
   const y = lerp(H / 2, S1_END_Y, prog(t, 2.3, 2.2, curves.glide));
   const angle = envelopeAngle(env994, t - S1_VOICE_AT, 0, S1_VOICE_UNTIL);
-  // In silence the thread is flat. With the voice it starts to hum, and it
-  // keeps humming quietly once the music has begun.
-  const energy = 7 * (angle / 45) + S1_HUM * prog(t, 4.0, 2.5, curves.linear);
+  // In silence the thread is flat. With the voice it starts to hum, swelling most on the loudest
+  // syllables so that a viewer without sound sees the voice too, and it keeps humming quietly once
+  // the music has begun. The diamond itself keeps the app's voice meter rule.
+  const swell = Math.pow(Math.min(1, Math.max(0, (angle - 26) / 7)), 2);
+  const energy = 7 * (angle / 45) * (1 + 1.6 * swell) + S1_HUM * prog(t, 4.0, 2.5, curves.linear);
   const markL = W / 2 - 9 * sw;
   const markR = W / 2 + 9 * sw;
   const amp = (x: number) => energy * awayFrom(x, markL, markR, 220);
