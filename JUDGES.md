@@ -253,8 +253,8 @@ you can check it:
    as many heritage words as the unchanged model). Every change to the rule
    is dated. The heritage gate was added after five runs had been compared,
    and [docs/benchmark.md](docs/benchmark.md) says plainly what that
-   changed. The two test sets were used once, as a go or no-go check of the
-   frozen model, and the result was a go on both. See
+   changed. The frozen model was scored on the two test sets once, as a go
+   or no-go check, and the result was a go on both. See
    [ml/train/SELECTION.md](ml/train/SELECTION.md),
    [docs/benchmark.md](docs/benchmark.md) and **Menu**, **Results** in the
    app.
@@ -310,15 +310,15 @@ you can check it:
 | Part | Live or sample | What to know |
 | --- | --- | --- |
 | The speech model | **Live.** | The frozen fine-tuned model runs on Modal for Listen, Clip, the Voice card maker and Majlis hosts. After a quiet spell it takes about 20 seconds to wake. |
-| Listen, Clip and the Voice card maker | **Live.** | Real captions from the real model and real English from OpenAI, within the daily cap. |
+| Listen, Clip and the Voice card maker | **Live.** | Real captions from the real model and real English from OpenAI, within the daily caps. |
 | Majlis | **Live.** | Real rooms, real translations, real Realtime messages. Rooms have spending caps of 0.50 US dollars a room and 0.75 a day. |
 | Voice cards | **Live.** | Cards you publish are real and stored in Supabase until their owner deletes them. |
 | The example Voice card and the example stall card | **Sample.** | `/card/example-heritage-2` and `/card/example-stall-dates` are computer voices. The first card's captions are the fine-tuned model's own, saved on 13 December 2026. The date stall is made up, not a real business: its captions are the script the computer voice read, with English written by hand. |
 | The stories on Home | **Saved captions.** | They play from captions the fine-tuned model wrote on 13 December 2026 and do not call the model. The first story is a computer voice. The four under **Real speech, from Mixat** are real Emirati speech, chosen where general models go wrong, so they are not a sample of typical accuracy. |
-| The glossary, word pages, Word passport and phrase of the day | **Real data.** | 138 terms, each with the source page that supports it. 131 are marked checked against that source and 7 are still marked for review. The passport is saved on the phone, with no account. |
-| The benchmark and the Results screen | **Real measurements.** | Scored from saved transcripts with the code in `eval` and `ml/scripts`. The test sets were never used to train, tune or choose. The heritage test set is synthetic speech from computer voices, not checked by a native speaker. |
+| The glossary, word pages, Word passport and phrase of the day | **Real data.** | 138 terms, each with the source page that supports it. 131 are marked checked against that source and 7 are still marked for review. The Arabic explanations are machine translated from the English and not yet checked by a native speaker, as the app says. The passport is saved on the phone, with no account. |
+| The benchmark and the Results screen | **Real measurements.** | Scored from saved transcripts with the code in `eval` and `ml/scripts`. The test sets were never used to train, tune or pick a checkpoint. The base model, Cohere Transcribe 2.0, was picked after its bake-off scores on them were seen, as docs/benchmark.md says. The heritage test set is synthetic speech from computer voices, not checked by a native speaker. |
 | The people test | **Real.** | On Tuesday 15 December 2026 three testers who speak Emirati Arabic used the live app on their own iPhones. They captioned about 30 seconds of their own speech and tried a story, Listen, a Voice card and the Word passport. All three got Arabic captions with English for their own speech and said Rawi got most of it right. They also found problems, such as a slow first caption, which were fixed on 18 December. |
-| The launch film | **Real captures, with drawn parts.** | Every app screen is a capture of the live app, with real speech from the Mixat test set fed in as the microphone. The room of lights is a drawing. The Majlis room was real and was ended and deleted after filming. |
+| The launch film | **Real captures, with drawn parts.** | Every app screen is a capture of the live app, with real speech from the Mixat test set fed in as the microphone. The finger touches, the chart, the end card and the room of lights are drawn by the film. The Majlis room was real and was ended and deleted after filming. |
 | The pictures on the README | **Drawings, labelled.** | The top picture is a drawing in the app's style of the example story (a computer voice). The one letter picture shows real saved captions of one chosen Mixat clip, not typical accuracy. The charts use the numbers in docs/benchmark.md. |
 
 Known limits, also on the Results screen and in
