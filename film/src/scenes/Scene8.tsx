@@ -1,29 +1,53 @@
 // Scene 8, 2:40 to 2:56. Everything else the app does, one screen every half
-// bar, then the same app in Arabic. Every screen is a capture of the live app.
+// bar, then the same app in Arabic. Every screen is a capture of the live app:
+// a still, or a stretch of a real time take shown frame for frame at its true
+// speed from the moment its name lands.
 import React from "react";
 import { AbsoluteFill, Img, staticFile } from "remotion";
 import { H, W, clamp01, curves, lerp, prog, useT } from "../kit/core";
 import { Grain } from "../kit/Ground";
 import { Phone, SCREEN_H, SCREEN_W, restTurn } from "../kit/Phone";
+import { Take } from "../kit/Take";
 import { ThreadLine } from "../kit/Thread";
 import { Headline } from "../kit/Type";
 import { color, font, gradient } from "../kit/tokens";
 
-const ITEMS: Array<{ name: string; still: string }> = [
-  { name: "Voice card", still: "en/card-voice-front.png" },
-  { name: "Clip", still: "en/clip.png" },
-  { name: "Stories", still: "en/home-tab-stories.png" },
-  { name: "Search", still: "en/search-bisht.png" },
-  { name: "Places", still: "en/home-tab-places.png" },
-  { name: "Posters", still: "en/card-stall-poster.png" },
-  { name: "Phrase of the day", still: "en/home-phrase-of-the-day.png" },
-];
-const HOME_EN = "en/home-top.png";
-const HOME_AR = "ar/home-top.png";
+/**
+ * What the phone shows: a still from public/captures/stills, or frames `first`
+ * to `last` of a take in public/captures/takes/<take> (the capture's own frame
+ * numbers, 60 a second). A take starts on its first frame at the moment the
+ * screen appears, or at the scene second `at` when that is given.
+ */
+type Shown = { still: string } | { take: string; first: number; last: number; at?: number };
 
-const WALL_OUT = 7.0;
+// The takes are cut from /mnt/project-files/film/captures/motion with
+//   python3 scripts/take.py <capture>.mp4 <take> <first>-<last>
+//   s8-card    e-card-stall-open-turn-en-2x     690-790   the card turns to its code (tap at 11.854 s)
+//   s8-story   e-story-to-passport-en-2x        505-615   the story's second line, its heritage word is collected
+//   s8-poster  e-card-stall-poster-en-2x        620-700   the poster page, a finger scrolls it to its end
+//   s8-phrase  e-home-phrase-word-page-en-2x    530-700   the phrase of the day is tapped, its word page opens
+// To move a name from a still to a clip, change its one line here.
+const ITEMS: Array<{ name: string; shown: Shown }> = [
+  { name: "Voice card", shown: { take: "s8-card", first: 708, last: 767 } },
+  { name: "Clip", shown: { still: "en/clip.png" } },
+  { name: "Stories", shown: { take: "s8-story", first: 534, last: 593 } },
+  { name: "Search", shown: { still: "en/search-bisht.png" } },
+  { name: "Places", shown: { still: "en/home-tab-places.png" } },
+  { name: "Posters", shown: { take: "s8-poster", first: 628, last: 687 } },
+  { name: "Phrase of the day", shown: { take: "s8-phrase", first: 552, last: 641 } },
+];
+// After the wall: Home in English, and Home in Arabic once the phone has turned.
+// For a real take of the language switch, give both the same take and the same `at`,
+// so that it plays unbroken through the turn.
+const HOME_EN: Shown = { still: "en/home-top.png" };
+const HOME_AR: Shown = { still: "ar/home-top.png" };
+
+// The last name stays up for three beats, so that it can be read.
+const WALL_OUT = 7.5;
 const TURN_AT = 9.0;
 const LINE_AT = 11.0;
+/** The turn to Arabic takes 1.2 s; the phone is seen from its side about this long after it starts. */
+const TURN_HALF = 0.517;
 export const S8_THREAD_Y = 760;
 
 const SPINE_X = 96;
@@ -32,9 +56,13 @@ const PILL_Y0 = 96;
 const PITCH = 126;
 const PILL_H = 100;
 
-const Screen: React.FC<{ still: string }> = ({ still }) => (
-  <Img src={staticFile(`captures/stills/${still}`)} style={{ width: SCREEN_W, height: SCREEN_H, display: "block" }} />
-);
+/** One screen of the app. `since` is the scene second at which it appeared. */
+const Screen: React.FC<{ shown: Shown; since: number }> = ({ shown, since }) =>
+  "still" in shown ? (
+    <Img src={staticFile(`captures/stills/${shown.still}`)} style={{ width: SCREEN_W, height: SCREEN_H, display: "block" }} />
+  ) : (
+    <Take dir={shown.take} first={shown.first} last={shown.last} at={shown.at ?? since} />
+  );
 
 export const Scene8: React.FC = () => {
   const t = useT();
@@ -42,7 +70,7 @@ export const Scene8: React.FC = () => {
   const wallOut = prog(t, WALL_OUT, 0.5, curves.whip);
 
   // The phone nods to each new screen, then comes closer and turns to Arabic.
-  const sinceBeat = t < WALL_OUT ? t - Math.floor(Math.max(0, t)) : t - WALL_OUT;
+  const sinceBeat = t < WALL_OUT ? t - beat : t - WALL_OUT;
   const nod = 1 - prog(sinceBeat, 0, 0.55, curves.settle);
   const side = beat % 2 === 0 ? 1 : -1;
   const closer = prog(t, WALL_OUT, 1.0, curves.glide);
@@ -54,11 +82,14 @@ export const Scene8: React.FC = () => {
   const arabic = turn >= 90;
   const turnY = (arabic ? turn - 180 : turn) + (t < WALL_OUT ? 13 * nod * side : 0);
   const ay = lerp(SCREEN_H / 2, 300, closer);
-  const still = t < WALL_OUT ? ITEMS[beat].still : arabic ? HOME_AR : HOME_EN;
+  const shown = t < WALL_OUT ? ITEMS[beat].shown : arabic ? HOME_AR : HOME_EN;
+  // The second at which the screen that is on now appeared: its name landed, the wall left, or the phone was seen from its side.
+  const since = t < WALL_OUT ? beat : arabic ? TURN_AT + TURN_HALF : WALL_OUT;
 
-  // The thread: a spine down the left that every name hangs from, then the line under the last words.
+  // The thread: a spine down the left that every name hangs from. As the wall leaves, the thread
+  // comes back in from the same edge and lies down where the last words will stand.
   const spine = prog(t, -0.1, 0.6, curves.glide);
-  const under = prog(t, LINE_AT - 0.4, 0.9, curves.glide);
+  const under = prog(t, WALL_OUT - 0.1, 0.9, curves.glide);
 
   return (
     <AbsoluteFill style={{ backgroundImage: gradient.miniCard, backgroundColor: "#010038", opacity: prog(t, -0.5, 0.5, curves.linear) }}>
@@ -109,7 +140,7 @@ export const Scene8: React.FC = () => {
       </div>
 
       <Phone x={1430} y={556} ay={ay} ppp={ppp} turnY={turnY} turnX={rest.turnX + (t < WALL_OUT ? 3 * nod : 0)} on="dark">
-        <Screen still={still} />
+        <Screen shown={shown} since={since} />
       </Phone>
 
       {/* The last line */}

@@ -1,13 +1,15 @@
-// Scene 5, 1:16 to 1:38. Heritage words. A dark ground; the phone shows the
+// Scene 5, 1:16 to 1:38. Heritage words. A dark ground; the phone shows one
+// unbroken take of the live app, from its first frame to its last: Home, the
 // app's own example story (a computer voice, as the app says itself), the
-// page of the word and the Word passport. The thread is the line under the
-// heritage word: it turns green only while the app lights the word.
+// heritage word that lights up, its sheet and the Word passport. The thread
+// is the line under the heritage word: it turns green only while the app
+// lights the word.
 import React from "react";
 import { AbsoluteFill } from "remotion";
 import { H, Move, W, clamp01, curves, lerp, prog, track, useT, whipK } from "../kit/core";
 import { Grain } from "../kit/Ground";
 import { Phone, phoneLeft, restTurn } from "../kit/Phone";
-import { Shot, shotAt } from "../kit/Take";
+import { Take } from "../kit/Take";
 import { ThreadLine, awayFrom, humLine, ring, stepY } from "../kit/Thread";
 import { Headline, Label } from "../kit/Type";
 import { color, gradient } from "../kit/tokens";
@@ -18,45 +20,49 @@ export const S5_THREAD_Y = 640;
 const SW = 9;
 const PX = 1440;
 
-/** The story starts to play here, so that the app lights the word on the beat. */
-export const S5_VOICE_AT = 1.93;
-const LIT_AT = S5_VOICE_AT + 0.57;
-const LIT_END = S5_VOICE_AT + 2.45;
-const SHEET_AT = 5.0;
-const PAGE_AT = 6.5;
-const PASSPORT_AT = 13.0;
+// The take (captures/motion/e-story-sheet-to-passport-en-2x, 21.9 s). Its
+// first frame is shown TAKE_AT seconds into the scene and it plays at its
+// true speed to the end, so the app lights the word on the bar line at 1:22.
+const TAKE_FRAMES = 1314;
+const TAKE_AT = -0.07;
+/** A second of the take, in seconds of the scene. */
+const tk = (s: number) => s + TAKE_AT;
 
-// Stills of the live app, in the order the app shows them (audio time of each is in the capture manifest).
-const story = "en/story-heritage-2-";
-const SHOTS: ReadonlyArray<readonly [number, string]> = [
-  [-9, `${story}start.png`],
-  [S5_VOICE_AT + 0.0, `${story}playing-00.png`],
-  [S5_VOICE_AT + 0.06, `${story}playing-01.png`],
-  [S5_VOICE_AT + 0.23, `${story}playing-02.png`],
-  [S5_VOICE_AT + 0.57, `${story}playing-03.png`],
-  [S5_VOICE_AT + 0.85, `${story}playing-04.png`],
-  [S5_VOICE_AT + 1.14, `${story}playing-05.png`],
-  [S5_VOICE_AT + 1.45, `${story}playing-06.png`],
-  [S5_VOICE_AT + 1.75, `${story}playing-07.png`],
-  [S5_VOICE_AT + 2.06, `${story}playing-08.png`],
-  [SHEET_AT, "en/story-word-sheet-bisht.png"],
-  [PAGE_AT, "en/word-bisht.png"],
-  [PASSPORT_AT, "en/passport-3-words.png"],
-];
+const PLAY_TAP = tk(5.281);
+/** The story's sound starts here. */
+export const S5_VOICE_AT = tk(5.405);
+/** The app lights the word and sends it to the passport count. */
+const LIT_AT = tk(6.07);
+const LIT_END = tk(6.95);
+const WORD_TAP = tk(9.105);
+const SHEET_UP = tk(9.4);
+const SHEET_DOWN = tk(14.314);
+const COUNT_TAP = tk(15.865);
+const PASSPORT_AT = tk(16.004);
+/** The stamp has pressed in. */
+const STAMP_AT = tk(16.47);
 
-// The camera: [phone x, phone y, film px per point, the point of the screen held at (x, y)].
-const START = [PX, 540, 1.4, 440];
+// Heights on the screen, in its own points.
+const UNDERLINE = 498.8; // the line under the heritage word in the first caption
+const STAMP = 449; // the middle of the stamp in the passport
+
+// The phone: [x, y, film px per point, the point of the screen held at (x, y)].
+const START = [PX, 610, 1.4, UNDERLINE];
 const MOVES: Move[] = [
-  // In on the first caption as the story starts: the underline of the word lands on the thread.
-  { at: S5_VOICE_AT - 0.03, dur: 0.6, to: [PX, 540, 2.4, 485], ease: curves.fly },
-  { at: LIT_AT, dur: SHEET_AT - LIT_AT, to: [PX, 540, 2.48, 486], ease: curves.linear },
-  // The word is tapped: its sheet, then its page.
-  { at: SHEET_AT, dur: 0.9, to: [PX, 540, 2.0, 370] },
-  { at: PAGE_AT, dur: 0.001, to: [PX, 540, 2.0, 353] },
-  { at: PAGE_AT, dur: PASSPORT_AT - PAGE_AT, to: [PX, 540, 2.07, 356], ease: curves.linear },
-  // The passport.
-  { at: PASSPORT_AT, dur: 0.9, to: [PX, 540, 1.9, 330] },
-  { at: PASSPORT_AT + 0.9, dur: 8.1, to: [PX, 540, 1.97, 333], ease: curves.linear },
+  { at: 0.3, dur: 5.0, to: [PX, 610, 1.46, UNDERLINE], ease: curves.linear },
+  // Play is tapped: in on the first caption, so the line under the word lands on the thread.
+  { at: PLAY_TAP + 0.1, dur: 0.66, to: [PX - 30, S5_THREAD_Y, 2.36, UNDERLINE], ease: curves.fly },
+  { at: PLAY_TAP + 0.76, dur: WORD_TAP + 0.15 - (PLAY_TAP + 0.76), to: [PX - 30, S5_THREAD_Y, 2.42, UNDERLINE], ease: curves.linear },
+  // The word is tapped: back for its sheet, then down the sheet as one reads it.
+  { at: WORD_TAP + 0.15, dur: 1.0, to: [PX, 540, 2.0, 345] },
+  { at: WORD_TAP + 1.15, dur: SHEET_DOWN - 0.15 - (WORD_TAP + 1.15), to: [PX, 540, 2.0, 520], ease: curves.breathe },
+  // The sheet goes down: up to the passport count, which is tapped next.
+  { at: SHEET_DOWN + 0.05, dur: 1.2, to: [PX, 540, 1.76, 336.8] },
+  // The passport opens: the stamp comes to rest on the thread.
+  { at: PASSPORT_AT, dur: 0.9, to: [PX, S5_THREAD_Y, 1.76, STAMP] },
+  { at: PASSPORT_AT + 0.9, dur: 1.75, to: [PX, S5_THREAD_Y, 1.79, STAMP], ease: curves.linear },
+  // Down the list of what is still to find.
+  { at: PASSPORT_AT + 2.65, dur: 2.7, to: [PX, S5_THREAD_Y, 1.82, 552], ease: curves.breathe },
 ];
 
 export const Scene5: React.FC = () => {
@@ -71,9 +77,9 @@ export const Scene5: React.FC = () => {
   // The thread comes in at the height it had in scene 4 and swings level.
   const entry = lerp(S4_END_THREAD_Y, S5_THREAD_Y, prog(t, 0.05, 0.9, curves.settle));
   const yOf = (x: number) => stepY(x, 0, 560, entry, S5_THREAD_Y);
-  const energy = ring(t, [[0.3, 6], [LIT_AT, 7], [SHEET_AT, 3], [PAGE_AT, 3], [PASSPORT_AT, 4]], 1.2, 0.7);
+  const energy = ring(t, [[0.3, 6], [LIT_AT, 7], [SHEET_UP, 3], [PASSPORT_AT, 3], [STAMP_AT, 4]], 1.2, 0.7);
   const amp = (x: number) => energy * awayFrom(x, left - 30, right + 30, 240);
-  const lit = prog(t, LIT_AT, 0.45, curves.standard) * (1 - prog(t, LIT_END, 0.6, curves.standard));
+  const lit = prog(t, LIT_AT, 0.3, curves.standard) * (1 - prog(t, LIT_END, 0.7, curves.standard));
 
   return (
     <AbsoluteFill style={{ transform: slide ? `translateX(${slide}px)` : undefined }}>
@@ -87,19 +93,19 @@ export const Scene5: React.FC = () => {
             d={humLine(left + 6, -8, yOf, tf, amp)}
             sw={SW}
             color={color.heritageGlow}
-            drawn={prog(t, LIT_AT, 0.5, curves.standard)}
+            drawn={prog(t, LIT_AT, 0.45, curves.standard)}
             opacity={clamp01(lit * 1.4)}
           />
         )}
       </svg>
       <Phone x={cx} y={cy} ay={ay} ppp={ppp} on="dark" {...restTurn(t, 1, 1)}>
-        <Shot src={shotAt(t, SHOTS)} />
+        <Take dir="heritage-joined" frames={TAKE_FRAMES} at={TAKE_AT} />
       </Phone>
 
       <div style={{ position: "absolute", left: 120, top: 372 }}>
         <Headline
           at={0.5}
-          out={SHEET_AT + 0.6}
+          out={WORD_TAP - 0.1}
           size={92}
           color={color.white}
           accent={color.cyan}
@@ -108,8 +114,8 @@ export const Scene5: React.FC = () => {
       </div>
       <div style={{ position: "absolute", left: 120, top: 372 }}>
         <Headline
-          at={PAGE_AT}
-          out={PASSPORT_AT - 0.4}
+          at={SHEET_UP + 0.2}
+          out={SHEET_DOWN + 0.2}
           size={92}
           color={color.white}
           accent={color.cyan}
@@ -119,14 +125,14 @@ export const Scene5: React.FC = () => {
       <div style={{ position: "absolute", left: 120, top: 372 }}>
         <Headline
           at={PASSPORT_AT + 0.5}
-          out={20.6}
+          out={20.9}
           size={92}
           color={color.white}
           accent={color.cyan}
           lines={[["Collect", "the", "ones"], ["you", { w: "hear.", accent: true }]]}
         />
       </div>
-      <Label at={S5_VOICE_AT} out={SHEET_AT + 0.6} style={{ position: "absolute", left: 120, bottom: 84 }}>
+      <Label at={2.9} out={WORD_TAP + 0.4} style={{ position: "absolute", left: 120, bottom: 84 }}>
         Computer voice. An example story in the app.
       </Label>
     </AbsoluteFill>

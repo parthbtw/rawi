@@ -20,19 +20,20 @@ BLUR = [
     (24.0, 25.0, 4),  # the wrong pieces run to one side
     (26.0, 28.0, 6),  # the pieces gather, the ground opens, the mark opens
     (35.1, 37.6, 6),  # the tilt into the pale sky
-    (70.2, 71.2, 4),  # the phone leaves
     (75.5, 76.5, 6),  # the whip to the heritage words
-    (77.8, 78.6, 4),  # in on the first caption
-    (81.0, 82.0, 4),  # the sheet
+    (81.2, 82.0, 4),  # in on the first caption
+    (85.1, 86.3, 4),  # back for the word's sheet
+    (90.2, 91.5, 4),  # up to the passport count
+    (107.0, 107.6, 4),  # in on the details and the WhatsApp field
     (108.0, 109.1, 4),  # the band goes into the phone
     (112.0, 113.0, 4),  # to the poster
     (113.9, 115.2, 4),  # the paper
-    (122.0, 123.2, 4),  # a visitor's phone
-    (123.6, 125.6, 4),
+    (118.5, 119.7, 4),  # a visitor's phone flies in
+    (120.1, 121.4, 4),  # the phone steps to the middle
     (129.5, 130.6, 6),  # the whip to the Majlis
     (137.9, 139.9, 4),  # the room
     (147.9, 148.9, 4),  # the languages
-    (160.0, 167.6, 4),  # the pills
+    (160.0, 168.1, 4),  # the pills, the wall leaves
     (169.0, 170.3, 4),  # the phone turns to Arabic
     (175.5, 176.9, 4),  # the pale ground opens
     (192.0, 193.1, 4),  # the chart leaves
