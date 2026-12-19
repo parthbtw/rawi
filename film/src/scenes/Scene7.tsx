@@ -64,9 +64,9 @@ const HOST_MOVES: Move[] = [
 ];
 // The three readers, left to right: English, Hindi, Urdu.
 const READERS = [
-  { name: "English.", dir: "majlis-reader-en", x1: 740, x2: 420, x3: 700, delay: 0.0 },
-  { name: "Hindi.", dir: "majlis-reader-hi", x1: 1180, x2: 960, x3: 960, delay: 0.3 },
-  { name: "Urdu.", dir: "majlis-reader-ur", x1: 1620, x2: 1500, x3: 1220, delay: 0.6 },
+  { name: "English.", dir: "majlis-reader-en", x1: 740, x2: 420, x3: 700, delay: 0.5 },
+  { name: "Hindi.", dir: "majlis-reader-hi", x1: 1180, x2: 960, x3: 960, delay: 0.8 },
+  { name: "Urdu.", dir: "majlis-reader-ur", x1: 1620, x2: 1500, x3: 1220, delay: 1.1 },
 ];
 
 // The big screen: the stage page of the same room (captures/motion/f-majlis-stage-en-1080p), cut with
@@ -202,7 +202,9 @@ export const Scene7: React.FC = () => {
       <AbsoluteFill style={drifted}>
         {t >= ROOM_AT &&
           READERS.map((r, i) => {
+            // Each phone comes in once the host has moved out of its way, and lands on its pluck (S7 + 9.0, 9.3, 9.6).
             const come = prog(t, ROOM_AT + r.delay, 1.1, curves.settle);
+            if (come <= 0) return null;
             const rest = restTurn(t, i % 2 === 0 ? 1 : -1, 3 + i);
             // After the spread the three phones keep coming closer, slowly, until the camera pulls back.
             const near = 0.04 * clamp01((Math.min(t, BACK_AT) - LANG_AT - 1) / 10);
@@ -211,7 +213,7 @@ export const Scene7: React.FC = () => {
             return (
               <Phone
                 key={i}
-                x={x + (1 - come) * 1300}
+                x={x + (1 - come) * 1500}
                 y={lerp(lerp(ROOM_Y, 770, lang), READER_BACK.y, back)}
                 ppp={lerp(lerp(ROOM_PPP, 1.3, lang) + near, READER_BACK.ppp, back)}
                 turnY={rest.turnY}

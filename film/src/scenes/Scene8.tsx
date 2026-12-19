@@ -25,7 +25,7 @@ type Shown = { still: string } | { take: string; first: number; last: number; at
 //   s8-card    e-card-stall-open-turn-en-2x     690-790   the card turns to its code (tap at 11.854 s)
 //   s8-story   e-story-to-passport-en-2x        505-615   the story's second line, its heritage word is collected
 //   s8-poster  e-card-stall-poster-en-2x        620-700   the poster page, a finger scrolls it to its end
-//   s8-phrase  e-home-phrase-word-page-en-2x    530-700   the phrase of the day is tapped, its word page opens
+//   s8-phrase  e-home-phrase-word-page-en-2x    500-700   Home with the phrase of the day; it is tapped (9.288 s) and its word page opens
 //   s8-clip    g-clip-saved-sample-en-2x        150-260   Clip: a finger scrolls down to the saved stories
 //   s8-search  g-search-typed-bisht-en-2x       170-320   Search: "bisht" is typed one key at a time (the t lands on 252)
 //   s8-places  g-home-places-scroll-en-2x       140-230   Home: a finger taps the Places tab
@@ -37,7 +37,7 @@ const ITEMS: Array<{ name: string; shown: Shown }> = [
   { name: "Search", shown: { take: "s8-search", first: 214, last: 273 } },
   { name: "Places", shown: { take: "s8-places", first: 150, last: 209 } },
   { name: "Posters", shown: { take: "s8-poster", first: 628, last: 687 } },
-  { name: "Phrase of the day", shown: { take: "s8-phrase", first: 552, last: 671 } },
+  { name: "Phrase of the day", shown: { take: "s8-phrase", first: 515, last: 634 } },
 ];
 // After the wall: the app's own language switch, in one real take, from Home in
 // English to Home in Arabic. A finger taps More in the pill (take 2.916 s), then the
