@@ -73,7 +73,10 @@ LEVEL = {
 # three numbers move with it and the score follows.
 FACTS_BAR = 33  # scene 4: the first fact appears on this bar line, 1:04.0
 ROOM_BAR = 70  # scene 7: the picture opens from one phone to the room, 2:18.0
-LANGUAGES_BAR = 75  # scene 7: the three phones side by side, 2:28.0
+# scene 7: the strings take the motif on this bar line, 2:26.0. The three
+# phones arrive two beats before it, at 2:25.0, and the three languages are
+# named on the beats after that: 2:25.5, 2:26.5 and 2:27.5.
+LANGUAGES_BAR = 74
 
 # How loud each stem should be in each scene. A plain number is a loudness in
 # LUFS, close to what the finished file holds: the stem is measured over the
@@ -159,7 +162,7 @@ VOICES: list[tuple[float, float, float, str]] = [
     (81.335, 83.935, MARGIN_LU, "Scene 5: the first line of the example story"),
     (102.0, 105.75, MARGIN_LU, "Scene 6: the first line of the example stall"),
     (120.41, 129.81, MARGIN_LU, "Scene 6: the card's own sound on a visitor's phone"),
-    (133.154, 145.754, MARGIN_LU, "Scene 7: the speaker of the live room"),
+    (133.154, 138.2, MARGIN_LU, "Scene 7: the speaker of the live room"),
 ]
 # The floor under a voice. The film's review asks that the music never drops
 # into a hole while someone speaks: in its own measure, the plain level of
@@ -1254,10 +1257,10 @@ class Score:
         self.skeleton([(66 + i, 0, midi) for i, midi in enumerate(waiting[room - 66])])
         self.roll(room - 1, 8, 15, peak=0.7, gain=-2.0)
         self.rise(room, 1, gain=0.0)
-        # The room. The widest sound of the film opens with a hit, in a
-        # breath of the voice: full strings from the bottom to the top, far
-        # out to the sides. The voice goes on, so the drums stay light and
-        # the plucked string keeps to single notes.
+        # The room. The widest sound of the film opens with a hit as the
+        # speaker's last word fades: full strings from the bottom to the top,
+        # far out to the sides. The drums stay light and the plucked string
+        # keeps to single notes, to leave somewhere to go for the phones.
         self.hit(room, 1, 3, gain=2.0, room=0.35)
         self.thumps(room, 80, (1,), gain=-4.0)
         self.thumps(room, 80, (3,))
@@ -1283,15 +1286,16 @@ class Score:
             self.skeleton([(bar, 0, 72), (bar, 4, 76)])
         if push - room > 4:
             self.rise(push, 1, gain=0.0)
-        self.roll(push - 1, 12, 15, peak=0.7, gain=-3.0)
-        # The three phones: a fuller drum, jingles, and the strings take the
-        # motif. The three languages are named on beats 2 and 4 and on beat 2
-        # of the next bar, and a clap marks each of them.
-        self.hit(push, 1, 2, gain=-1.0)
+        # The three phones arrive on beat 3, two beats before the motif, after
+        # a short fill. A clap marks each language as it is named: on beat 4,
+        # and on beats 2 and 4 of the motif's first bar. From the bar line a
+        # fuller drum and jingles, and the strings take the motif.
+        self.roll(push - 1, 4, 7, peak=0.7, gain=-3.0)
+        self.hit(push - 1, 3, 2, gain=-1.0)
         self.drums(push, push + 3, DRUM_FULL)
         self.shakers(push, 80, True)
         self.jingles(push, 80)
-        for bar, beat in ((push, 2), (push, 4), (push + 1, 2)):
+        for bar, beat in ((push - 1, 4), (push, 2), (push, 4)):
             self.stems["perc"].add(
                 ins.clap(0.6, beat % 4), at(bar, beat), LEVEL["clap"] + 1.0, room=0.25
             )
@@ -1301,7 +1305,11 @@ class Score:
         self.pluck_phrase(THEME_A, push, vel=0.85, tremolo=True)
         self.pluck_phrase(THEME_A, push, vel=0.65, gain=-6.0, octave=-12, pos=-0.2)
         self.roll(push + 3, 12, 15, peak=0.8, gain=-2.0)
-        # The build to the peak, to the end of bar 80.
+        # 2:31.0: the camera pulls back to the room's big screen on the wall.
+        self.hit(76, 3, 1, gain=-3.0)
+        # The build to the peak, to the end of bar 80. Beat 4 of bar 78
+        # (2:35.5) is left to the poster that comes out of the thread, so the
+        # drums roll only in bar 79.
         build = push + 4
         self.bass_groove(build, 80, eighths=True)
         self.chords(80, 80, LOW, "low", gain=3.0, bright=0.4, cut=0.26, release=0.2)
@@ -1314,9 +1322,8 @@ class Score:
         self.pluck_phrase(climb, 81 - len(climb), vel=0.9, tremolo=True)
         self.ostinato(build, 80, True, gain=1.0, until=14)
         self.drums(build, 79, DRUM_DRIVE)
-        for bar, peak in ((78, 0.55), (79, 0.75)):
-            if bar >= build:
-                self.roll(bar, 8, 15, peak=peak, gain=-3.0)
+        if build <= 79:
+            self.roll(79, 8, 15, peak=0.75, gain=-3.0)
         self.roll(80, 0, 13, peak=1.0)
         for beat, gain in ((1, -6.0), (2, -5.0), (3, -4.0), (4, -3.0)):
             self.hit(80, beat, 1, gain=gain)

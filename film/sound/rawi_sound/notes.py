@@ -93,15 +93,19 @@ CUES: list[tuple[int, float, str]] = [
             " music holds back for one voice: held strings, a soft pulse,"
             " single notes."),
     (ROOM_BAR - 1, 3, "A half bar drum fill and a rise."),
-    (ROOM_BAR, 1, "The room opens: the largest hit of the scene, in a breath of the"
-                  " voice, and full strings from the bottom to the top, far out"
-                  " to the sides. The drums stay light while the voice goes on."),
-    (LANGUAGES_BAR, 1, "The three phones: a fuller drum, jingles, and the strings"
-                       " take the motif. A clap marks each language as it is"
-                       " named, on beats 2 and 4 and on beat 2 of the next bar."),
+    (ROOM_BAR, 1, "The room opens: the largest hit of the scene, as the"
+                  " speaker's last word fades, and full strings from the bottom"
+                  " to the top, far out to the sides. The music comes all the"
+                  " way up as the voice ends. The drums stay light."),
+    (LANGUAGES_BAR - 1, 3, "The three phones arrive after a short fill, with a"
+                           " hit. A clap marks each language as it is named, on"
+                           " beat 4 and on beats 2 and 4 of the next bar."),
+    (LANGUAGES_BAR, 1, "A fuller drum, jingles, and the strings take the motif."),
+    (76, 3, "A low hit as the camera pulls back to the room's big screen."),
     (LANGUAGES_BAR + 4, 1, "The build: the drum drives on every sixteenth note,"
                            " then a hit on every beat of bar 80 and a rise that"
-                           " lands on bar 81."),
+                           " lands on bar 81. Beat 4 of bar 78 (2:35.5) is left"
+                           " to the poster that comes out of the thread."),
     (81, 1, "The peak. A low hit on beats 1 and 3 of every bar to bar 84, one for"
             " each screen that snaps in, and the motif on the strings."),
     (85, 1, "The turn: the low hits lift and the line climbs through B flat and C."),
@@ -135,7 +139,7 @@ CHANGES: list[str] = [
     " own duck of the music to 0 for this version.",
     "Scene 7 follows the picture: it holds back for the one voice from 2:10,"
     " opens wide with its largest hit at 2:18.0 and gives the motif to the"
-    " strings at 2:28.0. Version 1 opened at its full width at 2:10.",
+    " strings at 2:26.0. Version 1 opened at its full width at 2:10.",
     "Scene 8 follows the storyboard: four bars of hits on beats 1 and 3, the"
     " turn at 2:48.0 and one last big hit at 2:51.0. Version 1 ran the peak"
     " to 2:56.",
@@ -166,9 +170,15 @@ CHANGES: list[str] = [
     " 13 and 20 over the whole range). The held bass under the live take of"
     " scene 4 is fuller, to carry the floor there.",
     "Scene 7: the music now steps back under the speaker of the live room"
-    " (2:13.2 to 2:25.8), so the film's mix no longer needs a dip of its own"
+    " (2:13.2 to 2:18.2), so the film's mix no longer needs a dip of its own"
     " there. The hit at 2:18.0, where the room opens, keeps its deep body"
-    " under the voice.",
+    " under the speaker's last word.",
+    "Scene 7 follows the picture of the film's version 6 (rendered on 19"
+    " December at 05:54 Dubai): the room's speaker ends at 2:18.2, the three"
+    " phones arrive at 2:25.0 with a clap for each language at 2:25.5, 2:26.5"
+    " and 2:27.5, the strings take the motif at 2:26.0, a low hit marks the"
+    " camera pulling back to the big screen at 2:31.0, and the drums leave"
+    " 2:35.5 to the poster.",
     "Scene 10 has three phrases of three bars, one for each line on screen.",
     "The end follows the last picture (rendered on 19 December at 05:34"
     " Dubai): the strum lands at 3:44.0, as the mark opens, and a dark held D"
@@ -258,14 +268,14 @@ CHOICES: list[tuple[str, str]] = [
     (
         "The score follows the times in the film's scene code where they"
         " differ from the storyboard: the room opens at 2:18.0 and the three"
-        " phones come at 2:28.0.",
+        " phones come at 2:25.0.",
         "The director confirmed that the code is final over the storyboard."
         " The three moments that follow the picture are three numbers at the"
         " top of the score, so a change renders in about a minute.",
     ),
     (
         "A clap marks each of the three languages as it is named in scene 7.",
-        "The names appear on beats 2 and 4 and on beat 2 of the next bar,"
+        "The names appear on beat 4 and on beats 2 and 4 of the next bar,"
         " which is where a clap falls in this rhythm anyway.",
     ),
     (

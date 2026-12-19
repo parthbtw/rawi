@@ -205,6 +205,7 @@ def test_the_cue_sheet_gives_the_voices(tmp_path):
     [
         (31, 70, 75),
         (32, 70, 75),
+        (33, 70, 74),
         (33, 70, 75),
         (34, 69, 73),
         (35, 69, 74),
@@ -228,8 +229,11 @@ def test_the_score_follows_the_picture_cues(monkeypatch, facts, room, languages)
     starts = score.starts()
     for name in ("pulse", "perc"):
         assert [s for s in starts[name] if s % SIXTEENTH] == [], name
-    # The largest hit of scene 7 lands where the room opens.
+    # The largest hit of scene 7 lands where the room opens, and the three
+    # phones arrive two beats before the motif, with a clap for each language.
     assert (room - 1) * 2 * SR in starts["perc"]
+    for bar, beat in ((languages - 1, 3), (languages - 1, 4), (languages, 2)):
+        assert music.at(bar, beat) in starts["perc"], (bar, beat)
     assert max(stem.edge for stem in score.stems.values()) < 1e-4
 
 
