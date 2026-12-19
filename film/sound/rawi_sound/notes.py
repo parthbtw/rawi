@@ -117,12 +117,15 @@ CUES: list[tuple[int, float, str]] = [
     (106, 1, "The second line: a soft swell, and the line lifts."),
     (109, 1, "The third line: a soft swell, and the phrase comes down."),
     (111, 1, "The last phrase falls and touches E flat."),
-    (112, 1, "It lands on D. The music falls away."),
-    (113, 1, "A held D starts under the address and the code, low and an octave"
-             " higher, and with it the low tone that opened the film."),
-    (114, 1, "An open D and A, strummed softly, as the mark opens."),
-    (116, 1, "One last low D is plucked. The held D fades from here."),
-    (119, 1, "Digital silence from here to the end."),
+    (112, 1, "It lands on D. The music falls away while the thread rises."),
+    (113, 1, "The mark opens: an open D and A, strummed softly, and a held D"
+             " starts under the card, low and an octave higher, with the low"
+             " tone that opened the film."),
+    (116, 1, "The card stands still for its code: a low D is plucked."),
+    (117, 1, "A soft A."),
+    (118, 1, "A soft D, an octave higher. The held D goes on under the card."),
+    (119, 3, "Everything fades with the fold (3:57.6)."),
+    (120, 1, "Digital silence from here to the end."),
 ]  # fmt: skip
 
 # What is new since the version before, for someone who knows that one.
@@ -167,8 +170,11 @@ CHANGES: list[str] = [
     " there. The hit at 2:18.0, where the room opens, keeps its deep body"
     " under the voice.",
     "Scene 10 has three phrases of three bars, one for each line on screen.",
-    "The end: a dark held D sounds under the address and the code and has"
-    " died by 3:56.0. Version 1 was silent from 3:51.8.",
+    "The end follows the last picture (rendered on 19 December at 05:34"
+    " Dubai): the strum lands at 3:44.0, as the mark opens, and a dark held D"
+    " carries the still card, with three soft plucks, to the fold at 3:57.6."
+    " The file is silent from 3:58.0. The delivery before died by 3:56.0, and"
+    " version 1 was silent from 3:51.8.",
     "A cleaner low end: the drums, the pulse and the bass have a steeper low"
     " cut. In scene 2, what lies under 30 Hz was 27.4 dB below the level of"
     " the scene in version 1, which missed this project's yardstick of 30."
@@ -290,11 +296,11 @@ CHOICES: list[tuple[str, str]] = [
     ),
     (
         "The end mirrors the start: the music is silent for the first four"
-        " seconds and for the last four, and the low tone that opens the"
+        " seconds and for the last two, and the low tone that opens the"
         " film is the last thing to fade.",
         "The film asks for true silence twice, in its first seconds and in"
-        " its last. The held D keeps the last picture from standing in"
-        " silence for longer than that.",
+        " its last. The card stands still for ten seconds so that its code"
+        " can be read, and the held D keeps it from standing in silence.",
     ),
     (
         "The full mix is mastered to about -16 LUFS with the true peak under"

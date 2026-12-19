@@ -74,6 +74,9 @@ from .notes import (
 # This project's own yardsticks for what the brief asks in words.
 LIMITER_YARDSTICK_DB = 3.0
 FLOOR_YARDSTICK_LUFS = -50.0
+# The last half second that the music must still carry: the last picture
+# folds at 3:57.6.
+END_SECONDS = 237.5
 # The big landings of the music, as (bar, beat, what lands), and how much of
 # each is measured: the stroke itself, before its tail.
 LANDINGS: list[tuple[int, float, str]] = [
@@ -217,20 +220,19 @@ def measure(folder: Path, version: str, pictures: Path | None) -> dict:
     }
 
     silence_end = at(3)
-    tail_start = at(119)
     nonzero = np.flatnonzero(np.abs(full).max(axis=1) > 0)
-    quiet = full[at(118, 3) : at(119)]
     result["silence"] = {
         "bars_1_and_2_digital_zero": is_digital_zero(full[:silence_end]),
         "first_nonzero_sample_seconds": round(int(nonzero[0]) / SR, 4),
         "last_nonzero_sample_seconds": round(int(nonzero[-1]) / SR, 4),
-        "from_3_56_digital_zero": is_digital_zero(full[tail_start:]),
         "from_3_58_digital_zero": is_digital_zero(full[at(120) :]),
-        "peak_in_last_second_before_3_56_dbfs": round(sample_peak_db(quiet), 1),
-        "peak_3_54_to_3_56_dbfs": round(sample_peak_db(full[at(118) : at(119)]), 1),
+        "peak_3_56_to_3_58_dbfs": round(sample_peak_db(full[at(119) : at(120)]), 1),
         # Between the two silences the music should never stop. The pulse
-        # arrives at 0:08, and the last held note fades from 3:50.
-        "quietest_half_second_0_08_to_3_50": quietest_half_second(full, 8.0, 230.0),
+        # arrives at 0:08, and the music carries the last picture until it
+        # folds at 3:57.6.
+        "quietest_half_second_0_08_to_3_57_5": quietest_half_second(
+            full, 8.0, END_SECONDS
+        ),
     }
     render_path = folder / f"music-{version}-render.json"
     render = json.loads(render_path.read_text()) if render_path.exists() else {}
@@ -650,21 +652,22 @@ def verdict(result: dict, render: dict) -> list[list[str]]:
             mark(quiet["bars_1_and_2_digital_zero"]),
         ],
         [
-            "The last note has died by 3:56.0 and the file is digital zero from 3:58.0",
+            "True silence at the end: the file is digital zero from 3:58.0,"
+            " after the last picture folds at 3:57.6",
             "The last sample that is not zero is at"
             f" {clock(quiet['last_nonzero_sample_seconds'])}. Every sample from"
-            " 3:56.0 to 4:00.0 is zero",
-            mark(quiet["from_3_56_digital_zero"] and quiet["from_3_58_digital_zero"]),
+            " 3:58.0 to 4:00.0 is zero",
+            mark(quiet["from_3_58_digital_zero"]),
         ],
         [
-            "The music never stops between the two silences (this project's"
-            f" yardstick: no half second under {FLOOR_YARDSTICK_LUFS:g} LUFS from"
-            " 0:08 to 3:50)",
+            "The music never stops between the two silences, and carries the"
+            " still card to the fold (this project's yardstick: no half second"
+            f" under {FLOOR_YARDSTICK_LUFS:g} LUFS from 0:08 to 3:57.5)",
             "The quietest half second is at"
-            f" {clock(quiet['quietest_half_second_0_08_to_3_50']['at_seconds'])}:"
-            f" {quiet['quietest_half_second_0_08_to_3_50']['lufs']:.1f} LUFS",
+            f" {clock(quiet['quietest_half_second_0_08_to_3_57_5']['at_seconds'])}:"
+            f" {quiet['quietest_half_second_0_08_to_3_57_5']['lufs']:.1f} LUFS",
             mark(
-                quiet["quietest_half_second_0_08_to_3_50"]["lufs"]
+                quiet["quietest_half_second_0_08_to_3_57_5"]["lufs"]
                 >= FLOOR_YARDSTICK_LUFS
             ),
         ],
@@ -1204,9 +1207,9 @@ def markdown(
     add("")
     add(
         "Silence: the file is digital zero up to bar 3 (0:04.0). In the two"
-        " seconds before 3:56.0 the highest sample is at"
-        f" {quiet['peak_3_54_to_3_56_dbfs']:.0f} dBFS, and from 3:56.0 every"
-        " sample is zero."
+        " seconds before 3:58.0, while the music fades with the fold, the"
+        f" highest sample is at {quiet['peak_3_56_to_3_58_dbfs']:.0f} dBFS, and"
+        " from 3:58.0 every sample is zero."
     )
     add("")
     late_ms = step["sixteenth_notes_from_the_grid"] * SIXTEENTH / SR * 1000.0

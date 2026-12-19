@@ -1,5 +1,7 @@
 """The grid is exact, and every rhythmic event of the score sits on it."""
 
+import numpy as np
+
 from rawi_sound.grid import BAR, BARS, BEAT, SIXTEENTH, SR, TOTAL, at, scene_span, step
 from rawi_sound.music import (
     CHORDS,
@@ -71,3 +73,18 @@ def test_the_open_pad_holds_each_chord_an_octave_higher_too():
         # The lower half of the open pad is the dark pad's own balance.
         assert [db for _, _, db in opened[: len(notes)]] == [db for _, _, db in dark]
     assert PAD_OPEN_CORNER > 400.0 > PAD_CORNER
+
+
+def test_the_music_carries_the_still_card_to_the_fold():
+    # The mark opens with a strum on the bar line at 3:44.0. Then the card
+    # stands still from 3:47.3 to the fold at 3:57.6, and the held D and the
+    # low tone sound all through it.
+    score = Score()
+    score.write()
+    assert at(113) in score.starts()["pluck"]
+    for name in ("strings", "bass"):
+        dry = score.stems[name].dry
+        for start in range(int(227.3 * SR), int(237.5 * SR), SR // 2):
+            window = dry[start : start + SR // 2]
+            level = 10.0 * np.log10(float(np.mean(window**2)) + 1e-30)
+            assert level > -60.0, (name, start / SR, level)

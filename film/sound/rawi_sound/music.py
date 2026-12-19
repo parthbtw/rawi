@@ -217,8 +217,10 @@ OPENINGS: list[tuple[float, float, float]] = [
 DUCK_IN, DUCK_EARLY, DUCK_HOLD, DUCK_OUT, DUCK_JOIN = 0.5, 0.05, 0.1, 1.0, 2.0
 DUCK_SPARE = 2.0
 # The held D and the low tone under the last picture, in dB against the pad
-# of the quiet scenes and against the tone that opens the film.
+# of the quiet scenes and against the tone that opens the film, and how long
+# the held D holds from the bar line where the mark opens (3:44.0).
 END_PAD_DB, END_TONE_DB = -5.0, 0.0
+END_HOLD = 12.5
 
 # Chords as MIDI notes. D2 is 38, D3 is 50, D4 is 62.
 BASS = {"Dm": 38, "Bb": 34, "F": 41, "C": 36, "D5": 38, "Bb9": 34, "Bb/D": 38}
@@ -1441,9 +1443,9 @@ class Score:
 
     def scene_11(self) -> None:
         strings, pluck = self.stems["strings"], self.stems["pluck"]
-        # The music falls away from bar 112. The phrase lands on D (3:42), an
-        # open D and A is strummed softly as the mark opens (3:46), and one
-        # last low D is plucked at 3:50.
+        # The music falls away from bar 112, while the thread rises. The phrase
+        # lands on D (3:42.0), and an open D and A is strummed softly as the
+        # mark opens on the bar line (3:44.0).
         for i, midi in enumerate((38, 45, 50, 57)):
             last = ins.strings(
                 midi,
@@ -1467,35 +1469,40 @@ class Score:
             note = ins.pluck(midi, vel=0.5, dur=3.2)
             pluck.add(
                 note,
-                at(114) + i * int(0.017 * SR),
+                at(113) + i * int(0.017 * SR),
                 LEVEL["pluck"] - 5.0,
                 -0.15 + 0.1 * i,
                 0.4,
                 0.15,
             )
+        # The card then stands still for its code, from 3:47.3 to the fold
+        # at 3:57.6, and the music carries it: three soft plucks two seconds
+        # apart over the held D.
         self.pluck_note(116, 0, 50, vel=0.5, gain=-1.0, room=0.35, echo=0.0)
-        # 3:44 to 3:56, while the address and the code are on screen: a held
-        # D, low and an octave higher, and under it the low tone that opened
-        # the film. Both fade for six seconds and are gone by 3:56.0, so the
-        # film ends as it began, with four seconds of silence.
+        self.pluck_note(117, 0, 57, vel=0.45, gain=-4.0, room=0.35, echo=0.2, pos=0.15)
+        self.pluck_note(118, 0, 62, vel=0.45, gain=-5.0, room=0.4, echo=0.25, pos=-0.1)
+        # From 3:44.0 to the fold: a held D, low and an octave higher, and
+        # under it the low tone that opened the film. They start to let go at
+        # 3:55.5 and fade with the fold, and from 3:58.0 the file is silent,
+        # so the film ends as it began.
         for i, (midi, corner, level) in enumerate(pad_voices("D5", open_up=True)):
             held = ins.pad(
                 midi,
-                6.0,
+                END_HOLD,
                 vel=0.6,
                 corner=corner,
                 attack=3.0,
-                release=6.0,
+                release=2.5,
                 seed=20 + i,
             )
             strings.add(held, at(113), LEVEL["pad"] + END_PAD_DB + level, room=0.25)
-        n = at(119) - at(113)
+        n = at(120) - at(113)
         t = np.arange(n) / SR
         tone = np.sin(2.0 * np.pi * 73.416 * t)
         tone += 0.3 * np.sin(2.0 * np.pi * 146.83 * t + 1.0)
         tone += 0.12 * np.sin(2.0 * np.pi * 110.0 * t + 0.4)
         env = np.minimum(1.0, t / 4.0) ** 2 * (
-            0.5 + 0.5 * np.cos(np.pi * np.clip((t - 6.0) / 6.0, 0.0, 1.0))
+            0.5 + 0.5 * np.cos(np.pi * np.clip((t - 11.5) / 2.5, 0.0, 1.0))
         )
         self.stems["bass"].add(tone * env, at(113), LEVEL["drone"] + END_TONE_DB)
 
@@ -1962,9 +1969,10 @@ def build(verbose: bool = True) -> tuple[dict[str, np.ndarray], dict]:
             wet = shelf(wet, 6000.0, 3.0, high=True)
         out[name] = wet
     curves, table = stem_trims(out)
-    # The end: everything has died by 3:56.0, and the file is digital zero
-    # from there. The start: bars 1 and 2 are digital zero.
-    end = at(119)
+    # The end: everything fades with the fold of the last picture (3:57.6)
+    # and the file is digital zero from 3:58.0. The start: bars 1 and 2 are
+    # digital zero.
+    end = at(120)
     fade = 0.5 + 0.5 * np.cos(np.pi * np.arange(SR) / SR)
     duck = duck_curve()
     for name in STEMS:
