@@ -178,7 +178,7 @@ export const Scene5: React.FC = () => {
       </Label>
       {/* One label for both short takes, so it can be read: they last 4.5 s together. */}
       <Label at={MORE_AT + 0.1} out={22.2} style={{ position: "absolute", left: 120, bottom: 84 }}>
-        Live app. Later: more words, then the phrase of the day on Home.
+        Live app, later: more words collected.
       </Label>
     </AbsoluteFill>
   );

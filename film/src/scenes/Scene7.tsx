@@ -240,16 +240,14 @@ export const Scene7: React.FC = () => {
       <Label at={1.0} out={BACK_AT + 0.3} style={{ position: "absolute", left: 106, bottom: 52, ...BACKING }}>
         Live app: one real Majlis room, a host and three phone windows
       </Label>
-      <Label at={BACK_AT + 0.9} out={POSTER_AT - 0.1} style={{ position: "absolute", left: 106, bottom: 52, ...BACKING }}>
-        Live app: the same room on its big screen
-      </Label>
-      <Label at={POSTER_RISE + 0.3} out={LEN - 0.9} style={{ position: "absolute", left: 106, bottom: 52, ...BACKING }}>
-        Live app: the room&apos;s printable poster
+      {/* One label for the big screen and the poster, so that it stays long enough to be read twice. */}
+      <Label at={BACK_AT + 0.9} out={LEN - 0.9} style={{ position: "absolute", left: 106, bottom: 52, ...BACKING }}>
+        Live app: the room&apos;s big screen and its poster
       </Label>
       <Label at={S7_VOICE_AT} out={VOICE_END} style={{ position: "absolute", left: 106, bottom: 104, ...BACKING }}>
         Real Emirati speech, from the Mixat dataset
       </Label>
-      <Label at={ROOM_AT + 0.8} out={BACK_AT + 0.3} style={{ position: "absolute", right: 106, bottom: 52, textAlign: "right", ...BACKING }}>
+      <Label at={ROOM_AT + 0.2} out={BACK_AT + 0.3} style={{ position: "absolute", right: 106, bottom: 52, textAlign: "right", ...BACKING }}>
         The room of lights is a drawing.
       </Label>
       <Label at={BACK_AT + 0.9} out={LEN - 0.9} style={{ position: "absolute", right: 106, bottom: 52, textAlign: "right", ...BACKING }}>
