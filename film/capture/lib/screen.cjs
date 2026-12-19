@@ -7,6 +7,7 @@ const { chromium } = require("playwright");
 const { spawn, spawnSync, execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const os = require("node:os");
 const { BASE, PHONE, SAFE_AREA, guard, sleep } = require("./phone.cjs");
 
 const DISPLAY = process.env.CAPTURE_DISPLAY || ":99";
@@ -26,7 +27,7 @@ function ensureDisplay() {
   spawnSync("sleep", ["1"]);
 }
 
-async function launchHeaded({ scale = 3, mic = null, args = [], position = "0,0" } = {}) {
+async function launchHeaded({ scale = 3, mic = null, args = [], position = "0,0", noTranslate = process.env.CAPTURE_NO_TRANSLATE === "1" } = {}) {
   ensureDisplay();
   const more = (process.env.CAPTURE_ARGS || "").split(" ").filter(Boolean);
   const all = [`--force-device-scale-factor=${scale}`, `--window-position=${position}`, "--autoplay-policy=no-user-gesture-required", ...more, ...args];
@@ -38,12 +39,34 @@ async function launchHeaded({ scale = 3, mic = null, args = [], position = "0,0"
     );
   }
   const local = /^http:\/\/(localhost|127\.0\.0\.1)/.test(BASE);
-  return chromium.launch({
+  const options = {
     headless: false,
     env: { ...process.env, DISPLAY },
     args: all,
     proxy: local || !process.env.HTTPS_PROXY ? undefined : { server: process.env.HTTPS_PROXY },
-  });
+  };
+  if (!noTranslate) return chromium.launch(options);
+  // On an Arabic page the browser offers to translate it, in a bubble of its
+  // own that sits over the top of the page area. A fresh profile whose
+  // preferences turn that offer off keeps the bubble away. Nothing in the
+  // page changes. The profile holds one context, made by newContext.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rawi-profile-"));
+  fs.mkdirSync(path.join(dir, "Default"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "Default", "Preferences"), JSON.stringify({ translate: { enabled: false }, translate_blocked_languages: ["en", "ar"] }));
+  let context = null;
+  return {
+    async newContext(contextOptions) {
+      if (context) throw new Error("this browser has one profile and makes one context");
+      context = await chromium.launchPersistentContext(dir, { ...options, ...contextOptions });
+      return context;
+    },
+    newBrowserCDPSession: () => context.browser().newBrowserCDPSession(),
+    version: () => (context && context.browser() ? context.browser().version() : "unknown"),
+    async close() {
+      await context?.close().catch(() => {});
+      fs.rmSync(dir, { recursive: true, force: true });
+    },
+  };
 }
 
 // at: where the window sits on the display, in display pixels. viewport and
@@ -60,7 +83,9 @@ async function openPhone(browser, { scale = 3, speech = "blocked", locale = "en-
   });
   await guard(context, speech, log);
   if (initScript) await context.addInitScript(initScript);
-  const page = await context.newPage();
+  // A fresh profile opens with one empty tab: use it, so the window shows
+  // only the page.
+  const page = context.pages().find((open) => open.url() === "about:blank") ?? (await context.newPage());
   const cdp = await context.newCDPSession(page);
   if (mobile) await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: SAFE_AREA });
   if (mic) await allowMicrophone(browser, cdp);

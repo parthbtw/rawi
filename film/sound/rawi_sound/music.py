@@ -76,6 +76,9 @@ LANGUAGES_BAR = 75  # scene 7: the three phones side by side, 2:28.0
 # a j (6.0j) is a plain trim in dB. The drums and the pulse of the groove
 # scenes use it, so that the size of every stroke is set directly and the
 # strokes fit under the ceiling by their own size, not by being squeezed.
+# The strings and the plucked string of scenes 5 and 6 use it too: their
+# phrases are placed around the voices, so the bars of a measured stretch
+# would hold other notes each time a voice moves, and the level with them.
 # Scene 8 is the loudest point of the film; scenes 4 and 9 sit far below it,
 # under the voice and under the numbers.
 TARGET: dict[int, dict[str, float | complex | tuple[float, int, int]]] = {
@@ -93,14 +96,14 @@ TARGET: dict[int, dict[str, float | complex | tuple[float, int, int]]] = {
         "perc": 3.0j,
         "bass": -22.7,
         "strings": -25.7,
-        "pluck": (-20.2, 46, 49),
+        "pluck": 3.4j,
     },
     6: {
         "pulse": 4.0j,
         "perc": 4.5j,
         "bass": -20.7,
-        "strings": (-19.2, 56, 61),
-        "pluck": (-19.5, 56, 61),
+        "strings": 2.5j,
+        "pluck": 4.8j,
     },
     7: {
         "pulse": 4.0j,
@@ -171,12 +174,17 @@ DUCK_DB: dict[str, tuple[float, float]] = {
     "pulse": (-7.0, -6.0),
     "bass": (-12.0, -12.0),
 }
-# One drum hit that the picture needs and that falls in a breath between two
-# voices: (film second, how long in seconds, the share of the dip that the
-# drums lose for it). At 2:18.0 the picture opens from one phone to the whole
-# room, and the film keeps the voice silent from 2:17.7 to 2:18.3 for it. An
-# opening is used only if no voice is speaking at that moment.
-OPENINGS: list[tuple[float, float, float]] = [((ROOM_BAR - 1) * 2.0, 0.4, 1.0)]
+# Drum hits that the picture needs and that fall just after a voice, or in a
+# breath between two voices: (film second, how long in seconds, the share of
+# the dip that the drums lose for it). Scene 7 opens with a hit at 2:10.0, a
+# moment after the visitor's voice of scene 6 has ended, while the rest of
+# the music is still coming back up; its opening lasts until the dip is over.
+# At 2:18.0 the picture opens from one phone to the whole room. An opening is
+# used only if no voice is speaking at that moment.
+OPENINGS: list[tuple[float, float, float]] = [
+    ((66 - 1) * 2.0, 1.0, 1.0),
+    ((ROOM_BAR - 1) * 2.0, 0.4, 1.0),
+]
 # The dip takes DUCK_IN seconds and is complete DUCK_EARLY seconds before the
 # voice starts. It holds until DUCK_HOLD seconds after the voice ends and takes
 # DUCK_OUT seconds to come back. Voices less than DUCK_JOIN seconds apart are
@@ -370,12 +378,15 @@ def chord_map() -> dict[int, str]:
     left = bars_left_in_scene_4()
     for bar, chord in enumerate((*LOOP[: left - 1], "C")[:left], FACTS_BAR + 4):
         m[bar] = chord
-    # Scene 5: three bars around the one sentence of the story, then the
-    # loop twice.
-    m[39], m[40], m[41] = "Dm", "Bb", "C"
-    loop(42, 49)
-    loop(50, 61)
-    loop(62, 65, ("F", "C", "Dm", "Bb"))
+    # Scene 5: the motif's first two bars, three bars around the one sentence
+    # of the story, the loop once for the motif and two bars for its answer.
+    m[39], m[40], m[41], m[42], m[43] = "Dm", "Bb", "F", "Bb", "C"
+    loop(44, 47)
+    m[48], m[49] = "Dm", "C"
+    # Scene 6: the loop twice, then the lift over F, C, D minor, B flat before
+    # the visitor's voice, and the same four chords again under it.
+    loop(50, 57)
+    loop(58, 65, ("F", "C", "Dm", "Bb"))
     # Scene 7: held back while one voice speaks, wide from ROOM_BAR, the
     # motif from LANGUAGES_BAR and a build into scene 8.
     held(66, ROOM_BAR - 1, "Dm")
@@ -1139,58 +1150,64 @@ class Score:
 
     def scene_5(self) -> None:
         # The groove starts: a light hand drum, and the motif states its first
-        # bar. The example story speaks one sentence (1:17.9 to 1:20.5) and
-        # the plucked string keeps to two long notes under it. Then the motif
-        # plays in full, and its answer follows with the low octave.
+        # two bars. The example story speaks one sentence (1:21.3 to 1:23.9):
+        # the plucked string rings one long note into it and then leaves the
+        # line to the thread pluck that lights up the heritage word. The dip
+        # comes back up through bar 43, so the strings answer in its second
+        # half, as the word page opens, and the motif waits for bar 44 to
+        # play in full. Its answer follows with the low octave.
         self.thumps(39, 49, (1,), gain=-5.0)
         self.thumps(39, 49, (3,), gain=-1.0)
         self.drums(39, 48, DRUM_LIGHT)
         self.drums(49, 49, DRUM_LIGHT, until=8)
-        self.roll(45, 12, 15, peak=0.6, gain=-4.0)
+        self.roll(47, 12, 15, peak=0.6, gain=-4.0)
         self.roll(49, 8, 15, peak=0.8, gain=-2.0)
         self.shakers(39, 49, False)
         self.bass_groove(39, 49)
         self.mute_pulse(39, 49, gain=4.0, lead=0.5)
         self.chords(39, 49, MID, "mid", gain=-2.0, bright=0.3)
         self.chords(46, 49, LOW, "low", gain=-2.0, bright=0.25)
-        self.pluck_phrase(THEME_A[:1], 39, vel=0.8)
-        self.skeleton([(40, 0, 69), (41, 0, 67)])
-        self.pluck_phrase(THEME_A, 42, vel=0.75)
-        self.pluck_phrase(THEME_B, 46, vel=0.8)
-        self.pluck_phrase(THEME_B, 46, vel=0.6, gain=-7.0, octave=-12, pos=-0.2)
+        self.pluck_phrase(THEME_A[:2], 39, vel=0.8)
+        self.skeleton([(41, 0, 69)])
+        self.string_phrase(ANSWER, 43, 0, 0.6, -3.0)
+        self.pluck_phrase(THEME_A, 44, vel=0.75)
+        answer = [THEME_B[0], THEME_B[3]]
+        self.pluck_phrase(answer, 48, vel=0.8)
+        self.pluck_phrase(answer, 48, vel=0.6, gain=-7.0, octave=-12, pos=-0.2)
         self.string_phrase(ANSWER, 49, 0, 0.6, -3.0)
 
     def scene_6(self) -> None:
         # Warm percussion and strings, a little more every four bars. The
-        # stall's voice speaks once (1:42.0 to 1:46.5): the motif is stated
+        # stall's voice speaks once (1:42.0 to 1:45.8): the motif is stated
         # before it, steps back to single notes under it and returns after
-        # it. At bar 62 (2:02.0), as a visitor reads the card, the line lifts.
+        # it. The lift comes at bar 58 (1:54.0), as the poster comes out of
+        # the printer, and lands as the visitor plays the card (2:00.4 to
+        # 2:09.8). Under that voice the music steps back: the same four
+        # chords, single long notes and no claps, until the rise into bar 66.
         self.thumps(50, 65, (1,), gain=-4.0)
         self.thumps(50, 65, (3,))
         self.drums(50, 64, DRUM_FULL)
         self.drums(65, 65, DRUM_FULL, until=8)
         self.roll(57, 12, 15, peak=0.6, gain=-4.0)
-        self.roll(61, 12, 15, peak=0.7, gain=-3.0)
         self.roll(65, 8, 15, peak=0.9, gain=-1.0)
         self.shakers(50, 57, False)
-        self.shakers(58, 65, True)
+        self.shakers(58, 60, True)
+        self.shakers(61, 65, False)
         self.bass_groove(50, 65)
         self.mute_pulse(50, 65, gain=5.0, lead=0.5)
         self.chords(50, 65, MID, "mid", gain=0.0, bright=0.4)
         self.chords(54, 65, LOW, "low", gain=0.0, bright=0.3)
-        self.chords(58, 61, HIGH, "high", gain=-1.0, bright=0.45)
-        self.chords(62, 65, HIGH, "high", gain=2.0, bright=0.55)
+        self.chords(58, 60, HIGH, "high", gain=2.0, bright=0.55)
         self.pluck_phrase(THEME_A[:2], 50, vel=0.8)
-        self.skeleton([(52, 0, 69), (53, 0, 67), (54, 0, 65), (55, 0, 62)])
+        self.skeleton([(52, 0, 69), (53, 0, 67), (54, 4, 65), (55, 0, 62)])
         self.pluck_phrase(THEME_A[2:], 56, vel=0.8)
         self.string_phrase(ANSWER, 57, 0, 0.65, -2.0)
-        self.pluck_phrase(THEME_B, 58, vel=0.8)
-        self.pluck_phrase(THEME_B, 58, vel=0.6, gain=-7.0, octave=-12, pos=-0.2)
-        self.string_phrase(ANSWER, 61, 0, 0.7, -1.0)
-        self.pluck_phrase(THEME_LIFT, 62, vel=0.85, gain=1.0)
-        self.pluck_phrase(THEME_LIFT, 62, vel=0.6, gain=-6.0, octave=-12, pos=-0.2)
-        self.claps(62, 65)
-        self.hit(62, 1, 1, gain=-1.0)
+        # The lift's last note rings on into bar 61, where the voice begins.
+        self.pluck_phrase(THEME_LIFT[:3], 58, vel=0.85, gain=1.0)
+        self.pluck_phrase(THEME_LIFT[:3], 58, vel=0.6, gain=-6.0, octave=-12, pos=-0.2)
+        self.claps(58, 60)
+        self.hit(58, 1, 1, gain=-1.0)
+        self.skeleton([(62, 0, 69), (63, 0, 67), (64, 0, 65), (65, 0, 62)])
         self.rise(66, 1, gain=-1.0)
 
     def scene_7(self) -> None:

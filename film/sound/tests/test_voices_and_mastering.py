@@ -100,13 +100,17 @@ def test_the_dip_is_complete_before_the_voice_and_joins_close_voices(monkeypatch
 
 
 def test_an_opening_is_left_out_while_a_voice_speaks(monkeypatch):
-    second = music.OPENINGS[0][0]
-    monkeypatch.setattr(music, "VOICES", [(second - 5.0, second - 0.3, 10.0, "a")])
-    keep = music.openings()
-    assert keep[int(second * SR)] == 1.0 - music.OPENINGS[0][2]
-    assert keep[int((second - 1.0) * SR)] == 1.0
-    assert keep[int((second + 1.0) * SR)] == 1.0
-    monkeypatch.setattr(music, "VOICES", [(second - 5.0, second + 2.0, 10.0, "a")])
+    for second, length, share in music.OPENINGS:
+        voice = [(second - 5.0, second - 0.3, 10.0, "a")]
+        monkeypatch.setattr(music, "VOICES", voice)
+        keep = music.openings()
+        assert keep[int(second * SR)] == 1.0 - share
+        assert keep[int((second - 1.0) * SR)] == 1.0
+        assert keep[int((second + length) * SR)] == 1.0
+    covering = [
+        (second - 5.0, second + 2.0, 10.0, "a") for second, _, _ in music.OPENINGS
+    ]
+    monkeypatch.setattr(music, "VOICES", covering)
     assert np.all(music.openings() == 1.0)
 
 
