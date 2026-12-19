@@ -21,6 +21,22 @@ const untilPlayable = (page) =>
   page.waitForFunction(() => document.querySelector('[data-testid="play-button"]')?.disabled === false, null, { timeout: 30_000, polling: 100 });
 
 const finger = (ctx) => fingers({ page: ctx.page, cdp: ctx.cdp, mark: ctx.mark });
+// The first link to an address that is wholly on screen, so a finger never
+// taps outside the screen. Says whether it sits in the floating pill.
+async function onScreenLink(page, href) {
+  const links = page.locator(`a[href="${href}"]`);
+  const count = await links.count();
+  for (let i = 0; i < count; i += 1) {
+    const link = links.nth(i);
+    const box = await link.boundingBox();
+    if (!box || box.width < 4 || box.height < 4) continue;
+    if (box.y >= 0 && box.y + box.height <= 844 && box.x >= 0 && box.x + box.width <= 390) {
+      const inPill = await link.evaluate((a) => Boolean(a.closest("nav")));
+      return { link, inPill };
+    }
+  }
+  throw new Error(`no link to ${href} is on screen`);
+}
 const home = async (ctx) => {
   await ctx.goto("/home", { waitUntil: "load" });
   await ctx.sleep(1500);
@@ -121,19 +137,21 @@ const TAKES = {
   },
   "language-switch": {
     id: "g-language-switch-home-more-home",
-    shows: "The app's language switch, from Home and back to it, in one take: Home in English, a finger taps More in the pill, on More it taps the Arabic side of the app language switch and the page turns to Arabic, then it taps the Home row and Home opens in Arabic at its top, as it was left.",
+    shows: "The app's language switch, from Home and back to it, in one take: Home in English, a finger taps More in the floating pill, on More it taps the Arabic side of the app language switch and the page turns to Arabic, then it taps Home in the pill and Home opens in Arabic at its top.",
     setup: home,
     action: async (ctx) => {
       const page = ctx.page;
       await ctx.sleep(1100);
-      await ctx.tap(page.locator('a[href="/more"]').first(), "More, in the pill");
+      const more = await onScreenLink(page, "/more");
+      await ctx.tap(more.link, more.inPill ? "More, in the floating pill" : "More");
       await page.waitForURL(/\/more$/, { timeout: 20_000 });
       await ctx.sleep(1300);
       await ctx.tap(page.locator('button[role="radio"][lang="ar"]').first(), "the Arabic side of the app language switch");
       await page.waitForFunction(() => document.documentElement.lang === "ar", null, { timeout: 15_000 });
       ctx.mark("page_is_arabic");
       await ctx.sleep(1800);
-      await ctx.tap(page.locator('a[href="/home"]').first(), "the Home row on More");
+      const back = await onScreenLink(page, "/home");
+      await ctx.tap(back.link, back.inPill ? "Home, in the floating pill" : "the Home row on More");
       await page.waitForURL(/\/home$/, { timeout: 20_000 });
       await ctx.sleep(3000);
     },
@@ -188,7 +206,12 @@ const TAKES = {
         action: take.action,
         pre: scale === 3 ? 1300 : 600,
         post: 700,
-        extra: take.extra || {},
+        extra: {
+          ...(take.extra || {}),
+          ...(process.env.CAPTURE_NO_TRANSLATE === "1"
+            ? { browser_profile: "A fresh browser profile whose preferences turn off the browser's own offer to translate the page; that offer is a bubble of the browser that would sit over the top of an Arabic page. Nothing in the page changes." }
+            : {}),
+        },
       });
       const repeats = result.repeated_frames_in_motion;
       console.log(`${name}: ${result.file} ${result.frames} frames ${result.seconds} s, new pictures a second ${result.measured_new_frames_per_second}, mse ${result.display_matches_page_mse}, repeats ${repeats ? repeats.whole_picture_repeats : "?"} of ${repeats ? repeats.frames_with_motion : "?"}, link_bar ${result.browser_link_bar ? result.browser_link_bar.seen : "?"}, blocked ${result.blocked.length}, ${((Date.now() - started) / 1000).toFixed(0)} s`);
