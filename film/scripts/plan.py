@@ -16,6 +16,7 @@ FILM = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Stretches with real motion blur: from, to, pictures per frame.
 BLUR = [
+    (0.3, 1.3, 4),  # the thread is drawn across the black
     (14.0, 14.7, 4),  # the frame splits open, shards fly from the seam
     (19.5, 21.0, 4),  # the thread becomes a thousand pieces
     (24.0, 25.0, 4),  # the wrong pieces run to one side
@@ -36,7 +37,7 @@ BLUR = [
     (144.9, 145.9, 4),  # the languages
     (151.0, 152.6, 4),  # the camera pulls back to the big screen on the wall
     (155.5, 156.9, 4),  # across to the poster, which rises out of the thread
-    (160.0, 168.1, 4),  # the pills, the wall leaves
+    (160.0, 168.6, 4),  # the pills, the wall leaves
     (175.5, 176.9, 4),  # the pale ground opens
     (192.0, 193.1, 4),  # the chart leaves
     (209.0, 210.0, 6),  # along the thread to the poster

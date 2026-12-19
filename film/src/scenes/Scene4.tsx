@@ -48,6 +48,8 @@ const PIN = 118;
 const END_PIN = 259;
 const START = [PHONE_X, PPP, S4_THREAD_Y, MARK_Y_WELCOME];
 const MOVES: Move[] = [
+  // While Welcome waits for the tap, the camera creeps in on the mark, so the picture never stands still.
+  { at: 1.6, dur: OPEN_AT - 1.6, to: [PHONE_X, PPP * 1.045, S4_THREAD_Y, MARK_Y_WELCOME], ease: curves.linear },
   // Closer as Listen opens: the mark and the place where the captions will be.
   { at: OPEN_AT, dur: 1.4, to: [1400, 1.6, PIN, MARK_Y_LISTEN] },
   { at: OPEN_AT + 1.4, dur: LINE1_AT - 0.35 - OPEN_AT - 1.4, to: [1400, 1.64, PIN, MARK_Y_LISTEN], ease: curves.linear },
