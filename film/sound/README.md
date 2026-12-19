@@ -60,7 +60,7 @@ from a fixed seed.
 | `rawi_sound/music.py` | The score: the chords, the motif, the drum patterns, what plays in each scene, and the dip under the voices. |
 | `rawi_sound/render.py` | Masters the five stems together and writes the files. |
 | `rawi_sound/sfx.py` | The designed sounds: thread plucks, weave ticks, stamps, paper, low hits, whooshes, rises and more. |
-| `rawi_sound/measure.py` | The meters: loudness (ITU-R BS.1770), true peak, spectrum, stereo, onsets against the grid. |
+| `rawi_sound/measure.py` | The meters: loudness (ITU-R BS.1770), true peak, spectrum, stereo, onsets against the grid, and what a laptop or a phone speaker would leave of a sound. |
 | `rawi_sound/report.py` | Reads the rendered files back and writes the numbers, the pictures and `REPORT-sound.md`. |
 | `rawi_sound/notes.py` | The hand written parts of the report: what the music does and when, what changed, known issues, choices. |
 
@@ -107,11 +107,15 @@ render without the sheet.
   drum patterns are plain lists near the top of `music.py`.
 - What plays in a scene: one method for each scene, `scene_1_and_2` to
   `scene_11`.
-- A designed sound: one function for each kind in `sfx.py`.
+- A designed sound: one function for each kind in `sfx.py`. A sound that the
+  film's cue sheet already uses keeps its length (`HELD_LENGTH`).
+- The pad where nobody speaks: `PAD_OPEN_CORNER` and `PAD_OPEN_OCTAVE_DB` in
+  `music.py` set how much of it a phone speaker can play.
 
 After a change, render, then run the report. It checks the length, the
 silences, the loudness, the true peak, the music under each voice, the work
-of the limiter and that the stems still add up to the full mix.
+of the limiter, what is left on small speakers and that the stems still add
+up to the full mix.
 
 ## How it is checked
 
