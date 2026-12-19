@@ -41,6 +41,11 @@ const LINE_OUT = [4.7, 10.7, 15.2];
 // The step back lands on the beat at 3:41.
 const BACK = 15.5;
 const LIFT = 17.2;
+// For the last beat the card and the phone slide along the thread to the poster, so the three hang
+// together when the thread rings at 3:41.0; then they lift away together.
+const GATHER_AT = BACK + 0.7;
+const GATHER = 0.8;
+const GATHER_GAP = 1000;
 
 // The camera: [the place on the thread that is in the middle of the picture, how close].
 const START = [X[0] - SIDE - 14, 1];
@@ -71,6 +76,10 @@ export const Scene10: React.FC = () => {
   const t = useT();
   const [cam, zoom] = track(t, START, MOVES);
   const lift = prog(t, LIFT, 0.7, curves.leave);
+  const gather = prog(t, GATHER_AT, GATHER, curves.glide);
+  const cardX = lerp(X[0], X[1] - GATHER_GAP, gather);
+  const phoneX = lerp(X[2], X[1] + GATHER_GAP, gather);
+  const rung = BACK + 1.5;
   const hum = ring(t, [[LINE_AT[0], 5], [LINE_AT[1], 5], [LINE_AT[2], 5], [BACK + 1.5, 4]], 1.2, 0.8);
 
   // The card turns slowly towards the camera; light crosses it once.
@@ -101,7 +110,7 @@ export const Scene10: React.FC = () => {
         }}
       >
         {/* The storyteller's Voice card */}
-        <div style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transform: `translate(${X[0]}px, ${TY}px)`, perspective: 2400 }}>
+        <div style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transform: `translate(${cardX}px, ${TY}px)`, perspective: 2400 }}>
           <div
             style={{
               position: "absolute",
@@ -110,7 +119,7 @@ export const Scene10: React.FC = () => {
               width: CARD_W,
               height: CARD_H,
               transformOrigin: `${CARD_W / 2}px ${CARD_ROW}px`,
-              transform: `rotateY(${cardTurn}deg) rotateX(2deg) rotateZ(${sway(t, 0.2, 0.9)}deg)`,
+              transform: `rotateY(${cardTurn}deg) rotateX(2deg) rotateZ(${sway(t, 0.2, 0.9) + sway(t, rung, 0.8)}deg)`,
               transformStyle: "preserve-3d",
             }}
           >
@@ -142,7 +151,7 @@ export const Scene10: React.FC = () => {
               width: POSTER_W,
               height: POSTER_H,
               transformOrigin: `${POSTER_W / 2}px ${POSTER_ROW}px`,
-              transform: `rotateY(${posterTurn}deg) rotateX(1.5deg) rotateZ(${-1.2 + sway(t, 6.0)}deg)`,
+              transform: `rotateY(${posterTurn}deg) rotateX(1.5deg) rotateZ(${-1.2 + sway(t, 6.0) + sway(t, rung, 0.5)}deg)`,
               transformStyle: "preserve-3d",
             }}
           >
@@ -152,7 +161,7 @@ export const Scene10: React.FC = () => {
         </div>
 
         {/* A visitor's phone: the card's page, Arabic with English under it */}
-        <Phone x={X[2]} y={TY} ay={PHONE_ROW} ppp={PHONE_PPP} lean={sway(t, 12.0, 0.7)} on="light" {...restTurn(t, 1, 4)}>
+        <Phone x={phoneX} y={TY} ay={PHONE_ROW} ppp={PHONE_PPP} lean={sway(t, 12.0, 0.7) + sway(t, rung, 0.6)} on="light" {...restTurn(t, 1, 4)}>
           <Shot src="en/card-stall-page-scroll-2.png" />
         </Phone>
       </div>

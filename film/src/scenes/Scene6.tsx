@@ -57,6 +57,11 @@ const CARD_LEAN = { dir: "stall-open-turn", first: 435, last: 480, at: CARD_AT }
 const CARD_TURN = { dir: "stall-open-turn", first: 681, last: 900, at: FLIP_AT - (TURN_EDGE_ON - 681) / 60 };
 const C_AT = 14.0;
 const PAPER_AT = 16.0;
+/** On the beat at 1:54.0 the drawn code goes up into the thread, as into a printer. */
+const INTAKE = 0.5;
+/** On the next beat the printed sheet comes out of the thread at its own size, like paper from a printer, with "Print it." (1:54.5). */
+const FEED_AT = PAPER_AT + INTAKE;
+const FEED = 1.2;
 const D_AT = 20.5;
 // The visitor's take (captures/motion/e-card-stall-visitor-lines-en-2x): one unbroken stretch at
 // its true speed. The card's page is already open when the phone comes in. V_ZERO is the second
@@ -131,7 +136,7 @@ export const Scene6: React.FC = () => {
   // The thread: level at each of its three heights, travelling between them.
   const y = lerp(lerp(Y_A, Y_B, prog(t, B_AT - 0.3, 0.9, curves.glide)), Y_C, prog(t, C_AT, 0.9, curves.glide));
   const voice = envelopeAngle(envStall, t - S6_VOICE_AT, 0, S6_VOICE_UNTIL) / 45;
-  const energy = ring(t, [[B_AT, 5], [CARD_AT, 4], [PAPER_AT, 6], [D_AT + 0.6, 4]], 1.1, 0.7) + 9 * voice;
+  const energy = ring(t, [[B_AT, 5], [CARD_AT, 4], [FEED_AT - 0.05, 6], [D_AT + 0.6, 4]], 1.1, 0.7) + 9 * voice;
 
   // A: the drawing of the phone, then the phone itself.
   const drawOutline = prog(t, 0.5, 1.3, curves.glide);
@@ -162,10 +167,14 @@ export const Scene6: React.FC = () => {
   const bandOn = t >= B_AT && bandGo < 1;
 
   // C: the QR code square by square, the paper out of the thread, the poster.
-  const qrDraw = prog(t, C_AT + 0.5, 1.5, curves.linear);
-  const paper = prog(t, PAPER_AT, 1.1, curves.settle);
+  const qrDraw = prog(t, C_AT + 0.5, 1.2, curves.linear);
+  // The drawn code shrinks to the size it has on the poster and goes up into the thread. Then the
+  // sheet comes out of the thread at its own size, like paper from a printer, so nothing grows.
+  const intake = prog(t, PAPER_AT, INTAKE, curves.glide);
+  const intakeUp = prog(t, PAPER_AT, INTAKE, curves.leave) * (QR_BOX.y + QR_BOX.w + MODULE * 3);
+  const paper = prog(t, FEED_AT, FEED, curves.fly);
   // Once the sheet is out it keeps coming a little closer, so the held poster is never dead still.
-  const zoom = lerp(1.9, 1, prog(t, PAPER_AT - 0.1, 1.2, curves.glide)) * pushAt(t, PAPER_AT + 1.1, READ_AT + 0.7, 1, 1.035);
+  const zoom = lerp(1.9, 1, intake) * pushAt(t, FEED_AT + FEED, READ_AT + 0.7, 1, 1.035);
   const toD = prog(t, D_AT, 1.1, curves.glide);
   const posterX = lerp(POSTER_X_C, POSTER_X_D, toD);
   const posterOut = prog(t, READ_AT - 0.2, 0.9, curves.leave);
@@ -298,7 +307,7 @@ export const Scene6: React.FC = () => {
               <Img src={staticFile("captures/print/stall-poster.png")} style={{ width: POSTER_W, height: POSTER_H, display: "block" }} />
             </div>
           </div>
-          {paper < 1 && (
+          {t < FEED_AT && (
             <div
               style={{
                 position: "absolute",
@@ -307,16 +316,17 @@ export const Scene6: React.FC = () => {
                 width: QR_BOX.w + MODULE * 4,
                 height: QR_BOX.w + MODULE * 4,
                 background: "#fff",
-                opacity: prog(t, C_AT + 0.3, 0.4, curves.standard) * (1 - prog(t, PAPER_AT + 0.75, 0.3, curves.linear)),
+                opacity: prog(t, C_AT + 0.3, 0.4, curves.standard),
+                transform: intakeUp > 0 ? `translateY(${-intakeUp}px)` : undefined,
               }}
             />
           )}
-          {paper < 1 && (
+          {t < FEED_AT && (
             <svg
               viewBox={`0 0 ${qr.n} ${qr.n}`}
               width={QR_BOX.w}
               height={QR_BOX.w}
-              style={{ position: "absolute", left: QR_BOX.x, top: QR_BOX.y, opacity: 1 - prog(t, PAPER_AT + 0.75, 0.3, curves.linear) }}
+              style={{ position: "absolute", left: QR_BOX.x, top: QR_BOX.y, transform: intakeUp > 0 ? `translateY(${-intakeUp}px)` : undefined }}
               shapeRendering="crispEdges"
             >
               {qr.modules.map((row, r) =>
@@ -352,7 +362,7 @@ export const Scene6: React.FC = () => {
         <Headline at={B_AT + 0.5} out={C_AT - 0.3} size={92} color={color.black} accent={color.blue} lines={[["Rawi", "turns", "it"], ["into", "a", { w: "card.", accent: true }]]} />
       </div>
       <div style={{ position: "absolute", left: 120, top: 400 }}>
-        <Headline at={PAPER_AT + 0.5} out={D_AT + 0.3} size={96} color={color.black} accent={color.blue} lines={[[{ w: "Print", accent: true }, { w: "it.", accent: true }], ["Put", "it", "on", "the", "stall."]]} />
+        <Headline at={FEED_AT} out={D_AT + 0.3} size={96} color={color.black} accent={color.blue} lines={[[{ w: "Print", accent: true }, { w: "it.", accent: true }], ["Put", "it", "on", "the", "stall."]]} />
       </div>
       <div style={{ position: "absolute", left: 120, top: 400 }}>
         <Headline at={22.5} out={LEN - 0.6} size={92} color={color.black} accent={color.blue} lines={[["Now", "every", "visitor"], [{ w: "understands.", accent: true }]]} />
