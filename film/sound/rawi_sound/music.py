@@ -1360,8 +1360,9 @@ class Score:
         self.string_phrase(THEME_A, 81, 0, 0.75, -1.0)
         self.pluck_phrase(THEME_A, 81, vel=0.9, gain=1.0, tremolo=True)
         self.pluck_phrase(THEME_A, 81, vel=0.7, gain=-5.0, octave=-12, pos=-0.2)
-        # 2:48: the turn. The low hits lift, so the whoosh of the phone turning
-        # at 2:49 has air. The line climbs through B flat and C.
+        # 2:48: the turn, as the wall of pills leaves. The low hits lift, so
+        # the taps on the app's language switch have air. The line climbs
+        # through B flat and C.
         self.string_phrase(TURN, 85, 12, 0.9, 3.0)
         self.string_phrase(TURN, 85, 0, 0.75, -1.0)
         self.pluck_phrase(TURN, 85, vel=0.9, gain=1.0, tremolo=True)
