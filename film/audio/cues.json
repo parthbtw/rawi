@@ -4,7 +4,7 @@
   "music": {"file": "music-v2-full.wav", "gain_db": 0.0},
   "duck_db": 0.0,
   "silence": [[0, 2.0], [238.5, 240]],
-  "dips": [],
+  "dips": [{"from": 146.12, "to": 146.38, "db": -2.0, "edge": 0.08}],
   "cues": [
     {"note": "Scene 1: the first voice, alone", "file": "mixat-test-00994.wav", "at": 2.0, "gain_db": 10.5, "voice": true, "limit_db": -4.0, "from": 0, "to": 4.55, "fade_out": 0.25},
     {"note": "Scene 2: the one word again", "file": "mixat-test-00994.wav", "at": 10.0, "gain_db": 10.5, "voice": true, "limit_db": -4.0, "from": 0.2, "to": 1.0, "fade_in": 0.03, "fade_out": 0.06},

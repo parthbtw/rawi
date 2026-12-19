@@ -241,8 +241,10 @@ def main():
         "duck_db": float(opt("--duck", "0")),
         "silence": [[0, 2.0], [238.5, 240]],
         # Music v2 dips under every voice by itself at the new voice times, the room's speaker in scene 7
-        # included (re-cut 19 Dec 05:29 Dubai), so the mixer dips nothing by hand.
-        "dips": [],
+        # included (re-cut 19 Dec 05:29 Dubai), so the mixer dips nothing for the voices. One hit of the
+        # music at 2:26.25 is 2 dB softer: the AAC encode of the whole film turned it into a true peak
+        # of -0.8 dB, over the -1 dB limit (19 Dec, version 13).
+        "dips": [{"from": 146.12, "to": 146.38, "db": -2.0, "edge": 0.08}],
         "cues": cues,
     }
     out = os.path.join(FILM, "audio", "cues.json")
