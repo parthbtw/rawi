@@ -36,7 +36,10 @@ export const S6_VOICE_AT = 4.0;
 export const S6_VOICE_UNTIL = 4.5;
 const B_AT = 8.0;
 const DETAILS_AT = 9.0;
-const CARD_AT = 10.5;
+/** The card arrives here: half a second later than at first, so the WhatsApp field can be read. */
+const CARD_AT = 11.0;
+/** The cut from the maker to the card is a short dissolve, so no picture of the app is changed. */
+const XFADE = 0.16;
 // The live take of the card maker (captures/motion/d-live-maker-stall-en-2x):
 // the second of the take at which the stall voice starts, and the frames of
 // the three stretches that are shown, each at its true speed.
@@ -50,7 +53,7 @@ const MAKER_DETAILS = { first: 2640, last: 3280 };
 // in which the card lies at rest, so nothing jumps. The card is edge on at FLIP_AT.
 const FLIP_AT = 12.5;
 const TURN_EDGE_ON = 726;
-const CARD_LEAN = { dir: "stall-open-turn", first: 398, last: 480, at: CARD_AT };
+const CARD_LEAN = { dir: "stall-open-turn", first: 435, last: 480, at: CARD_AT };
 const CARD_TURN = { dir: "stall-open-turn", first: 681, last: 900, at: FLIP_AT - (TURN_EDGE_ON - 681) / 60 };
 const C_AT = 14.0;
 const PAPER_AT = 16.0;
@@ -252,8 +255,15 @@ export const Scene6: React.FC = () => {
             <Take dir="maker" {...MAKER_RECORD} at={MAKER_RECORD.first / 60 + S6_VOICE_AT - MAKER_VOICE} />
           ) : t < DETAILS_AT ? (
             <Take dir="maker" {...MAKER_CHECK} at={B_AT} />
-          ) : t < CARD_AT ? (
-            <Take dir="maker" {...MAKER_DETAILS} at={DETAILS_AT} />
+          ) : t < CARD_AT + XFADE ? (
+            <div style={{ position: "relative", width: SCREEN_W, height: SCREEN_H }}>
+              <Take dir="maker" {...MAKER_DETAILS} at={DETAILS_AT} />
+              {t >= CARD_AT && (
+                <div style={{ position: "absolute", left: 0, top: 0, opacity: prog(t, CARD_AT, XFADE, curves.linear) }}>
+                  <Cuts list={[CARD_LEAN, CARD_TURN]} />
+                </div>
+              )}
+            </div>
           ) : (
             <Cuts list={[CARD_LEAN, CARD_TURN]} />
           )}
@@ -342,7 +352,7 @@ export const Scene6: React.FC = () => {
         <Headline at={B_AT + 0.5} out={C_AT - 0.3} size={92} color={color.black} accent={color.blue} lines={[["Rawi", "turns", "it"], ["into", "a", { w: "card.", accent: true }]]} />
       </div>
       <div style={{ position: "absolute", left: 120, top: 400 }}>
-        <Headline at={PAPER_AT + 0.5} out={D_AT - 0.4} size={96} color={color.black} accent={color.blue} lines={[[{ w: "Print", accent: true }, { w: "it.", accent: true }], ["Put", "it", "on", "the", "stall."]]} />
+        <Headline at={PAPER_AT + 0.5} out={D_AT + 0.3} size={96} color={color.black} accent={color.blue} lines={[[{ w: "Print", accent: true }, { w: "it.", accent: true }], ["Put", "it", "on", "the", "stall."]]} />
       </div>
       <div style={{ position: "absolute", left: 120, top: 400 }}>
         <Headline at={22.5} out={LEN - 0.6} size={92} color={color.black} accent={color.blue} lines={[["Now", "every", "visitor"], [{ w: "understands.", accent: true }]]} />

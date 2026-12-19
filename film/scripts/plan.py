@@ -26,7 +26,7 @@ BLUR = [
     (85.1, 86.3, 4),  # back for the word's sheet
     (90.2, 91.5, 4),  # up to the passport count
     (107.0, 107.6, 4),  # in on the details and the WhatsApp field
-    (108.0, 109.1, 4),  # the band goes into the phone
+    (108.4, 109.6, 4),  # the band goes into the phone, the card dissolves in
     (112.0, 113.0, 4),  # to the poster
     (113.9, 115.2, 4),  # the paper
     (118.5, 119.7, 4),  # a visitor's phone flies in
