@@ -65,7 +65,7 @@ LEVEL = {
 # Moments of the picture that the score is built around, as bar numbers. Bar
 # n starts (n - 1) * 2 seconds into the film. When the picture moves, these
 # three numbers move with it and the score follows.
-FACTS_BAR = 34  # scene 4: the bar line after the first fact appears (1:05.5)
+FACTS_BAR = 33  # scene 4: the first fact appears on this bar line, 1:04.0
 ROOM_BAR = 70  # scene 7: the picture opens from one phone to the room, 2:18.0
 LANGUAGES_BAR = 75  # scene 7: the three phones side by side, 2:28.0
 
@@ -83,10 +83,10 @@ TARGET: dict[int, dict[str, float | complex | tuple[float, int, int]]] = {
     2: {"pulse": -23.2, "perc": 8.5j, "pluck": 4.3j},
     3: {"bass": -27.2, "strings": -21.2, "pluck": -22.2},
     4: {
-        "pulse": (-34.7, 19, 33),
-        "bass": (-36.7, 19, 33),
-        "strings": (-29.7, 19, 33),
-        "pluck": (-31.7, 19, 33),
+        "pulse": (-34.7, 19, FACTS_BAR - 1),
+        "bass": (-36.7, 19, FACTS_BAR - 1),
+        "strings": (-29.7, 19, FACTS_BAR - 1),
+        "pluck": (-31.7, 19, FACTS_BAR - 1),
     },
     5: {
         "pulse": 4.0j,
@@ -144,9 +144,10 @@ MARGIN_BY_SCENE: dict[int, float] = {2: 20.0, 4: 20.0}
 # reads them again from the sheet itself.
 VOICES: list[tuple[float, float, float, str]] = [
     (10.0, 10.8, MARGIN_BY_SCENE[2], "Scene 2: the one word again"),
-    (44.822, 69.822, MARGIN_BY_SCENE[4], "Scene 4: the two voices of the live take"),
-    (77.93, 80.53, MARGIN_LU, "Scene 5: the first line of the example story"),
+    (44.791, 57.391, MARGIN_BY_SCENE[4], "Scene 4: the two voices of the live take"),
+    (81.335, 83.935, MARGIN_LU, "Scene 5: the first line of the example story"),
     (102.0, 105.75, MARGIN_LU, "Scene 6: the first line of the example stall"),
+    (120.41, 129.81, MARGIN_LU, "Scene 6: the card's own sound on a visitor's phone"),
 ]
 # A voice that is checked in the report but not dipped: the first voice of
 # the film speaks into silence, and then over the low tone as it starts.
@@ -331,10 +332,15 @@ DRUM_DRIVE = [
 ]
 
 
+def bars_left_in_scene_4() -> int:
+    """How many bars of scene 4 follow the four bars of the returning motif."""
+    return 38 - (FACTS_BAR + 3)
+
+
 def chord_map() -> dict[int, str]:
     """The chord of every bar that has one."""
-    if FACTS_BAR not in (34, 35):
-        raise ValueError("the motif returns in bar 34 or 35 of scene 4")
+    if not 31 <= FACTS_BAR <= 35:
+        raise ValueError("the motif returns in bars 31 to 35 of scene 4")
     if not (69 <= ROOM_BAR <= 71 and ROOM_BAR + 3 <= LANGUAGES_BAR <= 76):
         raise ValueError(
             "scene 7 needs its room in bars 69 to 71 and the languages by 76"
@@ -359,6 +365,11 @@ def chord_map() -> dict[int, str]:
     held(27, 30, "F")
     held(31, 38, "C")
     loop(FACTS_BAR, FACTS_BAR + 3)
+    # The bars that are left before scene 5 go on through the loop and end
+    # on C, which leads home to D minor.
+    left = bars_left_in_scene_4()
+    for bar, chord in enumerate((*LOOP[: left - 1], "C")[:left], FACTS_BAR + 4):
+        m[bar] = chord
     # Scene 5: three bars around the one sentence of the story, then the
     # loop twice.
     m[39], m[40], m[41] = "Dm", "Bb", "C"
@@ -1091,7 +1102,8 @@ class Score:
             (32, 0, 74, None), (32, 3, 72, None), (32, 4, 67, None),
         ]  # fmt: skip
         for bar, eighth, midi, grace in fragments:
-            self.pluck_note(bar, eighth, midi, vel=0.5, gain=-5.0, grace=grace)
+            if bar < back:
+                self.pluck_note(bar, eighth, midi, vel=0.5, gain=-5.0, grace=grace)
         # The first fact lands: the motif returns in full, softly, over warm
         # strings, and grows into the groove of the next scene.
         self.pluck_phrase(THEME_A, back, vel=0.6, gain=-3.0, room=0.3, echo=0.4)
@@ -1112,8 +1124,15 @@ class Score:
         self.bass_held(back, 38, gain=-1.0, clear=0.45)
         self.mute_pulse(back, 38, gain=-2.0, mute=0.8, every=2)
         self.shakers(37, 38, False, gain=-5.0)
-        if back + 4 == 38:
-            # One bar is left before the groove: three notes that climb.
+        left = bars_left_in_scene_4()
+        if left > 1:
+            # More than one bar is left before the groove: the motif's answer
+            # begins, as far as it fits.
+            self.pluck_phrase(
+                THEME_B[: left - 1], back + 4, vel=0.6, gain=-3.0, room=0.3, echo=0.4
+            )
+        if left >= 1:
+            # The last bar before the groove: three notes that climb.
             for eighth, midi in ((0, 64), (3, 67), (6, 72)):
                 self.pluck_note(38, eighth, midi, vel=0.6, gain=-3.0)
         self.rise(39, 1, gain=-7.0)

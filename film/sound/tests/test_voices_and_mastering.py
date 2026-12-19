@@ -173,7 +173,15 @@ def test_the_cue_sheet_gives_the_voices(tmp_path):
 
 @pytest.mark.parametrize(
     ("facts", "room", "languages"),
-    [(34, 69, 73), (35, 69, 74), (35, 70, 75), (35, 71, 76)],
+    [
+        (31, 70, 75),
+        (32, 70, 75),
+        (33, 70, 75),
+        (34, 69, 73),
+        (35, 69, 74),
+        (35, 70, 75),
+        (35, 71, 76),
+    ],
 )
 def test_the_score_follows_the_picture_cues(monkeypatch, facts, room, languages):
     monkeypatch.setattr(music, "FACTS_BAR", facts)
@@ -181,6 +189,10 @@ def test_the_score_follows_the_picture_cues(monkeypatch, facts, room, languages)
     monkeypatch.setattr(music, "LANGUAGES_BAR", languages)
     chords = music.chord_map()
     assert set(range(5, 117)) <= set(chords)
+    # The motif returns over the loop, and scene 4 ends on C, or on the C
+    # that closes the loop, to lead home to D minor.
+    assert [chords[facts + i] for i in range(4)] == list(music.LOOP)
+    assert chords[38] == "C" and chords[39] == "Dm"
     monkeypatch.setattr(music, "CHORDS", chords)
     score = music.Score()
     score.write()
@@ -196,6 +208,11 @@ def test_picture_cues_outside_the_score_are_refused(monkeypatch):
     monkeypatch.setattr(music, "ROOM_BAR", 73)
     with pytest.raises(ValueError):
         music.chord_map()
+    monkeypatch.setattr(music, "ROOM_BAR", 70)
+    for facts in (30, 36):
+        monkeypatch.setattr(music, "FACTS_BAR", facts)
+        with pytest.raises(ValueError):
+            music.chord_map()
 
 
 def test_the_report_measures_the_music_under_each_voice():
