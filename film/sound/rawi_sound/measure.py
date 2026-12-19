@@ -119,6 +119,50 @@ def speech_band(x: np.ndarray) -> np.ndarray:
     return signal.sosfiltfilt(sos, _stereo(x), axis=0)
 
 
+# Stand-ins for small speakers: a plain second order high pass. A laptop
+# plays little below about 180 Hz and a phone little below about 400 Hz. Real
+# speakers differ from these and from each other, so what the stand-ins give
+# is a comparison between sounds, not a forecast of one device.
+SMALL_SPEAKERS: dict[str, float] = {"laptop": 180.0, "phone": 400.0}
+
+
+def small_speaker(x: np.ndarray, corner_hz: float) -> np.ndarray:
+    """`x` with what lies below `corner_hz` rolled off, as a small speaker gives it."""
+    sos = signal.butter(2, corner_hz, btype="high", fs=SR, output="sos")
+    return signal.sosfilt(sos, _stereo(x), axis=0)
+
+
+def small_speaker_loss(
+    x: np.ndarray,
+    start: int = 0,
+    stop: int | None = None,
+    seconds: float | None = None,
+) -> dict[str, float]:
+    """The loudness that each small speaker stand-in takes away, in dB.
+
+    0 means nothing is lost, -6 means the sound is 6 dB quieter than on a
+    full speaker. With `seconds` the loudest stretch of that length is
+    compared, which suits a short sound; without it the whole stretch is.
+    The second before `start` settles the filters and is not counted.
+    """
+    x = _stereo(x)
+    stop = len(x) if stop is None else stop
+    lead = min(start, SR)
+    part = x[start - lead : stop]
+
+    def level(y: np.ndarray) -> float:
+        if seconds is None:
+            return loudness_of(y[lead:])
+        return loudest_stretch_lufs(y, lead, None, seconds)
+
+    full = level(part)
+    # Adding 0.0 turns a rounded -0.0 into 0.0.
+    return {
+        name: round(level(small_speaker(part, corner)) - full, 1) + 0.0
+        for name, corner in SMALL_SPEAKERS.items()
+    }
+
+
 def true_peak_db(x: np.ndarray, start: int = 0, stop: int | None = None) -> float:
     """Highest level between the samples too, found at four times the rate.
 

@@ -28,6 +28,7 @@ from .dsp import (
     mtof,
     pan,
     rng,
+    soft_knee,
     softclip,
     swept_noise,
 )
@@ -273,9 +274,46 @@ def thump(vel: float = 0.8, soft: bool = False) -> np.ndarray:
     return body / float(np.max(np.abs(body))) * vel
 
 
+def _skin_layer(
+    n: int, f0: float, amps: np.ndarray, t60: np.ndarray, r: np.random.Generator
+) -> np.ndarray:
+    """The modes of a round skin, each with a phase of its own, from a soft stroke.
+
+    A soft beater stays on the skin for a few milliseconds, so the layer
+    takes 3 ms to start. The phases keep the modes from piling up in the
+    first instant.
+    """
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for ratio, a, ring in zip(_SKIN, amps, t60, strict=True):
+        m = min(n, int(1.6 * ring * SR) + 1)
+        phase = r.uniform(0.0, 2.0 * np.pi)
+        out[:m] += (
+            a
+            * np.exp(-6.91 / ring * t[:m])
+            * np.sin(2.0 * np.pi * f0 * ratio * t[:m] + phase)
+        )
+    k = int(0.003 * SR)
+    out[:k] *= 0.5 - 0.5 * np.cos(np.pi * np.arange(k) / k)
+    return out
+
+
+# Which stroke each size of low hit uses: the seed of the phases of its upper
+# skins. Of 24 strokes tried for each size, this is the one whose layers pile
+# up least at the first instant, so the hit is loudest for its peak.
+_HIT_STROKE = {1: 20, 2: 16, 3: 21}
+
+
 @lru_cache(maxsize=64)
 def low_hit(size: int = 2, vel: float = 1.0) -> np.ndarray:
-    """A deep, short hit, in three sizes (1 small, 2 medium, 3 large). Mono."""
+    """A deep, short hit, in three sizes (1 small, 2 medium, 3 large). Mono.
+
+    Three skins struck together, as a group of drums is: a large one with a
+    low sweep under it, one an octave higher and one two octaves higher. The
+    upper two die away within a tenth of a second and leave the deep tail
+    alone. They are what a laptop or a phone speaker plays of the hit: on
+    those, the large skin alone is almost silent.
+    """
     dur = {1: 0.9, 2: 1.4, 3: 2.2}[size]
     ring = {1: 0.16, 2: 0.26, 3: 0.42}[size]
     f_end = {1: 58.0, 2: 49.0, 3: 41.0}[size]
@@ -291,7 +329,7 @@ def low_hit(size: int = 2, vel: float = 1.0) -> np.ndarray:
     body += 0.35 * np.sin(2.0 * phase + 0.4) * np.exp(-t / (ring * 0.55))
     body += 0.16 * np.sin(3.0 * phase + 0.9) * np.exp(-t / (ring * 0.35))
     body = softclip(body * 1.6, 1.0) / 1.6
-    # A large skin above the sub, so the hit also speaks on small speakers.
+    # The large skin above the sub.
     skin_f = {1: 82.0, 2: 73.4, 3: 65.4}[size]
     skin_amps = np.array([1.0, 0.5, 0.25, 0.6, 0.2, 0.15, 0.1, 0.08, 0.2, 0.06])
     skin_t60 = np.array([0.5, 0.36, 0.3, 0.34, 0.24, 0.2, 0.18, 0.15, 0.2, 0.12])
@@ -302,12 +340,24 @@ def low_hit(size: int = 2, vel: float = 1.0) -> np.ndarray:
     body += 0.7 * drum / float(np.max(np.abs(drum)))
     m = int(0.12 * SR)
     thud = lowpass(r.standard_normal(m), 320.0, 2) * np.exp(-np.arange(m) / (0.02 * SR))
-    skin = bandpass(r.standard_normal(m), 420.0, 1500.0, 2)
-    skin *= np.exp(-np.arange(m) / (0.011 * SR))
     body = body / float(np.max(np.abs(body)))
-    body[:m] += 0.4 * thud / float(np.max(np.abs(thud)))
-    body[:m] += 0.14 * skin / float(np.max(np.abs(skin)))
+    body[:m] += 0.25 * thud / float(np.max(np.abs(thud)))
+    # The two smaller skins, an octave and two octaves above the large one,
+    # and the knock of the stroke itself.
+    r = rng(760 + size + 1000 * _HIT_STROKE[size])
+    upper_amps = np.array([1.0, 0.55, 0.3, 0.6, 0.25, 0.2, 0.14, 0.12, 0.22, 0.1])
+    for octave, length in ((2.0, 0.8), (4.0, 0.7)):
+        layer = _skin_layer(n, octave * skin_f, upper_amps, skin_t60 * length, r)
+        body += 0.7 * layer / float(np.max(np.abs(layer)))
+    m = int(0.25 * SR)
+    knock = bandpass(r.standard_normal(m), 400.0, 2500.0, 2)
+    knock *= np.exp(-np.arange(m) / (0.025 * SR))
+    k = int(0.002 * SR)
+    knock[:k] *= 0.5 - 0.5 * np.cos(np.pi * np.arange(k) / k)
+    body[:m] += 0.35 * knock / float(np.max(np.abs(knock)))
     body = highpass(body, 28.0, 2)
+    # The top of the first stroke is rounded, as a skin itself gives way.
+    body = soft_knee(body / float(np.max(np.abs(body))), 0.75, 0.5)
     body = fade_in(body, int(0.0008 * SR))
     body = fade_out(body, int(0.08 * SR))
     return body / float(np.max(np.abs(body))) * vel

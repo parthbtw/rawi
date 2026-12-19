@@ -185,7 +185,7 @@ DUCK_IN, DUCK_EARLY, DUCK_HOLD, DUCK_OUT, DUCK_JOIN = 0.5, 0.05, 0.1, 1.0, 2.0
 DUCK_SPARE = 1.5
 # The held D and the low tone under the last picture, in dB against the pad
 # of the quiet scenes and against the tone that opens the film.
-END_PAD_DB, END_TONE_DB = 0.0, 0.0
+END_PAD_DB, END_TONE_DB = -5.0, 0.0
 
 # Chords as MIDI notes. D2 is 38, D3 is 50, D4 is 62.
 BASS = {"Dm": 38, "Bb": 34, "F": 41, "C": 36, "D5": 38, "Bb9": 34, "Bb/D": 38}
@@ -208,8 +208,18 @@ MID = {
     "Bb/D": (58, 62, 65),
 }
 HIGH = {"Dm": (74, 81), "Bb": (74, 81), "F": (72, 81), "C": (76, 79), "Bb9": (77, 84)}
-# The dark pad of the quiet scenes. It sits between 110 and 350 Hz: low enough
-# to stay out of the way of speech, high enough to be heard on a laptop.
+# The dark pad of the quiet scenes. Under a voice it sits between 110 and
+# 350 Hz: low enough to stay out of the way of speech, high enough to be heard
+# on a laptop. Where nobody speaks (scene 9 and the last picture) it opens:
+# the same chord is also held an octave higher and the tone reaches 800 Hz,
+# so a phone speaker, which plays little below 400 Hz, still has a pad to play.
+PAD_CORNER = 340.0
+PAD_OPEN_CORNER = 800.0
+PAD_OPEN_OCTAVE_DB = 0.0
+# The open pad is fuller, so the strings of scene 9 are trimmed further down
+# to meet the same loudness. The air above the pad is lifted by as much, and
+# so keeps the level it had over the dark pad.
+OPEN_AIR_DB = 5.5
 PAD = {
     "D5": (50, 57, 62),
     "Dm": (50, 57, 62, 65),
@@ -219,6 +229,19 @@ PAD = {
     "C": (48, 55, 60, 64),
 }
 LOOP = ("Dm", "Bb", "F", "C")
+
+
+def pad_voices(chord: str, open_up: bool = False) -> list[tuple[int, float, float]]:
+    """The notes of the pad on a chord, each as (MIDI note, corner in Hz, dB).
+
+    A note from D4 up is 3 dB softer, so the top of the chord does not lead.
+    """
+    corner = PAD_OPEN_CORNER if open_up else PAD_CORNER
+    voices = [(midi, corner, -3.0 if midi >= 62 else 0.0) for midi in PAD[chord]]
+    if open_up:
+        voices += [(midi + 12, corner, PAD_OPEN_OCTAVE_DB) for midi in PAD[chord]]
+    return voices
+
 
 # The motif. Each bar is a list of (eighth note, length in eighths, MIDI note)
 # with an optional grace note that is touched just before the main note.
@@ -573,22 +596,31 @@ class Score:
                 stem.add(sound, at(bar), LEVEL[level] + gain, room=room)
                 self.count += 1
 
-    def pads(self, first: int, last: int, gain: float = 0.0, lead: float = 0.0) -> None:
-        """A dark held pad under a quiet scene, kept below the range of speech.
+    def pads(
+        self,
+        first: int,
+        last: int,
+        gain: float = 0.0,
+        lead: float = 0.0,
+        open_up: bool = False,
+    ) -> None:
+        """A dark held pad under a quiet scene.
 
         With `lead`, the first chord starts to grow that many seconds before
-        its bar line, so it rises through the tail of what came before.
+        its bar line, so it rises through the tail of what came before. With
+        `open_up`, for a scene where nobody speaks, the pad is the open one
+        that a phone speaker can play (see PAD_OPEN_CORNER).
         """
         stem = self.stems["strings"]
         for bar, count, chord in runs(first, last):
             early = lead if bar == first else 0.0
             dur = count * BAR / SR + early
-            for i, midi in enumerate(PAD[chord]):
+            for i, (midi, corner, level) in enumerate(pad_voices(chord, open_up)):
                 sound = ins.pad(
                     midi,
                     dur,
                     vel=0.6,
-                    corner=340.0,
+                    corner=corner,
                     attack=1.2 + early,
                     release=2.2,
                     seed=i,
@@ -596,7 +628,7 @@ class Score:
                 stem.add(
                     sound,
                     at(bar) - int(early * SR),
-                    LEVEL["pad"] + gain - (3.0 if midi >= 62 else 0.0),
+                    LEVEL["pad"] + gain + level,
                     room=0.25,
                 )
                 self.count += 1
@@ -1308,11 +1340,11 @@ class Score:
         # hits of the chart are the director's to place. The pad starts to
         # grow two seconds before the scene, through the tail of the last hit,
         # so the music never stops between the two.
-        self.pads(89, 102, gain=-1.0, lead=2.0)
+        self.pads(89, 102, gain=-1.0, lead=2.0, open_up=True)
         strings.add(
             ins.air(26.0, 0.5, attack=5.0, release=3.0, seed=9),
             at(89),
-            LEVEL["air"],
+            LEVEL["air"] + OPEN_AIR_DB,
             room=0.3,
         )
         self.bass_held(89, 102, gain=-6.0)
@@ -1380,16 +1412,21 @@ class Score:
                 0.15,
             )
         self.pluck_note(116, 0, 50, vel=0.5, gain=-1.0, room=0.35, echo=0.0)
-        # 3:44 to 3:56, while the address and the code are on screen: a dark
-        # held D, and under it the low tone that opened the film. Both fade
-        # for six seconds and are gone by 3:56.0, so the film ends as it
-        # began, with four seconds of silence.
-        for i, midi in enumerate(PAD["D5"]):
+        # 3:44 to 3:56, while the address and the code are on screen: a held
+        # D, low and an octave higher, and under it the low tone that opened
+        # the film. Both fade for six seconds and are gone by 3:56.0, so the
+        # film ends as it began, with four seconds of silence.
+        for i, (midi, corner, level) in enumerate(pad_voices("D5", open_up=True)):
             held = ins.pad(
-                midi, 6.0, vel=0.6, corner=340.0, attack=3.0, release=6.0, seed=20 + i
+                midi,
+                6.0,
+                vel=0.6,
+                corner=corner,
+                attack=3.0,
+                release=6.0,
+                seed=20 + i,
             )
-            level = LEVEL["pad"] + END_PAD_DB - (3.0 if midi >= 62 else 0.0)
-            strings.add(held, at(113), level, room=0.25)
+            strings.add(held, at(113), LEVEL["pad"] + END_PAD_DB + level, room=0.25)
         n = at(119) - at(113)
         t = np.arange(n) / SR
         tone = np.sin(2.0 * np.pi * 73.416 * t)
