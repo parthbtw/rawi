@@ -1,6 +1,7 @@
 // Scene 11, 3:42 to 4:00. The end. The ground falls away to black, the
 // stitch opens once more on the next bar line, a part of the end card lands
-// on every beat after it, and the address stays still long enough to scan.
+// on every beat after it, and the address stays long enough to scan while the
+// camera moves in on the code very slowly.
 // The last second is the flat thread alone, in silence.
 import React from "react";
 import { AbsoluteFill } from "remotion";
@@ -26,6 +27,8 @@ const ADDRESS_AT = OPEN_AT + 2.0;
 const CREDITS_AT = OPEN_AT + 2.5;
 // The code and the address leave at 3:57.6, so the fold is heard before the last silence.
 const QR_OUT = 15.6;
+const CODE_X = 1400;
+const CODE_Y = 470;
 
 /** The code that opens the live app. Dark squares on a white plate, with the quiet edge a scanner needs. */
 const Code: React.FC<{ cx: number; cy: number; module: number }> = ({ cx, cy, module }) => {
@@ -55,7 +58,7 @@ export const Scene11: React.FC = () => {
   const cx = lerp(W / 2, MARK_X, move);
   const sw = lerp(S10_SW, MARK_SW, prog(t, OPEN_AT, 0.72, curves.markOpen));
   const ink = mix(color.black, color.white, prog(t, 0.15, 0.5, curves.linear));
-  // It opens once more, holds still while the address is read, and folds flat at the end.
+  // It opens once more, holds while the address is read, and folds flat at the end.
   const open = prog(t, OPEN_AT, 0.72, curves.markOpen);
   const fold = prog(t, QR_OUT, 0.32, curves.leave);
   const angle = 45 * open * (1 - fold);
@@ -63,6 +66,9 @@ export const Scene11: React.FC = () => {
   const armOut = prog(t, QR_OUT, 0.5, curves.standard);
   const arm = lerp(lerp(W * 1.2, 5 * sw, armIn), W * 1.6, armOut);
   const textOut = QR_OUT;
+  // While the card is read, the camera keeps moving in on the code, 3 percent in 11.6 s, so the
+  // picture is never dead still; the code itself only grows, by a fraction of a module.
+  const push = 1 + 0.03 * prog(t, OPEN_AT + 2.0, QR_OUT - OPEN_AT - 2.0, curves.linear);
 
   return (
     <AbsoluteFill>
@@ -72,37 +78,39 @@ export const Scene11: React.FC = () => {
           <WelcomeGround k={0.8} glide={S10_END_GLIDE - 20 * t} />
         </AbsoluteFill>
       )}
-      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", inset: 0 }}>
-        <Stitch cx={cx} cy={y} sw={sw} angle={angle} armL={arm} armR={arm} color={ink} />
-      </svg>
+      <AbsoluteFill style={push > 1 ? { transform: `scale(${push})`, transformOrigin: `${CODE_X}px ${CODE_Y}px` } : undefined}>
+        <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", inset: 0 }}>
+          <Stitch cx={cx} cy={y} sw={sw} angle={angle} armL={arm} armR={arm} color={ink} />
+        </svg>
 
-      <Enter at={NAME_AT} out={textOut} dist={44} blur={12} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 436, textAlign: "center", whiteSpace: "nowrap" }}>
-        <span style={{ fontFamily: font.latin, fontSize: 132, fontWeight: 600, letterSpacing: "-0.03em", lineHeight: 1.1, color: color.white }}>Rawi</span>
-        <span dir="rtl" lang="ar" style={{ fontFamily: font.arabic, fontSize: 132, fontWeight: 500, lineHeight: 1.1, color: color.white, marginLeft: 56 }}>
-          {RAWI_AR}
-        </span>
-      </Enter>
-      <Enter at={TAGLINE_AT} out={textOut} dist={30} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 624, textAlign: "center" }}>
-        <div style={{ fontFamily: font.latin, fontSize: 46, fontWeight: 500, color: color.cyan }}>{"Al Dhafra\u2019s voices, understood."}</div>
-      </Enter>
-      <Enter at={ADDRESS_AT} out={textOut} dist={30} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 730, textAlign: "center" }}>
-        <div style={{ fontFamily: font.latin, fontSize: 52, fontWeight: 600, letterSpacing: "-0.01em", color: color.white }}>rawi-captions.vercel.app</div>
-      </Enter>
-      <Enter at={CREDITS_AT} out={textOut} dist={20} blur={5} style={{ position: "absolute", left: 96, bottom: 62 }}>
-        <div style={{ fontFamily: font.latin, fontSize: 27, fontWeight: 500, lineHeight: 1.42, color: "rgba(255,255,255,0.8)" }}>
-          <div>TATWEER Hackathon, Track 2: Community</div>
-          <div>Speech: Mixat dataset by Maryam Khalifa Al Ali and Hanan Aldarmaki, CC BY-NC-SA 4.0</div>
-          <div>Music and sounds: original, made for this film</div>
-        </div>
-      </Enter>
+        <Enter at={NAME_AT} out={textOut} dist={44} blur={12} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 436, textAlign: "center", whiteSpace: "nowrap" }}>
+          <span style={{ fontFamily: font.latin, fontSize: 132, fontWeight: 600, letterSpacing: "-0.03em", lineHeight: 1.1, color: color.white }}>Rawi</span>
+          <span dir="rtl" lang="ar" style={{ fontFamily: font.arabic, fontSize: 132, fontWeight: 500, lineHeight: 1.1, color: color.white, marginLeft: 56 }}>
+            {RAWI_AR}
+          </span>
+        </Enter>
+        <Enter at={TAGLINE_AT} out={textOut} dist={30} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 624, textAlign: "center" }}>
+          <div style={{ fontFamily: font.latin, fontSize: 46, fontWeight: 500, color: color.cyan }}>{"Al Dhafra\u2019s voices, understood."}</div>
+        </Enter>
+        <Enter at={ADDRESS_AT} out={textOut} dist={30} style={{ position: "absolute", left: MARK_X - 400, width: 800, top: 730, textAlign: "center" }}>
+          <div style={{ fontFamily: font.latin, fontSize: 52, fontWeight: 600, letterSpacing: "-0.01em", color: color.white }}>rawi-captions.vercel.app</div>
+        </Enter>
+        <Enter at={CREDITS_AT} out={textOut} dist={20} blur={5} style={{ position: "absolute", left: 96, bottom: 62 }}>
+          <div style={{ fontFamily: font.latin, fontSize: 27, fontWeight: 500, lineHeight: 1.42, color: "rgba(255,255,255,0.8)" }}>
+            <div>TATWEER Hackathon, Track 2: Community</div>
+            <div>Speech: Mixat dataset by Maryam Khalifa Al Ali and Hanan Aldarmaki, CC BY-NC-SA 4.0</div>
+            <div>Music and sounds: original, made for this film</div>
+          </div>
+        </Enter>
 
-      {/* The code: in by 3:46, still until 3:57.6 */}
-      <div style={{ position: "absolute", inset: 0, opacity: clamp01((t - CODE_AT) / 0.5) * (1 - prog(t, QR_OUT, 0.4, curves.leave)) }}>
-        <Code cx={1400} cy={470} module={16} />
-        <div style={{ position: "absolute", left: 1400 - 300, width: 600, top: 812, textAlign: "center", fontFamily: font.latin, fontSize: 34, fontWeight: 500, color: "rgba(255,255,255,0.88)" }}>
-          Scan to open the live app
+        {/* The code: in by 3:46, until 3:57.6 */}
+        <div style={{ position: "absolute", inset: 0, opacity: clamp01((t - CODE_AT) / 0.5) * (1 - prog(t, QR_OUT, 0.4, curves.leave)) }}>
+          <Code cx={CODE_X} cy={CODE_Y} module={16} />
+          <div style={{ position: "absolute", left: CODE_X - 300, width: 600, top: 812, textAlign: "center", fontFamily: font.latin, fontSize: 34, fontWeight: 500, color: "rgba(255,255,255,0.88)" }}>
+            Scan to open the live app
+          </div>
         </div>
-      </div>
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 };

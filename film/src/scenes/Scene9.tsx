@@ -278,8 +278,12 @@ export const Scene9: React.FC = () => {
           <RowText key={row.name} row={row} i={i} />
         ))}
 
-        <Label at={6.5} out={CHART_OUT} size={30} color="rgba(0,0,12,0.78)" style={{ position: "absolute", left: X0, top: 874 }}>
-          Never trained on these tests. Trained on other clips from the same two collections.
+        {/* What makes the numbers fair, as large as the test set's name. */}
+        <Label at={6.5} out={CHART_OUT} size={50} weight={600} color={color.black} style={{ position: "absolute", left: X0, top: 852 }}>
+          Never trained on these tests.
+        </Label>
+        <Label at={6.8} out={CHART_OUT} size={32} color="rgba(0,0,12,0.78)" style={{ position: "absolute", left: X0, top: 926 }}>
+          Trained on other clips from the same two collections.
         </Label>
 
         {/* The people test */}

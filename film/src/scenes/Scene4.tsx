@@ -38,6 +38,8 @@ const CLIP1_AT = S4_TAKE_AT + take.clip1;
 const CLIP2_AT = S4_TAKE_AT + take.clip2;
 const OPEN_AT = S4_TAKE_AT + take.open;
 const LINE1_AT = S4_TAKE_AT + take.lines[0];
+/** "And you understand." lands with the third line's English, the one that came with the usual wait (0:58.8). */
+const UNDERSTAND_AT = S4_TAKE_AT + take.english[2] - 0.26;
 /** The two facts, each on a bar line, after the last line has been read. */
 const FACT1_AT = 28.0;
 const FACT2_AT = 34.0;
@@ -125,10 +127,10 @@ export const Scene4: React.FC = () => {
         <Headline at={4.0} out={CLIP1_AT + 2.4} size={116} color={color.black} accent={color.blue} lines={[["Someone", "speaks"], [{ w: "Emirati.", accent: true }]]} />
       </div>
       <div style={{ position: "absolute", left: 128, top: 446 }}>
-        <Headline at={12.0} out={17.4} size={116} color={color.black} accent={color.blue} lines={[["Rawi", "writes"], ["it", { w: "down.", accent: true }]]} />
+        <Headline at={12.0} out={UNDERSTAND_AT - 0.55} size={116} color={color.black} accent={color.blue} lines={[["Rawi", "writes"], ["it", { w: "down.", accent: true }]]} />
       </div>
       <div style={{ position: "absolute", left: 128, top: 446 }}>
-        <Headline at={18.0} out={FACT1_AT - 1.6} size={108} color={color.black} accent={color.blue} lines={[["And", "you"], [{ w: "understand.", accent: true }]]} />
+        <Headline at={UNDERSTAND_AT} out={FACT1_AT - 1.6} size={108} color={color.black} accent={color.blue} lines={[["And", "you"], [{ w: "understand.", accent: true }]]} />
       </div>
       <Fact at={FACT1_AT} out={FACT2_AT - 0.6} lines={["Our own speech model,", "fine-tuned on Emirati Arabic."]} />
       <Fact at={FACT2_AT} out={LEN - 0.55} size={96} lines={["On any phone.", "Nothing to install."]} />

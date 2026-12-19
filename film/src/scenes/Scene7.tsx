@@ -62,6 +62,8 @@ const HOST_MOVES: Move[] = [
   { at: ROOM_AT - 0.1, dur: 1.0, to: [300, ROOM_Y, ROOM_PPP] },
   { at: LANG_AT - 0.1, dur: 1.0, to: [-420, 640, 1.1] },
 ];
+/** The music's bar hits while the room waits for its lines (2:20, 2:22, 2:24). */
+const BAR_HITS = [10.0, 12.0, 14.0];
 // The three readers, left to right: English, Hindi, Urdu.
 const READERS = [
   { name: "English.", dir: "majlis-reader-en", x1: 740, x2: 420, x3: 700, delay: 0.5 },
@@ -118,6 +120,8 @@ export const Scene7: React.FC = () => {
   const back = prog(t, BACK_AT, 1.5, curves.glide);
   const pan = prog(t, POSTER_AT, 1.1, curves.glide);
   const lightsOn = room * (1 - prog(t, BACK_AT - 0.2, 0.9, curves.standard));
+  // On the music's bar hits between the lines, the whole room of lights breathes once, softly.
+  const glow = BAR_HITS.reduce((g, b) => (t >= b ? Math.max(g, Math.min(1, (t - b) / 0.06) * Math.exp(-(t - b) / 0.35)) : g), 0);
   // The big screen: centre (SCR_X, SCR_Y) once the camera has pulled back, seen larger and higher before.
   const zoom = lerp(2.0, 1, back);
   const scrX = 960 - PAN * pan;
@@ -128,7 +132,7 @@ export const Scene7: React.FC = () => {
 
   const entry = lerp(S6_END_THREAD_Y, S7_THREAD_Y, prog(t, 0.05, 0.9, curves.settle));
   const yOf = (x: number) => stepY(x, 0, 560, entry, S7_THREAD_Y);
-  const energy = ring(t, [[0.3, 6], [2.0, 5], [ROOM_AT, 6], [LANG_AT, 5], [LANG_AT + 1, 3], [LANG_AT + 2, 3]], 1.3, 0.8);
+  const energy = ring(t, [[0.3, 6], [2.0, 5], [ROOM_AT, 6], ...BAR_HITS.map((b) => [b, 3] as const), [LANG_AT, 5], [LANG_AT + 1, 3], [LANG_AT + 2, 3], [24.0, 3]], 1.3, 0.8);
   const amp = (x: number) => energy * awayFrom(x, hx - 206 * hppp - 30, hx + 206 * hppp + 30, 200);
   const hostRest = restTurn(t, -1, 2);
 
@@ -145,7 +149,7 @@ export const Scene7: React.FC = () => {
               const reach = (t - at) * 0.95 - l.phase * 0.06;
               if (reach > -0.3 && reach < 1.6) hit = Math.max(hit, Math.exp(-Math.pow((d - reach) * 5, 2)));
             }
-            const o = 0.34 + 0.66 * hit;
+            const o = Math.min(1, 0.34 + 0.2 * glow + 0.66 * hit);
             return <rect key={i} x={l.x - 6 * l.s} y={l.y - 10 * l.s} width={12 * l.s} height={20 * l.s} rx={2.8 * l.s} fill={color.white} opacity={o} />;
           })}
         </svg>

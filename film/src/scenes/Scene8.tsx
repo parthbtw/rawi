@@ -47,7 +47,8 @@ const SWITCH_FIRST = 142;
 
 // The last name stays up for four beats, so that it can be read twice; the wall leaves on the music's turn at 2:48.
 const WALL_OUT = 8.0;
-const LINE_AT = 11.0;
+// The line starts as the app flips to Arabic (2:50.5) and its last word lands on the music's hit at 2:51.0.
+const LINE_AT = 10.5;
 /** The switch take starts on its frame SWITCH_FIRST as the wall leaves, and plays unbroken to its end. */
 const SWITCH: Shown = { take: "s8-switch", first: SWITCH_FIRST, last: 610, at: WALL_OUT };
 /** Scene second of a moment of the switch take, given in seconds of the take. */
@@ -146,7 +147,7 @@ export const Scene8: React.FC = () => {
 
       {/* The last line */}
       <div style={{ position: "absolute", left: 128, top: 430 }}>
-        <Headline at={LINE_AT} size={112} color={color.white} accent={color.cyan} lines={[["And", "it", "all", "works"], ["in", { w: "Arabic", accent: true }, "too."]]} />
+        <Headline at={LINE_AT} gap={0.5 / 6} size={112} color={color.white} accent={color.cyan} lines={[["And", "it", "all", "works"], ["in", { w: "Arabic", accent: true }, "too."]]} />
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", inset: 0 }}>
         <ThreadLine d={`M0 ${S8_THREAD_Y}H1010`} sw={10} color={color.white} drawn={under} />
