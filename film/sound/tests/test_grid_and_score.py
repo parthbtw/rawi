@@ -1,7 +1,14 @@
 """The grid is exact, and every rhythmic event of the score sits on it."""
 
 from rawi_sound.grid import BAR, BARS, BEAT, SIXTEENTH, SR, TOTAL, at, scene_span, step
-from rawi_sound.music import CHORDS, Score
+from rawi_sound.music import (
+    CHORDS,
+    PAD,
+    PAD_CORNER,
+    PAD_OPEN_CORNER,
+    Score,
+    pad_voices,
+)
 
 
 def test_grid_is_120_bpm_at_48_khz():
@@ -51,3 +58,16 @@ def test_plucks_are_on_the_grid_apart_from_grace_notes_and_strums():
     for start in score.starts()["pluck"]:
         late = start % SIXTEENTH
         assert late == 0 or late == SIXTEENTH - grace or late in strum, start
+
+
+def test_the_open_pad_holds_each_chord_an_octave_higher_too():
+    for chord, notes in PAD.items():
+        dark = pad_voices(chord)
+        assert [midi for midi, _, _ in dark] == list(notes)
+        assert all(corner == PAD_CORNER for _, corner, _ in dark)
+        opened = pad_voices(chord, open_up=True)
+        assert [midi for midi, _, _ in opened] == [*notes, *(n + 12 for n in notes)]
+        assert all(corner == PAD_OPEN_CORNER for _, corner, _ in opened)
+        # The lower half of the open pad is the dark pad's own balance.
+        assert [db for _, _, db in opened[: len(notes)]] == [db for _, _, db in dark]
+    assert PAD_OPEN_CORNER > 400.0 > PAD_CORNER

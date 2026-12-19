@@ -13,15 +13,16 @@ Everything below was measured from the files as they were delivered, by the scri
 | True peak under -2 dB | -2.41 dBTP on this project's meter, -2.4 on ffmpeg's | met |
 | The five stems add up to the full mix | The sum of the five stem files equals the full mix file in every sample (largest difference 0 steps of 24 bit) | met |
 | True silence in bars 1 and 2 (0:00 to 0:04) | Every sample is zero. The first sample that is not zero is at 0:04.01 | met |
-| The last note has died by 3:56.0 and the file is digital zero from 3:58.0 | The last sample that is not zero is at 3:55.98. Every sample from 3:56.0 to 4:00.0 is zero | met |
-| The music never stops between the two silences (this project's yardstick: no half second under -50 LUFS from 0:08 to 3:50) | The quietest half second is at 0:50.5: -45.8 LUFS | met |
-| The music ducks under every voice (this project's yardstick: its loudest three seconds at least 13 and 20 LU under a voice at -17 LUFS, the larger margin where a person speaks Emirati Arabic) | Under the 4 voices that the music dips for, its loudest three seconds sit 14.3 to 21.3 LU under the voice. The smallest spare over what was asked is 1.3 LU (section 6) | met |
-| 120 beats a minute, every hit on the grid | Tempo read back from the audio: 120.00 (scene 2), 120.00 (scenes 5 to 8). Of 71 and 421 drum and pulse onsets found, the furthest from a sixteenth note line is 1.0 ms, which is the step of the detector (1 ms) | met |
-| No sub rumble under 30 Hz (this project's yardstick: at least 30 dB below the level of each scene) | The most is in scene 2, where what lies under 30 Hz is 34.2 dB below the level of the scene. For the whole film it is 43.5 dB below | met |
+| The last note has died by 3:56.0 and the file is digital zero from 3:58.0 | The last sample that is not zero is at 3:55.99. Every sample from 3:56.0 to 4:00.0 is zero | met |
+| The music never stops between the two silences (this project's yardstick: no half second under -50 LUFS from 0:08 to 3:50) | The quietest half second is at 0:50.5: -45.7 LUFS | met |
+| The music ducks under every voice (this project's yardstick: its loudest three seconds at least 13 and 20 LU under a voice at -17 LUFS, the larger margin where a person speaks Emirati Arabic) | Under the 4 voices that the music dips for, its loudest three seconds sit 14.2 to 21.2 LU under the voice. The smallest spare over what was asked is 1.2 LU (section 6) | met |
+| 120 beats a minute, every hit on the grid | Tempo read back from the audio: 120.00 (scene 2), 120.00 (scenes 5 to 8). Of 71 and 420 drum and pulse onsets found, the furthest from a sixteenth note line is 1.0 ms, which is the step of the detector (1 ms) | met |
+| No sub rumble under 30 Hz (this project's yardstick: at least 30 dB below the level of each scene) | The most is in scene 2, where what lies under 30 Hz is 34.3 dB below the level of the scene. For the whole film it is 43.5 dB below | met |
 | No harsh build-up from 2 to 5 kHz | That band holds between -31.1 and -16.1 dB of the energy of each scene. The three example films hold -12 to -18 dB there, so this music is no sharper than they are | met |
 | Stereo that also works on one speaker | Correlation of left and right: 0.83 for the whole film, 0.74 in the widest scene (1 is mono, 0 is unrelated, below 0 would cancel on one speaker) | met |
-| Little work for the limiter (this project's yardstick: no cut deeper than 3 dB) | Its deepest cut is 2.6 dB, at 2:40.8. It cuts by 2 dB or more for 0.17 s of the 240 (section 10) | met |
-| No clicks | Nothing is looped, so there are no loop points. All 3,290 sounds placed in the score start and end at zero (largest first or last sample: -240 dBFS) | met |
+| Carries on small speakers (this project's yardstick: through a stand-in for a phone speaker the whole film loses no more loudness than the example films do, at most 5.5 dB) | The whole film loses 3.6 dB on the phone stand-in and 1.8 dB on the laptop stand-in. The scene that loses most on a phone is scene 2: 6.9 dB (section 7) | met |
+| Little work for the limiter (this project's yardstick: no cut deeper than 3 dB) | Its deepest cut is 2.7 dB, at 2:40.8. It cuts by 2 dB or more for 0.22 s of the 240 (section 10) | met |
+| No clicks | Nothing is looped, so there are no loop points. All 3,309 sounds placed in the score start and end at zero (largest first or last sample: -240 dBFS) | met |
 
 ## 2. What is new in this version
 
@@ -35,6 +36,8 @@ Everything below was measured from the files as they were delivered, by the scri
 - The end: a dark held D sounds under the address and the code and has died by 3:56.0. Version 1 was silent from 3:51.8.
 - A cleaner low end: the drums, the pulse and the bass have a steeper low cut. In scene 2, what lies under 30 Hz was 27.4 dB below the level of the scene in version 1, which missed this project's yardstick of 30. Section 1 has the new figure.
 - Less work for the limiter: its deepest cut was 5.2 dB in version 1. The drums and the pulse of the loud scenes are now set by the size of their strokes, three stems have a soft ceiling of their own, and the tallest peaks of the mix are rounded before the limiter (section 10).
+- For small speakers, new since version 2 was first delivered (19 December, 03:38 Dubai): a low hit is now three drum skins struck together, an octave apart, where it was one. The two smaller skins die away within a tenth of a second and are what a laptop or a phone speaker plays of the hit. The pad of scene 9 and of the last picture is held an octave higher as well and reaches 800 Hz. Section 7 now measures every scene and the big landings through a stand-in for each speaker.
+- Seven of the designed sounds were rebuilt the same way in that delivery: the three low hits, the two stamps (more of the paper, and the knock of the handle) and the two taps (the ring of the glass). Their names, lengths and peaks are unchanged, and the two taps are as loud as they were. The other 28 files are the same, sample for sample. Section 14 now gives the loudness of every designed sound and what the two stand-ins take away from it.
 
 ## 3. The files
 
@@ -103,39 +106,39 @@ Each is exactly 240.000 s (11,520,000 samples), 48 kHz, 24 bit, stereo. The stem
 | 2:50.0 | 86 | A half bar drum fill and a rise. |
 | 2:51.0 | 86, beat 3 | The last big hit, on D, with a long tail. |
 | 2:54.0 | 88 | The pad of the next scene starts to grow through the tail. |
-| 2:56.0 | 89 | Only a dark pad is left. |
+| 2:56.0 | 89 | Only a pad is left: the chords are held low and, an octave higher, in the range that a phone speaker can play. |
 | 3:00.0 | 91 | A slow soft pulse on beats 1 and 3 joins the pad. There is room here for the low hits of the chart. |
 | 3:24.0 | 103 | The first line on screen: a soft swell, and the motif once more, warm and simple, over low strings. |
 | 3:30.0 | 106 | The second line: a soft swell, and the line lifts. |
 | 3:36.0 | 109 | The third line: a soft swell, and the phrase comes down. |
 | 3:40.0 | 111 | The last phrase falls and touches E flat. |
 | 3:42.0 | 112 | It lands on D. The music falls away. |
-| 3:44.0 | 113 | A dark held D starts under the address and the code, and with it the low tone that opened the film. |
+| 3:44.0 | 113 | A held D starts under the address and the code, low and an octave higher, and with it the low tone that opened the film. |
 | 3:46.0 | 114 | An open D and A, strummed softly, as the mark opens. |
 | 3:50.0 | 116 | One last low D is plucked. The held D fades from here. |
 | 3:56.0 | 119 | Digital silence from here to the end. |
 
 ## 5. Loudness
 
-Integrated loudness -16.2 LUFS (ITU-R BS.1770-4, both gates). Loudness range 15.0 LU. Loudest three seconds: -10.8 LUFS. True peak -2.41 dBTP, sample peak -2.70 dBFS.
+Integrated loudness -16.2 LUFS (ITU-R BS.1770-4, both gates). Loudness range 14.6 LU. Loudest three seconds: -10.8 LUFS. True peak -2.41 dBTP, sample peak -2.70 dBFS.
 
 Loudness of each scene and of each stem inside it, in LUFS (the whole scene measured without a gate, so quiet scenes can be compared). A dash means the stem is silent there.
 
 | Scene | Film time | Loudness | True peak, dBTP | pulse | perc | bass | strings | pluck |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 Silence, then a voice | 0:00.0 to 0:08.0 | -34.0 | -14.9 | - | - | -44.0 | -34.5 | - |
-| 2 The problem | 0:08.0 to 0:26.0 | -20.6 | -2.7 | -23.4 | -25.7 | -30.9 | -40.4 | -41.7 |
-| 3 The reveal | 0:26.0 to 0:36.0 | -17.6 | -4.0 | -34.7 | -35.3 | -27.0 | -21.0 | -22.0 |
-| 4 Listen | 0:36.0 to 1:16.0 | -27.2 | -4.8 | -37.8 | -41.2 | -38.6 | -30.5 | -31.7 |
-| 5 Heritage words | 1:16.0 to 1:38.0 | -17.6 | -2.7 | -30.4 | -26.6 | -23.3 | -26.2 | -22.0 |
-| 6 The stall | 1:38.0 to 2:10.0 | -14.8 | -2.6 | -29.6 | -24.0 | -21.5 | -19.9 | -20.3 |
-| 7 The Majlis | 2:10.0 to 2:40.0 | -14.6 | -2.4 | -28.5 | -23.2 | -20.8 | -18.4 | -23.2 |
-| 8 Everything else | 2:40.0 to 2:56.0 | -12.2 | -2.6 | -30.0 | -23.3 | -19.1 | -15.1 | -20.0 |
-| 9 The proof | 2:56.0 to 3:24.0 | -26.2 | -10.0 | -34.1 | - | -35.5 | -27.5 | - |
-| 10 Who gains | 3:24.0 to 3:42.0 | -19.8 | -5.4 | -38.0 | -39.3 | -30.0 | -24.0 | -23.0 |
-| 11 The end | 3:42.0 to 4:00.0 | -26.5 | -6.4 | - | - | -36.5 | -30.9 | -29.2 |
+| 1 Silence, then a voice | 0:00.0 to 0:08.0 | -34.0 | -14.9 | - | - | -43.9 | -34.4 | - |
+| 2 The problem | 0:08.0 to 0:26.0 | -20.5 | -2.7 | -23.4 | -25.1 | -30.8 | -40.3 | -41.6 |
+| 3 The reveal | 0:26.0 to 0:36.0 | -17.6 | -3.9 | -34.7 | -34.1 | -27.0 | -20.9 | -21.9 |
+| 4 Listen | 0:36.0 to 1:16.0 | -27.2 | -4.7 | -37.7 | -41.1 | -38.5 | -30.5 | -31.7 |
+| 5 Heritage words | 1:16.0 to 1:38.0 | -17.5 | -2.6 | -30.4 | -26.6 | -23.3 | -26.2 | -22.0 |
+| 6 The stall | 1:38.0 to 2:10.0 | -14.7 | -2.6 | -29.6 | -23.9 | -21.4 | -19.8 | -20.2 |
+| 7 The Majlis | 2:10.0 to 2:40.0 | -14.5 | -2.4 | -28.5 | -23.1 | -20.7 | -18.4 | -23.2 |
+| 8 Everything else | 2:40.0 to 2:56.0 | -12.1 | -2.6 | -30.0 | -23.0 | -19.0 | -15.0 | -19.9 |
+| 9 The proof | 2:56.0 to 3:24.0 | -26.0 | -10.3 | -34.1 | - | -35.4 | -27.4 | - |
+| 10 Who gains | 3:24.0 to 3:42.0 | -19.7 | -4.9 | -38.0 | -38.3 | -29.9 | -23.9 | -22.9 |
+| 11 The end | 3:42.0 to 4:00.0 | -26.3 | -6.4 | - | - | -36.4 | -30.4 | -29.1 |
 
-Scene 8 is the loudest. The calm scenes sit far below it: scene 4 by 15.0 dB and scene 9 by 14.0 dB.
+Scene 8 is the loudest. The calm scenes sit far below it: scene 4 by 15.1 dB and scene 9 by 13.9 dB.
 
 ## 6. The music under the voices
 
@@ -143,11 +146,11 @@ The film asks that the music ducks under every Emirati voice, so that each word 
 
 | Voice | Film time | Loudest 3 s of music, LUFS | Under the voice, LU | Asked, LU | Under the voice between 250 Hz and 5 kHz, LU | Music over the whole voice, dB RMS | Depth of the dip |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Scene 1: the first voice, alone | 0:02.0 to 0:06.55 | -50.8 | 33.8 | - | 54.2 | -52.5 | - |
-| Scene 2: the one word again | 0:10.0 to 0:10.8 | -38.3 | 21.3 | 20 | 26.3 | -40.0 | 1.01 |
-| Scene 4: the two Mixat voices, as the app heard them | 0:44.82 to 1:09.82 | -38.3 | 21.3 | 20 | 25.3 | -40.0 | 1.24, 1.62 |
-| Scene 5: the story's first line, a computer voice | 1:17.93 to 1:20.53 | -31.3 | 14.3 | 13 | 22.8 | -32.5 | 1.32 |
-| Scene 6: the stall owner's first line, a computer voice | 1:42.0 to 1:45.75 | -31.3 | 14.3 | 13 | 21.3 | -33.1 | 1.54 |
+| Scene 1: the first voice, alone | 0:02.0 to 0:06.55 | -50.7 | 33.7 | - | 54.2 | -52.5 | - |
+| Scene 2: the one word again | 0:10.0 to 0:10.8 | -38.2 | 21.2 | 20 | 26.2 | -39.9 | 1.01 |
+| Scene 4: the two Mixat voices, as the app heard them | 0:44.82 to 1:09.82 | -38.2 | 21.2 | 20 | 25.2 | -39.9 | 1.24, 1.62 |
+| Scene 5: the story's first line, a computer voice | 1:17.93 to 1:20.53 | -31.2 | 14.2 | 13 | 22.7 | -32.5 | 1.32 |
+| Scene 6: the stall owner's first line, a computer voice | 1:42.0 to 1:45.75 | -31.2 | 14.2 | 13 | 21.3 | -33.0 | 1.54 |
 
 How the dip works. Each stem gives way by its own amount, and most between 250 Hz and 5 kHz, the band that speech needs. At a depth of 1 that is, in dB inside that band and outside it: strings -16 and -10, pluck -16 and -10, perc -9 and -7, pulse -7 and -6, bass -12 and -12. So the strings and the plucked string step back most, and the drums, the pulse and the bass keep the beat going under the words.
 
@@ -171,35 +174,65 @@ Share of the energy of each scene in each band, in dB (0 would be all of it). Re
 | Scene | under 30 Hz | 30 to 60 Hz | 60 to 150 Hz | 150 to 300 Hz | 300 to 1k Hz | 1k to 2k Hz | 2k to 5k Hz | 5k to 10k Hz | over 10k Hz |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | -61.3 | -92.7 | -0.0 | -32.6 | -30.5 | -39.9 | -45.9 | -57.4 | -74.4 |
-| 2 | -34.2 | -7.0 | -3.0 | -7.2 | -10.3 | -21.2 | -22.3 | -32.8 | -39.0 |
-| 3 | -56.2 | -8.9 | -8.8 | -8.2 | -2.9 | -12.1 | -19.5 | -24.8 | -35.6 |
+| 2 | -34.3 | -7.0 | -3.1 | -7.3 | -9.7 | -20.9 | -22.0 | -32.6 | -39.0 |
+| 3 | -57.4 | -8.9 | -8.8 | -8.2 | -2.9 | -12.1 | -19.5 | -24.8 | -35.6 |
 | 4 | -51.3 | -13.2 | -5.3 | -7.9 | -3.8 | -11.7 | -21.5 | -21.0 | -28.6 |
 | 5 | -43.2 | -9.9 | -4.0 | -9.0 | -4.9 | -14.4 | -23.6 | -23.3 | -30.3 |
 | 6 | -44.3 | -10.4 | -4.5 | -9.3 | -4.3 | -12.9 | -20.3 | -23.4 | -30.8 |
-| 7 | -44.4 | -9.4 | -4.2 | -9.7 | -4.8 | -13.9 | -18.0 | -20.9 | -28.7 |
-| 8 | -45.7 | -10.5 | -5.1 | -9.4 | -4.1 | -11.9 | -16.1 | -23.7 | -31.5 |
-| 9 | -50.5 | -11.3 | -2.4 | -5.3 | -13.9 | -39.3 | -31.1 | -18.3 | -28.4 |
-| 10 | -57.8 | -11.2 | -7.1 | -9.4 | -2.8 | -10.9 | -21.0 | -34.3 | -50.7 |
-| 11 | -62.6 | -36.5 | -2.8 | -5.0 | -8.5 | -19.6 | -26.9 | -39.1 | -56.0 |
-| whole film | -43.5 | -10.0 | -4.6 | -8.9 | -4.5 | -13.1 | -18.5 | -22.2 | -30.6 |
+| 7 | -44.4 | -9.4 | -4.2 | -9.7 | -4.8 | -13.9 | -18.0 | -20.9 | -28.8 |
+| 8 | -45.7 | -10.5 | -5.1 | -9.5 | -4.1 | -11.9 | -16.1 | -23.7 | -31.5 |
+| 9 | -50.5 | -11.3 | -4.0 | -5.4 | -6.5 | -24.7 | -31.1 | -18.7 | -28.8 |
+| 10 | -59.8 | -11.2 | -7.1 | -9.2 | -2.8 | -10.8 | -21.0 | -34.4 | -50.7 |
+| 11 | -62.9 | -36.9 | -3.7 | -4.6 | -6.9 | -19.3 | -27.2 | -39.4 | -56.3 |
+| whole film | -43.5 | -10.0 | -4.7 | -8.9 | -4.4 | -13.1 | -18.5 | -22.2 | -30.6 |
 
-The loudest scene (8) in thirds of an octave from 1 to 10 kHz, in dBFS: 1,000 Hz -32.6, 1,260 Hz -29.5, 1,587 Hz -32.8, 2,000 Hz -36.4, 2,520 Hz -34.8, 3,175 Hz -37.4, 4,000 Hz -41.5, 5,040 Hz -41.9, 6,350 Hz -42.8, 8,000 Hz -43.9, 10,079 Hz -45.8. No band stands more than 3.2 dB above the two beside it. A harsh resonance would show as one band standing well clear of its neighbours.
+The loudest scene (8) in thirds of an octave from 1 to 10 kHz, in dBFS: 1,000 Hz -32.5, 1,260 Hz -29.5, 1,587 Hz -32.7, 2,000 Hz -36.4, 2,520 Hz -34.7, 3,175 Hz -37.4, 4,000 Hz -41.5, 5,040 Hz -41.8, 6,350 Hz -42.8, 8,000 Hz -43.9, 10,079 Hz -45.8. No band stands more than 3.1 dB above the two beside it. A harsh resonance would show as one band standing well clear of its neighbours.
 
-Over the whole of scene 4 the music holds -32.4 dBFS between 300 Hz and 3 kHz, the band a voice needs. In the peak scene it holds -17.4 dBFS there. Below 30 Hz the whole film holds -62.9 dBFS against -19.4 dBFS for all of it.
+Over the whole of scene 4 the music holds -32.4 dBFS between 300 Hz and 3 kHz, the band a voice needs. In the peak scene it holds -17.3 dBFS there. Below 30 Hz the whole film holds -62.9 dBFS against -19.4 dBFS for all of it.
+
+### On small speakers
+
+A laptop plays little below about 180 Hz and a phone little below about 400 Hz. The table shows how much quieter each scene becomes through a stand-in for each of them (a plain high pass at that frequency), in dB of loudness. 0 would mean that nothing is lost. Real speakers differ from the stand-ins and from each other, so this compares scenes and versions. It does not forecast one device.
+
+| Scene | On a laptop, dB | On a phone, dB |
+| --- | --- | --- |
+| 1 Silence, then a voice | -1.6 | -5.4 |
+| 2 The problem | -3.5 | -6.9 |
+| 3 The reveal | -1.0 | -3.0 |
+| 4 Listen | -1.3 | -3.3 |
+| 5 Heritage words | -2.2 | -4.5 |
+| 6 The stall | -1.8 | -3.7 |
+| 7 The Majlis | -1.9 | -3.5 |
+| 8 Everything else | -1.5 | -3.0 |
+| 9 The proof | -2.3 | -5.8 |
+| 10 Who gains | -1.0 | -2.9 |
+| 11 The end | -1.7 | -5.5 |
+| whole film | -1.8 | -3.6 |
+
+The three example films, measured the same way over their whole length, lose 0.9, 1.9, 3.1 dB on the laptop stand-in and 1.6, 3.3, 5.5 dB on the phone stand-in.
+
+The big landings of the music are the sounds that depend most on a low hit. Over the first 150 ms of each:
+
+| Film time | What lands | On a laptop, dB | On a phone, dB |
+| --- | --- | --- | --- |
+| 0:08.0 | The pulse arrives with a low hit | -5.9 | -10.3 |
+| 0:22.0 | The number lands | -4.9 | -10.0 |
+| 2:18.0 | The room opens | -4.8 | -8.9 |
+| 2:51.0 | The last big hit | -2.2 | -5.1 |
 
 ## 8. Stereo
 
 | Scene | Correlation of left and right | Side against mid, dB |
 | --- | --- | --- |
 | 1 Silence, then a voice | 0.89 | -12.3 |
-| 2 The problem | 0.97 | -18.1 |
-| 3 The reveal | 0.75 | -8.4 |
+| 2 The problem | 0.97 | -17.9 |
+| 3 The reveal | 0.75 | -8.5 |
 | 4 Listen | 0.77 | -8.8 |
 | 5 Heritage words | 0.90 | -12.9 |
 | 6 The stall | 0.86 | -11.2 |
 | 7 The Majlis | 0.84 | -10.5 |
 | 8 Everything else | 0.79 | -9.2 |
-| 9 The proof | 0.81 | -9.8 |
+| 9 The proof | 0.78 | -9.0 |
 | 10 Who gains | 0.76 | -8.7 |
 | 11 The end | 0.74 | -8.3 |
 
@@ -209,30 +242,30 @@ Correlation 1 is mono and 0 is two unrelated channels. The lowest scene reads 0.
 
 | Stretch | Drum and pulse onsets found | Furthest from a sixteenth note line, ms | Mean distance, ms |
 | --- | --- | --- | --- |
-| scene 2 | 71 | 1.0 | -0.036 |
-| scenes 5 to 8 | 421 | 1.0 | -0.043 |
-| last 8 bars of scene 8 | 46 | 1.0 | -0.121 |
+| scene 2 | 71 | 1.0 | -0.026 |
+| scenes 5 to 8 | 420 | 1.0 | -0.039 |
+| last 8 bars of scene 8 | 46 | 1.0 | -0.108 |
 
 The onsets are found in the rendered audio by a detector that works in steps of 1 ms, so 1.0 ms is the smallest distance it can report. In the score itself every drum and pulse event starts on a sixteenth note line to the sample (a test checks this). One sixteenth note is 6,000 samples and one bar is 96,000.
 
-Silence: the file is digital zero up to bar 3 (0:04.0). In the two seconds before 3:56.0 the highest sample is at -33 dBFS, and from 3:56.0 every sample is zero.
+Silence: the file is digital zero up to bar 3 (0:04.0). In the two seconds before 3:56.0 the highest sample is at -30 dBFS, and from 3:56.0 every sample is zero.
 
 Clean edges: nothing in the music is looped. The largest jump from one sample to the next in the whole file is 0.40 of full scale at 2:37.75. That point is 2.0 ms after a sixteenth note line, inside the attack of the drum stroke that starts there. A click would be a jump of that size away from any stroke.
 
 ## 10. Mastering
 
-The five stems are mixed and one gain curve is applied to all of them, so the stems still add up to the mix exactly. The curve has three parts. A fixed gain of +0.24 dB reaches the loudness. The tallest peaks of the mix are then rounded off, as a tape machine would: at most 2.6 dB, at 2:40.8, and by 1 dB or more for 0.004 s of the 240. Last, a limiter turns the whole mix down for a moment when a peak would still pass the ceiling. Its deepest cut is 2.6 dB, at 2:40.8. It cuts by 1 dB or more for 2.50 s and by 2 dB or more for 0.17 s.
+The five stems are mixed and one gain curve is applied to all of them, so the stems still add up to the mix exactly. The curve has three parts. A fixed gain of +0.31 dB reaches the loudness. The tallest peaks of the mix are then rounded off, as a tape machine would: at most 2.7 dB, at 2:40.8, and by 1 dB or more for 0.004 s of the 240. Last, a limiter turns the whole mix down for a moment when a peak would still pass the ceiling. Its deepest cut is 2.7 dB, at 2:40.8. It cuts by 1 dB or more for 2.64 s and by 2 dB or more for 0.22 s.
 
 | Scene | Limiter's deepest cut, dB | Seconds cut by 1 dB or more | Rounding at its most, dB |
 | --- | --- | --- | --- |
 | 1 | 0.0 | 0.00 | 0.0 |
-| 2 | 0.8 | 0.00 | 0.4 |
+| 2 | 1.4 | 0.02 | 0.7 |
 | 3 | 0.0 | 0.00 | 0.0 |
 | 4 | 0.0 | 0.00 | 0.0 |
-| 5 | 1.5 | 0.03 | 0.8 |
-| 6 | 2.4 | 0.95 | 1.9 |
-| 7 | 2.3 | 0.45 | 1.7 |
-| 8 | 2.6 | 1.08 | 2.6 |
+| 5 | 1.6 | 0.04 | 0.8 |
+| 6 | 2.5 | 0.99 | 2.0 |
+| 7 | 2.3 | 0.46 | 1.7 |
+| 8 | 2.7 | 1.12 | 2.7 |
 | 9 | 0.0 | 0.00 | 0.0 |
 | 10 | 0.0 | 0.00 | 0.0 |
 | 11 | 0.0 | 0.00 | 0.0 |
@@ -242,7 +275,7 @@ Before the mix, three stems have a soft ceiling of their own. A peak below half 
 | Stem | Ceiling, dBFS | Tallest peak before, dBFS | Tallest peak after, dBFS | Seconds above half the ceiling |
 | --- | --- | --- | --- | --- |
 | pulse | -5.2 | -0.2 | -5.2 | 0.23 |
-| perc | -4.2 | -2.6 | -4.7 | 0.31 |
+| perc | -4.2 | -1.2 | -4.4 | 0.35 |
 | pluck | -5.0 | -3.7 | -5.6 | 0.98 |
 
 These stem figures are taken before the fixed gain above, so in the finished file they sit that much higher.
@@ -253,7 +286,7 @@ These stem figures are taken before the fixed gain above, so in the finished fil
 - The voices of the live take run to 1:09.8 in this cut, so the first two bars of the returning motif (1:06.0 to 1:10.0) are under the voice and are heard only faintly. A retake with shorter voices is planned. The music is rendered again when its times are in the cue sheet.
 - The margins are counted against a voice at -17 LUFS, a round figure for the voices in the film's mix. No voice file was available here, so the margin was not measured against the real voices: the film's own mix check does that and has the last word. A voice that is quieter than that figure, or quieter in places, has less room there.
 - The calm scenes are darker than the three example films: they hold less of their energy between 2 and 5 kHz (the table in section 7 against the -12 to -18 dB of the examples). That is the warm sound the brief asks for, but on a phone speaker it may read as soft. One setting brightens the strings and the plucked string.
-- On small speakers the deep hits and the dark pad of scenes 9 and 11 lose most of their weight, because most of their sound lies under 200 Hz. This was found by filtering the file the way a phone speaker does, after this version was written, and it is not yet among the measurements of this report. The next version gives the hits and the pad a body that small speakers can play, and measures it here.
+- On a phone speaker the low end is still the weakest part of the music. Scene 2 loses the most there (the first table under "On small speakers" in section 7): its weight is in the low hits and the thumps, and what a phone plays of it is mainly the tick of the muted string and the clicks. The first instant of a big landing loses more than any whole scene (the second table). The hits were rebuilt and lose less than they did, but a deep hit cannot be made to sound deep on a phone.
 - In the loud scenes the drums read about 8 to 10 LU under the strings (the table in section 5). That is by design, but whether the drums are present enough on small speakers can only be judged by ear. One number for each scene changes it.
 
 ## 12. What could not be checked
@@ -262,8 +295,8 @@ These stem figures are taken before the fixed gain above, so in the finished fil
 - The balance between the instruments is set by loudness numbers and by the size of the drum strokes. A listener may still want a stem louder or quieter. Each stem's level in each scene is one number in the score, so that is a quick change.
 - The music was measured alone. How it sits with the voices and the designed sounds in the film's final mix is checked on the film.
 - Whether the dip under a voice sounds natural, or can be heard as the music moving away, was not judged. The meters only show how far it goes and how fast.
-- Playback on real phone and laptop speakers was not tried. The meters only show that the tone balance is close to the three example films.
-- The three example films were measured for loudness and tone balance only, to set the yardsticks. Nothing of their sound is in this film.
+- Playback on real phone and laptop speakers was not tried. The small speaker figures of section 7 come from a plain filter that stands in for such a speaker. A real one also distorts when it is driven hard, and one model differs from the next.
+- The three example films were measured for loudness, tone balance and their loss on the same two stand-ins only, to set the yardsticks. Nothing of their sound is in this film.
 
 ## 13. Choices made without asking
 
@@ -278,6 +311,7 @@ These stem figures are taken before the fixed gain above, so in the finished fil
 | The score follows the times in the film's scene code where they differ from the storyboard: the room opens at 2:18.0 and the three phones come at 2:28.0. | The director confirmed that the code is final over the storyboard. The three moments that follow the picture are three numbers at the top of the score, so a change renders in about a minute. |
 | A clap marks each of the three languages as it is named in scene 7. | The names appear on beats 2 and 4 and on beat 2 of the next bar, which is where a clap falls in this rhythm anyway. |
 | In the loud scenes the drums and the pulse are set by the size of their strokes, not by a loudness number. | A stroke that is too tall is cut by the limiter, and the whole mix dips with it. Sized to fit, a hit keeps its shape. The drums read quieter than the strings on a loudness meter because a stroke is short, not because it is small. |
+| The low hits, the stamp and the tap each carry a second, higher layer, and the pad of the two scenes without a voice (9 and the end) is held an octave higher as well. | Most of a deep sound lies below what a laptop or a phone speaker can play, and the film will be watched on both. So each of these sounds has a part that such a speaker plays: two smaller skins above the large one, the knock of the stamp's handle, the ring of the glass, the upper octave of the pad. On a full speaker the deep part still leads. Under a voice (scene 4) the pad stays low and dark. |
 | The pad of scene 9 starts to grow two seconds before the scene. | The tail of the last hit has gone by 2:56.0, as asked. Without the early pad the music would fall silent for a second there, and the film asks for silence only at its start and its end. The pad holds the same two notes as the hit, so it reads as the tail going on. |
 | The end mirrors the start: the music is silent for the first four seconds and for the last four, and the low tone that opens the film is the last thing to fade. | The film asks for true silence twice, in its first seconds and in its last. The held D keeps the last picture from standing in silence for longer than that. |
 | The full mix is mastered to about -16 LUFS with the true peak under -2 dB, as the sound brief asks, not to the film's final -14 LUFS. | The film's final loudness is set on the finished mix with the voices and the designed sounds in it. |
@@ -286,45 +320,45 @@ These stem figures are taken before the fixed gain above, so in the finished fil
 
 ## 14. The designed sounds
 
-Each is 48 kHz, 24 bit, stereo, peaks at -6 dBFS and starts within 5 ms of its first sample. "Loudest at" is the point to put on the cut or the landing.
+Each is 48 kHz, 24 bit, stereo, peaks at -6 dBFS and starts within 5 ms of its first sample. "Loudest at" is the point to put on the cut or the landing. The loudness is that of the loudest 0.4 s of the sound (of all of it, if it is shorter). The last two columns say how much of that loudness the laptop and the phone stand-in of section 7 take away.
 
-| File | Length, s | Peak, dBFS | Loudest at, s | First sound, ms | What it is |
-| --- | --- | --- | --- | --- | --- |
-| `thread-pluck-01.wav` | 1.792 | -6.00 | 0.007 | 0.06 | One plucked string on D4, dry and warm: the thread being touched. |
-| `thread-pluck-02.wav` | 1.619 | -6.00 | 0.007 | 0.04 | One plucked string on F4, dry and warm: the thread being touched. |
-| `thread-pluck-03.wav` | 1.505 | -6.00 | 0.006 | 0.04 | One plucked string on G4, dry and warm: the thread being touched. |
-| `thread-pluck-04.wav` | 1.394 | -6.00 | 0.007 | 0.04 | One plucked string on A4, dry and warm: the thread being touched. |
-| `thread-pluck-05.wav` | 1.238 | -6.00 | 0.007 | 0.04 | One plucked string on C5, dry and warm: the thread being touched. |
-| `thread-pluck-06.wav` | 1.145 | -6.00 | 0.006 | 0.04 | One plucked string on D5, dry and warm: the thread being touched. |
-| `thread-pluck-low-01.wav` | 2.373 | -6.00 | 0.024 | 0.06 | Extra: the same plucked string an octave lower, on D3. |
-| `thread-pluck-low-02.wav` | 2.064 | -6.00 | 0.005 | 0.04 | Extra: the same plucked string an octave lower, on A3. |
-| `weave-tick-01.wav` | 0.078 | -6.00 | 0.005 | 0.04 | A very soft, short tick, like a shuttle or a needle. |
-| `weave-tick-02.wav` | 0.078 | -6.00 | 0.005 | 0.04 | A very soft, short tick, like a shuttle or a needle. |
-| `weave-tick-03.wav` | 0.078 | -6.00 | 0.005 | 0.04 | A very soft, short tick, like a shuttle or a needle. |
-| `weave-tick-04.wav` | 0.078 | -6.00 | 0.005 | 0.04 | A very soft, short tick, like a shuttle or a needle. |
-| `weave-tick-05.wav` | 0.078 | -6.00 | 0.005 | 0.02 | A very soft, short tick, like a shuttle or a needle. |
-| `weave-tick-06.wav` | 0.078 | -6.00 | 0.005 | 0.04 | A very soft, short tick, like a shuttle or a needle. |
-| `weave-tick-07.wav` | 0.079 | -6.00 | 0.005 | 0.04 | A very soft, short tick, like a shuttle or a needle. |
-| `weave-tick-08.wav` | 0.078 | -6.00 | 0.005 | 0.02 | A very soft, short tick, like a shuttle or a needle. |
-| `stamp-01.wav` | 0.471 | -6.00 | 0.005 | 0.06 | A soft, low rubber stamp on paper. |
-| `stamp-02.wav` | 0.473 | -6.00 | 0.006 | 0.06 | A soft, low rubber stamp on paper. |
-| `paper-slide-01.wav` | 1.200 | -6.00 | 0.703 | 2.90 | A sheet sliding out of a printer. Its soft landing starts at 1.07 s. |
-| `paper-slide-02.wav` | 1.260 | -6.00 | 0.944 | 3.60 | A sheet sliding out of a printer. Its soft landing starts at 1.13 s. |
-| `low-hit-01.wav` | 0.898 | -6.00 | 0.005 | 0.04 | A deep, short hit for a big number, small. |
-| `low-hit-02.wav` | 1.398 | -6.00 | 0.005 | 0.04 | A deep, short hit for a big number, medium. |
-| `low-hit-03.wav` | 2.198 | -6.00 | 0.006 | 0.04 | A deep, short hit for a big number, large. |
-| `whoosh-01.wav` | 0.300 | -6.00 | 0.238 | 1.67 | A soft move of air for a camera whip, 0.30 s, loudest at 0.245 s. Place it so that point meets the cut. |
-| `whoosh-02.wav` | 0.450 | -6.00 | 0.361 | 1.96 | A soft move of air for a camera whip, 0.45 s, loudest at 0.375 s. Place it so that point meets the cut. |
-| `whoosh-03.wav` | 0.600 | -6.00 | 0.465 | 1.06 | A soft move of air for a camera whip, 0.60 s, loudest at 0.500 s. Place it so that point meets the cut. |
-| `whoosh-04.wav` | 0.800 | -6.00 | 0.659 | 1.19 | A soft move of air for a camera whip, 0.80 s, loudest at 0.670 s. Place it so that point meets the cut. |
-| `whoosh-05.wav` | 1.000 | -6.00 | 0.817 | 1.21 | A soft move of air for a camera whip, 1.00 s, loudest at 0.840 s. Place it so that point meets the cut. |
-| `rise-2s.wav` | 2.000 | -6.00 | 1.992 | 2.52 | A gentle rise over 2 s (1 bar) that ends on its last sample. Place its end on the hit it leads to. |
-| `rise-4s.wav` | 4.000 | -6.00 | 3.943 | 3.33 | A gentle rise over 4 s (2 bars) that ends on its last sample. Place its end on the hit it leads to. |
-| `split-01.wav` | 1.100 | -6.00 | 0.033 | 0.02 | A clean crack and a short shimmer: a frame splits. |
-| `tap-01.wav` | 0.138 | -6.00 | 0.006 | 0.08 | A soft finger tap on glass. |
-| `tap-02.wav` | 0.143 | -6.00 | 0.006 | 0.08 | A soft finger tap on glass. |
-| `open-01.wav` | 0.700 | -6.00 | 0.502 | 2.65 | The diamond opening: a soft two note swell, D then A, 0.7 s. |
-| `fold-01.wav` | 0.400 | -6.00 | 0.014 | 0.33 | The diamond folding shut: the same two notes falling, 0.4 s. |
+| File | Length, s | Peak, dBFS | Loudest at, s | First sound, ms | Loudness, LUFS | On a laptop, dB | On a phone, dB | What it is |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `thread-pluck-01.wav` | 1.792 | -6.00 | 0.007 | 0.06 | -14.1 | -0.4 | -4.2 | One plucked string on D4, dry and warm: the thread being touched. |
+| `thread-pluck-02.wav` | 1.619 | -6.00 | 0.007 | 0.04 | -14.9 | -0.2 | -2.7 | One plucked string on F4, dry and warm: the thread being touched. |
+| `thread-pluck-03.wav` | 1.505 | -6.00 | 0.006 | 0.04 | -15.3 | -0.1 | -1.9 | One plucked string on G4, dry and warm: the thread being touched. |
+| `thread-pluck-04.wav` | 1.394 | -6.00 | 0.007 | 0.04 | -15.7 | -0.1 | -1.3 | One plucked string on A4, dry and warm: the thread being touched. |
+| `thread-pluck-05.wav` | 1.238 | -6.00 | 0.007 | 0.04 | -16.1 | 0.0 | -0.7 | One plucked string on C5, dry and warm: the thread being touched. |
+| `thread-pluck-06.wav` | 1.145 | -6.00 | 0.006 | 0.04 | -16.1 | 0.0 | -0.5 | One plucked string on D5, dry and warm: the thread being touched. |
+| `thread-pluck-low-01.wav` | 2.373 | -6.00 | 0.024 | 0.06 | -14.7 | -2.1 | -7.5 | Extra: the same plucked string an octave lower, on D3. |
+| `thread-pluck-low-02.wav` | 2.064 | -6.00 | 0.005 | 0.04 | -13.8 | -1.2 | -6.5 | Extra: the same plucked string an octave lower, on A3. |
+| `weave-tick-01.wav` | 0.078 | -6.00 | 0.005 | 0.04 | -23.5 | 0.0 | -0.1 | A very soft, short tick, like a shuttle or a needle. |
+| `weave-tick-02.wav` | 0.078 | -6.00 | 0.005 | 0.04 | -22.9 | 0.0 | 0.0 | A very soft, short tick, like a shuttle or a needle. |
+| `weave-tick-03.wav` | 0.078 | -6.00 | 0.005 | 0.04 | -22.8 | 0.0 | 0.0 | A very soft, short tick, like a shuttle or a needle. |
+| `weave-tick-04.wav` | 0.078 | -6.00 | 0.005 | 0.04 | -23.4 | 0.0 | 0.0 | A very soft, short tick, like a shuttle or a needle. |
+| `weave-tick-05.wav` | 0.078 | -6.00 | 0.005 | 0.02 | -23.2 | 0.0 | 0.0 | A very soft, short tick, like a shuttle or a needle. |
+| `weave-tick-06.wav` | 0.078 | -6.00 | 0.005 | 0.04 | -22.5 | 0.0 | 0.0 | A very soft, short tick, like a shuttle or a needle. |
+| `weave-tick-07.wav` | 0.079 | -6.00 | 0.005 | 0.04 | -23.1 | 0.0 | -0.1 | A very soft, short tick, like a shuttle or a needle. |
+| `weave-tick-08.wav` | 0.078 | -6.00 | 0.005 | 0.02 | -22.8 | 0.0 | 0.0 | A very soft, short tick, like a shuttle or a needle. |
+| `stamp-01.wav` | 0.471 | -6.00 | 0.005 | 0.04 | -18.1 | -5.4 | -9.1 | A soft, low rubber stamp on paper. |
+| `stamp-02.wav` | 0.473 | -6.00 | 0.005 | 0.02 | -18.6 | -6.4 | -9.5 | A soft, low rubber stamp on paper. |
+| `paper-slide-01.wav` | 1.200 | -6.00 | 0.703 | 2.90 | -14.4 | 0.0 | 0.0 | A sheet sliding out of a printer. Its soft landing starts at 1.07 s. |
+| `paper-slide-02.wav` | 1.260 | -6.00 | 0.944 | 3.60 | -15.0 | 0.0 | 0.0 | A sheet sliding out of a printer. Its soft landing starts at 1.13 s. |
+| `low-hit-01.wav` | 0.898 | -6.00 | 0.015 | 0.04 | -16.2 | -5.6 | -10.0 | A deep, short hit for a big number, small. |
+| `low-hit-02.wav` | 1.398 | -6.00 | 0.007 | 0.04 | -15.4 | -6.7 | -10.9 | A deep, short hit for a big number, medium. |
+| `low-hit-03.wav` | 2.198 | -6.00 | 0.005 | 0.04 | -15.2 | -6.6 | -11.2 | A deep, short hit for a big number, large. |
+| `whoosh-01.wav` | 0.300 | -6.00 | 0.238 | 1.67 | -18.9 | 0.0 | 0.0 | A soft move of air for a camera whip, 0.30 s, loudest at 0.245 s. Place it so that point meets the cut. |
+| `whoosh-02.wav` | 0.450 | -6.00 | 0.361 | 1.96 | -18.5 | 0.0 | 0.0 | A soft move of air for a camera whip, 0.45 s, loudest at 0.375 s. Place it so that point meets the cut. |
+| `whoosh-03.wav` | 0.600 | -6.00 | 0.465 | 1.06 | -16.5 | 0.0 | 0.0 | A soft move of air for a camera whip, 0.60 s, loudest at 0.500 s. Place it so that point meets the cut. |
+| `whoosh-04.wav` | 0.800 | -6.00 | 0.659 | 1.19 | -16.2 | 0.0 | 0.0 | A soft move of air for a camera whip, 0.80 s, loudest at 0.670 s. Place it so that point meets the cut. |
+| `whoosh-05.wav` | 1.000 | -6.00 | 0.817 | 1.21 | -14.6 | 0.0 | 0.0 | A soft move of air for a camera whip, 1.00 s, loudest at 0.840 s. Place it so that point meets the cut. |
+| `rise-2s.wav` | 2.000 | -6.00 | 1.992 | 2.52 | -13.3 | -0.3 | -2.2 | A gentle rise over 2 s (1 bar) that ends on its last sample. Place its end on the hit it leads to. |
+| `rise-4s.wav` | 4.000 | -6.00 | 3.943 | 3.33 | -13.2 | -0.2 | -1.3 | A gentle rise over 4 s (2 bars) that ends on its last sample. Place its end on the hit it leads to. |
+| `split-01.wav` | 1.100 | -6.00 | 0.033 | 0.02 | -15.7 | 0.0 | 0.0 | A clean crack and a short shimmer: a frame splits. |
+| `tap-01.wav` | 0.138 | -6.00 | 0.006 | 0.06 | -23.2 | -1.6 | -3.7 | A soft finger tap on glass. |
+| `tap-02.wav` | 0.143 | -6.00 | 0.006 | 0.06 | -20.9 | -2.1 | -4.1 | A soft finger tap on glass. |
+| `open-01.wav` | 0.700 | -6.00 | 0.502 | 2.65 | -12.3 | -0.4 | -4.6 | The diamond opening: a soft two note swell, D then A, 0.7 s. |
+| `fold-01.wav` | 0.400 | -6.00 | 0.014 | 0.33 | -17.9 | -0.2 | -2.6 | The diamond folding shut: the same two notes falling, 0.4 s. |
 
 ## 15. Pictures
 

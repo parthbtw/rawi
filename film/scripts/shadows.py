@@ -44,8 +44,30 @@ def blur(img, sigma):
     return np.apply_along_axis(lambda col: np.convolve(col, k, mode="same"), 0, img)
 
 
+# Shadows of the things that stand on their own in scene 10, in film pixels:
+# name, width, height, corner, blur (sigma), strength, space left around the box.
+OBJECTS = [("card", 562, 700, 43, 40, 0.36, 140), ("paper", 566, 800, 3, 36, 0.30, 130)]
+
+
+def objects():
+    for name, w, h, r, sigma, strength, pad in OBJECTS:
+        soft = blur(rounded_box(w, h, r, pad), sigma * RES) * strength
+        h_px, w_px = soft.shape
+        rgba = np.zeros((h_px, w_px, 4), dtype=np.uint8)
+        rgba[..., 0], rgba[..., 1], rgba[..., 2] = TONES["light"]
+        rgba[..., 3] = np.clip(np.round(soft * 255), 0, 255).astype(np.uint8)
+        path = os.path.join(OUT, f"shadow-{name}.png")
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{w_px}x{h_px}", "-i", "-", path],
+            input=rgba.tobytes(),
+            check=True,
+        )
+        print(path, f"{w_px}x{h_px}")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    objects()
     for name, w, sigma, strength, pad in SHADOWS:
         soft = blur(rounded_box(w, BODY_H, RADIUS, pad), sigma * RES) * strength
         h_px, w_px = soft.shape

@@ -29,9 +29,18 @@ from .dsp import (
     swept_noise,
 )
 from .grid import SR
-from .measure import first_sound, loudest_at, sample_peak_db, true_peak_db
+from .measure import (
+    first_sound,
+    loudest_at,
+    loudest_stretch_lufs,
+    sample_peak_db,
+    small_speaker_loss,
+    true_peak_db,
+)
 
 PEAK = db_to_lin(-6.0)
+# The manifest gives the loudness of the loudest stretch of this length.
+LOUDEST_SECONDS = 0.4
 LICENCE = "Original, synthesised in code for this film. No samples, no recordings."
 
 # The six thread plucks walk up the scale the music is written in.
@@ -53,8 +62,30 @@ def _trim(x: np.ndarray, floor_db: float = -78.0) -> np.ndarray:
     return fade_out(x[:end], int(0.008 * SR))
 
 
-def _finish(x: np.ndarray, trim: bool = True) -> np.ndarray:
-    x = _trim(x) if trim else _stereo(x)
+# The film's cue sheet was written against these lengths, in samples. The
+# sounds below were rebuilt to carry on small speakers, and a file must not
+# change its length under a cue that is already placed.
+HELD_LENGTH = {
+    "stamp-01": 22602,
+    "stamp-02": 22686,
+    "low-hit-01": 43094,
+    "low-hit-02": 67098,
+    "low-hit-03": 105483,
+    "tap-01": 6636,
+    "tap-02": 6873,
+}
+
+
+def _finish(x: np.ndarray, trim: bool = True, hold: str = "") -> np.ndarray:
+    """Set the peak to -6 dBFS. With `hold`, keep the length that name had."""
+    if hold:
+        x = _stereo(x)
+        samples = HELD_LENGTH[hold]
+        if len(x) < samples:
+            x = np.concatenate([x, np.zeros((samples - len(x), 2))])
+        x = fade_out(x[:samples], int(0.008 * SR))
+    else:
+        x = _trim(x) if trim else _stereo(x)
     return x * (PEAK / float(np.max(np.abs(x))))
 
 
@@ -81,7 +112,11 @@ def weave_tick(i: int) -> np.ndarray:
 
 
 def stamp(i: int) -> np.ndarray:
-    """A soft, low rubber stamp coming down on paper. Two of them."""
+    """A soft, low rubber stamp coming down on paper. Two of them.
+
+    The low thud is what a good speaker plays. The paper and the knock of the
+    wooden handle sit between 500 and 2600 Hz, so a phone plays the stamp too.
+    """
     r = rng(2100 + i)
     n = int(0.5 * SR)
     t = np.arange(n) / SR
@@ -94,11 +129,14 @@ def stamp(i: int) -> np.ndarray:
     paper = bandpass(r.standard_normal(n), 800.0, 2600.0, 2) * np.exp(-t / 0.018)
     desk = np.sin(2.0 * np.pi * 196.0 * t) * np.exp(-t / 0.035)
     x += 0.55 * rubber / float(np.max(np.abs(rubber)))
-    x += 0.2 * paper / float(np.max(np.abs(paper)))
+    x += 0.5 * paper / float(np.max(np.abs(paper)))
     x += 0.22 * desk
+    handle = 520.0 if i == 1 else 458.0
+    x += 0.45 * np.sin(2.0 * np.pi * handle * t + 0.6) * np.exp(-t / 0.022)
+    x += 0.27 * np.sin(2.0 * np.pi * handle * 1.62 * t + 1.9) * np.exp(-t / 0.014)
     x = softclip(x * 1.3, 1.0)
     x = fade_in(x, int(0.0006 * SR))
-    return _finish(x)
+    return _finish(x, hold=f"stamp-{i:02d}")
 
 
 # The sheet of the paper sound lands this long before the end of the file.
@@ -140,7 +178,7 @@ def paper_slide(i: int) -> np.ndarray:
 
 def sfx_low_hit(size: int) -> np.ndarray:
     """A deep, short hit for a big number. Size 1 is small, 3 is large."""
-    return _finish(ins.low_hit(size))
+    return _finish(ins.low_hit(size), hold=f"low-hit-{size:02d}")
 
 
 WHOOSH = {
@@ -207,20 +245,25 @@ def split() -> np.ndarray:
 
 
 def tap(i: int) -> np.ndarray:
-    """A soft finger tap on glass. Two of them."""
-    r = rng(2500 + i)
+    """A soft finger tap on glass. Two of them.
+
+    The pad of the finger is the low part. The short ring of the glass, near
+    1400 and 2200 Hz, is what a phone speaker plays. Each tap uses the stroke
+    that leaves it as loud as it was before the ring was added.
+    """
+    r = rng(2501 if i == 1 else 2692)
     n = int(0.16 * SR)
     t = np.arange(n) / SR
     low, glass_a, glass_b = (
         (182.0, 1460.0, 2330.0) if i == 1 else (164.0, 1290.0, 2080.0)
     )
     x = np.sin(2.0 * np.pi * low * t) * np.exp(-t / 0.013)
-    pad_noise = lowpass(r.standard_normal(n), 950.0, 2) * np.exp(-t / 0.004)
+    pad_noise = lowpass(r.standard_normal(n), 1800.0, 2) * np.exp(-t / 0.004)
     x += 0.6 * pad_noise / float(np.max(np.abs(pad_noise)))
-    x += 0.09 * np.sin(2.0 * np.pi * glass_a * t) * np.exp(-t / 0.02)
-    x += 0.05 * np.sin(2.0 * np.pi * glass_b * t) * np.exp(-t / 0.012)
+    x += 0.36 * np.sin(2.0 * np.pi * glass_a * t) * np.exp(-t / 0.02)
+    x += 0.2 * np.sin(2.0 * np.pi * glass_b * t) * np.exp(-t / 0.012)
     x = fade_in(x, int(0.0008 * SR))
-    return _finish(x)
+    return _finish(x, hold=f"tap-{i:02d}")
 
 
 def _soft_tone(midi: float, n: int) -> np.ndarray:
@@ -317,6 +360,7 @@ def write_all(out_dir: Path) -> list[dict]:
     for name, x, note in catalogue():
         path = out_dir / f"{name}.wav"
         sf.write(path, x, SR, subtype="PCM_24")
+        small = small_speaker_loss(x, seconds=LOUDEST_SECONDS)
         rows.append(
             {
                 "file": path.name,
@@ -327,6 +371,13 @@ def write_all(out_dir: Path) -> list[dict]:
                 "true_peak_dbtp": round(true_peak_db(x), 2),
                 "loudest_at_seconds": round(loudest_at(x) / SR, 3),
                 "first_sound_ms": round(first_sound(x, -60.0) / SR * 1000.0, 3),
+                # How loud the sound is at its loudest, and how much of that
+                # a laptop and a phone speaker stand-in take away.
+                "loudest_400_ms_lufs": round(
+                    loudest_stretch_lufs(x, seconds=LOUDEST_SECONDS), 1
+                ),
+                "on_a_laptop_db": small["laptop"],
+                "on_a_phone_db": small["phone"],
                 "licence": LICENCE,
             }
         )
@@ -344,6 +395,9 @@ def main() -> None:
             f"  peak {row['peak_dbfs']:6.2f} dBFS"
             f"  loudest at {row['loudest_at_seconds']:6.3f} s"
             f"  first sound {row['first_sound_ms']:6.3f} ms"
+            f"  {row['loudest_400_ms_lufs']:6.1f} LUFS"
+            f"  laptop {row['on_a_laptop_db']:+5.1f}"
+            f"  phone {row['on_a_phone_db']:+5.1f}"
         )
 
 

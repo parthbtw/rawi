@@ -8,10 +8,10 @@
 // and the film says so on screen whenever it is shown.
 import React from "react";
 import { AbsoluteFill, Img, staticFile } from "remotion";
-import { H, Move, W, clamp01, curves, lerp, prog, track, useT, whipK } from "../kit/core";
+import { H, Move, W, curves, lerp, prog, pushAt, track, useT, whipK } from "../kit/core";
 import { SkyGround } from "../kit/Ground";
-import { Phone, SCREEN_H, SCREEN_W } from "../kit/Phone";
-import { Shot, Take, shotAt } from "../kit/Take";
+import { Phone, SCREEN_H, SCREEN_W, restTurn } from "../kit/Phone";
+import { Cuts, Take } from "../kit/Take";
 import { ThreadLine, awayFrom, humLine, ring } from "../kit/Thread";
 import { Enter, Headline } from "../kit/Type";
 import { envelopeAngle } from "../kit/voice";
@@ -44,11 +44,30 @@ const MAKER_VOICE = 8.635;
 const MAKER_RECORD = { first: 414, last: 790 };
 const MAKER_CHECK = { first: 1512, last: 1960 };
 const MAKER_DETAILS = { first: 2640, last: 3280 };
+// The example stall card as the live app shows it (captures/motion/e-card-stall-open-turn-en-2x),
+// in two stretches, each at its true speed: a finger rests on the card and the card leans to it,
+// then the finger turns the card over to its QR code. The cut between the two joins two frames
+// in which the card lies at rest, so nothing jumps. The card is edge on at FLIP_AT.
 const FLIP_AT = 12.5;
+const TURN_EDGE_ON = 726;
+const CARD_LEAN = { dir: "stall-open-turn", first: 398, last: 480, at: CARD_AT };
+const CARD_TURN = { dir: "stall-open-turn", first: 681, last: 900, at: FLIP_AT - (TURN_EDGE_ON - 681) / 60 };
 const C_AT = 14.0;
 const PAPER_AT = 16.0;
-const D_AT = 24.0;
-const READ_AT = 26.5;
+const D_AT = 20.5;
+// The visitor's take (captures/motion/e-card-stall-visitor-lines-en-2x): one unbroken stretch at
+// its true speed. The card's page is already open when the phone comes in. V_ZERO is the second
+// of the scene on which the take's first frame would fall; it is set so that the app marks the
+// second line on a beat (2:05.5). Times of the take: the tap on play 5.392, its sound starts
+// 6.027, the finger scrolls from 7.721, the captions are in place at 10.337, the app marks
+// line 2 at 11.117 and line 3 at 14.300.
+const V_ZERO = 27.5 - 11.117;
+const V_TAP = V_ZERO + 5.392;
+/** The card's own sound starts to play here on the visitor's phone (second 0 of stall-dates.wav). */
+export const S6_VISITOR_SOUND_AT = V_ZERO + 6.027;
+const V_SCROLL = V_ZERO + 7.721;
+const VISITOR = { dir: "stall-visitor-lines", first: 240, last: 1509, at: V_ZERO + 240 / 60 };
+const READ_AT = V_TAP + 0.35;
 
 // The phone body in the frame, for the drawing of it.
 const BODY = { left: PX - 206 * PPP, top: 540 - 433 * PPP, w: 412 * PPP, h: 866 * PPP, r: 58 * PPP };
@@ -114,16 +133,24 @@ export const Scene6: React.FC = () => {
   // A: the drawing of the phone, then the phone itself.
   const drawOutline = prog(t, 0.5, 1.3, curves.glide);
   const real = prog(t, 2.3, 0.7, curves.standard);
+  // The drawing is flat. Once the real screen has taken its place the phone turns a little.
+  const rest1 = restTurn(t, 1);
+  const restK = prog(t, 3.0, 1.8, curves.glide);
   const wireOut = 1 - prog(t, 2.5, 0.6, curves.standard);
   // The first phone leaves upwards when the poster is printed.
   const leave = prog(t, C_AT, 0.9, curves.leave);
   const phoneY1 = 540 - leave * 1500;
   const phone1 = t < C_AT + 1.0;
 
-  // The phone nods to each cut of the maker: the words, the details, the card, its code.
-  const cuts = [B_AT, DETAILS_AT, CARD_AT, FLIP_AT];
+  // The phone nods to each cut of the maker: the words, the details, the card. The turn to the code is the app's own.
+  const cuts = [B_AT, DETAILS_AT, CARD_AT];
   const since = cuts.reduce((d, c) => (t >= c ? t - c : d), 9);
   const nod = 1 + 0.028 * (1 - prog(since, 0, 0.5, curves.settle));
+  // In on the details while the WhatsApp field is on the screen, and back as the card arrives.
+  const [mppp, may] = track(t, [PPP, SCREEN_H / 2], [
+    { at: DETAILS_AT + 0.02, dur: 0.5, to: [2.0, 440], ease: curves.fly },
+    { at: CARD_AT - 0.4, dur: 0.45, to: [PPP, SCREEN_H / 2], ease: curves.glide },
+  ]);
 
   // B: the weaving, and the band sliding behind the phone into the card.
   const weave = prog(t, B_AT, 1.6, curves.glide);
@@ -134,20 +161,24 @@ export const Scene6: React.FC = () => {
   // C: the QR code square by square, the paper out of the thread, the poster.
   const qrDraw = prog(t, C_AT + 0.5, 1.5, curves.linear);
   const paper = prog(t, PAPER_AT, 1.1, curves.settle);
-  const zoom = lerp(1.9, 1, prog(t, PAPER_AT - 0.1, 1.2, curves.glide));
+  // Once the sheet is out it keeps coming a little closer, so the held poster is never dead still.
+  const zoom = lerp(1.9, 1, prog(t, PAPER_AT - 0.1, 1.2, curves.glide)) * pushAt(t, PAPER_AT + 1.1, READ_AT + 0.7, 1, 1.035);
   const toD = prog(t, D_AT, 1.1, curves.glide);
   const posterX = lerp(POSTER_X_C, POSTER_X_D, toD);
-  const posterOut = prog(t, READ_AT - 0.9, 0.9, curves.leave);
+  const posterOut = prog(t, READ_AT - 0.2, 0.9, curves.leave);
   const posterOn = t >= C_AT + 0.4 && posterOut < 1;
   const qrCx = QR_BOX.x + QR_BOX.w / 2;
   const qrCy = QR_BOX.y + QR_BOX.w / 2;
-  const scan = prog(t, D_AT + 0.9, 0.5, curves.standard) * (1 - prog(t, READ_AT - 0.9, 0.3, curves.standard));
+  const scan = prog(t, D_AT + 0.35, 0.35, curves.standard) * (1 - prog(t, D_AT + 1.05, 0.3, curves.standard));
 
   // D: the visitor's phone.
   const visitorIn = prog(t, D_AT, 1.1, curves.settle);
+  // It comes in beside the poster, steps to the middle once play is tapped, and goes in on the
+  // captions while the finger scrolls down to them.
   const [vx, vy, vppp, vay] = track(t, [1640, 560, 1.25, 422], [
-    { at: READ_AT - 0.2, dur: 1.2, to: [PX, 540, 1.7, 360] },
-    { at: READ_AT + 1.0, dur: 5.0, to: [PX, 540, 1.78, 362], ease: curves.linear },
+    { at: READ_AT, dur: 1.2, to: [PX, 540, 1.6, 345] },
+    { at: V_SCROLL, dur: 2.6, to: [PX, 540, 1.75, 468] },
+    { at: V_SCROLL + 2.6, dur: LEN - V_SCROLL - 2.6 + 0.4, to: [PX, 540, 1.79, 469], ease: curves.linear },
   ] as Move[]);
 
   const left1 = BODY.left;
@@ -216,7 +247,7 @@ export const Scene6: React.FC = () => {
       )}
 
       {phone1 && real > 0 && (
-        <Phone x={PX} y={phoneY1} ppp={PPP * nod} on="light" opacity={real} shadow={real}>
+        <Phone x={PX} y={phoneY1} ay={may} ppp={mppp * nod} on="light" opacity={real} shadow={real} turnY={rest1.turnY * restK} turnX={rest1.turnX * restK}>
           {t < B_AT ? (
             <Take dir="maker" {...MAKER_RECORD} at={MAKER_RECORD.first / 60 + S6_VOICE_AT - MAKER_VOICE} />
           ) : t < DETAILS_AT ? (
@@ -224,12 +255,7 @@ export const Scene6: React.FC = () => {
           ) : t < CARD_AT ? (
             <Take dir="maker" {...MAKER_DETAILS} at={DETAILS_AT} />
           ) : (
-            <Shot
-              src={shotAt(t, [
-                [-9, "en/card-stall-front.png"],
-                [FLIP_AT, "en/card-stall-qr.png"],
-              ])}
-            />
+            <Cuts list={[CARD_LEAN, CARD_TURN]} />
           )}
         </Phone>
       )}
@@ -304,15 +330,8 @@ export const Scene6: React.FC = () => {
       )}
 
       {t >= D_AT && (
-        <Phone x={vx + (1 - visitorIn) * 760} y={vy + (1 - visitorIn) * 380} ay={vay} ppp={vppp} lean={(1 - visitorIn) * 7} on="light">
-          {t >= D_AT + 1.5 && (
-            <Shot
-              src={shotAt(t, [
-                [-9, "en/card-stall-page.png"],
-                [READ_AT, "en/card-stall-page-scroll-2.png"],
-              ])}
-            />
-          )}
+        <Phone x={vx + (1 - visitorIn) * 760} y={vy + (1 - visitorIn) * 380} ay={vay} ppp={vppp} lean={(1 - visitorIn) * 7} on="light" {...restTurn(t, 1, 3)}>
+          <Take {...VISITOR} />
         </Phone>
       )}
 
@@ -326,7 +345,7 @@ export const Scene6: React.FC = () => {
         <Headline at={PAPER_AT + 0.5} out={D_AT - 0.4} size={96} color={color.black} accent={color.blue} lines={[[{ w: "Print", accent: true }, { w: "it.", accent: true }], ["Put", "it", "on", "the", "stall."]]} />
       </div>
       <div style={{ position: "absolute", left: 120, top: 400 }}>
-        <Headline at={READ_AT + 0.3} out={LEN - 0.6} size={92} color={color.black} accent={color.blue} lines={[["Now", "every", "visitor"], [{ w: "understands.", accent: true }]]} />
+        <Headline at={22.5} out={LEN - 0.6} size={92} color={color.black} accent={color.blue} lines={[["Now", "every", "visitor"], [{ w: "understands.", accent: true }]]} />
       </div>
 
       {/* What is real here: on screen for as long as the example stall is */}

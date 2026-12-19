@@ -8,7 +8,30 @@ could not be checked.
 
 from __future__ import annotations
 
-from .music import FACTS_BAR, LANGUAGES_BAR, ROOM_BAR
+from .music import FACTS_BAR, LANGUAGES_BAR, ROOM_BAR, bars_left_in_scene_4
+
+
+def _end_of_scene_4() -> list[tuple[int, float, str]]:
+    """What the music does from the return of the motif to the end of scene 4.
+
+    The motif returns on FACTS_BAR, which moves with the picture, so what
+    falls on which bar is worked out here and not written down by hand.
+    """
+    said: dict[int, list[str]] = {
+        FACTS_BAR: [
+            "The motif returns in full with the first fact, softly, over warm strings."
+        ],
+        FACTS_BAR + 2: ["The second half of the motif."],
+    }
+    left = bars_left_in_scene_4()
+    if left > 1:
+        said.setdefault(FACTS_BAR + 4, []).append("The motif's answer begins.")
+    said.setdefault(37, []).append("A shaker joins.")
+    if left >= 1:
+        said.setdefault(38, []).append("Three notes climb.")
+    said.setdefault(38, []).append("A soft rise leads into the next scene.")
+    return [(bar, 1, " ".join(texts)) for bar, texts in sorted(said.items())]
+
 
 # What the music does, as (bar, beat, text). The report prints the film time
 # of each line from the bar and the beat, so the two can never disagree. The
@@ -40,11 +63,7 @@ CUES: list[tuple[int, float, str]] = [
     (19, 1, "Calm and sparse, to sit far under a speaking voice: a dark pad below"
             " the range of speech, a soft pulse on beats 1 and 3, single notes of"
             " the motif."),
-    (FACTS_BAR, 1, "The first fact has just appeared: the motif returns in full,"
-                   " softly, over warm strings."),
-    (FACTS_BAR + 2, 1, "The second half of the motif, for the second fact. A"
-                       " shaker joins at 1:12.0."),
-    (38, 1, "A soft rise leads into the next scene."),
+    *_end_of_scene_4(),
     (39, 1, "The groove starts: a light hand drum, bass and the first bar of the"
             " motif."),
     (40, 1, "The example story speaks one sentence. The plucked string keeps to"
@@ -81,7 +100,8 @@ CUES: list[tuple[int, float, str]] = [
     (86, 1, "A half bar drum fill and a rise."),
     (86, 3, "The last big hit, on D, with a long tail."),
     (88, 1, "The pad of the next scene starts to grow through the tail."),
-    (89, 1, "Only a dark pad is left."),
+    (89, 1, "Only a pad is left: the chords are held low and, an octave higher,"
+            " in the range that a phone speaker can play."),
     (91, 1, "A slow soft pulse on beats 1 and 3 joins the pad. There is room here"
             " for the low hits of the chart."),
     (103, 1, "The first line on screen: a soft swell, and the motif once more,"
@@ -90,8 +110,8 @@ CUES: list[tuple[int, float, str]] = [
     (109, 1, "The third line: a soft swell, and the phrase comes down."),
     (111, 1, "The last phrase falls and touches E flat."),
     (112, 1, "It lands on D. The music falls away."),
-    (113, 1, "A dark held D starts under the address and the code, and with it the"
-             " low tone that opened the film."),
+    (113, 1, "A held D starts under the address and the code, low and an octave"
+             " higher, and with it the low tone that opened the film."),
     (114, 1, "An open D and A, strummed softly, as the mark opens."),
     (116, 1, "One last low D is plucked. The held D fades from here."),
     (119, 1, "Digital silence from here to the end."),
@@ -127,6 +147,20 @@ CHANGES: list[str] = [
     " The drums and the pulse of the loud scenes are now set by the size of"
     " their strokes, three stems have a soft ceiling of their own, and the"
     " tallest peaks of the mix are rounded before the limiter (section 10).",
+    "For small speakers, new since version 2 was first delivered (19 December,"
+    " 03:38 Dubai): a low hit is now three drum skins struck together, an"
+    " octave apart, where it was one. The two smaller skins die away within a"
+    " tenth of a second and are what a laptop or a phone speaker plays of"
+    " the hit. The pad of scene 9 and of the last picture is held an octave"
+    " higher as well and reaches 800 Hz. Section 7 now measures every scene"
+    " and the big landings through a stand-in for each speaker.",
+    "Seven of the designed sounds were rebuilt the same way in that delivery:"
+    " the three low hits, the two stamps (more of the paper, and the knock of"
+    " the handle) and the two taps (the ring of the glass). Their names,"
+    " lengths and peaks are unchanged, and the two taps are as loud as they"
+    " were. The other 28 files are the same, sample for sample. Section 14"
+    " now gives the loudness of every designed sound and what the two"
+    " stand-ins take away from it.",
 ]
 
 # Choices made without asking, as (choice, why).
@@ -198,6 +232,17 @@ CHOICES: list[tuple[str, str]] = [
         " short, not because it is small.",
     ),
     (
+        "The low hits, the stamp and the tap each carry a second, higher"
+        " layer, and the pad of the two scenes without a voice (9 and the"
+        " end) is held an octave higher as well.",
+        "Most of a deep sound lies below what a laptop or a phone speaker can"
+        " play, and the film will be watched on both. So each of these sounds"
+        " has a part that such a speaker plays: two smaller skins above the"
+        " large one, the knock of the stamp's handle, the ring of the glass,"
+        " the upper octave of the pad. On a full speaker the deep part still"
+        " leads. Under a voice (scene 4) the pad stays low and dark.",
+    ),
+    (
         "The pad of scene 9 starts to grow two seconds before the scene.",
         "The tail of the last hit has gone by 2:56.0, as asked. Without the"
         " early pad the music would fall silent for a second there, and the"
@@ -251,12 +296,13 @@ KNOWN_ISSUES: list[str] = [
     " against the -12 to -18 dB of the examples). That is the warm sound the"
     " brief asks for, but on a phone speaker it may read as soft. One setting"
     " brightens the strings and the plucked string.",
-    "On small speakers the deep hits and the dark pad of scenes 9 and 11"
-    " lose most of their weight, because most of their sound lies under"
-    " 200 Hz. This was found by filtering the file the way a phone speaker"
-    " does, after this version was written, and it is not yet among the"
-    " measurements of this report. The next version gives the hits and the"
-    " pad a body that small speakers can play, and measures it here.",
+    "On a phone speaker the low end is still the weakest part of the music."
+    ' Scene 2 loses the most there (the first table under "On small'
+    ' speakers" in section 7): its weight is in the low hits and the thumps,'
+    " and what a phone plays of it is mainly the tick of the muted string and"
+    " the clicks. The first instant of a big landing loses more than any"
+    " whole scene (the second table). The hits were rebuilt and lose less"
+    " than they did, but a deep hit cannot be made to sound deep on a phone.",
     "In the loud scenes the drums read about 8 to 10 LU under the strings"
     " (the table in section 5). That is by design, but whether the drums are"
     " present enough on small speakers can only be judged by ear. One number"
@@ -278,11 +324,22 @@ NOT_CHECKED: list[str] = [
     "Whether the dip under a voice sounds natural, or can be heard as the"
     " music moving away, was not judged. The meters only show how far it"
     " goes and how fast.",
-    "Playback on real phone and laptop speakers was not tried. The meters"
-    " only show that the tone balance is close to the three example films.",
-    "The three example films were measured for loudness and tone balance"
-    " only, to set the yardsticks. Nothing of their sound is in this film.",
+    "Playback on real phone and laptop speakers was not tried. The small"
+    " speaker figures of section 7 come from a plain filter that stands in"
+    " for such a speaker. A real one also distorts when it is driven hard,"
+    " and one model differs from the next.",
+    "The three example films were measured for loudness, tone balance and"
+    " their loss on the same two stand-ins only, to set the yardsticks."
+    " Nothing of their sound is in this film.",
 ]
+
+# What the three example films lose on the small speaker stand-ins over their
+# whole length, in dB, measured once with `measure.small_speaker_loss`. Their
+# sound is not in the repository and nothing of it is in this film.
+EXAMPLES_SMALL_SPEAKERS: dict[str, tuple[float, float, float]] = {
+    "laptop": (-0.9, -1.9, -3.1),
+    "phone": (-1.6, -3.3, -5.5),
+}
 
 # Two outside figures that the margin under a voice can be held against. They
 # are context, not rules that this film has to meet.

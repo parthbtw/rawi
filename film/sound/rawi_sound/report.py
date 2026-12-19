@@ -22,6 +22,7 @@ from scipy import signal
 from .grid import BAR, SCENE_NAMES, SCENES, SIXTEENTH, SR, TOTAL, at, scene_span
 from .measure import (
     BANDS,
+    SMALL_SPEAKERS,
     band_levels,
     band_share_db,
     correlation,
@@ -36,6 +37,7 @@ from .measure import (
     sample_peak_db,
     short_term_lufs,
     side_to_mid_db,
+    small_speaker_loss,
     spectrogram_png,
     spectrum,
     speech_band,
@@ -52,14 +54,32 @@ from .music import (
     DUCK_OUT,
     DUCK_SPARE,
     OPENINGS,
+    ROOM_BAR,
     STEMS,
     VOICE_LUFS,
 )
-from .notes import CHANGES, CHOICES, CUES, KNOWN_ISSUES, NOT_CHECKED, YARDSTICKS
+from .notes import (
+    CHANGES,
+    CHOICES,
+    CUES,
+    EXAMPLES_SMALL_SPEAKERS,
+    KNOWN_ISSUES,
+    NOT_CHECKED,
+    YARDSTICKS,
+)
 
 # This project's own yardsticks for what the brief asks in words.
 LIMITER_YARDSTICK_DB = 3.0
 FLOOR_YARDSTICK_LUFS = -50.0
+# The big landings of the music, as (bar, beat, what lands), and how much of
+# each is measured: the stroke itself, before its tail.
+LANDINGS: list[tuple[int, float, str]] = [
+    (5, 1, "The pulse arrives with a low hit"),
+    (12, 1, "The number lands"),
+    (ROOM_BAR, 1, "The room opens"),
+    (86, 3, "The last big hit"),
+]
+LANDING_SECONDS = 0.15
 
 
 def read(path: Path) -> np.ndarray:
@@ -231,6 +251,7 @@ def measure(folder: Path, version: str, pictures: Path | None) -> dict:
             ),
             "correlation": round(correlation(part), 2),
             "side_to_mid_db": round(side_to_mid_db(part), 1),
+            "small_speakers_db": small_speaker_loss(full, a, b),
             "bands_db": {name: round(bands[name], 1) for name, _, _ in BANDS},
             "stems_lufs": {
                 name: round(loudness_of(stems[name][a:b]), 1) for name in STEMS
@@ -238,6 +259,21 @@ def measure(folder: Path, version: str, pictures: Path | None) -> dict:
         }
         scenes[str(scene)] = row
     result["scenes"] = scenes
+    result["small_speakers"] = {
+        "stand_in_high_pass_hz": SMALL_SPEAKERS,
+        "whole_film_db": small_speaker_loss(full),
+        "landings": [
+            {
+                "at_seconds": at(bar, beat) / SR,
+                "what": what,
+                "first_ms": round(LANDING_SECONDS * 1000.0),
+                **small_speaker_loss(
+                    full, at(bar, beat), at(bar, beat) + int(LANDING_SECONDS * SR)
+                ),
+            }
+            for bar, beat, what in LANDINGS
+        ],
+    }
 
     whole = band_levels(full)
     loudest = max(scenes, key=lambda key: scenes[key]["loudness_lufs"])
@@ -421,6 +457,86 @@ def voices_row(result: dict) -> list[list[str]]:
     ]
 
 
+def small_speakers_row(result: dict) -> list[list[str]]:
+    """The row of the verdict about small speakers, for measures that have it."""
+    if "small_speakers" not in result:
+        return []
+    whole = result["small_speakers"]["whole_film_db"]
+    scenes = result["scenes"]
+    worst = min(scenes, key=lambda key: scenes[key]["small_speakers_db"]["phone"])
+    most = min(EXAMPLES_SMALL_SPEAKERS["phone"])
+    return [
+        [
+            "Carries on small speakers (this project's yardstick: through a"
+            " stand-in for a phone speaker the whole film loses no more loudness"
+            f" than the example films do, at most {-most:g} dB)",
+            f"The whole film loses {-whole['phone']:.1f} dB on the phone stand-in"
+            f" and {-whole['laptop']:.1f} dB on the laptop stand-in. The scene"
+            f" that loses most on a phone is scene {worst}:"
+            f" {-scenes[worst]['small_speakers_db']['phone']:.1f} dB (section 7)",
+            "met" if whole["phone"] >= most else "NOT MET",
+        ]
+    ]
+
+
+def small_speakers_section(result: dict) -> list[str]:
+    """The part of section 7 about laptop and phone speakers."""
+    if "small_speakers" not in result:
+        return []
+    out: list[str] = ["### On small speakers", ""]
+    add = out.append
+    info = result["small_speakers"]
+    hz = info["stand_in_high_pass_hz"]
+    add(
+        f"A laptop plays little below about {hz['laptop']:g} Hz and a phone little"
+        f" below about {hz['phone']:g} Hz. The table shows how much quieter each"
+        " scene becomes through a stand-in for each of them (a plain high pass"
+        " at that frequency), in dB of loudness. 0 would mean that nothing is"
+        " lost. Real speakers differ from the stand-ins and from each other, so"
+        " this compares scenes and versions. It does not forecast one device."
+    )
+    add("")
+    rows = [
+        [
+            f"{key} {row['name']}",
+            f"{row['small_speakers_db']['laptop']:.1f}",
+            f"{row['small_speakers_db']['phone']:.1f}",
+        ]
+        for key, row in result["scenes"].items()
+    ]
+    whole = info["whole_film_db"]
+    rows.append(["whole film", f"{whole['laptop']:.1f}", f"{whole['phone']:.1f}"])
+    out.extend(table(["Scene", "On a laptop, dB", "On a phone, dB"], rows))
+    add("")
+    laptop = ", ".join(f"{-v:g}" for v in EXAMPLES_SMALL_SPEAKERS["laptop"])
+    phone = ", ".join(f"{-v:g}" for v in EXAMPLES_SMALL_SPEAKERS["phone"])
+    add(
+        "The three example films, measured the same way over their whole"
+        f" length, lose {laptop} dB on the laptop stand-in and {phone} dB on the"
+        " phone stand-in."
+    )
+    add("")
+    add(
+        "The big landings of the music are the sounds that depend most on a"
+        f" low hit. Over the first {info['landings'][0]['first_ms']:g} ms of each:"
+    )
+    add("")
+    rows = [
+        [
+            clock(row["at_seconds"]),
+            row["what"],
+            f"{row['laptop']:.1f}",
+            f"{row['phone']:.1f}",
+        ]
+        for row in info["landings"]
+    ]
+    out.extend(
+        table(["Film time", "What lands", "On a laptop, dB", "On a phone, dB"], rows)
+    )
+    add("")
+    return out
+
+
 def limiter_row(render: dict) -> list[list[str]]:
     """The row of the verdict about the limiter, for renders that report it."""
     if "limiter_seconds_cut_by_2_db_or_more" not in render:
@@ -562,6 +678,7 @@ def verdict(result: dict, render: dict) -> list[list[str]]:
             " unrelated, below 0 would cancel on one speaker)",
             mark(lowest > 0.3),
         ],
+        *small_speakers_row(result),
         *limiter_row(render),
         edges(render),
     ]
@@ -957,6 +1074,8 @@ def markdown(
     )
     add("")
 
+    out.extend(small_speakers_section(result))
+
     add("## 8. Stereo")
     add("")
     rows = [
@@ -1070,9 +1189,16 @@ def markdown(
     add(
         "Each is 48 kHz, 24 bit, stereo, peaks at -6 dBFS and starts within"
         ' 5 ms of its first sample. "Loudest at" is the point to put on the'
-        " cut or the landing."
+        " cut or the landing. The loudness is that of the loudest 0.4 s of the"
+        " sound (of all of it, if it is shorter). The last two columns say how"
+        " much of that loudness the laptop and the phone stand-in of section 7"
+        " take away."
     )
     add("")
+
+    def figure(row: dict, key: str) -> str:
+        return f"{row[key]:.1f}" if key in row else "-"
+
     rows = [
         [
             f"`{row['file']}`",
@@ -1080,6 +1206,9 @@ def markdown(
             f"{row['peak_dbfs']:.2f}",
             f"{row['loudest_at_seconds']:.3f}",
             f"{row['first_sound_ms']:.2f}",
+            figure(row, "loudest_400_ms_lufs"),
+            figure(row, "on_a_laptop_db"),
+            figure(row, "on_a_phone_db"),
             row["what"],
         ]
         for row in sounds
@@ -1092,6 +1221,9 @@ def markdown(
                 "Peak, dBFS",
                 "Loudest at, s",
                 "First sound, ms",
+                "Loudness, LUFS",
+                "On a laptop, dB",
+                "On a phone, dB",
                 "What it is",
             ],
             rows,

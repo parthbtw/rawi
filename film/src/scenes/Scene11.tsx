@@ -8,7 +8,7 @@ import { BlackGround, WelcomeGround } from "../kit/Ground";
 import { Stitch } from "../kit/Thread";
 import { Enter } from "../kit/Type";
 import { color, font } from "../kit/tokens";
-import { S10_SW, S10_THREAD_Y } from "./Scene10";
+import { S10_END_GLIDE, S10_SW, S10_THREAD_Y } from "./Scene10";
 import qr from "../data/qr-site.json";
 
 const RAWI_AR = "\u0631\u0627\u0648\u064a";
@@ -60,7 +60,7 @@ export const Scene11: React.FC = () => {
       <BlackGround />
       {fall < 1 && (
         <AbsoluteFill style={{ transform: `translateY(${fall * (H + 40)}px)` }}>
-          <WelcomeGround k={0.8} glide={-360 - 20 * t} />
+          <WelcomeGround k={0.8} glide={S10_END_GLIDE - 20 * t} />
         </AbsoluteFill>
       )}
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", inset: 0 }}>
