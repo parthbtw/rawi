@@ -66,9 +66,9 @@ CUES: list[tuple[int, float, str]] = [
     *_end_of_scene_4(),
     (39, 1, "The groove starts: a light hand drum, bass and the first bar of the"
             " motif."),
-    (40, 1, "The example story speaks one sentence. The plucked string keeps to"
-            " two long notes under it."),
-    (42, 1, "The motif in full."),
+    (40, 1, "The plucked string keeps to two long notes."),
+    (42, 1, "The motif in full. Its first bar is under the example story's one"
+            " sentence (1:21.3 to 1:23.9)."),
     (46, 1, "The motif's answer, doubled an octave lower. Low strings join."),
     (49, 3, "A rising answer from the strings and a half bar drum fill."),
     (50, 1, "A fuller drum pattern, and the first half of the motif."),
@@ -78,9 +78,10 @@ CUES: list[tuple[int, float, str]] = [
     (56, 1, "The second half of the motif, and a rising answer from the strings."),
     (58, 1, "High strings join, the shaker doubles its speed and the motif's"
             " answer is doubled an octave lower."),
-    (62, 1, "The lift, as a visitor reads the card: the chords turn to F, C,"
-            " D minor, B flat, the line moves higher, a low hit lands and claps"
-            " join on beats 2 and 4."),
+    (62, 1, "The lift: the chords turn to F, C, D minor, B flat, the line"
+            " moves higher, a low hit lands and claps join on beats 2 and 4. It"
+            " plays under the card's own sound on the visitor's phone (2:00.4"
+            " to 2:09.8)."),
     (65, 3, "A half bar drum fill and a rise into bar 66."),
     (66, 1, "One hit, then the music holds back for one voice: held strings, a"
             " soft pulse, single notes."),
@@ -131,8 +132,13 @@ CHANGES: list[str] = [
     "Scene 2 follows the picture: the word at 0:10.0 with the ring of the"
     " thread, the count from 0:21.0 and the number at 0:22.0. Nothing hits"
     " at 0:25.0 any more.",
-    "Scene 4: the motif returns in full at 1:06.0, on the bar line after the"
-    " first fact appears.",
+    "Rendered again on 19 December at 04:39 Dubai for the times of the"
+    " retake: the two voices of the live take now end at 0:57.4, the example"
+    " story's sentence is at 1:21.3, and a new voice, the card's own sound on"
+    " a visitor's phone, speaks from 2:00.4 to 2:09.8. The music dips for each"
+    " of them.",
+    "Scene 4: the motif returns in full at 1:04.0, with the first fact, and"
+    " now plays in the clear after the voices.",
     "Scenes 5 and 6 are written around the real lengths of the voices: one"
     " sentence in scene 5, the stall once in scene 6. The motif plays more,"
     " and the lift at 2:02.0 is played in full.",
@@ -282,10 +288,11 @@ KNOWN_ISSUES: list[str] = [
     " had not been cut in when this was rendered. The music does not dip"
     " there. When the film's cue sheet holds that voice, one command renders"
     " the music again from the sheet and it dips for it.",
-    "The voices of the live take run to 1:09.8 in this cut, so the first two"
-    " bars of the returning motif (1:06.0 to 1:10.0) are under the voice and"
-    " are heard only faintly. A retake with shorter voices is planned. The"
-    " music is rendered again when its times are in the cue sheet.",
+    "Scenes 5 and 6 were written for the earlier voice times. The example"
+    " story's sentence now falls on the first bar of the motif (1:22.0), and"
+    " the card's own sound on the visitor's phone falls on the lift of"
+    " scene 6 (2:02.0 to 2:10.0), so both are heard only faintly under the"
+    " voices. The next render moves them around the voices.",
     "The margins are counted against a voice at -17 LUFS, a round figure for"
     " the voices in the film's mix. No voice file was available here, so the"
     " margin was not measured against the real voices: the film's own mix"

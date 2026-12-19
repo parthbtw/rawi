@@ -146,6 +146,11 @@ sfx(S7 - 0.465, "whoosh-03", -10, "the whip to the Majlis")
 
 # Scene 7: Majlis.
 sfx(S7 + 0.5, "thread-pluck-low-01", -8, "Scene 7: One voice.")
+# The live room: scene second t shows capture second t + 31.0 (see Scene7.tsx).
+sfx(S7 + 2.157, "tap-01", -12, "the host taps Start listening")
+voice(S7 + 3.154, "listen-mic-2.wav", 0.7, 13.3, 4.5, "the room's speaker: the two Mixat clips fed to the host's microphone", fade_in=0.05, fade_out=0.3)
+sfx(S7 + 10.85, "weave-tick-02", -18, "line 1 arrives on every phone", pan=0.2)
+sfx(S7 + 12.67, "weave-tick-04", -18, "line 2 arrives on every phone", pan=0.2)
 sfx(S7 + 7.75, "whoosh-02", -14, "the room")
 sfx(S7 + 8.0, "low-hit-03", -6, off=True)  # the music plays this same hit here
 sfx(S7 + 9.0, "thread-pluck-02", -11, "three phones read along", pan=-0.3)
@@ -214,17 +219,9 @@ def main():
         "music": {"file": opt("--music", "music-v2-full.wav"), "gain_db": float(opt("--music-gain", "0"))},
         "duck_db": float(opt("--duck", "0")),
         "silence": [[0, 2.0], [238.5, 240]],
-        # Until the music is cut again for the new voice times, the mixer moves it by hand:
-        # a minus value dips the music, a plus value lifts it where its own step no longer has a voice.
-        "dips": [
-            # Listen: the two voices now end at 57.4, the music's own step lasts to 70.0. Lifted back until then.
-            {"from": 57.6, "to": 70.6, "db": 12, "edge": 0.6},
-            # Heritage: the voice moved from 77.9 to 81.3. The old step is lifted, the new place is dipped.
-            {"from": 77.4, "to": 80.9, "db": 9, "edge": 0.4},
-            {"from": 80.9, "to": 84.3, "db": -13, "edge": 0.4},
-            # Stall: the visitor hears the story a second time.
-            {"from": 120.1, "to": 129.9, "db": -12, "edge": 0.5},
-        ],
+        # Music v2 now dips under every voice by itself at the new voice times (re-cut 19 Dec 04:39 Dubai).
+        # Until the music is cut for the room's speaker in scene 7, the mixer dips it there by hand.
+        "dips": [{"from": 133.0, "to": 145.9, "db": -8, "edge": 0.5}],
         "cues": cues,
     }
     out = os.path.join(FILM, "audio", "cues.json")

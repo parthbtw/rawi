@@ -65,7 +65,7 @@ LEVEL = {
 # Moments of the picture that the score is built around, as bar numbers. Bar
 # n starts (n - 1) * 2 seconds into the film. When the picture moves, these
 # three numbers move with it and the score follows.
-FACTS_BAR = 34  # scene 4: the bar line on which the first fact appears, or the next
+FACTS_BAR = 33  # scene 4: the first fact appears on this bar line, 1:04.0
 ROOM_BAR = 70  # scene 7: the picture opens from one phone to the room, 2:18.0
 LANGUAGES_BAR = 75  # scene 7: the three phones side by side, 2:28.0
 
@@ -144,9 +144,10 @@ MARGIN_BY_SCENE: dict[int, float] = {2: 20.0, 4: 20.0}
 # reads them again from the sheet itself.
 VOICES: list[tuple[float, float, float, str]] = [
     (10.0, 10.8, MARGIN_BY_SCENE[2], "Scene 2: the one word again"),
-    (44.822, 69.822, MARGIN_BY_SCENE[4], "Scene 4: the two voices of the live take"),
-    (77.93, 80.53, MARGIN_LU, "Scene 5: the first line of the example story"),
+    (44.791, 57.391, MARGIN_BY_SCENE[4], "Scene 4: the two voices of the live take"),
+    (81.335, 83.935, MARGIN_LU, "Scene 5: the first line of the example story"),
     (102.0, 105.75, MARGIN_LU, "Scene 6: the first line of the example stall"),
+    (120.41, 129.81, MARGIN_LU, "Scene 6: the card's own sound on a visitor's phone"),
 ]
 # A voice that is checked in the report but not dipped: the first voice of
 # the film speaks into silence, and then over the low tone as it starts.

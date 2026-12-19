@@ -1,13 +1,18 @@
 // Scene 7, 2:10 to 2:40. The Majlis: one phone listens, a whole room reads
-// along, each in their own language. The stage ground. The phones show the
-// live room; the lights of the room behind them are a drawing and stand for
-// no number of people.
+// along, each in their own language. The stage ground. The phones show one
+// real room on the live app, filmed in one take from four windows on one
+// clock (19 Dec 2026, 00:31 UTC): the host and three readers in English,
+// Hindi and Urdu. All four play in step at their true speed, from capture
+// second 31.0 at the start of the scene. They stop on the last frame before
+// the third line arrives (its translation was written with a dash), and hold
+// it. The lights of the room behind them are a drawing and stand for no
+// number of people.
 import React from "react";
 import { AbsoluteFill } from "remotion";
 import { H, Move, W, clamp01, curves, lerp, prog, rand, track, useT, whipK } from "../kit/core";
 import { StageGround } from "../kit/Ground";
-import { Phone } from "../kit/Phone";
-import { Shot } from "../kit/Take";
+import { Phone, restTurn } from "../kit/Phone";
+import { Take } from "../kit/Take";
 import { ThreadLine, awayFrom, humLine, ring, stepY } from "../kit/Thread";
 import { Enter, Headline, Label } from "../kit/Type";
 import { color, font } from "../kit/tokens";
@@ -17,10 +22,24 @@ import { S6_END_THREAD_Y } from "./Scene6";
 const LEN = scenes.s7.end - scenes.s7.start;
 export const S7_THREAD_Y = 640;
 const SW = 9;
-// The labels lie over the phones in this first cut, so they carry their own ground.
+// The labels lie over the phones, so they carry their own ground.
 const BACKING = { background: "rgba(0,0,12,0.66)", padding: "8px 14px", borderRadius: 10 } as const;
 const ROOM_AT = 8.0;
 const LANG_AT = 18.0;
+
+// The live room: frames of the capture (60 a second), frame 1800 (capture second 30.0)
+// shown at scene second -1.0, so scene second t shows capture second t + 31.0.
+// Start listening is tapped at 2.16, the voice starts at 3.25, line 1 arrives at 10.78,
+// line 2 at 12.60. Frame 2933 (capture 48.883 s) is the last one before line 3.
+// The four takes are cut from /mnt/project-files/film/captures/motion with
+//   python3 scripts/take.py f-majlis-<window>-2x.mp4 majlis-<window> 1800-2933
+// for the windows host-en, reader-en, reader-hi and reader-ur.
+const ROOM_FIRST = 1800;
+const ROOM_LAST = 2933;
+const ROOM_SHOWN_AT = -1.0;
+/** The voice fed to the host's microphone (the same two Mixat clips as in scene 4). */
+export const S7_VOICE_AT = 3.154;
+const VOICE_END = 15.6;
 
 // The host's phone: [x, y, film px per point].
 const HOST_START = [1440, 540, 1.25];
@@ -30,9 +49,9 @@ const HOST_MOVES: Move[] = [
 ];
 // The three readers, left to right: English, Hindi, Urdu.
 const READERS = [
-  { name: "English.", x1: 830, x2: 420, delay: 0.0 },
-  { name: "Hindi.", x1: 1250, x2: 960, delay: 0.3 },
-  { name: "Urdu.", x1: 1670, x2: 1500, delay: 0.6 },
+  { name: "English.", dir: "majlis-reader-en", x1: 830, x2: 420, delay: 0.0 },
+  { name: "Hindi.", dir: "majlis-reader-hi", x1: 1250, x2: 960, delay: 0.3 },
+  { name: "Urdu.", dir: "majlis-reader-ur", x1: 1670, x2: 1500, delay: 0.6 },
 ];
 
 // The room: small lights in rows, drawn. Their places are fixed; a wave of light crosses them.
@@ -62,6 +81,7 @@ export const Scene7: React.FC = () => {
   const yOf = (x: number) => stepY(x, 0, 560, entry, S7_THREAD_Y);
   const energy = ring(t, [[0.3, 6], [2.0, 5], [ROOM_AT, 6], [LANG_AT, 5], [LANG_AT + 1, 3], [LANG_AT + 2, 3]], 1.3, 0.8);
   const amp = (x: number) => energy * awayFrom(x, hx - 206 * hppp - 30, hx + 206 * hppp + 30, 200);
+  const hostRest = restTurn(t, -1, 2);
 
   return (
     <AbsoluteFill style={{ transform: slide ? `translateX(${slide}px)` : undefined }}>
@@ -82,16 +102,19 @@ export const Scene7: React.FC = () => {
       </svg>
 
       {/* The host */}
-      <Phone x={hx} y={hy + (1 - hostIn) * 1300} ppp={hppp} on="dark">
-        <Shot src="en/majlis-new.png" />
+      <Phone x={hx} y={hy + (1 - hostIn) * 1300} ppp={hppp * (1 + 0.01 * t / 8)} turnY={hostRest.turnY} turnX={hostRest.turnX} on="dark">
+        <Take dir="majlis-host-en" first={ROOM_FIRST} last={ROOM_LAST} at={ROOM_SHOWN_AT} />
       </Phone>
       {/* The readers */}
       {t >= ROOM_AT &&
         READERS.map((r, i) => {
           const come = prog(t, ROOM_AT + r.delay, 1.1, curves.settle);
+          const rest = restTurn(t, i % 2 === 0 ? 1 : -1, 3 + i);
+          // After the spread the three phones keep coming closer, slowly.
+          const near = 0.04 * clamp01((t - LANG_AT - 1) / 10);
           return (
-            <Phone key={i} x={lerp(r.x1, r.x2, lang) + (1 - come) * 1300} y={lerp(640, 770, lang)} ppp={lerp(0.9, 1.3, lang)} on="dark">
-              <Shot src="en/majlis-join.png" />
+            <Phone key={i} x={lerp(r.x1, r.x2, lang) + (1 - come) * 1300} y={lerp(640, 770, lang)} ppp={lerp(0.9, 1.3, lang) + near} turnY={rest.turnY} turnX={rest.turnX} on="dark">
+              <Take dir={r.dir} first={ROOM_FIRST} last={ROOM_LAST} at={ROOM_SHOWN_AT} />
             </Phone>
           );
         })}
@@ -107,8 +130,11 @@ export const Scene7: React.FC = () => {
           <div style={{ fontFamily: font.latin, fontSize: 96, fontWeight: 600, letterSpacing: "-0.02em", color: i === 0 ? color.white : color.white, lineHeight: 1 }}>{r.name}</div>
         </Enter>
       ))}
-      <Label at={2.0} out={LEN - 0.9} style={{ position: "absolute", left: 106, bottom: 52, ...BACKING }}>
-        App screens: starting a Majlis room and joining it
+      <Label at={1.0} out={LEN - 0.9} style={{ position: "absolute", left: 106, bottom: 52, ...BACKING }}>
+        Live app: one real Majlis room, a host and three phone windows
+      </Label>
+      <Label at={S7_VOICE_AT} out={VOICE_END} style={{ position: "absolute", left: 106, bottom: 104, ...BACKING }}>
+        Real Emirati speech, from the Mixat dataset
       </Label>
       <Label at={ROOM_AT + 0.8} out={LEN - 0.9} style={{ position: "absolute", right: 106, bottom: 52, textAlign: "right", ...BACKING }}>
         The room of lights is a drawing.
