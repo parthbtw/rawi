@@ -3,7 +3,7 @@
 Everything on this page can be checked in the live app or in this
 repository. Each claim links to where you can see it.
 
-| | |
+| To see | Go to |
 | --- | --- |
 | **Live app** | https://rawi-captions.vercel.app (open it on a phone; no install, no account) |
 | **Launch film** | [4 minutes, with sound, on Google Drive](https://drive.google.com/file/d/1JIr11Vf5We0AP1r6C4bIbojgkDXE0P0H/view?usp=sharing) |
@@ -105,22 +105,16 @@ Hindi; and the Results screen with the benchmark.
 ### How the data flows
 
 ```mermaid
-flowchart LR
-  subgraph Phone["Phone browser: the web app"]
-    Mic["Microphone<br/>Web Audio at 16 kHz"] --> Cut["Cut at the speaker's pauses<br/>lib/live/cutter.ts"]
-    Cut --> Send["Send each phrase as a WAV<br/>two at a time, in order<br/>lib/live/sender.ts"]
-    Lines["Arabic caption lines<br/>never change once shown"] --> Match["Heritage words found<br/>lib/glossary/match.ts"]
-    Match --> Screen["Listen, Story, Clip,<br/>Voice card maker"]
-  end
-  Send -- "POST /transcribe, audio" --> ASR["Speech service on Modal<br/>Rawi model on one L4 GPU<br/>services/asr"]
-  ASR -- "Arabic segments with times" --> Lines
-  Lines -- "POST /api/translate, text only" --> API["App server on Vercel<br/>apps/web/app/api"]
-  API -- "one call per batch of lines" --> OAI["OpenAI model"]
-  API -- "English lines" --> Screen
-  API <-- "rooms, lines, cards, day budgets" --> DB[("Supabase<br/>Postgres, Storage, Realtime")]
-  Host["Majlis host page"] -- "finished lines" --> API
-  DB -- "Realtime broadcast,<br/>polling as fallback" --> Readers["Every phone in the room<br/>English, Hindi, Urdu or Arabic only<br/>and the big screen"]
-  Phone -- "Voice card recording,<br/>straight to Storage" --> DB
+flowchart TB
+  Phone["<b>Phone browser</b><br/>records at 16 kHz and cuts at pauses<br/>apps/web/lib/live"] -- "POST /transcribe<br/>one phrase of audio" --> ASR["<b>Speech service on Modal</b><br/>Rawi on one L4 GPU<br/>services/asr"]
+  ASR -- "Arabic with times" --> Lines["<b>Arabic caption lines</b><br/>heritage words found<br/>apps/web/lib/glossary"]
+  Lines -- "text only" --> API["<b>App server on Vercel</b><br/>apps/web/app/api"]
+  API <-- "lines to translate" --> OAI["<b>OpenAI model</b>"]
+  Lines --> Screen["<b>On the phone</b><br/>Arabic, English under it,<br/>heritage words explained"]
+  API -- "English" --> Screen
+  API <-- "rooms, lines, cards,<br/>day budgets" --> DB[("<b>Supabase</b><br/>Postgres, Storage, Realtime")]
+  DB -- "Realtime, with polling<br/>as a fallback" --> Readers["<b>Every phone in a Majlis room</b><br/>English, Hindi, Urdu or Arabic only,<br/>and the big screen"]
+  Phone -. "Voice card recording,<br/>straight to Storage" .-> DB
 ```
 
 1. **Listen.** The browser records the microphone with Web Audio and brings
